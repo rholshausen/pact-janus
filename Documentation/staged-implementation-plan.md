@@ -2631,8 +2631,9 @@ once there are shapes to publish.
       says.
     - Not foreseen: `broker/publish-contracts` published a contract sent as its text (ADR 0063) as
       a JSON string. It now publishes the document the text holds.
-  - **S4.3c Rows 1–3** — **S**. Row 1's Ruby half is merged (pact_broker#1093, `6298abd2`), and
-    its pair in the port is pact_broker-rs#23. Rows 2 and 3 make a Janus contract a stored pact version under its own word, with a content
+  - **S4.3c Rows 1–3** — **S**. Row 1 is merged in both brokers: Ruby's half is pact_broker#1093
+    (`6298abd2`, 2026-11-15) and the port's is pact_broker-rs#23 (`2f5a25b3`, 2026-11-28). Rows 2 and 3
+    make a Janus contract a stored pact version under its own word, with a content
     SHA that reads its interactions. They are one pull request in each broker, pact_broker#1094 and
     pact_broker-rs#24, opened 2026-11-16, whose decisions are [`broker-pr-series.md`](broker-pr-series.md) §7: a
     contract is recognised by its `$format`, its SHA is the one it gets as a pact today, and the
