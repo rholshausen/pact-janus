@@ -1,6 +1,7 @@
 # 0115 — A contract records a plugin interaction as its bridge's operators, and names its plugins
 
-- **Status**: accepted
+- **Status**: accepted; what a consumer session does with a plugin's generator (decision 6) is
+  [ADR 0116](0116-a-plugin-owns-what-its-bridge-claims-and-a-mock-has-it-fill-its-own-bodies.md) decisions 4 and 5's
 - **Date**: 2026-11-30
 - **Plan tasks**: S5.2f (the consumer side), split here into S5.2f1–S5.2f4; S5.9, which a plugin's
   generators wait on

@@ -354,13 +354,15 @@ fn legacy(
       recorded: vec![base.to_string()],
     });
   }
-  let interactions = legacy_pact::interactions(pact.as_ref());
+  let bridges = crate::legacy::plugins::Bridges::read(scope.contributions().capabilities());
+  let interactions: Vec<legacy_pact::PactInteraction> = legacy_pact::interactions(pact.as_ref())
+    .iter()
+    .map(|interaction| crate::legacy::plugins::settle(interaction, &bridges))
+    .collect();
   // ADR 0110 decision 5: one that needs a plugin is explained as the run verifies it, through the
   // scope's bridges, or refused as the run refuses it.
   let bridged = match interactions.get(index) {
     Some(legacy_pact::PactInteraction::NeedsPlugins(needs)) => {
-      let contributions = scope.contributions();
-      let bridges = crate::legacy::plugins::Bridges::read(contributions.capabilities());
       match crate::legacy::plugins::bridged(needs, &bridges, &legacy_pact::pact_plugins(pact.as_ref())) {
         Ok(crate::legacy::plugins::Bridged::Interaction(interaction)) => Some(interaction),
         // ADR 0111 decision 3: the plugin's verdict, read by its bridge's action, and nothing else.

@@ -1,6 +1,8 @@
 # 0110 — A v1–v4 plugin body compiles to its bridge's compare-contents, and one node reports each mismatch it found
 
-- **Status**: accepted
+- **Status**: accepted; decision 3 is amended by
+  [ADR 0116](0116-a-plugin-owns-what-its-bridge-claims-and-a-mock-has-it-fill-its-own-bodies.md), as a plugin also owns
+  what its bridge claims
 - **Date**: 2026-11-26
 - **Plan tasks**: S5.2d (verifying a v1–v4 pact's plugin content); S5.2e–S5.2g, which bridge the rest of a
   plugin's catalogue; S1.8, whose refusal this narrows

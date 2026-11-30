@@ -82,6 +82,38 @@
           "sha256": "da377c11067b240ef2969be29d7d75e7ca49716634651e96038d9b3a1fa0272e"
         }
       ]
+    },
+    {
+      "name": "matt",
+      "version": "0.1.1",
+      "$comment": "The plugin pact-js's plugin example uses, a toy protocol, which staged plan S5.2f2 runs on the facade. The executables' digests are the release's checksums.txt's, which has none for the manifest: its digest is the file's as downloaded on 2026-11-30.",
+      "release": "https://github.com/mefellows/pact-matt-plugin/releases/download/v0.1.1",
+      "manifest": {
+        "file": "pact-plugin.json",
+        "sha256": "9b344f7a5d7fd1713eb6c52560b52786e1b40148164db061e9af80cfff1973d5"
+      },
+      "executables": {
+        "linux-x86_64": {
+          "file": "pact-matt-plugin-linux-x86_64.gz",
+          "sha256": "a2e4c050743bfeacdc9fc6d755eb353425ae7f98ee0d0b34e9be655258d00f7e"
+        },
+        "linux-aarch64": {
+          "file": "pact-matt-plugin-linux-aarch64.gz",
+          "sha256": "685ca482bd080a8242e975a2369728001761e0fccc0bf6e70e0f3795180ba5cb"
+        },
+        "macos-x86_64": {
+          "file": "pact-matt-plugin-osx-x86_64.gz",
+          "sha256": "af11a09c36e7d27435341cd9338ee71cf3b9f6850debeaf7e15734b88dd952c2"
+        },
+        "macos-aarch64": {
+          "file": "pact-matt-plugin-osx-aarch64.gz",
+          "sha256": "12c27c46b137a934d8451ea372ebd63d40ed66b95bc8f0c8f6e9ab5639c9a663"
+        },
+        "windows-x86_64": {
+          "file": "pact-matt-plugin-windows-x86_64.exe.gz",
+          "sha256": "3095dd49c76fe96a6792ca45d9e01e81c7f8fc178be1fa965631b5f352be5b34"
+        }
+      }
     }
   ]
 }

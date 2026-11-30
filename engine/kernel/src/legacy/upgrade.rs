@@ -170,7 +170,7 @@ pub fn pact_with(source: &str, doc: &Value, options: &Options) -> Result<Upgrade
       ));
       continue;
     }
-    match interaction {
+    match plugins::settle(&interaction, &options.bridges) {
       // One that needs a pact plugin is converted when its bridges can verify all of it, decided as a
       // run decides it (ADR 0115 decision 7). Otherwise its body or rules are the plugin's, and a
       // contract converted without it would assert less than the pact does (staged plan S1.8).

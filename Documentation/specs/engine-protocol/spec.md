@@ -802,8 +802,10 @@ Schema: [`schemas/v1/verification.schema.json`](schemas/v1/verification.schema.j
   the exchange runs without it; with `options.unhandled-states: "fail"` the variant fails instead,
   with `component-unavailable`, `details.component` `hook/state-setup`, `details.reason`
   `state-unhandled` and `details.state` (lifecycle-hooks spec §3.2, ADR 0058).
-  A v1–v4 interaction that needs a pact-plugins plugin (its `pluginConfiguration` names one, or it
-  uses a matcher only a plugin the pact names provides) is verified through the plugin's bridge,
+  A v1–v4 interaction that needs a pact-plugins plugin (its `pluginConfiguration` names one, it
+  uses a matcher only a plugin the pact names provides, or the bridge of one the pact names claims one
+  of its bodies' types or its `transport`,
+  [ADR 0116](../../decisions/0116-a-plugin-owns-what-its-bridge-claims-and-a-mock-has-it-fill-its-own-bodies.md)) is verified through the plugin's bridge,
   `janus-plugin-bridge` (component-interfaces spec §9.3.1), when the run has one that can verify all of
   it: each body a bridged content matcher claims is compared by it, and a request body with generators is
   filled by its content generator ([ADR

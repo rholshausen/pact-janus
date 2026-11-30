@@ -61,7 +61,7 @@ superseding ADR instead.
 | [0042](0042-compile-the-collection-rules-of-a-v1-v4-pact-as-todays-verifier-applies-them.md) | Compile the collection rules of a v1–v4 pact as today's verifier applies them | accepted (its reading of `EachValue` and that part of decision 2 superseded by 0107) |
 | [0043](0043-check-a-pacts-content-type-once-on-the-header.md) | Check a pact's Content-Type once, on the header | accepted |
 | [0044](0044-reach-a-hook-endpoint-as-a-provider-is-and-try-a-state-call-three-times.md) | Reach a hook endpoint as a provider is, and try a state call three times | accepted |
-| [0045](0045-refuse-an-interaction-that-needs-a-pact-plugin-by-name-and-verify-the-rest.md) | Refuse an interaction that needs a pact plugin by name, and verify the rest | accepted |
+| [0045](0045-refuse-an-interaction-that-needs-a-pact-plugin-by-name-and-verify-the-rest.md) | Refuse an interaction that needs a pact plugin by name, and verify the rest | accepted (decision 1 amended by 0116) |
 | [0046](0046-ask-a-provider-for-a-message-through-produce-message-and-let-the-transport-name-its-parts.md) | Ask a provider for a message through `produce-message`, and let the transport name its parts | accepted |
 | [0047](0047-upgrade-a-body-into-its-components-document-and-check-its-type-on-the-header.md) | Upgrade a body into its component's document, and check its type on the header | accepted; amended by 0048 |
 | [0048](0048-carry-generators-on-shapes-and-fill-fresh-values-where-a-value-is-produced.md) | Carry generators on shapes, and fill fresh values where a value is produced | accepted |
@@ -126,12 +126,13 @@ superseding ADR instead.
 | [0107](0107-apply-the-rules-below-an-eachvalue-matcher-as-the-verifier-pinned-at-1-5-0-does.md) | Apply the rules below an `eachValue` matcher, as the verifier pinned at 1.5.0 does | accepted |
 | [0108](0108-a-subprocess-component-is-a-program-and-its-arguments-and-its-process-is-the-unit-of-recreation.md) | A subprocess component is a program and its arguments, and its process is the unit of recreation | accepted |
 | [0109](0109-a-bridged-plugins-content-matcher-is-one-compare-contents-action-and-its-catalogue-a-handshake-capability.md) | A bridged plugin's content matcher is one compare-contents action, and its catalogue a handshake capability | accepted |
-| [0110](0110-a-v1-v4-plugin-body-compiles-to-its-bridges-compare-contents-and-one-node-reports-each-mismatch-it-found.md) | A v1–v4 plugin body compiles to its bridge's compare-contents, and one node reports each mismatch it found | accepted (decision 6 refined for the SDKs by 0112; decision 5's `rules` narrowed by 0113) |
+| [0110](0110-a-v1-v4-plugin-body-compiles-to-its-bridges-compare-contents-and-one-node-reports-each-mismatch-it-found.md) | A v1–v4 plugin body compiles to its bridge's compare-contents, and one node reports each mismatch it found | accepted (decision 6 refined for the SDKs by 0112; decision 5's `rules` narrowed by 0113; decision 3 amended by 0116) |
 | [0111](0111-a-plugin-transports-exchange-is-one-send-and-its-verdict-a-reply-the-bridges-action-reads.md) | A plugin transport's exchange is one send, and its verdict a reply the bridge's action reads | accepted (decisions 2 and 5 amended by 0114) |
 | [0112](0112-release-janus-plugin-bridge-with-the-engine-and-let-a-verifier-find-it-where-it-is-named.md) | Release janus-plugin-bridge with the engine, and let a verifier find it where it is named | accepted |
 | [0113](0113-a-plugins-field-level-rule-and-generator-are-its-bridges-match-field-and-generate-field-on-one-value.md) | A plugin's field-level rule and generator are its bridge's match-field and generate-field, on one value | accepted |
 | [0114](0114-a-transport-may-prepare-the-request-hooks-see-and-a-send-may-answer-with-output.md) | A transport may prepare the request hooks see, and a send may answer with output | accepted |
-| [0115](0115-a-contract-records-a-plugin-interaction-as-its-bridges-operators-and-names-its-plugins.md) | A contract records a plugin interaction as its bridge's operators, and names its plugins | accepted |
+| [0115](0115-a-contract-records-a-plugin-interaction-as-its-bridges-operators-and-names-its-plugins.md) | A contract records a plugin interaction as its bridge's operators, and names its plugins | accepted (decision 6 amended by 0116) |
+| [0116](0116-a-plugin-owns-what-its-bridge-claims-and-a-mock-has-it-fill-its-own-bodies.md) | A plugin owns what its bridge claims, and a mock has it fill its own bodies | accepted |
 
 ## Decision backlog
 

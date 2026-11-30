@@ -2137,28 +2137,26 @@ fn prepare_legacy(
   contributions: &Contributions,
   redaction: &Redaction,
 ) -> Prepared {
-  match &pact.interactions[index] {
+  let bridges = Bridges::read(contributions.capabilities());
+  match &legacy_plugins::settle(&pact.interactions[index], &bridges) {
     PactInteraction::Http(http) => prepare_legacy_http(pact, http, index, format, redaction),
     PactInteraction::Message(message) => prepare_legacy_message(pact, message, index, format, redaction),
     // ADR 0110 decision 5: verified through the plugins' bridges when they can verify all of it.
-    PactInteraction::NeedsPlugins(needs) => {
-      let bridges = Bridges::read(contributions.capabilities());
-      match legacy_plugins::bridged(needs, &bridges, &pact.plugins) {
-        Ok(Bridged::Interaction(PactInteraction::Http(http))) => {
-          prepare_legacy_http(pact, &http, index, format, redaction)
-        }
-        Ok(Bridged::Interaction(PactInteraction::Message(message))) => {
-          prepare_legacy_message(pact, &message, index, format, redaction)
-        }
-        Ok(Bridged::Interaction(PactInteraction::NeedsPlugins(_))) => {
-          refuse_plugin_interaction(pact, needs, index, format, &Refused::Kind)
-        }
-        Ok(Bridged::Transport(transport)) => {
-          prepare_plugin_transport(pact, needs, &transport, index, format, redaction)
-        }
-        Err(refused) => refuse_plugin_interaction(pact, needs, index, format, &refused),
+    PactInteraction::NeedsPlugins(needs) => match legacy_plugins::bridged(needs, &bridges, &pact.plugins) {
+      Ok(Bridged::Interaction(PactInteraction::Http(http))) => {
+        prepare_legacy_http(pact, &http, index, format, redaction)
       }
-    }
+      Ok(Bridged::Interaction(PactInteraction::Message(message))) => {
+        prepare_legacy_message(pact, &message, index, format, redaction)
+      }
+      Ok(Bridged::Interaction(PactInteraction::NeedsPlugins(_))) => {
+        refuse_plugin_interaction(pact, needs, index, format, &Refused::Kind)
+      }
+      Ok(Bridged::Transport(transport)) => {
+        prepare_plugin_transport(pact, needs, &transport, index, format, redaction)
+      }
+      Err(refused) => refuse_plugin_interaction(pact, needs, index, format, &refused),
+    },
   }
 }
 

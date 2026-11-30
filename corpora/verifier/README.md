@@ -118,7 +118,9 @@ interaction of a pact it did not fetch is `absent` there too.
   TLS (S1.5).
 - `plugins/`: pacts whose bodies a pact-plugins plugin owns (S5.2d, ADR 0110): pact-plugins' CSV example,
   over HTTP, its request body filled by the plugin's content generator, and its protobuf JVM example's
-  messages, each passing and failing. Both verifiers load the plugins
+  messages, each passing and failing. Three have no `pluginConfiguration`, so only the body's type says
+  whose it is (S5.2f2, ADR 0116): `matt-request` and its mismatch, whose plugin returns none, and
+  `csv-unconfigured`, which a verifier that skips the plugin passes and today's fails. Both verifiers load the plugins
   `plugin-bridge/pact-plugins.json` pins from `PACT_PLUGIN_DIR` (`.github/scripts/pact-plugins.sh`
   installs them), and `janus verify` reaches them through `janus-plugin-bridge`, which
   `JANUS_PLUGIN_BRIDGE` names, as CI's job sets them. And the gRPC area calculator's (S5.2e, ADR 0111),

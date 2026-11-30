@@ -1,0 +1,31 @@
+{
+  "description": "pact-plugins' CSV example with its pluginConfiguration taken out. The plugin cannot read the body without it, so it fails although the provider answers with the pact's own octets: compared by a built-in component it would pass",
+  "source": "staged plan S5.2f2; ADR 0116; plugins/csv-report's pact, its first interaction, with no pluginConfiguration",
+  "pacts": [
+    "CsvClient-CsvServer.json"
+  ],
+  "provider": {
+    "kind": "scripted",
+    "state-callback": "none",
+    "routes": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/reports/report001.csv"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "content-type": [
+              "text/csv;charset=utf-8"
+            ]
+          },
+          "body": {
+            "text": "Name,100,2000-01-01\n"
+          }
+        }
+      }
+    ]
+  },
+  "expected": "fail"
+}

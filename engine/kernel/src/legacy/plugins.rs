@@ -23,6 +23,7 @@ use pact_models::bodies::OptionalBody;
 use pact_models::content_types::ContentType;
 use pact_models::generators::{Generator, GeneratorCategory};
 use pact_models::matchingrules::{Category, MatchingRule, MatchingRules};
+use pact_models::v4::message_parts::MessageContents;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
@@ -310,7 +311,134 @@ impl PluginTransport {
   }
 }
 
-/// `needs` as it is verified through the run's bridges: carried over a plugin's transport its bridge drives,
+/// `interaction` with the plugins it needs settled by the bridges a run has (ADR 0116): the ones the pact
+/// says it needs, and each the pact names whose bridge claims one of its bodies' types or its transport.
+/// One that needs none is the plain interaction. One that says it needs none, where a plugin the pact names
+/// has no bridge to ask, needs that plugin unless no plugin is likely to own it, and [`bridged`] then
+/// refuses it by name. Every caller of [`bridged`] settles first, so a run, an explanation and a
+/// conversion agree.
+pub fn settle(interaction: &PactInteraction, bridges: &Bridges) -> PactInteraction {
+  let PactInteraction::NeedsPlugins(needs) = interaction else {
+    return interaction.clone();
+  };
+  let stated = !needs.plugins.is_empty();
+  let mut plugins = needs.plugins.clone();
+  plugins.extend(
+    needs
+      .named
+      .iter()
+      .filter(|plugin| {
+        bridges
+          .served
+          .get(*plugin)
+          .is_some_and(|served| served.claims(needs))
+      })
+      .cloned(),
+  );
+  if plugins.is_empty() && !unlikely_a_plugins(needs) {
+    plugins.extend(
+      needs
+        .named
+        .iter()
+        .filter(|plugin| !bridges.served.contains_key(*plugin))
+        .cloned(),
+    );
+  }
+  plugins.sort();
+  plugins.dedup();
+  match (&needs.inner, stated || !plugins.is_empty()) {
+    (Some(inner), false) => (**inner).clone(),
+    _ => PactInteraction::NeedsPlugins(PluginInteraction {
+      plugins,
+      ..needs.clone()
+    }),
+  }
+}
+
+impl Served {
+  /// Whether one of `needs`' bodies, or its transport, is this plugin's.
+  fn claims(&self, needs: &PluginInteraction) -> bool {
+    let transport = needs.transport.as_ref().is_some_and(|transport| {
+      self
+        .transports
+        .iter()
+        .any(|(key, _)| key.eq_ignore_ascii_case(transport))
+    });
+    transport
+      || body_types(needs).iter().any(|content_type| {
+        self
+          .matchers
+          .iter()
+          .chain(&self.generators)
+          .any(|(patterns, _)| patterns.iter().any(|pattern| claims(pattern, content_type)))
+      })
+  }
+}
+
+/// The type of each body an interaction has, whichever part it is in.
+fn body_types(needs: &PluginInteraction) -> Vec<String> {
+  let message = |contents: &Option<MessageContents>| {
+    contents
+      .as_ref()
+      .filter(|contents| contents.contents.is_present())
+      .and_then(MessageContents::message_content_type)
+  };
+  let types = match needs.inner.as_deref() {
+    Some(PactInteraction::Http(http)) => vec![
+      http
+        .request
+        .body
+        .is_present()
+        .then(|| super::pact::part_content_type(&http.request)),
+      http
+        .response
+        .body
+        .is_present()
+        .then(|| super::pact::part_content_type(&http.response)),
+    ],
+    Some(PactInteraction::Message(found)) => vec![message(&found.sent), message(&found.expected)],
+    _ => Vec::new(),
+  };
+  types
+    .into_iter()
+    .flatten()
+    .map(|content_type| content_type.to_string())
+    .collect()
+}
+
+/// Whether no plugin is likely to own what a verifier compares of `needs`, so it can be verified with a
+/// plugin's bridge missing (ADR 0116 decision 2): a body every verifier reads itself, or none, carried as
+/// every verifier carries one.
+fn unlikely_a_plugins(needs: &PluginInteraction) -> bool {
+  let carried = needs
+    .transport
+    .as_deref()
+    .is_none_or(|transport| ["http", "https", "message"].contains(&transport));
+  let compared = match needs.inner.as_deref() {
+    Some(PactInteraction::Http(http)) => http
+      .response
+      .body
+      .is_present()
+      .then(|| super::pact::part_content_type(&http.response)),
+    Some(PactInteraction::Message(message)) => message
+      .expected
+      .as_ref()
+      .filter(|contents| contents.contents.is_present())
+      .and_then(MessageContents::message_content_type),
+    _ => None,
+  };
+  carried
+    && compared.is_none_or(|content_type| {
+      let base = format!("{}/{}", content_type.main_type, content_type.sub_type);
+      content_type.is_json()
+        || content_type.is_xml()
+        || content_type.main_type == "multipart"
+        || base == "application/x-www-form-urlencoded"
+        || base == "text/plain"
+    })
+}
+
+/// `needs`, [`settle`]d, as it is verified through the run's bridges: carried over a plugin's transport its bridge drives,
 /// or its HTTP or message interaction, with the body a plugin's content matcher claims compiled to its
 /// bridge's action; or why it cannot be.
 pub fn bridged(

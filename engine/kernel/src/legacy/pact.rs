@@ -127,8 +127,12 @@ pub struct PluginInteraction {
   pub id: Option<String>,
   pub pending: bool,
   pub provider_states: Vec<ProviderState>,
-  /// The plugins it needs, by the names the pact gives them, sorted.
+  /// The plugins it needs, by the names the pact gives them, sorted. Empty when it names none, until
+  /// [`super::plugins::settle`] has asked the bridges.
   pub plugins: Vec<String>,
+  /// Every plugin the pact's metadata names, sorted: any may own one of its bodies or its transport,
+  /// which only that plugin's bridge can say (ADR 0116 decision 1).
+  pub named: Vec<String>,
   /// The interaction as it is verified once its plugin bodies are its bridges' to compare: HTTP or a
   /// message. `None` for a kind that is neither.
   pub inner: Option<Box<PactInteraction>>,
@@ -240,21 +244,25 @@ impl PactInteraction {
 }
 
 /// Every interaction in `pact` the engine takes on, in the pact's order. An interaction that needs a
-/// plugin ([`plugins_needed`]) is [`PactInteraction::NeedsPlugins`], whatever its kind. Of the rest,
+/// plugin ([`plugins_needed`]) is [`PactInteraction::NeedsPlugins`], whatever its kind, and so is any in
+/// a pact that names plugins, until [`super::plugins::settle`] has asked their bridges (ADR 0116). Of the rest,
 /// HTTP ones are [`PactInteraction::Http`]: `Interaction::as_v4_http` is `pact_models`' one downcast
 /// that is uniform across every pact spec version (v1–v3's `RequestResponseInteraction` converts
 /// itself on the call; a genuine v4 `SynchronousHttp` is a passthrough). Messages are
 /// [`PactInteraction::Message`] (staged plan S1.7): a v3 message converts itself to a v4
 /// asynchronous one, so both versions read alike.
 pub fn interactions(pact: &dyn Pact) -> Vec<PactInteraction> {
-  let named: Vec<String> = pact.plugin_data().into_iter().map(|plugin| plugin.name).collect();
+  let mut named: Vec<String> = pact.plugin_data().into_iter().map(|plugin| plugin.name).collect();
+  named.sort();
+  named.dedup();
   pact
     .interactions()
     .into_iter()
     .filter_map(|interaction| {
       let plain = plain_interaction(interaction.as_ref());
       let plugins = plugins_needed(interaction.as_ref(), &named);
-      if plugins.is_empty() {
+      // In a pact that names plugins, one that says nothing of needing any may still (ADR 0116).
+      if plugins.is_empty() && (named.is_empty() || plain.is_none()) {
         return plain;
       }
       let v4 = interaction.as_v4();
@@ -264,6 +272,7 @@ pub fn interactions(pact: &dyn Pact) -> Vec<PactInteraction> {
         pending: interaction.pending(),
         provider_states: interaction.provider_states(),
         plugins,
+        named: named.clone(),
         inner: plain.map(Box::new),
         configuration: v4
           .as_ref()
@@ -371,14 +380,17 @@ fn message_interaction(
   })
 }
 
-/// Every HTTP interaction in `pact` that needs no plugin: [`interactions`]' `Http` entries.
+/// Every HTTP interaction in `pact` that needs no plugin, as a run with no bridges settles it.
 pub fn http_interactions(pact: &dyn Pact) -> Vec<LegacyInteraction> {
+  let bridges = super::plugins::Bridges::default();
   interactions(pact)
     .into_iter()
-    .filter_map(|interaction| match interaction {
-      PactInteraction::Http(http) => Some(*http),
-      PactInteraction::Message(_) | PactInteraction::NeedsPlugins(_) => None,
-    })
+    .filter_map(
+      |interaction| match super::plugins::settle(&interaction, &bridges) {
+        PactInteraction::Http(http) => Some(*http),
+        PactInteraction::Message(_) | PactInteraction::NeedsPlugins(_) => None,
+      },
+    )
     .collect()
 }
 

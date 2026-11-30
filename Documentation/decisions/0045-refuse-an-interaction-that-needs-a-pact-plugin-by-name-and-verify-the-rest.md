@@ -1,6 +1,8 @@
 # 0045 — Refuse an interaction that needs a pact plugin by name, and verify the rest
 
-- **Status**: accepted
+- **Status**: accepted; decision 1 is amended by
+  [ADR 0116](0116-a-plugin-owns-what-its-bridge-claims-and-a-mock-has-it-fill-its-own-bodies.md), as a plugin also owns
+  what its bridge claims
 - **Date**: 2026-10-23
 - **Plan tasks**: S1.8
 - **Evidence**: pact-reference's `pact_verifier` (`verify_provider_async` loads `pact.plugin_data()`
