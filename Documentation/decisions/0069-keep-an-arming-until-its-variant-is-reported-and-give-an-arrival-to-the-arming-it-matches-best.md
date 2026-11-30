@@ -1,6 +1,7 @@
 # 0069 — Keep an arming until its variant is reported, and give an arrival to the arming it matches best
 
-- **Status**: accepted
+- **Status**: accepted; for a transport kind that hosts its own mock, amended by
+  [ADR 0117](0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md)
 - **Date**: 2026-11-04
 - **Plan tasks**: S2.13
 - **Evidence**: engine-protocol spec §8.2 (`serve-variant`: "Multiple interactions may be armed

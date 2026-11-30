@@ -39,8 +39,9 @@ use std::time::Duration;
 pub(crate) struct ArmedExchange {
   pub handle: String,
   pub variant_id: String,
-  /// The interaction's plan, pinned to this variant's assignment (plan-grammar spec §5.1); only
-  /// its `request` subtree is read here.
+  /// The interaction's plan, pinned to this variant's assignment (plan-grammar spec §5.1). An
+  /// arrival is matched against its initiating part's subtree, and what a mock its transport hosts
+  /// found is read by its answering part's (ADR 0117).
   pub request_plan: Arc<Plan>,
   /// The response [`crate::variant::generate::interaction`] produced for this variant — replayed
   /// verbatim on a match, the consumer side's own mirror of variant-semantics spec §5.2's
@@ -91,9 +92,9 @@ pub(crate) struct ExchangeState {
 
 impl ExchangeState {
   /// Arm `armed`, replacing its handle's arming if it has one; it goes last (ADR 0069 decision 2).
-  pub fn arm(&mut self, armed: ArmedExchange) {
+  pub fn arm(&mut self, armed: Arc<ArmedExchange>) {
     self.armed.retain(|other| other.handle != armed.handle);
-    self.armed.push(Arc::new(armed));
+    self.armed.push(armed);
   }
 }
 
@@ -439,6 +440,52 @@ pub(crate) fn handle_arrival(
   drop(state);
   exchange.settled.notify_all();
   exchange.tell(event);
+}
+
+/// What a mock its transport hosts found (ADR 0117 decision 3), as one exchange of the variant `armed` is:
+/// `found` is what the mock answered as it stopped, whose `answering` part the variant's own plan reads, or
+/// why it answered nothing, which verifies nothing (decision 4).
+pub(crate) fn judged(
+  armed: &ArmedExchange,
+  found: Result<&Parts, &str>,
+  answering: &str,
+  content: Option<&dyn ContentComponent>,
+) -> Exercised {
+  let mismatches = match found {
+    Ok(found) => {
+      let resolver = parts_resolver(found, &armed.content_types, content);
+      let executed = execute_with(
+        &armed.request_plan,
+        &resolver,
+        None,
+        Some(armed.contributions.as_ref()),
+      );
+      let (_, mut mismatches) = outcome(find_container(&executed, answering).unwrap_or(&executed));
+      let mut secrets = (*armed.secrets).clone();
+      secrets.collect_parts(&armed.redacted, found);
+      crate::legacy::recorded::verdict_secrets(found, &armed.redacted, &mut secrets);
+      secrets.scrub_mismatches(&mut mismatches);
+      mismatches
+        .iter()
+        .map(|mismatch| mismatch_json(mismatch, false))
+        .collect()
+    }
+    Err(why) => vec![serde_json::json!({
+      "message": format!("the mock could not be asked what it found: {}", armed.secrets.scrub(why)),
+      "action": "transport:stop",
+    })],
+  };
+  let outcome = if mismatches.is_empty() {
+    ExchangeOutcome::Verified
+  } else {
+    ExchangeOutcome::Failed
+  };
+  tracing::debug!(handle = %armed.handle, variant = %armed.variant_id, ?outcome, "the variant's mock was judged");
+  Exercised {
+    outcome,
+    parts: Arc::clone(&armed.response_parts),
+    mismatches,
+  }
 }
 
 /// The armed reply, with every position the answering part's shapes give a generator filled with a

@@ -256,6 +256,7 @@ fn one_hung_call_takes_every_instance_in_the_process_and_says_which() {
         instance: instance.to_string(),
         kind: "line".to_string(),
         role: "serve".to_string(),
+        exchanges: Vec::new(),
         options: None,
       })
       .expect("it starts");
@@ -313,6 +314,7 @@ fn a_poll_that_waits_longer_than_the_deadline_is_not_a_timeout() {
       instance: "t-1".to_string(),
       kind: "line".to_string(),
       role: "serve".to_string(),
+      exchanges: Vec::new(),
       options: None,
     })
     .expect("it starts");

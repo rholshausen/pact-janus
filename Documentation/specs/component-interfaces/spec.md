@@ -264,7 +264,7 @@ sense of, and the engine ignores members it does not know.
 
 | Member | Declared by | Each entry carries |
 |---|---|---|
-| `transports` | `transport` | `kind` (the open transport vocabulary: `http`, `message`, …), `roles` (`serve`, `drive`), optional `prepares` (§5.2.1) |
+| `transports` | `transport` | `kind` (the open transport vocabulary: `http`, `message`, …), `roles` (`serve`, `drive`), optional `prepares` (§5.2.1) and `hosts` (§5.3.1) |
 | `content-types` | `content` | `media-type` (a media type or a `type/*` pattern), optional `substitutions` (§6.3) and `degradations` (§6.4) |
 | `actions` | `matcher`, `content` | `name` (namespaced), optional `lazy` (plan grammar §2.4) |
 | `operators` | `matcher`, `content` | `name` (namespaced), `comparability` (§7.5), `variant-facet` (§7.4) |
@@ -351,12 +351,13 @@ Spike 1.5 restated the RFC's transport sketch in role-neutral terms after findin
 endpoint / drive requests at a provider" is HTTP-accented and does not survive messaging literally.
 What survived is five operations plus a disposition, and every scenario in that spike — HTTP mock, HTTP
 verification, message publish, message consume, sync-message both ways — is a composition of them.
-`prepare`, which only a kind that declares it answers, came later (§5.2.1):
+`prepare`, which only a kind that declares it answers, came later (§5.2.1), as did a mock the component
+hosts itself (§5.3.1):
 
 | Operation | Body → Result |
 |---|---|
-| `transport/start` | `{ instance, kind, role, options? }` → `{ endpoint }` |
-| `transport/stop` | `{ instance }` → `{ }` |
+| `transport/start` | `{ instance, kind, role, options?, exchanges? }` → `{ endpoint }` (`exchanges` for a kind that `hosts` only, §5.3.1) |
+| `transport/stop` | `{ instance }` → `{ reply? }` (`reply` for a kind that `hosts` only, §5.3.1) |
 | `transport/prepare` | `{ instance, parts }` → `{ parts }` (a kind that `prepares` only, §5.2.1) |
 | `transport/send` | `{ instance, parts, prepared-from?, await-reply?, timeout-ms? }` → `{ reply?, output? }` |
 | `transport/poll-inbound` | `{ instance, timeout-ms? }` → `{ inbound? }` |
@@ -436,6 +437,28 @@ negative-acknowledge or release it for redelivery, and an interface with no way 
 a broker-shaped hole in Phase 8. The engine MUST dispose of every arrival it polls; a transport whose
 kind has no such concept ignores it.
 
+#### 5.3.1 Hosting a mock
+
+Some transports can only be served by a mock of their own, which takes everything it serves before it
+listens, matches what arrives itself, and says afterwards what it found. A kind that declares
+**`hosts: true`** is served that way ([ADR 0117](../../decisions/0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md)):
+
+1. The engine calls `start` in the `serve` role with `exchanges`: for each variant the mock serves, the
+   `initiating` part (§5.7) a verifier would send, which for a kind that also `prepares` is what it
+   would give `prepare`.
+   A mock given none is an `invalid-config` error.
+2. The mock matches and answers its callers itself. The engine never sends the instance `poll-inbound`,
+   `reply` or `dispose`, and sees nothing that arrives.
+3. The engine calls `stop` once. The answer's `reply` is what the mock found, as the kind's `answering`
+   part, in the form a driven `send`'s reply has. The engine runs each served variant's own plan over
+   it, so one reply is the result of every variant the mock served.
+
+`stop` MUST answer with that part, whatever the mock found. If it fails, or answers without the part,
+nothing the mock served is verified. `stop` MUST also leave no mock running, even when it fails. The
+engine does not keep results between calls, so a mock lost with its process cannot be judged. A serve
+instance of any other kind is given no `exchanges`, and the `reply` of its `stop` is ignored. An in-tree
+transport declares `hosts` in code (§9.1).
+
 ### 5.4 What the transport does not decide
 
 - **Passive vs emissive is not the transport's.** Whether `consumer-session/serve-variant` means "arm
@@ -444,7 +467,8 @@ kind has no such concept ignores it.
   `poll-inbound` → match → `reply`, emissive is `send`. Spike 1.5 finding 3 is explicit that this
   distinction lands in the protocol, not here, and putting it here would give every transport an
   opinion about test semantics.
-- **Matching is not the transport's.** It carries parts; the kernel matches them.
+- **Matching is not the transport's.** It carries parts; the kernel matches them. A mock the transport
+  hosts is the exception (§5.3.1): the kernel reads only what it found.
 - **Content is not the transport's** (§4).
 
 ### 5.5 Which slots carry content
@@ -1429,8 +1453,22 @@ The bridge declares the `authorization`, `proxy-authorization` and `cookie` memb
 `<component>:verdict`'s value under test is the `verdict` slot: `ok` is `ok`, and otherwise the result is one
 `error` whose `mismatches` are each of the plugin's mismatches, located `at` its path, and each of its
 errors, unlocated. A plugin that answers either call with an error is that operation's `transport-failed`,
-with the plugin's message; one the bridge cannot reach is `unavailable`, as for any call. The bridge serves
-no plugin transport's mock: a `serve` instance is `operation-unsupported` (staged plan S5.2f3).
+with the plugin's message; one the bridge cannot reach is `unavailable`, as for any call.
+
+The kind `hosts` its mock (§5.3.1, [ADR 0117](../../decisions/0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md)).
+A `serve` instance is the plugin's own mock, in the plugin process that configured the interactions,
+because a plugin may serve what it remembers of them. Each of `exchanges` is a `request` part with the
+same `pact` and `key` slots, and the mock is given one v4 pact: every exchange's interaction, in order,
+with the configurations of the plugins they name merged. As `pact_ffi` starts one, it has no TLS and no
+test context. Its options are `host`, resolved to an address (default `127.0.0.1`), and `port` (default
+`0`, any free port). Its endpoint is `host`, `port` and the plugin's `base-url`. A plugin that answers
+`StartMockServer` with an error is `transport-failed`.
+
+`stop` calls `GetMockServerResults` and then `ShutdownMockServer`. Some plugins forget what a mock found
+once it is shut down, and the MATT plugin's shutdown says all is well whatever was found, so the results
+are the first call's or, when it found nothing, the second's. They are the reply's `verdict`: each
+mismatch `at` the plugin's path, with any `expected` and `actual`, and each error. It is `ok` when there
+are no results. If either call fails, so does `stop`.
 
 A plugin's **field-level** matching rule and generator (pact-plugins' proposal 006, a plugin of interface
 version 2: the `creditcard` example registers both, keyed `creditcard`) are reached one value at a time,

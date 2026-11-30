@@ -203,7 +203,7 @@ impl TransportComponent for HttpTransport {
     if let Some(Instance::Serve(mut instance)) = removed {
       instance.server.stop();
     }
-    Ok(StopResult {})
+    Ok(StopResult::default())
   }
 
   /// `send` (spec §5.2) — the drive role's whole job: one request at the provider, its reply back

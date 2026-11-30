@@ -501,7 +501,7 @@ impl TransportComponent for UndeliverableTransport {
     })
   }
   fn stop(&self, _: component::Stop) -> Result<component::StopResult, component::ComponentError> {
-    Ok(component::StopResult {})
+    Ok(component::StopResult::default())
   }
   fn send(&self, _: component::Send) -> Result<component::SendResult, component::ComponentError> {
     Err(component::ComponentError::transport_failed("no drive role here"))

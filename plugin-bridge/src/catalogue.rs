@@ -204,12 +204,13 @@ pub fn handshake(plugin: &Plugin, entries: &[Entry]) -> Value {
       .map(|kind| {
         json!({
           "kind": kind,
-          "roles": ["drive"],
+          "roles": ["drive", "serve"],
           "exchange-parts": {
             "initiating": crate::transport::INITIATING,
             "answering": crate::transport::ANSWERING
           },
           "prepares": true,
+          "hosts": true,
           "credential-members": {
             crate::transport::INITIATING: { crate::transport::METADATA: crate::transport::CREDENTIALS }
           }
@@ -293,9 +294,10 @@ mod tests {
         ],
         "transports": [{
           "kind": "grpc",
-          "roles": ["drive"],
+          "roles": ["drive", "serve"],
           "exchange-parts": { "initiating": "request", "answering": "response" },
           "prepares": true,
+          "hosts": true,
           "credential-members": {
             "request": { "metadata": ["authorization", "proxy-authorization", "cookie"] }
           }

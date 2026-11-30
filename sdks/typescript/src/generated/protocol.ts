@@ -416,7 +416,7 @@ export interface ServeVariant {
 
 export interface ServeVariantResult {
   /**
-   * An emissive interaction with no transport of its kind started in the session: the variant's message, every part of it, as a transport would carry it, for the host to hand to its test (spec.md §8.2, ADR 0067). Absent for a passive interaction, which is armed instead.
+   * An emissive interaction with no transport of its kind started in the session: the variant's message, every part of it, as a transport would carry it, for the host to hand to its test (spec.md §8.2, ADR 0067). A message converted over a pact plugin's transport, whose mock the plugin hosts: the message as the plugin configured it, for its test to read, which exercises nothing (ADR 0117). Absent for any other passive interaction, which is armed instead.
    */
   parts?: {
     [k: string]: {

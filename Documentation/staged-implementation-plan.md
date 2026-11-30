@@ -3217,8 +3217,44 @@ The component model, opened to the ecosystem.
       then that, and pact-js's `startTransport`.
       *Exit:* a pact-js test against the protobuf plugin's gRPC mock passes and fails as it does today, and
       its contract verifies through the bridge.
+      *Done 2026-12-01* ([ADR 0117](decisions/0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md)):
+      - The exit was checked by running 14 scenarios, 11 with the protobuf plugin and 3 with MATT, on
+        pact-js 17.1.4 (pact-core 20.2.0) and on the facade, with the same pinned plugins. Both passed
+        and failed the same ones, wrote the same interactions, got the same gRPC answers and handed the
+        test the same message. This was run once, by hand, and is not in CI. Its failure messages showed
+        that the facade left out the place a plugin gives for each mismatch, which pact-js prints, so
+        the facade now prints it too. They differ in three ways, as meant: the facade names a method that
+        was never called, where pact-js prints nothing; it redacts credentials; and it refuses a transport
+        that no plugin provides before the test runs, where pact-js runs the test and then fails it.
+      - A transport kind may declare `hosts`. `start-transport` then starts its mock with every armed
+        variant of the kind, and the plugin matches and answers its callers itself. The first report stops
+        the mock, and what the plugin found is the result of every variant it served. A verdict is read
+        as a verifier reads one, by the bridge's `verdict` action. A mock that cannot be asked verifies
+        nothing.
+      - The real plugins settled how a mock is judged. The protobuf plugin forgets its results when it is
+        shut down. The MATT plugin's shutdown says `ok` after a mismatch, so judging as pact-jvm does,
+        by the shutdown alone, would pass a failing test. The bridge asks for results and then shuts the
+        mock down, and counts what either call finds. MATT also serves what its process last
+        configured, whatever pact it is given, so its mock must run in the bridge that configured it.
+      - Found on the way: S5.2f1 and S5.2f2 wrote a plugin's rules, its configuration and a transport's
+        pact in hash-map order, and the engine's own `pact_models` version into the pact. Upgrading one
+        gRPC pact five times gave five different files, and a second run of a recorded test could have
+        been a `contract-conflict`. No release had it. All of it is now in name order, the pact keeps
+        its own `pactRust`, and a test in `plugin_contracts.rs` fails without that.
+      - The engine sees none of a mock's callers, so it learns a credential one sent only from the mismatch
+        that quotes it. It removes that, and any in the pact the mock was given, from every result.
+      - `sdks/typescript/test/plugins.test.ts` runs pact-plugins' JS gRPC consumer test and pact-js's MATT
+        TCP test on the facade. It covers a match, a mismatch, a method that is never called, two methods
+        on one mock, the same bytes from a second run, and a credential. The gRPC contract verifies
+        against the area calculator through the bridge, and fails when it answers nothing. The gRPC
+        client is `node:http2`, so there is no new dependency.
+      - Five deliberate faults in the kernel each fail `engine/kernel/tests/plugin_mock.rs`.
+      - Not done: HTTP interactions added to a `Pact` whose message test uses a mock are not recorded, where
+        pact-js writes them untested.
     - **S5.2f4 pact-jvm's plugin DSL** — **M**. `PactBuilder`'s `usingPlugin` and `with`, and
-      `@MockServerConfig` for a plugin's transport, over what S5.2f2 and S5.2f3 build.
+      `@MockServerConfig` for a plugin's transport, over what S5.2f2 and S5.2f3 build. pact-jvm hands a
+      plugin's mock its transport configuration (`transport_config` in the test context), which pact-js
+      does not and ADR 0117's mock has no option for, so this item adds it.
       *Exit:* a content test and a gRPC test written for pact-jvm pass on the facade with only their imports
       changed, and their contracts verify through the bridge.
   - **S5.2g Matcher-only plugins, and version 2's field operations** — **S**. A plugin that contributes

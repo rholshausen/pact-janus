@@ -319,7 +319,8 @@ jobs:
           cache-dependency-path: sdks/typescript/package-lock.json
       - name: pact-js's plugin example, recorded and verified
         # S5.2f2 (ADR 0115, ADR 0116): pact-js's plugin API on the TypeScript facade, with the engine, the
-        # bridge and the pinned MATT and CSV plugins. The test skips where the plugins are not set, so
+        # bridge and the pinned plugins, and S5.2f3 (ADR 0117) the MATT and protobuf plugins' own mocks, the
+        # gRPC contract verified against JANUS_AREA_CALCULATOR. The test skips where they are not set, so
         # JANUS_PLUGINS_REQUIRED makes it fail here instead.
         working-directory: sdks/typescript
         run: |

@@ -23,6 +23,11 @@
         "options": {
           "type": "object",
           "description": "Transport-specific configuration. An open document the interface leaves to each transport; the built-in HTTP transport's are http-transport.schema.json's (spec.md §5.6)."
+        },
+        "exchanges": {
+          "type": "array",
+          "description": "What a serve instance of a kind that declares 'hosts' serves: for each variant, the parts a verifier would give 'prepare' (spec.md §5.3.1, ADR 0117). Absent for any other instance.",
+          "items": { "$ref": "parts.schema.json" }
         }
       }
     },
@@ -42,7 +47,13 @@
     },
     "StopResult": {
       "title": "StopResult",
-      "type": "object"
+      "type": "object",
+      "properties": {
+        "reply": {
+          "$ref": "parts.schema.json",
+          "description": "What a mock its kind 'hosts' found, as the kind's 'answering' part: what the plan of each variant it served is run over (spec.md §5.3.1, ADR 0117). Required of such a serve instance, and absent for any other."
+        }
+      }
     },
     "Prepare": {
       "title": "Prepare",

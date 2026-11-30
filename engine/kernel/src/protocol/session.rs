@@ -106,6 +106,8 @@ struct Converted {
   plugins: Vec<PactPlugin>,
   /// How a plugin fills the body it owns each time it is served (ADR 0116 decision 4).
   fill: Option<Arc<Fill>>,
+  /// The message a test of a plugin transport's mock is given to read (ADR 0117 decision 7).
+  given: Option<Parts>,
 }
 
 /// The test's verdict on one variant (ADR 0064 decision 1): whether it passed, and what it failed
@@ -209,6 +211,15 @@ pub(crate) struct TransportRun {
   task: Option<Task>,
 }
 
+/// A mock its transport hosts (ADR 0117): the variants it was started with. It matches and answers what
+/// arrives itself, so nothing drives it, and [`ConsumerSession::judge`] stops it and reads what it found.
+struct HostedMock {
+  instance: String,
+  kind: String,
+  component: Arc<dyn TransportComponent>,
+  serves: Vec<ArmedExchange>,
+}
+
 /// `consumer-session/variants` (variant-semantics spec §3.9): a malformed policy vs. an unknown
 /// handle are different failures at the protocol boundary.
 #[derive(Debug)]
@@ -223,6 +234,9 @@ pub enum VariantsError {
 pub enum StartTransportError {
   Component(ComponentError),
   Spawn(SpawnError),
+  /// The kind hosts its own mock, which is started with what it serves, and nothing is armed for it
+  /// (ADR 0117 decision 2).
+  NothingArmed,
 }
 
 #[derive(Debug)]
@@ -234,6 +248,11 @@ pub enum ServeVariantError {
   /// An emissive interaction whose kind a started transport serves: delivering through it is S6.2's
   /// (ADR 0067 decision 5), and until it is built the engine says so rather than claim a delivery.
   DeliveryUnsupported {
+    kind: String,
+  },
+  /// The kind hosts its own mock, and one is running: it serves what it was started with (ADR 0117
+  /// decision 2).
+  MockStarted {
     kind: String,
   },
 }
@@ -258,6 +277,8 @@ pub(crate) struct ConsumerSession {
   /// loop (plan task 4.5). A session MAY start several; `serve_variant` arms every one of the
   /// interaction's transport kind.
   transports: Vec<TransportRun>,
+  /// The mocks `start-transport` started of kinds that host their own (ADR 0117).
+  hosted: Vec<HostedMock>,
   /// The components this session can call (component-interfaces spec §10): the ones `create`'s
   /// `config.components` declared, ahead of the embedding's in-tree ones. They end with the session.
   scope: Scope,
@@ -309,6 +330,7 @@ impl ConsumerSession {
       order: Vec::new(),
       next_handle: 1,
       transports: Vec::new(),
+      hosted: Vec::new(),
       scope,
       verdicts_required,
       refused: Vec::new(),
@@ -555,6 +577,7 @@ impl ConsumerSession {
         recorded: example.clone(),
         plugins: built.plugins.clone(),
         fill: built.fill.clone().map(Arc::new),
+        given: built.given.clone(),
       });
     }
     Ok(handle)
@@ -582,6 +605,7 @@ impl ConsumerSession {
         instance: instance.clone(),
         kind: kind.to_string(),
         role: "serve".to_string(),
+        exchanges: Vec::new(),
         options,
       })
       .map_err(StartTransportError::Component)?;
@@ -627,12 +651,132 @@ impl ConsumerSession {
     Ok(result.endpoint)
   }
 
+  /// `consumer-session/start-transport` of a kind that hosts its own mock (ADR 0117 decision 2): start
+  /// it with every variant armed for the kind. Nothing drives it, so it needs no background work.
+  pub fn start_hosted(
+    &mut self,
+    kind: &str,
+    component: Arc<dyn TransportComponent>,
+    instance: String,
+    options: Option<Value>,
+  ) -> Result<Value, StartTransportError> {
+    let serves: Vec<ArmedExchange> = self
+      .order
+      .iter()
+      .filter(|handle| {
+        let entry = &self.interactions[*handle];
+        passive_kind(&entry.spec).is_some_and(|passive| passive == kind)
+      })
+      .filter_map(|handle| self.armed_exchange(handle, kind))
+      .collect();
+    if serves.is_empty() {
+      return Err(StartTransportError::NothingArmed);
+    }
+    let initiating = component.exchange_parts().initiating;
+    let content = self.scope.content();
+    let mut exchanges = Vec::with_capacity(serves.len());
+    let mut secured = Vec::with_capacity(serves.len());
+    for mut armed in serves {
+      let mut exchange = exchange::wire_parts(
+        &armed.response_parts,
+        &armed.content_types,
+        &armed.content_shapes,
+        content.as_deref(),
+      );
+      exchange.retain(|part, _| *part == initiating);
+      // What the mock was given is what the plugin may repeat, and it names credentials no shape does.
+      let mut secrets = (*armed.secrets).clone();
+      crate::legacy::recorded::exchange_secrets(&exchange, &armed.redacted, &mut secrets);
+      armed.secrets = Arc::new(secrets);
+      exchanges.push(exchange);
+      secured.push(armed);
+    }
+    let result = component
+      .start(Start {
+        instance: instance.clone(),
+        kind: kind.to_string(),
+        role: "serve".to_string(),
+        exchanges,
+        options,
+      })
+      .map_err(StartTransportError::Component)?;
+    self.hosted.push(HostedMock {
+      instance,
+      kind: kind.to_string(),
+      component,
+      serves: secured,
+    });
+    Ok(result.endpoint)
+  }
+
+  /// Stop a hosted mock and record what it found as the result of every variant it served (ADR 0117
+  /// decisions 3 and 4), each disarmed, since nothing serves it any more.
+  fn judge(&mut self, mock: HostedMock) {
+    let answering = mock.component.exchange_parts().answering.unwrap_or_default();
+    let stopped = mock.component.stop(Stop {
+      instance: mock.instance.clone(),
+    });
+    let found = match stopped {
+      Ok(stopped) => stopped
+        .reply
+        .filter(|reply| reply.contains_key(&answering))
+        .ok_or_else(|| "it stopped without saying".to_string()),
+      Err(error) => {
+        tracing::warn!(instance = %mock.instance, kind = %mock.kind, code = %error.code, "a mock could not be stopped: {}", error.message);
+        Err(error.message)
+      }
+    };
+    let content = self.scope.content();
+    for armed in &mock.serves {
+      let exercised = exchange::judged(
+        armed,
+        found.as_ref().map_err(String::as_str),
+        &answering,
+        content.as_deref(),
+      );
+      if let Some(entry) = self.interactions.get_mut(&armed.handle) {
+        record(&mut entry.exercised, armed.variant_id.clone(), exercised);
+        entry.armed = None;
+      }
+    }
+  }
+
+  /// What a transport of `kind` needs to serve `handle`'s armed variant, when one is armed.
+  fn armed_exchange(&self, handle: &str, kind: &str) -> Option<ArmedExchange> {
+    let entry = self.interactions.get(handle)?;
+    let variant = &entry.armed.as_ref()?.variant;
+    let arming = entry.armings.get(variant)?;
+    let redacted = self.redaction.reported(Some(kind));
+    let mut secrets = redaction::Secrets::default();
+    secrets.collect_shapes(&redacted, &entry.raw_parts);
+    Some(ArmedExchange {
+      handle: handle.to_string(),
+      variant_id: variant.clone(),
+      request_plan: Arc::clone(arming.request_plan.as_ref()?),
+      response_parts: Arc::clone(&arming.parts),
+      content_types: Arc::clone(&entry.content_types),
+      content_shapes: Arc::clone(&entry.content_shapes),
+      fresh: Arc::clone(&entry.fresh),
+      provider_state: Arc::clone(&arming.provider_state),
+      redacted: Arc::new(redacted),
+      secrets: Arc::new(secrets),
+      contributions: self.scope.contributions(),
+      fill: entry
+        .converted
+        .as_ref()
+        .and_then(|converted| converted.fill.clone()),
+    })
+  }
+
   /// `consumer-session/finalise` (spec §7.1, §8.2): "transports stopped, all state released."
   /// Signals every bound transport's exchange loop to stop, tells the component itself to stop
   /// (which also unblocks a loop mid-`poll-inbound`, since the instance then stops existing),
   /// waits for each loop to end, and drains its recorded evidence into the interactions it belongs to
   /// — after this, `results`/`contract` see exactly what really happened on the wire.
   pub fn stop_transports(&mut self) {
+    for mock in std::mem::take(&mut self.hosted) {
+      self.judge(mock);
+    }
     for mut run in self.transports.drain(..) {
       run.stop.store(true, Ordering::Relaxed);
       let _ = run.component.stop(Stop {
@@ -710,6 +854,7 @@ impl ConsumerSession {
     variant_id: &str,
   ) -> Result<Option<Parts>, ServeVariantError> {
     let contributions = self.scope.contributions();
+    let hosting: Vec<&str> = self.hosted.iter().map(|mock| mock.kind.as_str()).collect();
     let Some(entry) = self.interactions.get_mut(handle) else {
       return Err(ServeVariantError::HandleNotFound);
     };
@@ -730,12 +875,13 @@ impl ConsumerSession {
     // Arm every bound transport of the interaction's own kind. Until plan task 8.3 this read
     // `kind == "http"` — HTTP knowledge in the kernel, which no transport of another kind could
     // get past (kernel-boundary review, finding 7).
-    let passive_kind = entry
-      .spec
-      .transport
+    let passive_kind = passive_kind(&entry.spec).map(str::to_string);
+    if let Some(kind) = passive_kind
       .as_ref()
-      .filter(|t| t.mode.as_deref() != Some("emissive"))
-      .map(|t| t.kind.clone());
+      .filter(|kind| hosting.contains(&kind.as_str()))
+    {
+      return Err(ServeVariantError::MockStarted { kind: kind.clone() });
+    }
     if !entry.armings.contains_key(variant_id) {
       let arming = Arming {
         parts: match &entry.converted {
@@ -799,33 +945,21 @@ impl ConsumerSession {
       return Ok(Some(parts));
     }
 
-    if let (Some(kind), Some(request_plan)) = (passive_kind, &arming.request_plan) {
-      let redacted = Arc::new(self.redaction.reported(Some(&kind)));
-      let mut secrets = redaction::Secrets::default();
-      secrets.collect_shapes(&redacted, &entry.raw_parts);
-      let secrets = Arc::new(secrets);
+    // A test of a plugin transport's mock is given the message it configured, to read (ADR 0117).
+    let given = entry
+      .converted
+      .as_ref()
+      .and_then(|converted| converted.given.clone());
+    if let Some(kind) = passive_kind
+      && let Some(armed) = self.armed_exchange(handle, &kind)
+    {
+      let armed = Arc::new(armed);
       for run in self.transports.iter().filter(|run| run.kind == kind) {
         let mut state = run.exchange.state.lock().expect("exchange state lock poisoned");
-        state.arm(ArmedExchange {
-          handle: handle.to_string(),
-          variant_id: variant_id.to_string(),
-          request_plan: Arc::clone(request_plan),
-          response_parts: Arc::clone(&arming.parts),
-          content_types: Arc::clone(&entry.content_types),
-          content_shapes: Arc::clone(&entry.content_shapes),
-          fresh: Arc::clone(&entry.fresh),
-          provider_state: Arc::clone(&arming.provider_state),
-          redacted: Arc::clone(&redacted),
-          secrets: Arc::clone(&secrets),
-          contributions: Arc::clone(&contributions),
-          fill: entry
-            .converted
-            .as_ref()
-            .and_then(|converted| converted.fill.clone()),
-        });
+        state.arm(Arc::clone(&armed));
       }
     }
-    Ok(None)
+    Ok(given)
   }
 
   /// `consumer-session/report-variant` (ADR 0064 decision 1): the test's verdict on one variant of a
@@ -848,6 +982,17 @@ impl ConsumerSession {
       .unwrap_or_default();
     if !selection.iter().any(|id| id == variant_id) {
       return Err(ReportVariantError::VariantNotFound { selection });
+    }
+    // A mock its transport hosts is judged once, whichever of its variants is reported first (ADR 0117
+    // decision 3).
+    if let Some(index) = self.hosted.iter().position(|mock| {
+      mock
+        .serves
+        .iter()
+        .any(|armed| armed.handle == handle && armed.variant_id == variant_id)
+    }) {
+      let mock = self.hosted.remove(index);
+      self.judge(mock);
     }
     let settled: Vec<Exercised> = self
       .transports
@@ -1076,6 +1221,15 @@ fn metadata(components: Vec<contract::RecordedComponent>) -> Option<contract::Me
     build_url: None,
     components: Some(components),
   })
+}
+
+/// The kind of transport that serves `spec`, when one does: an emissive interaction is delivered.
+fn passive_kind(spec: &InteractionSpec) -> Option<&str> {
+  spec
+    .transport
+    .as_ref()
+    .filter(|t| t.mode.as_deref() != Some("emissive"))
+    .map(|t| t.kind.as_str())
 }
 
 /// What a reply's generators read for a variant (ADR 0048): its resolved state parameters.

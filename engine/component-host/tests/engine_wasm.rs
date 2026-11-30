@@ -323,6 +323,7 @@ fn the_sample_providers_answers() -> Vec<(&'static str, Value)> {
       instance: "provider".to_string(),
       kind: "http".to_string(),
       role: "drive".to_string(),
+      exchanges: Vec::new(),
       options: Some(json!({ "base-url": provider.base_url() })),
     })
     .expect("a drive instance starts");

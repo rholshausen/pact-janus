@@ -1,5 +1,6 @@
-//! The two calls a consumer library makes to have a pact plugin configure an interaction (staged plan
-//! S5.2f2, ADR 0115 decision 9): `using_plugin` and `interaction_contents`.
+//! The calls a consumer library makes to have a pact plugin configure an interaction (staged plan S5.2f2,
+//! ADR 0115 decision 9), `using_plugin` and `interaction_contents`, and what
+//! `create_mock_server_for_transport` does to one (S5.2f3, ADR 0117 decision 6).
 //!
 //! Ported from `pact_ffi` 0.5.6's `src/plugins/mod.rs` (`pactffi_using_plugin`,
 //! `pactffi_interaction_contents`, `setup_contents`, `setup_sync_message_contents`, `setup_core_matcher`)
@@ -32,6 +33,9 @@ pub struct Plugins<'a> {
   pub bridges: &'a Bridges,
   /// What runs a bridge's actions; `None` where nothing can be asked.
   pub actions: Option<&'a dyn ActionApplier>,
+  /// The session's consumer and provider, which a plugin's transport is told (ADR 0117 decision 10).
+  pub consumer: &'a str,
+  pub provider: &'a str,
 }
 
 /// The plugins `pact`'s `using_plugin` steps name, with their versions, in order, for a session to load
@@ -59,6 +63,25 @@ pub(super) fn using(used: &mut V4Pact, name: &str, plugins: &Plugins<'_>) -> Res
   used
     .add_plugin(name, version, None)
     .map_err(|err| format!("Could not add plugin to pact - {err}"))
+}
+
+/// What `pactffi_create_mock_server_for_transport` does to an interaction of its pact: the mock server
+/// manager gives it the transport when it has none. The transport is one of its own plugins', as for a
+/// content type: for one that nothing provides, the FFI logs an error and starts no mock.
+pub(super) fn transport(
+  built: &mut Building,
+  used: &V4Pact,
+  plugins: &Plugins<'_>,
+  transport: &str,
+) -> Result<(), String> {
+  let names: Vec<String> = used.plugin_data().into_iter().map(|data| data.name).collect();
+  if !plugins.bridges.provides_transport(&names, transport) {
+    return Err(format!(
+      "no pact plugin this interaction uses provides a '{transport}' transport"
+    ));
+  }
+  built.transport().get_or_insert_with(|| transport.to_string());
+  Ok(())
 }
 
 /// `pactffi_interaction_contents`: `definition`, JSON text, set up as `part`'s contents.

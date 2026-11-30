@@ -622,7 +622,8 @@ impl Secrets {
     }
   }
 
-  fn collect_all(&mut self, value: &Value) {
+  /// Every string in a value that is all a secret.
+  pub fn collect_all(&mut self, value: &Value) {
     match value {
       Value::String(text) => self.add(text),
       Value::Array(items) => items.iter().for_each(|item| self.collect_all(item)),

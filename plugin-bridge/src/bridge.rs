@@ -18,6 +18,9 @@
 //!   transport (ADR 0111, ADR 0114): the plugin prepares the request, which the engine's hooks may change,
 //!   and the send has it verify the interaction. The reply is its verdict, which `matcher/apply` of
 //!   `<component>:verdict` reads ([`crate::transport`]).
+//! - `transport/start` in the serve role starts the plugin's own mock with the interactions it serves, and
+//!   `transport/stop` asks the plugin what the mock found, shuts it down, and replies with the verdict
+//!   ([`crate::transport`], ADR 0117).
 //! - `component/shutdown` is answered and changes nothing: the plugin lives as long as the bridge's
 //!   stdin, the binding's lease on life, because the engine may start another instance at any time.
 
@@ -29,12 +32,14 @@ use crate::field;
 use crate::generate;
 use crate::transport::{self, Endpoint, Exchange};
 use itertools::Either;
+use pact_models::pact::Pact;
 use pact_models::v4::interaction::V4Interaction;
 use pact_models::v4::pact::V4Pact;
 use pact_plugin_driver::call_chain;
 use pact_plugin_driver::catalogue_manager::{
   self, CatalogueEntry, CatalogueEntryProviderType, CatalogueEntryType,
 };
+use pact_plugin_driver::mock_server::{MockServerConfig, MockServerDetails};
 use pact_plugin_driver::plugin_manager;
 use pact_plugin_driver::plugin_models::PluginDependency;
 use serde_json::{Value, json};
@@ -58,6 +63,8 @@ pub struct Bridge {
   gone: Cell<bool>,
   /// Each drive instance the engine started, by its id: the plugin transport's kind, and where it sends.
   instances: RefCell<BTreeMap<String, (String, Endpoint)>>,
+  /// Each serve instance, by its id: the plugin transport's kind, and the plugin's mock.
+  mocks: RefCell<BTreeMap<String, (String, MockServerDetails)>>,
 }
 
 struct Loaded {
@@ -76,6 +83,7 @@ impl Bridge {
       loaded: None,
       gone: Cell::new(false),
       instances: RefCell::new(BTreeMap::new()),
+      mocks: RefCell::new(BTreeMap::new()),
     }
   }
 
@@ -127,10 +135,7 @@ impl Bridge {
       "component/shutdown" => Ok(json!({})),
       "matcher/apply" => self.apply(loaded, body),
       "transport/start" => self.start(loaded, body),
-      "transport/stop" => {
-        self.instances.borrow_mut().remove(instance(body)?);
-        Ok(json!({}))
-      }
+      "transport/stop" => self.stop(loaded, body),
       "transport/prepare" => self.prepare(loaded, body),
       "transport/send" => self.send(loaded, body),
       _ => Err(
@@ -221,7 +226,7 @@ impl Bridge {
   }
 
   /// `transport/start` (spec §5.1): a drive instance of one of the plugin's transports, sending where its
-  /// options say (ADR 0111 decision 4). Serving a plugin transport's mock is staged plan S5.2f3's.
+  /// options say (ADR 0111 decision 4), or a serve instance, the plugin's own mock.
   fn start(&self, loaded: &Loaded, body: &Value) -> Result<Value, ComponentError> {
     let id = instance(body)?;
     let kind = body.get("kind").and_then(Value::as_str).unwrap_or_default();
@@ -234,19 +239,14 @@ impl Bridge {
         .with("kind", kind),
       );
     }
-    let role = body.get("role").and_then(Value::as_str).unwrap_or_default();
-    if role != "drive" {
-      return Err(
-        ComponentError::protocol(
-          "operation-unsupported",
-          format!(
-            "the bridge drives the pact plugin '{}''s '{kind}' transport and serves none yet (staged plan S5.2f3)",
-            loaded.plugin.name
-          ),
-        )
-        .with("op", "transport/start")
-        .with("role", role),
-      );
+    match body.get("role").and_then(Value::as_str).unwrap_or_default() {
+      "drive" => {}
+      "serve" => return self.serve(loaded, id, kind, body),
+      role => {
+        return Err(
+          ComponentError::invalid_config(format!("a transport has no '{role}' role")).with("role", role),
+        );
+      }
     }
     let endpoint = Endpoint::read(body.get("options"))?;
     let descriptor = endpoint.descriptor();
@@ -255,6 +255,73 @@ impl Bridge {
       .borrow_mut()
       .insert(id.to_string(), (kind.to_string(), endpoint));
     Ok(json!({ "endpoint": descriptor }))
+  }
+
+  /// Starts the plugin's mock for what a serve instance serves (ADR 0117 decision 5), as `pact_ffi`'s mock
+  /// server manager starts one: the whole pact, no TLS and no test context. It is the plugin process that
+  /// configured the interactions, since a plugin may serve what it remembers of them.
+  fn serve(&self, loaded: &Loaded, id: &str, kind: &str, body: &Value) -> Result<Value, ComponentError> {
+    let pact = transport::mock_pact(body.get("exchanges"))?;
+    let address = transport::listen(body.get("options"))?;
+    let entry = transport_entry(loaded, kind)
+      .ok_or_else(|| ComponentError::internal(format!("the transport '{kind}' left the catalogue")))?;
+    let config = MockServerConfig {
+      output_path: None,
+      host_interface: Some(address.ip().to_string()),
+      port: address.port().into(),
+      tls: false,
+    };
+    let plugin = &loaded.plugin;
+    let started = self.runtime.block_on(plugin_manager::start_mock_server_v2(
+      entry,
+      pact.boxed(),
+      config,
+      HashMap::new(),
+    ));
+    match started {
+      Ok(mock) => {
+        let endpoint = json!({
+          "host": address.ip().to_string(), "port": mock.port, "base-url": mock.base_url
+        });
+        self
+          .mocks
+          .borrow_mut()
+          .insert(id.to_string(), (kind.to_string(), mock));
+        Ok(json!({ "endpoint": endpoint }))
+      }
+      Err(err) if compare::unreachable(&err) => Err(self.lost(plugin, err)),
+      Err(err) => Err(failed(plugin, kind, "Failed to start the mock server", &err)),
+    }
+  }
+
+  /// `transport/stop`: a serve instance's mock is asked what it found, and then shut down (ADR 0117 decision
+  /// 5). Some plugins forget it once they are, and some say so only then, so what either answers counts.
+  fn stop(&self, loaded: &Loaded, body: &Value) -> Result<Value, ComponentError> {
+    let id = instance(body)?;
+    self.instances.borrow_mut().remove(id);
+    let Some((kind, mock)) = self.mocks.borrow_mut().remove(id) else {
+      return Ok(json!({}));
+    };
+    let plugin = &loaded.plugin;
+    let found = self
+      .runtime
+      .block_on(plugin_manager::get_mock_server_results(&mock));
+    // Whatever it answered, the mock is not left running.
+    let shutdown = self.runtime.block_on(plugin_manager::shutdown_mock_server(&mock));
+    let results = found.and_then(|found| {
+      let shutdown = shutdown?;
+      Ok(if found.is_empty() { shutdown } else { found })
+    });
+    match results {
+      Ok(results) => Ok(transport::replied(transport::mock_verdict(&results))),
+      Err(err) if compare::unreachable(&err) => Err(self.lost(plugin, err)),
+      Err(err) => Err(failed(
+        plugin,
+        &kind,
+        "Failed to get the mock server's results",
+        &err,
+      )),
+    }
   }
 
   /// `transport/prepare` (ADR 0114): the plugin prepares the request from the pact, handed the context
@@ -320,9 +387,7 @@ impl Bridge {
     let entry = transport_entry(loaded, &kind)
       .ok_or_else(|| ComponentError::internal(format!("the transport '{kind}' left the catalogue")))?;
     let exchange = Exchange::read(body.get(member), member)?;
-    let pact = V4Pact::pact_from_json(&exchange.pact, "janus-plugin-bridge").map_err(|err| {
-      ComponentError::invalid_config(format!("the request's 'pact' slot is not a v4 pact: {err}"))
-    })?;
+    let pact = exchange.v4_pact()?;
     let interaction = pact
       .interactions
       .iter()

@@ -35,8 +35,11 @@
             "transports": [
               {
                 "kind": "lines",
+                "prepares": true,
+                "hosts": true,
                 "roles": [
-                  "drive"
+                  "drive",
+                  "serve"
                 ],
                 "exchange-parts": {
                   "initiating": "request",

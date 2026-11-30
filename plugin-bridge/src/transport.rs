@@ -12,6 +12,11 @@
 //! to verify the interaction with it, and replies with the plugin's verdict as the `response` part's
 //! `verdict` slot, which the bridge's `<component>:verdict` action reads ([`verdict_result`]). The plugin's
 //! output is the send's.
+//!
+//! In the serve role the mock is the plugin's own (ADR 0117). `transport/start` is given the same request
+//! parts, one for each interaction, which are one pact again ([`mock_pact`]), and where to listen
+//! ([`listen`]). `transport/stop` replies with what the plugin found, as a verdict of the same form
+//! ([`mock_verdict`]).
 
 use crate::compare::octets;
 use crate::error::ComponentError;
@@ -20,12 +25,16 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use bytes::Bytes;
 use itertools::Either;
 use pact_models::content_types::ContentType;
+use pact_models::pact::Pact;
 use pact_models::prelude::OptionalBody;
+use pact_models::v4::pact::V4Pact;
+use pact_plugin_driver::mock_server::MockServerResults;
 use pact_plugin_driver::verification::{
   InteractionVerificationData, InteractionVerificationDetails, InteractionVerificationResult,
 };
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
+use std::net::{SocketAddr, ToSocketAddrs};
 
 /// The part a plugin transport's exchange starts with, and the one its reply is (spec §5.7).
 pub const INITIATING: &str = "request";
@@ -175,6 +184,104 @@ impl Exchange {
       provider_state,
     })
   }
+
+  /// Its pact, read.
+  pub fn v4_pact(&self) -> Result<V4Pact, ComponentError> {
+    V4Pact::pact_from_json(&self.pact, "janus-plugin-bridge").map_err(|err| {
+      ComponentError::invalid_config(format!("the request's 'pact' slot is not a v4 pact: {err}"))
+    })
+  }
+}
+
+/// The pact a mock serves, from a serve instance's `exchanges` (ADR 0117 decision 5): each one's
+/// interaction, in order, and the configuration of every plugin they name, merged as `pact_models` merges
+/// it. Each interaction is keyed.
+pub fn mock_pact(exchanges: Option<&Value>) -> Result<V4Pact, ComponentError> {
+  let mut served: Option<V4Pact> = None;
+  for exchange in exchanges.and_then(Value::as_array).into_iter().flatten() {
+    let pact = Exchange::read(Some(exchange), "exchanges")?.v4_pact()?;
+    match &mut served {
+      None => served = Some(pact),
+      Some(served) => {
+        for plugin in pact.plugin_data() {
+          served
+            .add_plugin(&plugin.name, &plugin.version, Some(plugin.configuration))
+            .map_err(|err| {
+              ComponentError::invalid_config(format!("the exchanges' pacts do not merge: {err}"))
+            })?;
+        }
+        served.interactions.extend(pact.interactions);
+      }
+    }
+  }
+  served.ok_or_else(|| {
+    ComponentError::invalid_config("a plugin's mock is started with what it serves, and 'exchanges' is empty")
+  })
+}
+
+/// Where a mock listens, from a serve instance's options: `host`, `127.0.0.1` unless it says otherwise, and
+/// `port`, any free one unless it does. A plugin is given an address, so a name is resolved, as `pact_ffi`
+/// resolves it.
+pub fn listen(options: Option<&Value>) -> Result<SocketAddr, ComponentError> {
+  let option = |name: &str| {
+    options
+      .and_then(|options| options.get(name))
+      .filter(|value| !value.is_null())
+  };
+  let host = match option("host") {
+    None => "127.0.0.1",
+    Some(host) => host
+      .as_str()
+      .ok_or_else(|| ComponentError::invalid_config("'host' must be a string"))?,
+  };
+  let port = match option("port") {
+    None => 0,
+    Some(port) => port
+      .as_u64()
+      .and_then(|port| u16::try_from(port).ok())
+      .ok_or_else(|| ComponentError::invalid_config("'port' must be a port number"))?,
+  };
+  (host, port)
+    .to_socket_addrs()
+    .ok()
+    .and_then(|mut addresses| addresses.next())
+    .ok_or_else(|| {
+      ComponentError::invalid_config(format!("'host' {host} is not an address this machine has"))
+    })
+}
+
+/// What a mock found, as a [`verdict`]: each mismatch located `at` the plugin's path, and each error. No
+/// results is `ok`, as pact-plugin-driver answers for a plugin that says so. Any result fails it, as it
+/// fails today's test, even one that names nothing.
+pub fn mock_verdict(results: &[MockServerResults]) -> Value {
+  let mut mismatches = Vec::new();
+  let mut errors = Vec::new();
+  for result in results {
+    for found in &result.mismatches {
+      mismatches.push(described(
+        &found.mismatch,
+        [
+          ("at", found.path.as_str()),
+          ("expected", found.expected.as_str()),
+          ("actual", found.actual.as_str()),
+        ],
+      ));
+    }
+    if !result.error.is_empty() {
+      errors.push(json!(result.error));
+    }
+  }
+  json!({ "ok": results.is_empty(), "mismatches": mismatches, "errors": errors })
+}
+
+/// A mismatch as a verdict lists one, with the `members` that say anything.
+fn described(message: &str, members: [(&str, &str); 3]) -> Value {
+  let mut described = Map::new();
+  described.insert("message".to_string(), json!(message));
+  for (name, value) in members.into_iter().filter(|(_, value)| !value.is_empty()) {
+    described.insert(name.to_string(), json!(value));
+  }
+  Value::Object(described)
 }
 
 /// The request part of `parts`, the operation's `member`.
@@ -289,18 +396,14 @@ pub fn verdict(result: &InteractionVerificationResult) -> Value {
         mismatch,
         path,
       } => {
-        let mut described = Map::new();
-        described.insert("message".to_string(), json!(mismatch));
-        for (key, value) in [
-          ("at", path.clone()),
-          ("expected", String::from_utf8_lossy(expected).into_owned()),
-          ("actual", String::from_utf8_lossy(actual).into_owned()),
-        ] {
-          if !value.is_empty() {
-            described.insert(key.to_string(), json!(value));
-          }
-        }
-        mismatches.push(Value::Object(described));
+        mismatches.push(described(
+          mismatch,
+          [
+            ("at", path.as_str()),
+            ("expected", &String::from_utf8_lossy(expected)),
+            ("actual", &String::from_utf8_lossy(actual)),
+          ],
+        ));
       }
       InteractionVerificationDetails::Error(error) => errors.push(json!(error)),
     }
@@ -311,11 +414,16 @@ pub fn verdict(result: &InteractionVerificationResult) -> Value {
 /// What a `send` answers: the verdict as the `response` part's one slot, and the plugin's output, as the
 /// plugin wrote it. The engine makes it plain (ADR 0114 decision 5).
 pub fn reply(result: &InteractionVerificationResult) -> Value {
-  let mut answer = json!({ "reply": { ANSWERING: { VERDICT: { "content": verdict(result) } } } });
+  let mut answer = replied(verdict(result));
   if !result.output.is_empty() {
     answer["output"] = json!(result.output);
   }
   answer
+}
+
+/// A verdict as the reply's one slot: a send's, and what a mock's `stop` answers.
+pub fn replied(verdict: Value) -> Value {
+  json!({ "reply": { ANSWERING: { VERDICT: { "content": verdict } } } })
 }
 
 /// What `<component>:verdict` makes of a verdict (ADR 0111 decision 3), as a plan result document
@@ -382,6 +490,94 @@ pub fn verdict_result(value: &Value) -> Result<Value, ComponentError> {
 mod tests {
   use super::*;
   use pretty_assertions::assert_eq;
+
+  fn exchange(key: &str, configuration: Value) -> Value {
+    json!({ "request": { "key": { "content": key }, "pact": { "content": {
+      "consumer": { "name": "web" }, "provider": { "name": "svc" },
+      "interactions": [ { "type": "Synchronous/Messages", "description": key, "key": key,
+                          "transport": "grpc", "request": {}, "response": [] } ],
+      "metadata": { "pactSpecification": { "version": "4.0" },
+                    "plugins": [ { "name": "protobuf", "version": "0.8.1", "configuration": configuration } ] }
+    } } } })
+  }
+
+  /// ADR 0117 decision 5: each interaction was recorded alone, with the configuration it needs.
+  #[test]
+  fn a_mocks_pact_holds_every_exchange_and_all_their_configuration() {
+    let exchanges = json!([
+      exchange("a", json!({ "d1": { "descriptors": "one" } })),
+      exchange("b", json!({ "d2": { "descriptors": "two" } })),
+    ]);
+    let pact = mock_pact(Some(&exchanges)).unwrap();
+    let keys: Vec<String> = pact
+      .interactions
+      .iter()
+      .map(|interaction| interaction.unique_key())
+      .collect();
+    assert_eq!(keys, vec!["a", "b"]);
+    assert_eq!(
+      (pact.consumer.name.as_str(), pact.provider.name.as_str()),
+      ("web", "svc")
+    );
+    let plugins = pact.plugin_data();
+    assert_eq!(plugins.len(), 1);
+    assert_eq!(plugins[0].configuration["d1"], json!({ "descriptors": "one" }));
+    assert_eq!(plugins[0].configuration["d2"], json!({ "descriptors": "two" }));
+
+    assert_eq!(mock_pact(None).unwrap_err().code, "invalid-config");
+    assert_eq!(mock_pact(Some(&json!([]))).unwrap_err().code, "invalid-config");
+  }
+
+  #[test]
+  fn a_mock_listens_on_an_address_its_host_resolves_to() {
+    assert_eq!(listen(None).unwrap().to_string(), "127.0.0.1:0");
+    let options = json!({ "host": "localhost", "port": 8222 });
+    let named = listen(Some(&options)).unwrap();
+    assert!(named.ip().is_loopback(), "{named}");
+    assert_eq!(named.port(), 8222);
+    for refused in [
+      json!({ "host": 1 }),
+      json!({ "port": 70000 }),
+      json!({ "host": "not a host" }),
+    ] {
+      assert_eq!(
+        listen(Some(&refused)).unwrap_err().code,
+        "invalid-config",
+        "{refused}"
+      );
+    }
+  }
+
+  #[test]
+  fn what_a_mock_found_is_a_verdict() {
+    use pact_plugin_driver::content::ContentMismatch;
+    let result = |error: &str, mismatches| MockServerResults {
+      path: "/Calculator/one".to_string(),
+      error: error.to_string(),
+      mismatches,
+    };
+    let mismatch = ContentMismatch {
+      expected: "3".to_string(),
+      actual: String::new(),
+      mismatch: "Expected 3".to_string(),
+      path: "$.length".to_string(),
+      diff: None,
+      mismatch_type: None,
+    };
+    let verdict = mock_verdict(&[
+      result("", vec![]),
+      result("", vec![mismatch]),
+      result("no request", vec![]),
+    ]);
+    assert_eq!(
+      verdict,
+      json!({ "ok": false, "errors": ["no request"],
+              "mismatches": [ { "message": "Expected 3", "at": "$.length", "expected": "3" } ] })
+    );
+    assert_eq!(mock_verdict(&[])["ok"], json!(true));
+    // A result that names nothing fails today's test too.
+    assert_eq!(mock_verdict(&[result("", vec![])])["ok"], json!(false));
+  }
 
   #[test]
   fn an_endpoint_is_named_by_host_and_port_or_by_a_base_url() {

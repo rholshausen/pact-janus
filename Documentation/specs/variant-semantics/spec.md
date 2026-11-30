@@ -539,7 +539,9 @@ that is ordinary parallel-interaction mocking, and their request shapes are what
 An arming lasts until its variant is reported, and serves every request it is given until then
 ([ADR 0069](../../decisions/0069-keep-an-arming-until-its-variant-is-reported-and-give-an-arrival-to-the-arming-it-matches-best.md)).
 A request two armings both admit goes to the more specific: the one whose match passed more of its
-plan, then the one armed first.
+plan, then the one armed first. A transport kind that hosts its own mock is different: its variants are
+armed before it starts, it matches requests itself, and all of them end together when it is judged
+([ADR 0117](../../decisions/0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md)).
 
 Dimensions may live in any part. A dimension in the *request* changes what the mock will accept and
 what the verifier will replay; a dimension in the *response* changes what is produced and what is
@@ -566,7 +568,8 @@ A variant is **exercised** when the interaction actually ran under it: for a pas
 armed variant matched inbound traffic and the exchange completed; for an emissive one, the message was
 produced and delivered to the consumer's handler. Arming a variant and never sending the request is
 not exercising it. A variant served several requests is exercised by each: it fails if any of them
-failed, whatever the others did.
+failed, whatever the others did. A mock its transport hosts says for itself what it found (ADR 0117), and
+the engine sees no request, so whether a mock that was never called fails is for the mock to say.
 
 Every variant in the selection is **required**. Protocol spec §8.2 makes the consequence structural: an
 unexercised required variant has status `not-exercised`, and `finalise` withholds the pact exactly as

@@ -11,7 +11,10 @@
 //! (S1.11), with [`super::plugins`], which declares the bridges.
 
 use super::pact::PactPlugin;
-use super::plugins::{TRANSPORT_REQUEST, component_name, is_match_field};
+use super::plugins::{
+  TRANSPORT_REQUEST, TRANSPORT_RESPONSE, TRANSPORT_VERDICT, component_name, is_match_field,
+};
+use crate::component::Parts;
 use crate::contract::{Contract, Interaction, InteractionPlugin, Problem, canonical};
 use crate::redaction::{self, Member, Secrets};
 use serde_json::{Map, Value, json};
@@ -160,6 +163,44 @@ pub fn redact(interaction: &mut Interaction, members: &[Member]) -> Vec<String> 
     }
   }
   redacted
+}
+
+/// The credentials in the pact a plugin transport's exchange carries, where [`redact`] finds them: the
+/// `members` of each interaction's own request.
+pub fn exchange_secrets(exchange: &Parts, members: &[Member], secrets: &mut Secrets) {
+  let interactions = exchange
+    .get(TRANSPORT_REQUEST)
+    .and_then(|slots| slots.get(TRANSPORT_PACT))
+    .and_then(|slot| slot.content.get("interactions"))
+    .and_then(Value::as_array);
+  for interaction in interactions.into_iter().flatten() {
+    secrets.collect(members, &[], interaction);
+  }
+}
+
+/// The credentials a plugin's verdict repeats (ADR 0117 decision 9): what a mismatch `at` one of `members`
+/// `expected`, and the `actual` value the consumer sent, which the engine saw nowhere else.
+pub fn verdict_secrets(found: &Parts, members: &[Member], secrets: &mut Secrets) {
+  let mismatches = found
+    .get(TRANSPORT_RESPONSE)
+    .and_then(|slots| slots.get(TRANSPORT_VERDICT))
+    .and_then(|slot| slot.content.get("mismatches"))
+    .and_then(Value::as_array);
+  for mismatch in mismatches.into_iter().flatten() {
+    let Some(at) = mismatch.get("at").and_then(Value::as_str) else {
+      continue;
+    };
+    // A plugin names a metadata value by its key.
+    let credential = members
+      .iter()
+      .filter_map(|member| member.path.last())
+      .any(|name| name.eq_ignore_ascii_case(at));
+    if credential {
+      for name in ["expected", "actual"] {
+        secrets.collect_all(mismatch.get(name).unwrap_or(&Value::Null));
+      }
+    }
+  }
 }
 
 /// Each `match-field` operator whose example was replaced, its `expected` replaced too.

@@ -76,7 +76,7 @@ impl TransportComponent for LineTransport {
     })
   }
   fn stop(&self, _: component::Stop) -> Result<component::StopResult, ComponentError> {
-    Ok(component::StopResult {})
+    Ok(component::StopResult::default())
   }
   fn send(&self, _: component::Send) -> Result<component::SendResult, ComponentError> {
     let mut response = component::Part::new();

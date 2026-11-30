@@ -30,17 +30,17 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 public class ServeVariantResult {
 
     /**
-     * An emissive interaction with no transport of its kind started in the session: the variant's message, every part of it, as a transport would carry it, for the host to hand to its test (spec.md §8.2, ADR 0067). Absent for a passive interaction, which is armed instead.
+     * An emissive interaction with no transport of its kind started in the session: the variant's message, every part of it, as a transport would carry it, for the host to hand to its test (spec.md §8.2, ADR 0067). A message converted over a pact plugin's transport, whose mock the plugin hosts: the message as the plugin configured it, for its test to read, which exercises nothing (ADR 0117). Absent for any other passive interaction, which is armed instead.
      * 
      */
     @JsonProperty("parts")
-    @JsonPropertyDescription("An emissive interaction with no transport of its kind started in the session: the variant's message, every part of it, as a transport would carry it, for the host to hand to its test (spec.md \u00a78.2, ADR 0067). Absent for a passive interaction, which is armed instead.")
+    @JsonPropertyDescription("An emissive interaction with no transport of its kind started in the session: the variant's message, every part of it, as a transport would carry it, for the host to hand to its test (spec.md \u00a78.2, ADR 0067). A message converted over a pact plugin's transport, whose mock the plugin hosts: the message as the plugin configured it, for its test to read, which exercises nothing (ADR 0117). Absent for any other passive interaction, which is armed instead.")
     private Map<String, Map<String, DeliveredSlotValue>> parts;
     @JsonIgnore
     private Map<java.lang.String, Object> additionalProperties = new LinkedHashMap<java.lang.String, Object>();
 
     /**
-     * An emissive interaction with no transport of its kind started in the session: the variant's message, every part of it, as a transport would carry it, for the host to hand to its test (spec.md §8.2, ADR 0067). Absent for a passive interaction, which is armed instead.
+     * An emissive interaction with no transport of its kind started in the session: the variant's message, every part of it, as a transport would carry it, for the host to hand to its test (spec.md §8.2, ADR 0067). A message converted over a pact plugin's transport, whose mock the plugin hosts: the message as the plugin configured it, for its test to read, which exercises nothing (ADR 0117). Absent for any other passive interaction, which is armed instead.
      * 
      */
     @JsonProperty("parts")
@@ -49,7 +49,7 @@ public class ServeVariantResult {
     }
 
     /**
-     * An emissive interaction with no transport of its kind started in the session: the variant's message, every part of it, as a transport would carry it, for the host to hand to its test (spec.md §8.2, ADR 0067). Absent for a passive interaction, which is armed instead.
+     * An emissive interaction with no transport of its kind started in the session: the variant's message, every part of it, as a transport would carry it, for the host to hand to its test (spec.md §8.2, ADR 0067). A message converted over a pact plugin's transport, whose mock the plugin hosts: the message as the plugin configured it, for its test to read, which exercises nothing (ADR 0117). Absent for any other passive interaction, which is armed instead.
      * 
      */
     @JsonProperty("parts")

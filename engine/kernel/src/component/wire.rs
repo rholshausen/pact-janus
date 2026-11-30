@@ -188,8 +188,8 @@ impl<P: Pipe> MatcherComponent for PipeClient<P> {
 /// (ADR 0108 decision 7); the WASM binding has none (spec §13).
 ///
 /// The kernel asks a transport for its declarations, not a kind, so a component contributing several
-/// kinds is answered with the first kind's `exchange-parts` and the union of the rest, but for `prepares`,
-/// which is asked of one kind.
+/// kinds is answered with the first kind's `exchange-parts` and the union of the rest, but for `prepares`
+/// and `hosts`, which are asked of one kind.
 pub struct TransportClient<P> {
   pipe: P,
   content_slots: super::ContentSlots,
@@ -198,6 +198,8 @@ pub struct TransportClient<P> {
   outcome_slots: super::OutcomeSlots,
   /// The kinds that declare `prepares`, each for itself (ADR 0114).
   preparing: std::collections::BTreeSet<String>,
+  /// The kinds that declare `hosts`, likewise (ADR 0117).
+  hosting: std::collections::BTreeSet<String>,
 }
 
 impl<P: Pipe> TransportClient<P> {
@@ -245,14 +247,17 @@ impl<P: Pipe> TransportClient<P> {
         union_slots(part, Some(slots));
       }
     }
-    let preparing = kinds
-      .iter()
-      .filter(|kind| kind.get("prepares").and_then(Value::as_bool) == Some(true))
-      .filter_map(|kind| optional_string(kind, "kind"))
-      .collect();
+    let declaring = |member: &str| {
+      kinds
+        .iter()
+        .filter(|kind| kind.get(member).and_then(Value::as_bool) == Some(true))
+        .filter_map(|kind| optional_string(kind, "kind"))
+        .collect()
+    };
     Ok(TransportClient {
       pipe,
-      preparing,
+      preparing: declaring("prepares"),
+      hosting: declaring("hosts"),
       content_slots,
       exchange_parts,
       credential_members,
@@ -311,10 +316,17 @@ impl<P: Pipe> super::TransportComponent for TransportClient<P> {
     self.preparing.contains(kind)
   }
 
+  fn hosts(&self, kind: &str) -> bool {
+    self.hosting.contains(kind)
+  }
+
   fn start(&self, req: super::Start) -> Result<super::StartResult, ComponentError> {
     let mut body = json!({ "instance": req.instance, "kind": req.kind, "role": req.role });
     if let Some(options) = req.options {
       body["options"] = options;
+    }
+    if !req.exchanges.is_empty() {
+      body["exchanges"] = req.exchanges.iter().map(parts_json).collect::<Result<_, _>>()?;
     }
     let result = self.pipe.call("transport/start", body)?;
     let endpoint = result
@@ -325,10 +337,14 @@ impl<P: Pipe> super::TransportComponent for TransportClient<P> {
   }
 
   fn stop(&self, req: super::Stop) -> Result<super::StopResult, ComponentError> {
-    self
+    let result = self
       .pipe
       .call("transport/stop", json!({ "instance": req.instance }))?;
-    Ok(super::StopResult {})
+    let reply = match result.get("reply") {
+      None | Some(Value::Null) => None,
+      reply => Some(parts_of(reply, "what a mock found, its reply's parts")?),
+    };
+    Ok(super::StopResult { reply })
   }
 
   fn prepare(&self, req: super::Prepare) -> Result<super::PrepareResult, ComponentError> {

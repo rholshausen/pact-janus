@@ -45,8 +45,11 @@ components:
   the pact it is given, and answers with its metadata and body, which the engine's `before-request` hooks
   may change (ADR 0114). `transport/send` has the plugin make that request and compare the answer with
   the pact, which comes again as `prepared-from`. The reply is the plugin's verdict, which `matcher/apply`
-  of `verdict` reads (ADR 0111), and the plugin's output lines are the send's `output`. A `serve`
-  instance, a plugin transport's mock, is not served yet (S5.2f3).
+  of `verdict` reads (ADR 0111), and the plugin's output lines are the send's `output`.
+- `transport/start` in the `serve` role starts the plugin's own mock (`StartMockServer`) with one pact of
+  every interaction it is given to serve. `transport/stop` asks it what it found (`GetMockServerResults`),
+  shuts it down (`ShutdownMockServer`), and replies with the verdict of both, which `verdict` reads (ADR
+  0117).
 - What the plugin answers is read as the driver reads it for today's verifier, its failures included. A
   plugin the call cannot reach is the bridge's failure, not a mismatch: the call is answered
   `unavailable`, and the bridge exits, so the engine starts a new one.
@@ -68,11 +71,11 @@ verifier declares it too, from its own option (`pluginBridge`, `withPluginBridge
 `JANUS_PLUGIN_BRIDGE`.
 
 A consumer session uses it too (S5.2f2): when a test names a plugin, the engine declares its bridge and
-has the plugin configure the interaction through `configure-contents`. pact-js's facade finds the bridge
-as the verifiers do.
+has the plugin configure the interaction through `configure-contents`. A test of the plugin's transport
+runs against its own mock, in the same plugin process (S5.2f3). pact-js's facade finds the bridge as the
+verifiers do.
 
-Not yet: a plugin transport's mock is not served (S5.2f3), and no
-callback a plugin makes to its host (proposal 007) is answered.
+Not yet: no callback a plugin makes to its host (proposal 007) is answered.
 
 ## Releases
 
@@ -93,7 +96,8 @@ release, so it carries an `engine` change file.
 cargo build
 cargo test        # against tests/fixtures/plugins/lines-0.1.0, a Lua plugin: nothing is downloaded
 JANUS_PACT_PLUGINS=/tmp/plugins cargo test   # and the tests on the pinned plugins: one kills the CSV plugin (Unix),
-                                             # one drives the protobuf plugin's gRPC transport
+                                             # one drives the protobuf plugin's gRPC transport, and two
+                                             # serve the protobuf and MATT plugins' mocks
 ```
 
 [`examples/area_calculator.rs`](examples/area_calculator.rs) is the gRPC provider from pact-plugins'

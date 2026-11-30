@@ -102,10 +102,15 @@ export class Calls {
   description = "";
   /** A `PactV4`'s interactions added since its last `executeTest`, this one among them. */
   queue?: Calls[];
+  /** Whether it is a message, which a plugin's mock serves and the HTTP one does not. */
+  message = false;
 
-  /** Every interaction an `executeTest` of this one serves: this one's queue, as pact-js's mock serves its pact. */
+  /**
+   * Every interaction an `executeTest` of this one serves: its kind's in the queue, as pact-js's mock
+   * serves its pact. The rest leave the queue too, as pact-js's next test starts with a new pact.
+   */
   take(): Calls[] {
-    const taken = this.queue?.splice(0) ?? [];
+    const taken = (this.queue?.splice(0) ?? []).filter(({ message }) => message === this.message);
     return taken.includes(this) ? taken : [...taken, this];
   }
 
@@ -204,34 +209,48 @@ export interface Served {
   parts?: protocol.ServeVariantResult["parts"];
 }
 
+/**
+ * The mock a test runs against. A plugin's own is started once its interactions are armed (ADR 0117),
+ * and `hosted` is the one whose test it is.
+ */
+export interface Mock {
+  transport: string;
+  options?: Record<string, unknown>;
+  hosted?: Calls;
+}
+
 /** One HTTP `executeTest`, against the mock. */
 function execute<T>(opts: PactV4Options, specification: string, interactions: Calls[], testFn: TestFunction<T>): Promise<T | undefined> {
-  return run(opts, specification, interactions, "http", ({ endpoint = {} }) =>
+  const options = opts.host === undefined && opts.port === undefined ? {} : { options: { host: opts.host ?? "127.0.0.1", port: opts.port ?? 0 } };
+  return run(opts, specification, interactions, { transport: "http", ...options }, ({ endpoint = {} }) =>
     testFn({ port: Number(endpoint.port), url: String(endpoint["base-url"]), id: "unknown" }),
   );
 }
 
 /**
- * One test: one engine session, every interaction added and its base variant armed, through
- * `transport` when it names one, as pact-js's mock serves every interaction it was given (ADR 0069
- * decision 5). A message is served with no transport and answered as its parts.
+ * One test: one engine session, every interaction added and its base variant armed, on `mock` when
+ * there is one, as pact-js's mock serves every interaction it was given (ADR 0069 decision 5). With
+ * none, a message is answered as its parts. A test of a plugin's mock has both.
  */
 export async function run<T>(
-  opts: Pick<PactV4Options, "consumer" | "provider" | "dir" | "spec" | "logLevel" | "host" | "port" | "pluginBridge" | "engine">,
+  opts: Pick<PactV4Options, "consumer" | "provider" | "dir" | "spec" | "logLevel" | "pluginBridge" | "engine">,
   specification: string,
   interactions: Calls[],
-  transport: string | undefined,
+  mock: Mock | undefined,
   test: (served: Served) => Promise<T>,
 ): Promise<T | undefined> {
   if (interactions.length === 0) {
     throw new Error("executeTest: no interaction was added to serve");
   }
+  // A message's own test serves it alone, and ends what was queued with it.
+  interactions.forEach(({ queue }) => queue?.splice(0));
   const engine = await Engine.start(typeof opts.engine === "function" ? opts.engine() : await SubprocessPipe.start(opts.engine, opts.logLevel));
   try {
     const config = withPluginBridge<protocol.SessionConfig>({ consumer: { name: opts.consumer }, provider: { name: opts.provider } }, opts.pluginBridge);
     const { session } = await engine.call(Op.ConsumerSessionCreate, { config });
-    const options = opts.host === undefined && opts.port === undefined ? {} : { options: { host: opts.host ?? "127.0.0.1", port: opts.port ?? 0 } };
-    const endpoint = transport === undefined ? undefined : (await engine.call(Op.ConsumerSessionStartTransport, { session, transport, ...options })).endpoint;
+    const start = async ({ transport, options }: Mock) =>
+      (await engine.call(Op.ConsumerSessionStartTransport, { session, transport, ...(options && { options }) })).endpoint;
+    let endpoint = mock && !mock.hosted ? await start(mock) : undefined;
 
     const served: { handle: string; variant: string; description: string }[] = [];
     let parts: Served["parts"];
@@ -247,11 +266,17 @@ export async function run<T>(
       // A converted interaction's one variant is its example, `base`, as an upgraded pact's is.
       const { variants } = await engine.call(Op.ConsumerSessionVariants, { session, handle }, name);
       const variant = variants[0]?.id ?? "base";
-      ({ parts } = await engine.call(Op.ConsumerSessionServeVariant, { session, handle, variant }));
-      if (transport === undefined && parts === undefined) {
+      const armed = await engine.call(Op.ConsumerSessionServeVariant, { session, handle, variant });
+      if (!mock?.hosted || mock.hosted === calls) {
+        parts = armed.parts;
+      }
+      if (mock === undefined && parts === undefined) {
         throw new Error(`${name}: the engine handed over no message, so it is older than ADR 0067's`);
       }
       served.push({ handle, variant, description: calls.description });
+    }
+    if (mock?.hosted) {
+      endpoint = await start(mock);
     }
 
     let value: T | undefined;
@@ -303,7 +328,11 @@ function failureReport(wanting: { description: string; result: protocol.VariantR
   const said = wanting.flatMap(({ description, result }) =>
     missing(result)
       ? [`Missing request: the interaction '${description}' was expected, but not received`]
-      : (result.mismatches ?? []).map((m) => `'${description}': ${m.path === undefined ? "" : `${String(m.path)}: `}${String(m.message ?? JSON.stringify(m))}`),
+      : (result.mismatches ?? []).map((m) => {
+          // `at` is the plugin's own place for what it found there, as the engine's report writes it.
+          const where = m.path === undefined ? "" : `${String(m.path)}${m.at === undefined ? "" : ` (${String(m.at)})`}: `;
+          return `'${description}': ${where}${String(m.message ?? JSON.stringify(m))}`;
+        }),
   );
   return `Test failed for the following reasons:\n\n  Mock server failed with the following mismatches:\n\n${said.map((line, i) => `\t${i}) ${line}`).join("\n")}`;
 }
@@ -350,12 +379,18 @@ export class PactV4 {
     return new UnconfiguredGraphQLInteraction(this.opts, this.#queued());
   }
 
+  #queuedMessage(call: string, description: string): Calls {
+    const calls = this.#queued().call(call, { description });
+    calls.message = true;
+    return calls;
+  }
+
   addSynchronousInteraction(description: string): UnconfiguredSynchronousMessage {
-    return new UnconfiguredSynchronousMessage(this.opts, new Calls().call("new_sync_message_interaction", { description }));
+    return new UnconfiguredSynchronousMessage(this.opts, this.#queuedMessage("new_sync_message_interaction", description));
   }
 
   addAsynchronousInteraction(): UnconfiguredAsynchronousMessage {
-    return new UnconfiguredAsynchronousMessage(this.opts, new Calls().call("new_async_message", { description: "" }));
+    return new UnconfiguredAsynchronousMessage(this.opts, this.#queuedMessage("new_async_message", ""));
   }
 }
 

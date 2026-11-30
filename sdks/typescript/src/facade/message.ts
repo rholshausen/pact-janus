@@ -104,13 +104,27 @@ function jsonContent(content: unknown): string {
   return JSON.stringify(content);
 }
 
-/** What follows a message's `usingPlugin`; `hand` makes what its test is handed. */
+/** Where a plugin's mock listens, as a test of it is told. */
+export interface TransportConfig {
+  port: number;
+  address: string;
+}
+
+/** A test of a plugin's own mock. */
+export interface MessageWithTransport<M> {
+  executeTest<T>(integrationTest: (tc: TransportConfig, m: M) => Promise<T>): Promise<T | undefined>;
+}
+
+/** Makes what a plugin message's test is handed; a test of the plugin's mock names no content type. */
+type Hand<M> = (message: ReceivedMessage, contentType?: string) => M;
+
+/** What follows a message's `usingPlugin`. */
 export class MessageWithPlugin<M> {
   readonly #opts: PactV4Options;
   readonly #calls: Calls;
-  readonly #hand: (message: ReceivedMessage, contentType: string) => M;
+  readonly #hand: Hand<M>;
 
-  constructor(opts: PactV4Options, calls: Calls, hand: (message: ReceivedMessage, contentType: string) => M) {
+  constructor(opts: PactV4Options, calls: Calls, hand: Hand<M>) {
     this.#opts = opts;
     this.#calls = calls;
     this.#hand = hand;
@@ -131,9 +145,21 @@ export class MessageWithPlugin<M> {
     return {
       executeTest: <T>(integrationTest: (m: M) => Promise<T>): Promise<T | undefined> =>
         run(this.#opts, "V4", [this.#calls], undefined, (served) => integrationTest(this.#hand(delivered(served), contentType))),
-      /** Refused: a plugin's own mock server is not started yet. */
-      startTransport: (transport: string): never => {
-        throw new Error(`startTransport: pact-janus cannot start the '${transport}' plugin's mock server yet (staged plan S5.2f3)`);
+      /**
+       * The test runs against the plugin's own mock (ADR 0117), which serves every message added since the
+       * last `executeTest`. `config` is accepted and has no effect, as pact-js's never reaches the plugin.
+       */
+      startTransport: (transport: string, address: string, config?: AnyJson): MessageWithTransport<M> => {
+        void config;
+        return {
+          executeTest: (integrationTest) => {
+            const interactions = this.#calls.take();
+            interactions.forEach((calls) => calls.call("create_mock_server_for_transport", { transport }));
+            return run(this.#opts, "V4", interactions, { transport, options: { host: address }, hosted: this.#calls }, (served) =>
+              integrationTest({ port: Number(served.endpoint?.port), address }, this.#hand(delivered(served))),
+            );
+          },
+        };
       },
     };
   }
@@ -179,11 +205,10 @@ abstract class UnconfiguredMessage<M> {
   }
 
   usingPlugin(config: PluginConfig): MessageWithPlugin<M> {
-    return new MessageWithPlugin(this.opts, this.calls, (message, contentType) => this.hand(message, contentType)).usingPlugin(config);
+    return new MessageWithPlugin<M>(this.opts, this.calls, (message, contentType) => this.hand(message, contentType)).usingPlugin(config);
   }
 
-  /** What a plugin message's test is handed. */
-  protected abstract hand(message: ReceivedMessage, contentType: string): M;
+  protected abstract hand(message: ReceivedMessage, contentType?: string): M;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -194,8 +219,11 @@ export class UnconfiguredAsynchronousMessage extends UnconfiguredMessage<Asynchr
     super(opts, calls, "message_given");
   }
 
-  protected hand(message: ReceivedMessage, contentType: string): AsynchronousMessage {
-    return { contents: { content: pluginContent(message, contentType) }, metadata: { ...message.metadata } };
+  /** As pact-js, whose test of a mock is handed an empty object. */
+  protected hand(message: ReceivedMessage, contentType?: string): AsynchronousMessage {
+    return contentType === undefined
+      ? ({} as AsynchronousMessage)
+      : { contents: { content: pluginContent(message, contentType) }, metadata: { ...message.metadata } };
   }
 
   expectsToReceive(description: string, builder: (builder: AsynchronousMessageBuilder) => void): AsynchronousMessageWithContent {

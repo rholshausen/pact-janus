@@ -405,7 +405,16 @@ Three sources are the source of truth and take precedence over this file when th
 > (`legacy/builder/plugin.rs`, the bridge's `configure-contents`). An armed variant carries the components
 > its plan runs, and a mock has a plugin fill its own body for each reply. `pact-janus/pact` has pact-js's
 > `usingPlugin`, `pluginContents` and `withPluginContents`; `sdks/typescript/test/plugins.test.ts` needs
-> `JANUS_PLUGIN_BRIDGE` and `PACT_PLUGIN_DIR`, and skips without them unless `JANUS_PLUGINS_REQUIRED` is set.
+> `JANUS_PLUGIN_BRIDGE`, `PACT_PLUGIN_DIR` and `JANUS_AREA_CALCULATOR`, and skips without them unless
+> `JANUS_PLUGINS_REQUIRED` is set.
+> S5.2f3 (ADR 0117) is built, checked side by side with pact-js 17.1.4: a transport kind that declares
+> `hosts` serves a mock of its own, a plugin's. Its variants are armed before `start-transport`,
+> which passes them as `exchanges`. The first `report-variant` stops the mock, and the `reply` of that
+> `stop` is the result of every variant it served. The bridge reads `GetMockServerResults` before
+> `ShutdownMockServer`, and the mock runs in the process that configured its interactions.
+> `create_mock_server_for_transport` gives an interaction its plugin's transport, and `pact-janus/pact`
+> has pact-js's `startTransport`. `pact_models` keeps rules and configuration in hash maps, so put
+> anything from it that a contract records through `contract::canonical::sorted`.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

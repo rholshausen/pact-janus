@@ -99,6 +99,7 @@ fn start_drive(transport: &HttpTransport, instance: &str, base_url: &str) -> Val
       instance: instance.to_string(),
       kind: "http".to_string(),
       role: "drive".to_string(),
+      exchanges: Vec::new(),
       options: Some(json!({ "base-url": base_url })),
     })
     .expect("a drive instance binds nothing and cannot fail")
@@ -334,6 +335,7 @@ fn a_serve_instance_refuses_send_by_name() {
       instance: "t-1".to_string(),
       kind: "http".to_string(),
       role: "serve".to_string(),
+      exchanges: Vec::new(),
       options: Some(json!({ "host": "127.0.0.1", "port": 0 })),
     })
     .unwrap();
@@ -358,6 +360,7 @@ fn starting_a_drive_instance_without_a_base_url_says_so() {
       instance: "t-1".to_string(),
       kind: "http".to_string(),
       role: "drive".to_string(),
+      exchanges: Vec::new(),
       options: Some(json!({})),
     })
     .expect_err("there is nowhere to send");
@@ -372,6 +375,7 @@ fn an_unknown_role_is_named_in_the_error() {
       instance: "t-1".to_string(),
       kind: "http".to_string(),
       role: "relay".to_string(),
+      exchanges: Vec::new(),
       options: None,
     })
     .expect_err("there are two roles");
@@ -417,6 +421,7 @@ fn start_drive_with(
       instance: instance.to_string(),
       kind: "http".to_string(),
       role: "drive".to_string(),
+      exchanges: Vec::new(),
       options: Some(options),
     })
     .map(|started| started.endpoint)

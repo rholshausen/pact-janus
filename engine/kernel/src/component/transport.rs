@@ -13,6 +13,9 @@ pub struct Start {
   pub kind: String,
   pub role: String,
   pub options: Option<Value>,
+  /// What a serve instance of a kind that [`TransportComponent::hosts`] its mock serves, each the parts a
+  /// verifier would give `prepare` (spec §5.3.1, ADR 0117). Empty for any other.
+  pub exchanges: Vec<Parts>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -28,7 +31,11 @@ pub struct Stop {
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
-pub struct StopResult {}
+pub struct StopResult {
+  /// What a mock its kind [`TransportComponent::hosts`] found, as its answering part (spec §5.3.1, ADR
+  /// 0117). `None` for any other instance.
+  pub reply: Option<Parts>,
+}
 
 /// Builds the request a send will carry, for a kind that [`TransportComponent::prepares`] (spec §5.2.1,
 /// ADR 0114).
@@ -189,6 +196,12 @@ pub trait TransportComponent: ::std::marker::Send + ::std::marker::Sync {
   /// before the hooks see it (spec §5.2.1, ADR 0114). The in-tree form of
   /// `TransportContribution.prepares`; a transport does not unless it says so.
   fn prepares(&self, _kind: &str) -> bool {
+    false
+  }
+  /// Whether a serve instance of `kind` is a mock of the component's own (spec §5.3.1, ADR 0117): given
+  /// what it serves as it starts, it matches and answers what arrives, and says what it found as it stops.
+  /// The in-tree form of `TransportContribution.hosts`; a transport does not unless it says so.
+  fn hosts(&self, _kind: &str) -> bool {
     false
   }
   fn start(&self, req: Start) -> Result<StartResult, ComponentError>;

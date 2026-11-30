@@ -27,7 +27,8 @@
 //! A call the FFI applies only to an interaction of another kind is refused, but for
 //! `message_with_metadata_v2` on a synchronous message, which the FFI ignores and pact-js makes.
 //!
-//! `using_plugin` and `interaction_contents` (staged plan S5.2f2) are [`plugin`]'s.
+//! `using_plugin` and `interaction_contents` (staged plan S5.2f2), and what
+//! `create_mock_server_for_transport` does to an interaction (S5.2f3), are [`plugin`]'s.
 
 pub mod form;
 pub mod integration;
@@ -38,6 +39,7 @@ use super::pact::{self as legacy_pact, PactInteraction, PactPlugin};
 use super::plugins::{self as legacy_plugins, Fill};
 use super::recorded;
 use super::upgrade::{self, Finding, Options};
+use crate::component::Parts;
 use crate::contract::ValuePart;
 use crate::error::Problem;
 use base64::Engine as _;
@@ -91,6 +93,9 @@ pub struct Built {
   pub plugins: Vec<PactPlugin>,
   /// How a plugin fills the body it owns each time it is served, when it does (ADR 0116 decision 4).
   pub fill: Option<Fill>,
+  /// For a message over a plugin's transport, which is recorded as an exchange: the message itself, as
+  /// its parts, which its test is given to read (ADR 0117 decision 7).
+  pub given: Option<Parts>,
   pub findings: Vec<Finding>,
 }
 
@@ -154,6 +159,31 @@ impl Building {
       Building::Http(_) => "an HTTP interaction",
       Building::Asynchronous(_) => "an asynchronous message",
       Building::Synchronous(_) => "a synchronous message",
+    }
+  }
+
+  /// The transport it names, which a step has checked is a plugin's.
+  fn transport(&mut self) -> &mut Option<String> {
+    match self {
+      Building::Http(http) => &mut http.transport,
+      Building::Asynchronous(message) => &mut message.transport,
+      Building::Synchronous(message) => &mut message.transport,
+    }
+  }
+
+  /// A message's parts as ADR 0067 has them, its bodies as they were written. An HTTP interaction has
+  /// none.
+  fn message_parts(&self) -> Option<Parts> {
+    let part =
+      |name: &str, contents: &MessageContents| (name.to_string(), legacy_pact::message_parts(contents));
+    match self {
+      Building::Http(_) => None,
+      Building::Asynchronous(message) => Some(Parts::from([part("message", &message.contents)])),
+      Building::Synchronous(message) => {
+        let mut parts = Parts::from([part("request", &message.request)]);
+        parts.extend(message.response.first().map(|response| part("message", response)));
+        Some(parts)
+      }
     }
   }
 
@@ -228,6 +258,9 @@ fn build(pact: &Value, plugins: &Plugins<'_>) -> Result<(Building, V4Pact), Vec<
       }) => {
         found.extend(plugin::contents(&mut built, &mut used, plugins, part, &content_type, &contents).err())
       }
+      Ok(Step::CreateMockServerForTransport(transport)) => {
+        found.extend(plugin::transport(&mut built, &used, plugins, &transport).err())
+      }
       Ok(step) => step.apply(&mut built, specification, &mut found),
       Err(problem) => problems.push(problem),
     }
@@ -240,11 +273,16 @@ fn build(pact: &Value, plugins: &Plugins<'_>) -> Result<(Building, V4Pact), Vec<
 }
 
 /// Upgrade the built interaction as a one-interaction v4 pact (ADR 0066 decision 3).
-fn convert(built: Building, used: &V4Pact, plugins: &Plugins<'_>) -> Result<Built, Vec<Problem>> {
+fn convert(mut built: Building, used: &V4Pact, plugins: &Plugins<'_>) -> Result<Built, Vec<Problem>> {
   let written = built.written();
+  let given = built
+    .transport()
+    .is_some()
+    .then(|| built.message_parts())
+    .flatten();
   let mut document = json!({
-    "consumer": { "name": "consumer" },
-    "provider": { "name": "provider" },
+    "consumer": { "name": plugins.consumer },
+    "provider": { "name": plugins.provider },
     "interactions": [ built.to_json() ],
     "metadata": { "pactSpecification": { "version": "4.0" } }
   });
@@ -342,6 +380,7 @@ fn convert(built: Building, used: &V4Pact, plugins: &Plugins<'_>) -> Result<Buil
     written,
     plugins,
     fill,
+    given,
     findings,
   })
 }
@@ -477,6 +516,9 @@ enum Step {
     content_type: String,
     contents: String,
   },
+  /// `pactffi_create_mock_server_for_transport`, for what it does to the interaction
+  /// ([`plugin::transport`]). `start-transport` starts the mock.
+  CreateMockServerForTransport(String),
 }
 
 struct MultipartFile {
@@ -679,6 +721,7 @@ impl Step {
         content_type: args.string("content_type")?,
         contents: args.text("contents")?,
       },
+      "create_mock_server_for_transport" => Step::CreateMockServerForTransport(args.string("transport")?),
       other => {
         return Err(problem(
           &format!("{at}/call"),
@@ -708,12 +751,19 @@ impl Step {
       Step::MessageWithMetadata { .. } => "message_with_metadata_v2",
       Step::UsingPlugin(_) => "using_plugin",
       Step::InteractionContents { .. } => "interaction_contents",
+      Step::CreateMockServerForTransport(_) => "create_mock_server_for_transport",
     }
   }
 
   fn apply(self, built: &mut Building, specification: PactSpecification, problems: &mut Problems) {
     match (self, built) {
-      (Step::Begin(..) | Step::UsingPlugin(_) | Step::InteractionContents { .. }, _) => {
+      (
+        Step::Begin(..)
+        | Step::UsingPlugin(_)
+        | Step::InteractionContents { .. }
+        | Step::CreateMockServerForTransport(_),
+        _,
+      ) => {
         unreachable!("a step that begins an interaction or asks a plugin is applied by `build`")
       }
       (Step::Description(description), built) => built.set_description(description),
@@ -934,6 +984,7 @@ impl Step {
       Step::Begin(..)
       | Step::UsingPlugin(_)
       | Step::InteractionContents { .. }
+      | Step::CreateMockServerForTransport(_)
       | Step::Description(_)
       | Step::Given(..)
       | Step::MessageWithContents { .. }

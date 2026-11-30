@@ -884,6 +884,7 @@ impl Targets {
       instance: instance.clone(),
       kind: kind.to_string(),
       role: "drive".to_string(),
+      exchanges: Vec::new(),
       options,
     });
     match started {

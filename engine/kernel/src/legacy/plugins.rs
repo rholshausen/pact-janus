@@ -157,6 +157,14 @@ impl Bridges {
     self.served.get(plugin).map(|served| served.version.as_str())
   }
 
+  /// Whether one of `plugins`' bridges describes a transport of this name.
+  pub fn provides_transport(&self, plugins: &[String], transport: &str) -> bool {
+    plugins
+      .iter()
+      .filter_map(|plugin| self.served.get(plugin))
+      .any(|served| served.has_transport(transport))
+  }
+
   /// The first of `plugins` whose bridge has a content matcher claiming `content_type`, and the action it
   /// configures an interaction's contents through, `None` when its bridge is too old to have one.
   pub fn configures<'a>(
@@ -397,15 +405,19 @@ pub fn settle(interaction: &PactInteraction, bridges: &Bridges) -> PactInteracti
 }
 
 impl Served {
+  fn has_transport(&self, name: &str) -> bool {
+    self
+      .transports
+      .iter()
+      .any(|(key, _)| key.eq_ignore_ascii_case(name))
+  }
+
   /// Whether one of `needs`' bodies, or its transport, is this plugin's.
   fn claims(&self, needs: &PluginInteraction) -> bool {
-    let transport = needs.transport.as_ref().is_some_and(|transport| {
-      self
-        .transports
-        .iter()
-        .any(|(key, _)| key.eq_ignore_ascii_case(transport))
-    });
-    transport
+    needs
+      .transport
+      .as_ref()
+      .is_some_and(|transport| self.has_transport(transport))
       || body_types(needs).iter().any(|content_type| {
         self
           .matchers

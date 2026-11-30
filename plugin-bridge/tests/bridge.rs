@@ -6,9 +6,9 @@
 //! and run on every operating system. The real plugins are held to the bridge's conformance cases
 //! (`conformance/`), which CI runs with `janus component check` against pinned binaries.
 //!
-//! Two tests need a plugin that is a process of its own: one kills the pinned CSV plugin, and one drives
+//! Four tests need a plugin that is a process of its own: one kills the pinned CSV plugin, one drives
 //! the pinned protobuf plugin's gRPC transport against the area calculator (`examples/area_calculator.rs`,
-//! which `cargo test` builds). They use the plugins in the directory `JANUS_PACT_PLUGINS` names
+//! which `cargo test` builds), and two serve the pinned protobuf and MATT plugins' mocks. They use the plugins in the directory `JANUS_PACT_PLUGINS` names
 //! (`.github/scripts/pact-plugins.sh` installs it), and skip without one unless `CI` is set.
 
 use pretty_assertions::assert_eq;
@@ -204,9 +204,10 @@ fn the_handshake_is_the_plugins_catalogue_translated() {
         ],
         "transports": [{
           "kind": "lines",
-          "roles": ["drive"],
+          "roles": ["drive", "serve"],
           "exchange-parts": { "initiating": "request", "answering": "response" },
           "prepares": true,
+          "hosts": true,
           "credential-members": {
             "request": { "metadata": ["authorization", "proxy-authorization", "cookie"] }
           }
@@ -652,14 +653,9 @@ fn a_plugin_transport_prepares_its_request_and_replies_with_the_plugins_verdict(
     );
   }
 
-  // It drives the plugin's transports, of the kinds the plugin has, and serves none yet (S5.2f3).
+  // It drives the plugin's transports, of the kinds the plugin has.
   let mut bridge = Bridge::start_in(plugins.path(), &["protobuf", "0.8.1"]);
   bridge.call("component/hello", json!({ "component-protocol-versions": [1] }));
-  let serve = bridge.call(
-    "transport/start",
-    json!({ "instance": "t-1", "kind": "grpc", "role": "serve" }),
-  );
-  assert_eq!(serve["error"]["code"], "operation-unsupported", "{serve}");
   let unknown = bridge.call(
     "transport/start",
     json!({ "instance": "t-2", "kind": "kafka", "role": "drive" }),
@@ -667,4 +663,243 @@ fn a_plugin_transport_prepares_its_request_and_replies_with_the_plugins_verdict(
   assert_eq!(unknown["error"]["code"], "invalid-config", "{unknown}");
   let unstarted = bridge.call("transport/send", json!({ "instance": "t-3", "parts": {} }));
   assert_eq!(unstarted["error"]["code"], "invalid-config", "{unstarted}");
+}
+
+/// The area calculator's messages, as far as these tests send them.
+#[cfg(unix)]
+mod calculator {
+  #[derive(Clone, PartialEq, prost::Message)]
+  pub struct Square {
+    #[prost(float, tag = "1")]
+    pub edge_length: f32,
+  }
+  #[derive(Clone, PartialEq, prost::Message)]
+  pub struct Rectangle {
+    #[prost(float, tag = "1")]
+    pub length: f32,
+    #[prost(float, tag = "2")]
+    pub width: f32,
+  }
+  #[derive(Clone, PartialEq, prost::Message)]
+  pub struct Shape {
+    #[prost(message, optional, tag = "1")]
+    pub square: Option<Square>,
+    #[prost(message, optional, tag = "2")]
+    pub rectangle: Option<Rectangle>,
+  }
+  #[derive(Clone, PartialEq, prost::Message)]
+  pub struct Shapes {
+    #[prost(message, repeated, tag = "1")]
+    pub shapes: Vec<Shape>,
+  }
+  #[derive(Clone, PartialEq, prost::Message)]
+  pub struct Areas {
+    #[prost(float, repeated, tag = "1")]
+    pub value: Vec<f32>,
+  }
+
+  /// `calculateMulti` of these shapes, called at `url`: the areas, or the gRPC status's code.
+  pub fn multi(url: &str, shapes: Vec<Shape>) -> Result<Vec<f32>, tonic::Code> {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    runtime.block_on(async {
+      let channel = tonic::transport::Endpoint::from_shared(url.to_string())
+        .unwrap()
+        .connect()
+        .await
+        .unwrap();
+      let mut client = tonic::client::Grpc::new(channel);
+      client.ready().await.unwrap();
+      client
+        .unary(
+          tonic::Request::new(Shapes { shapes }),
+          tonic::codegen::http::uri::PathAndQuery::from_static("/area_calculator.Calculator/calculateMulti"),
+          tonic_prost::ProstCodec::<Shapes, Areas>::default(),
+        )
+        .await
+        .map(|response| response.into_inner().value)
+        .map_err(|status| status.code())
+    })
+  }
+}
+
+/// ADR 0117: a serve instance is the plugin's own mock, started with what it serves. It answers its
+/// callers, and what it found is what `stop` replies with: nothing, a request that was never made, or a
+/// mismatch, each read by the bridge's `verdict` action as a provider's is.
+#[test]
+#[cfg(unix)]
+fn a_plugins_mock_is_started_with_what_it_serves_and_says_what_it_found_as_it_stops() {
+  use calculator::{Rectangle, Shape, Square, multi};
+  let Some(plugins) = pinned_plugins() else {
+    return;
+  };
+  let pact_file = Path::new(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/fixtures/pacts/grpc-consumer-go-area-calculator-provider.json");
+  let mut pact: Value = serde_json::from_slice(&std::fs::read(pact_file).unwrap()).unwrap();
+  pact["interactions"][0]["key"] = json!("area-1");
+  let exchange = |pact: &Value, key: &str| json!({ "request": { "pact": { "content": pact }, "key": { "content": key } } });
+  // Another method of the service, as another test would have recorded it.
+  let mut other = pact.clone();
+  other["interactions"][0]["key"] = json!("area-2");
+  other["interactions"][0]["pluginConfiguration"]["protobuf"]["service"] =
+    json!(".area_calculator.Calculator/calculateOne");
+
+  let mut bridge = Bridge::start_in(plugins.path(), &["protobuf", "0.8.1"]);
+  bridge.call("component/hello", json!({ "component-protocol-versions": [1] }));
+  let mut started = 0;
+  // What the mock found, once `calls` has been made of it.
+  let mut found = |exchanges: Value, calls: &dyn Fn(&str)| {
+    started += 1;
+    let id = format!("t-{started}");
+    let start = bridge.call(
+      "transport/start",
+      json!({ "instance": id, "kind": "grpc", "role": "serve", "exchanges": exchanges }),
+    );
+    let endpoint = &start["ok"]["endpoint"];
+    assert_eq!(endpoint["host"], "127.0.0.1", "{start}");
+    let url = format!("http://127.0.0.1:{}", endpoint["port"]);
+    assert_eq!(endpoint["base-url"], json!(url), "{start}");
+    calls(&url);
+    let stopped = bridge.call("transport/stop", json!({ "instance": id }));
+    let verdict = stopped["ok"]["reply"]["response"]["verdict"]["content"].clone();
+    let read = bridge.call(
+      "matcher/apply",
+      json!({ "action": "pact-plugin-protobuf:verdict", "values": [{ "content": verdict }] }),
+    );
+    assert_eq!(
+      read["ok"]["results"][0]["status"] == json!("ok"),
+      verdict["ok"] == json!(true),
+      "{stopped}: {read}"
+    );
+    verdict
+  };
+
+  let square = |edge_length| Shape {
+    square: Some(Square { edge_length }),
+    rectangle: None,
+  };
+  let rectangle = Shape {
+    square: None,
+    rectangle: Some(Rectangle {
+      length: 8.0,
+      width: 4.0,
+    }),
+  };
+  let asked = || vec![rectangle.clone(), square(5.0)];
+  let one = json!([exchange(&pact, "area-1")]);
+  let ok = json!({ "ok": true, "mismatches": [], "errors": [] });
+
+  assert_eq!(
+    found(one.clone(), &|url| assert_eq!(
+      multi(url, asked()),
+      Ok(vec![12.0, 9.0])
+    )),
+    ok
+  );
+
+  let uncalled = found(one.clone(), &|_| {});
+  assert_eq!(
+    uncalled["errors"],
+    json!(["Did not receive any requests for path '/area_calculator.Calculator/calculateMulti'"])
+  );
+
+  let mismatched = found(one.clone(), &|url| {
+    assert_eq!(multi(url, asked()), Ok(vec![12.0, 9.0]));
+    assert_eq!(
+      multi(url, vec![square(5.0)]),
+      Err(tonic::Code::FailedPrecondition)
+    );
+  });
+  assert_eq!(mismatched["ok"], json!(false));
+  assert!(
+    mismatched["mismatches"].as_array().unwrap().contains(&json!({
+      "message": "Expected repeated field 'shapes' to have 2 values but received 1 value",
+      "at": "$.shapes"
+    })),
+    "{mismatched}"
+  );
+
+  // Both interactions are served by one mock, so the one that was not called fails it.
+  let both = json!([exchange(&pact, "area-1"), exchange(&other, "area-2")]);
+  let half = found(both, &|url| assert_eq!(multi(url, asked()), Ok(vec![12.0, 9.0])));
+  assert_eq!(
+    half["errors"],
+    json!(["Did not receive any requests for path '/area_calculator.Calculator/calculateOne'"])
+  );
+
+  // The mock has gone, so there is nothing left to say.
+  assert_eq!(
+    bridge.call("transport/stop", json!({ "instance": "t-1" }))["ok"],
+    json!({})
+  );
+  let nothing = bridge.call(
+    "transport/start",
+    json!({ "instance": "t-9", "kind": "grpc", "role": "serve" }),
+  );
+  assert_eq!(nothing["error"]["code"], "invalid-config", "{nothing}");
+}
+
+/// ADR 0117 decision 5: a plugin that forgets what its mock found once it is shut down, and one that says
+/// its shutdown went well whatever it found (the pinned MATT plugin), are both asked first.
+#[test]
+#[cfg(unix)]
+fn a_plugin_whose_shutdown_finds_nothing_is_still_asked_what_its_mock_found() {
+  let Some(plugins) = pinned_plugins() else {
+    return;
+  };
+  let mut bridge = Bridge::start_in(plugins.path(), &["matt", "0.1.1"]);
+  bridge.call("component/hello", json!({ "component-protocol-versions": [1] }));
+  // The plugin serves what it last configured, so the mock is in the process that configured it.
+  let configured = bridge.call(
+    "matcher/apply",
+    json!({
+      "action": "pact-plugin-matt:configure-contents",
+      "values": [{ "content": { "request": { "body": "hellotcp" }, "response": { "body": "tcpworld" } } }],
+      "config": { "arguments": [{ "content-type": "application/matt" }] }
+    }),
+  );
+  assert_eq!(configured["ok"]["results"][0]["status"], "value", "{configured}");
+  let contents = |text: &str| json!({ "contents": { "content": text, "contentType": "application/matt", "encoded": false } });
+  let pact = json!({
+    "consumer": { "name": "c" }, "provider": { "name": "p" },
+    "interactions": [ {
+      "type": "Synchronous/Messages", "description": "a MATT message", "key": "m-1", "transport": "matt",
+      "request": contents("MATThellotcpMATT"), "response": [ contents("MATTtcpworldMATT") ]
+    } ],
+    "metadata": { "pactSpecification": { "version": "4.0" },
+                  "plugins": [ { "name": "matt", "version": "0.1.1", "configuration": {} } ] }
+  });
+  for (sent, ok) in [("hellotcp", true), ("goodbye", false)] {
+    let start = bridge.call(
+      "transport/start",
+      json!({ "instance": sent, "kind": "matt", "role": "serve", "options": { "host": "localhost" },
+              "exchanges": [ { "request": { "pact": { "content": pact }, "key": { "content": "m-1" } } } ] }),
+    );
+    let port = start["ok"]["endpoint"]["port"]
+      .as_u64()
+      .unwrap_or_else(|| panic!("{start}"));
+    // It answers the start before it listens.
+    let mut stream = (0..100)
+      .find_map(|_| {
+        std::net::TcpStream::connect(("127.0.0.1", port as u16))
+          .map_err(|_| std::thread::sleep(Duration::from_millis(20)))
+          .ok()
+      })
+      .expect("the mock listens");
+    writeln!(stream, "MATT{sent}MATT").unwrap();
+    let mut answer = String::new();
+    BufReader::new(&stream).read_line(&mut answer).unwrap();
+    assert_eq!(answer, "MATTtcpworldMATT\n");
+    std::thread::sleep(Duration::from_millis(100));
+
+    let stopped = bridge.call("transport/stop", json!({ "instance": sent }));
+    let verdict = &stopped["ok"]["reply"]["response"]["verdict"]["content"];
+    assert_eq!(verdict["ok"], json!(ok), "{stopped}");
+    if !ok {
+      assert_eq!(
+        verdict["mismatches"],
+        json!([{ "message": "Expected 'hellotcp', but received 'goodbye'", "at": "$",
+                 "expected": "hellotcp", "actual": "goodbye" }])
+      );
+    }
+  }
 }

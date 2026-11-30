@@ -19,6 +19,8 @@ fn no_plugins(bridges: &Bridges) -> Plugins<'_> {
   Plugins {
     bridges,
     actions: None,
+    consumer: "consumer",
+    provider: "provider",
   }
 }
 

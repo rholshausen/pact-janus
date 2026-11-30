@@ -128,7 +128,7 @@ impl TransportComponent for Provider {
     Ok(component::StartResult { endpoint: json!({}) })
   }
   fn stop(&self, _: component::Stop) -> Result<component::StopResult, ComponentError> {
-    Ok(component::StopResult {})
+    Ok(component::StopResult::default())
   }
   fn send(&self, _: component::Send) -> Result<component::SendResult, ComponentError> {
     let mut part = component::Part::new();

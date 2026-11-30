@@ -655,6 +655,7 @@ Schema: [`schemas/v1/consumer-session.schema.json`](schemas/v1/consumer-session.
   | `message_with_metadata_v2` | `name`, `value` |
   | `using_plugin` | `plugin`, `version` |
   | `interaction_contents` | `part`, `content_type`, `contents` |
+  | `create_mock_server_for_transport` | `transport` |
 
   The steps build an HTTP interaction unless the first is one of the three that begin a message
   (staged plan S2.5c), which no later step may be. `new_async_message` and `new_message` begin an
@@ -687,6 +688,13 @@ Schema: [`schemas/v1/consumer-session.schema.json`](schemas/v1/consumer-session.
   `interaction-invalid`, pointing at the step. A plugin with no bridge, or a second version of one the
   session has loaded, is `component-unavailable`, whose `details.why` is `no-bridge` or `version`.
 
+  `create_mock_server_for_transport` does what that FFI call does to an interaction: gives it the
+  transport if it has none ([ADR 0117](../../decisions/0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md)).
+  `start-transport` starts the mock. The interaction is then recorded as the exchange its plugin's
+  bridge drives (contract-file spec §7.1). A transport that none of the plugins the interaction uses
+  provides is `interaction-invalid`, where the FFI logs an error and starts no mock. The recorded pact names the session's
+  consumer and provider.
+
   Two things differ from the FFI. A multipart boundary not given is derived from the part, so the
   same test records the same bytes on every run, and a part's `Content-Type` is the call's
   `content_type`. A step the engine does not make, or cannot read, is `interaction-invalid`, each
@@ -702,6 +710,16 @@ Schema: [`schemas/v1/consumer-session.schema.json`](schemas/v1/consumer-session.
   a URL (spike 1.5, finding 1). A session MAY start several transports. A served transport is
   driven by an exchange loop that runs beside the frame stream, behind the `background`
   capability (§5.3).
+  - **A kind that hosts its own mock** ([ADR 0117](../../decisions/0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md),
+    component-interfaces spec §5.3.1), such as a pact plugin's `grpc`, is started with what it serves:
+    every variant of its kind armed at that point. A host therefore calls `serve-variant` for each one
+    first. With none armed, `start-transport` is `operation-unsupported`. While the mock runs, so is
+    `serve-variant` for its kind. It has no exchange loop, so it needs no `background` and tells no
+    `consumer-session/exchange` events. The first `report-variant` for a variant it serves stops and
+    judges it, or else `finalise` does. What it found is the result of every variant it served, and each
+    one is then disarmed. If it cannot be asked, every one of them fails. A mismatch `at` a credential
+    member (component-interfaces spec §5.8) has its `expected` and `actual` values removed from
+    everything reported, and so are the values the pact it was given has there.
 - **`serve-variant`**: for a **passive** interaction, arms the given variant on every started
   transport of the interaction's kind, until the variant is reported, the handle is armed again,
   or the session ends ([ADR 0069](../../decisions/0069-keep-an-arming-until-its-variant-is-reported-and-give-an-arrival-to-the-arming-it-matches-best.md)).
@@ -722,6 +740,9 @@ Schema: [`schemas/v1/consumer-session.schema.json`](schemas/v1/consumer-session.
     labelled with it; any other slot is its value as it stands. The variant is exercised, and its test's
     verdict (`report-variant`) decides it. A synchronous message's `parts` hold its `request` and its
     `message`, and no request is matched, since nothing sent one.
+  - **A message converted over a transport that hosts its mock** (ADR 0117) also answers `parts`: its
+    `message`, and a synchronous message's `request`, each body as its plugin wrote it. Its test may
+    read them. They do not exercise the variant, which only the mock can.
   - Delivering through a started transport of the kind is not built (staged plan S6.2): until it is,
     `serve-variant` for such an interaction is `operation-unsupported`, rather than claim a delivery
     it did not make.

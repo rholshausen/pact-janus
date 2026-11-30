@@ -22,6 +22,7 @@ fn start_serve(transport: &HttpTransport, instance: &str) -> (String, u16) {
       instance: instance.to_string(),
       kind: "http".to_string(),
       role: "serve".to_string(),
+      exchanges: Vec::new(),
       options: Some(json!({ "host": "127.0.0.1", "port": 0 })),
     })
     .expect("a fresh, OS-assigned port always binds");
@@ -442,6 +443,7 @@ fn serves_http_2_with_prior_knowledge() {
       instance: "t-h2-drive".to_string(),
       kind: "http".to_string(),
       role: "drive".to_string(),
+      exchanges: Vec::new(),
       options: Some(json!({
         "base-url": format!("http://{host}:{port}"),
         "client": { "http-version": "2" },
@@ -519,6 +521,7 @@ fn http_2_cookie_crumbs_are_joined_and_other_field_lines_are_kept() {
       instance: "t-h2-crumbs-drive".to_string(),
       kind: "http".to_string(),
       role: "drive".to_string(),
+      exchanges: Vec::new(),
       options: Some(json!({
         "base-url": format!("http://{host}:{port}"),
         "client": { "http-version": "2" },

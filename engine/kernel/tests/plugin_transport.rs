@@ -79,7 +79,7 @@ impl TransportComponent for StubBridge {
     Ok(component::StartResult { endpoint: json!({}) })
   }
   fn stop(&self, _: component::Stop) -> Result<component::StopResult, ComponentError> {
-    Ok(component::StopResult {})
+    Ok(component::StopResult::default())
   }
   fn send(&self, req: component::Send) -> Result<component::SendResult, ComponentError> {
     self.sent.lock().unwrap().push(req);

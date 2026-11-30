@@ -251,6 +251,7 @@ export const PactStepCall = {
   WithGenerators: "with_generators",
   UsingPlugin: "using_plugin",
   InteractionContents: "interaction_contents",
+  CreateMockServerForTransport: "create_mock_server_for_transport",
 } as const;
 
 /**

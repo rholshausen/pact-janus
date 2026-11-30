@@ -154,6 +154,14 @@ fn serve_variant_error(err: ServeVariantError, handle: &str, variant: &str) -> E
       ),
       ..EngineError::operation_unsupported("consumer-session/serve-variant")
     },
+    ServeVariantError::MockStarted { kind } => EngineError {
+      message: format!(
+        "a '{kind}' mock is running in this session, and serves only the variants that were armed when \
+         it started: call serve-variant for each '{kind}' interaction before start-transport, or report \
+         one of the mock's variants to end it first (ADR 0117)"
+      ),
+      ..EngineError::operation_unsupported("consumer-session/serve-variant")
+    },
   }
 }
 
@@ -620,8 +628,11 @@ impl Engine {
     let plugins = crate::legacy::builder::Plugins {
       bridges: &bridges,
       actions: Some(contributions.as_ref()),
+      consumer: &session.consumer.name,
+      provider: &session.provider.name,
     };
-    let (interaction, error) = match crate::legacy::builder::interaction(&req.pact, &plugins) {
+    let built = crate::legacy::builder::interaction(&req.pact, &plugins);
+    let (interaction, error) = match built {
       Err(problems) => (
         built_description(&req.pact),
         EngineError::interaction_invalid(&problems),
@@ -678,31 +689,51 @@ impl Engine {
     let Some(session) = self.sessions.get_mut(&req.session) else {
       return ResponseFrame::err(id, EngineError::session_not_found(&req.session));
     };
-    // ADR 0062: nothing could drive the transport, whichever one it is.
-    let Some(background) = self.background.clone() else {
-      return ResponseFrame::err(id, EngineError::background_unavailable("serve a transport"));
-    };
     // A transport the session's project declared (plan task 8.3), ahead of the embedding's own.
-    let Some(component) = session
+    let component = session
       .transport(&req.transport)
-      .or_else(|| self.transports.get(&req.transport).cloned())
-    else {
+      .or_else(|| self.transports.get(&req.transport).cloned());
+    let hosts = component
+      .as_ref()
+      .is_some_and(|component| component.hosts(&req.transport));
+    // ADR 0062: nothing could drive the transport, whichever one it is, unless it hosts its own mock,
+    // which nothing drives (ADR 0117).
+    let background = self.background.clone();
+    if background.is_none() && !hosts {
+      return ResponseFrame::err(id, EngineError::background_unavailable("serve a transport"));
+    }
+    let Some(component) = component else {
       return ResponseFrame::err(id, EngineError::component_unavailable(&req.transport));
     };
     self.next_transport += 1;
     let instance = format!("t-{}", self.next_transport);
-    match session.start_transport(
-      &req.transport,
-      component,
-      instance,
-      req.options,
-      background.as_ref(),
-    ) {
+    let started = match background {
+      Some(background) if !hosts => session.start_transport(
+        &req.transport,
+        component,
+        instance,
+        req.options,
+        background.as_ref(),
+      ),
+      _ => session.start_hosted(&req.transport, component, instance, req.options),
+    };
+    match started {
       Ok(endpoint) => ResponseFrame::ok(id, json!({ "endpoint": endpoint })),
       Err(StartTransportError::Component(err)) => {
         ResponseFrame::err(id, EngineError::component_failed(&req.transport, &err))
       }
       Err(StartTransportError::Spawn(err)) => ResponseFrame::err(id, EngineError::internal(err.to_string())),
+      Err(StartTransportError::NothingArmed) => ResponseFrame::err(
+        id,
+        EngineError {
+          message: format!(
+            "a '{0}' mock is started with the variants it serves, and none is armed: call serve-variant \
+             for each '{0}' interaction before start-transport (ADR 0117)",
+            req.transport
+          ),
+          ..EngineError::operation_unsupported("consumer-session/start-transport")
+        },
+      ),
     }
   }
 
@@ -934,6 +965,7 @@ impl Engine {
         instance: instance.clone(),
         kind: binding.transport.clone(),
         role: "drive".to_string(),
+        exchanges: Vec::new(),
         options: binding.options.clone(),
       });
       match started {
