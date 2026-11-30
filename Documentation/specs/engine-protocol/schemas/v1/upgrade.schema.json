@@ -24,6 +24,10 @@
               "type": "boolean",
               "default": false,
               "description": "Leave the pact's pending interactions out of the contract, each reported as 'pending-excluded'. Otherwise each is converted without its flag and reported as 'pending-dropped': a contract has no pending interactions (ADR 0051)."
+            },
+            "plugin-bridge": {
+              "$ref": "verification.schema.json#/$defs/PluginBridge",
+              "description": "How to start janus-plugin-bridge for each pact plugin the pact's metadata names, whose handshake says what is the plugin's (ADR 0115). Without it, or when a bridge cannot verify all of an interaction, one that needs a plugin is left out, reported as 'interaction-dropped'."
             }
           }
         }

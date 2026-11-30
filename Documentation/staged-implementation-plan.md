@@ -3153,6 +3153,48 @@ The component model, opened to the ecosystem.
     it. `janus upgrade` then carries such an interaction where ADR 0045 drops it.
     *Exit:* pact-js's plugin example, refused by name in S2.5a, runs on the facade and records a contract
     that verifies through the bridge.
+    Split 2026-11-30 into four by
+    [ADR 0115](decisions/0115-a-contract-records-a-plugin-interaction-as-its-bridges-operators-and-names-its-plugins.md),
+    which decides the contract form and how a facade configures an interaction:
+    - **S5.2f1 The contract form** — **M**. A body a plugin compares is its bridge's operator, an
+      interaction names its plugins, and a plugin's pact configuration is stored once by its digest.
+      `janus upgrade` writes the form for plugin content, transports and field-level rules, and
+      `janus verify` verifies it, declaring a bridge for each plugin a contract names.
+      *Exit:* S1.1's harness verifies every `plugins/` fixture's upgraded contract, where it verifies none
+      today, and each difference from the pact is in the upgrade ledger with the item that closes it.
+      *Done 2026-11-30* (ADR 0115):
+      - `upgrade/pact` takes `options.plugin-bridge`, because only a bridge's handshake says which bodies,
+        rules and transports are its plugin's. It converts what a run could verify, as decided by the code
+        a run uses, and drops the rest as before, now saying why.
+      - A contract's `plugins` and `plugin-configurations` are the kernel's data, and only
+        `legacy/recorded.rs` and `legacy/plugins.rs` read them. `verify` and `explain` check each
+        configuration against its digest before anything uses it.
+      - A fetched document's requirements are now checked after its bridges load. Before, a plugin
+        contract from a broker would always have been `component-unavailable`.
+      - Found on the way: a recorded exchange's pact holds its request metadata, which ADR 0074's paths
+        do not reach, so the first build wrote a gRPC token into the contract. A `match-field` operator's
+        `expected` repeats its example in the same way. Both are redacted, by one function that a
+        consumer session also writes through.
+      - All 30 verdicts of the 13 `plugins/` fixtures are compared, where none were, and 28 agree. The
+        other two are `creditcard-request-generator`, whose plugin generator has no contract form until
+        S5.9. Each of the seven interactions that fail as a pact and as a contract gives the same detail
+        for both. No upgraded protobuf contract is larger than its pact: `protobuf-message`'s two
+        messages share one stored configuration.
+      - `engine/kernel/tests/plugin_contracts.rs` runs it through the protocol, a broker's contract
+        included. Checking requirements without the loaded bridges, or comparing a request open, fails it.
+    - **S5.2f2 Recording plugin content** — **M**. The `using_plugin` and `interaction_contents` steps,
+      `config.plugin-bridge` on a consumer session, the bridge's `configure-contents`, the HTTP mock and
+      messages handed to the test, and pact-js's `usingPlugin`, `pluginContents` and `withPluginContents`.
+      *Exit:* S5.2f's.
+    - **S5.2f3 A plugin transport's mock** — **M**. An ADR deciding how a mock that takes the whole pact
+      before it listens, and matches requests itself, is started, armed and judged in a consumer session;
+      then that, and pact-js's `startTransport`.
+      *Exit:* a pact-js test against the protobuf plugin's gRPC mock passes and fails as it does today, and
+      its contract verifies through the bridge.
+    - **S5.2f4 pact-jvm's plugin DSL** — **M**. `PactBuilder`'s `usingPlugin` and `with`, and
+      `@MockServerConfig` for a plugin's transport, over what S5.2f2 and S5.2f3 build.
+      *Exit:* a content test and a gRPC test written for pact-jvm pass on the facade with only their imports
+      changed, and their contracts verify through the bridge.
   - **S5.2g Matcher-only plugins, and version 2's field operations** — **S**. A plugin that contributes
     only a matcher (pact-plugins' `creditcard`), and `MatchField` and `GenerateField`, which a plugin of
     interface version 2 answers.
@@ -3672,7 +3714,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S5.5 | Out-of-process containment and command form (moved to S5.2b by ADR 0106; done: ADR 0108); the subprocess binding has no author guide and is not generally available | findings 18, 20 |
 | S5.6 | A multipart part's body reaches only the built-in content components (done: ADR 0103) | ADR 0040 decision 3 |
 | S5.8 | A component's substitutions do not reach content embedded in a slot | ADR 0103 |
-| S5.9 | A declared component's generators and variant dimensions are refused at load: nothing calls them | ADR 0104 |
+| S5.9 | A declared component's generators and variant dimensions are refused at load: nothing calls them. So a pact plugin's generator has no contract form, and `janus upgrade` drops it (ADR 0115) | ADR 0104 |
 | S5.10 | No component conformance corpus exists, though spec §9.4 specifies one (done: ADR 0105) | ADR 0104 |
 | S5.11 | An in-tree component has no `component/hello` document, so nothing indexes a built-in as spec §9.1 says | ADR 0105 |
 | S5.12 | No protobuf body has a document, so a Janus contract cannot shape one and `janus derive` reads no `.proto` | ADR 0106; ADR 0088 decision 8 |

@@ -422,8 +422,8 @@ pub fn run_case(case: &Case, tools: &Tools, work: &Path) -> Result<CaseResult, S
 }
 
 /// `janus verify` on the contracts `janus upgrade` converts the case's pacts into, or `None` when a
-/// pact upgrades into a contract without all of its interactions: a message, or one that needs a
-/// plugin, has no contract form yet, and its verdict has nothing to be compared with.
+/// pact upgrades into a contract without all of its interactions, whose verdicts would have nothing to
+/// be compared with: one that needs a plugin is left out when its bridge is not found (ADR 0115).
 fn upgraded_run(
   case: &Case,
   tools: &Tools,

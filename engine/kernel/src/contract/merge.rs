@@ -5,7 +5,9 @@
 //! not depend on which writer came first. The components each writer loaded are joined too (ADR 0097).
 
 use super::model::{Contract, Interaction, Metadata, RecordedComponent};
+use serde_json::Value;
 use std::cmp::Ordering;
+use std::collections::BTreeMap;
 
 /// Why two contracts cannot be merged.
 #[derive(Debug, Clone, PartialEq)]
@@ -68,11 +70,35 @@ pub fn merge(existing: Contract, new: Contract) -> Result<Contract, Conflict> {
   }
   sort(&mut interactions);
   let metadata = merge_metadata(existing.metadata, new.metadata.clone());
+  let plugin_configurations = merge_configurations(
+    existing.plugin_configurations,
+    new.plugin_configurations.clone(),
+    &interactions,
+  );
   Ok(Contract {
     interactions,
+    plugin_configurations,
     metadata,
     ..new
   })
+}
+
+/// Both contracts' plugin configurations, less any no interaction names (ADR 0115 decision 3). A key is
+/// its value's digest, so one key has one value whichever contract it came from.
+fn merge_configurations(
+  existing: Option<BTreeMap<String, Value>>,
+  new: Option<BTreeMap<String, Value>>,
+  interactions: &[Interaction],
+) -> Option<BTreeMap<String, Value>> {
+  let mut merged = existing.unwrap_or_default();
+  merged.extend(new.unwrap_or_default());
+  merged.retain(|digest, _| {
+    interactions
+      .iter()
+      .flat_map(|interaction| interaction.plugins.iter().flatten())
+      .any(|plugin| plugin.configuration.as_ref() == Some(digest))
+  });
+  (!merged.is_empty()).then_some(merged)
 }
 
 /// `new`'s metadata, listing every component either writer loaded (ADR 0097 decision 6): the file
@@ -122,6 +148,7 @@ mod tests {
       )]),
       content_types: None,
       requires: None,
+      plugins: None,
       redacted: None,
       policy: None,
       selection: RecordedSelection {
@@ -142,6 +169,7 @@ mod tests {
         name: "orders-api".to_string(),
       },
       interactions,
+      plugin_configurations: None,
       metadata: None,
     }
   }
@@ -232,6 +260,55 @@ mod tests {
         .collect::<Vec<_>>(),
       vec!["get"]
     );
+  }
+
+  fn configured(description: &str, digest: &str) -> Interaction {
+    Interaction {
+      plugins: Some(vec![crate::contract::InteractionPlugin {
+        name: "protobuf".to_string(),
+        version: "0.8.1".to_string(),
+        configuration: Some(digest.to_string()),
+      }]),
+      ..interaction(description, None, 200)
+    }
+  }
+
+  fn with_configurations(contract: Contract, digests: &[&str]) -> Contract {
+    Contract {
+      plugin_configurations: Some(
+        digests
+          .iter()
+          .map(|digest| (digest.to_string(), json!({ "of": digest })))
+          .collect(),
+      ),
+      ..contract
+    }
+  }
+
+  /// ADR 0115 decision 3: both contracts' configurations are kept, in one order, and one that no
+  /// interaction names is not.
+  #[test]
+  fn merging_keeps_each_plugin_configuration_an_interaction_names() {
+    let a = with_configurations(
+      contract("web", vec![configured("a", "sha256:aa")]),
+      &["sha256:aa", "sha256:ff"],
+    );
+    let b = with_configurations(
+      contract("web", vec![configured("b", "sha256:bb")]),
+      &["sha256:bb"],
+    );
+    let one = merge(a.clone(), b.clone()).unwrap();
+    assert_eq!(
+      one
+        .plugin_configurations
+        .as_ref()
+        .unwrap()
+        .keys()
+        .collect::<Vec<_>>(),
+      vec!["sha256:aa", "sha256:bb"]
+    );
+    let other = merge(b, a).unwrap();
+    assert_eq!(write_canonical(&one).unwrap(), write_canonical(&other).unwrap());
   }
 
   fn with_components(mut contract: Contract, components: &[(&str, &str)]) -> Contract {

@@ -131,6 +131,7 @@ superseding ADR instead.
 | [0112](0112-release-janus-plugin-bridge-with-the-engine-and-let-a-verifier-find-it-where-it-is-named.md) | Release janus-plugin-bridge with the engine, and let a verifier find it where it is named | accepted |
 | [0113](0113-a-plugins-field-level-rule-and-generator-are-its-bridges-match-field-and-generate-field-on-one-value.md) | A plugin's field-level rule and generator are its bridge's match-field and generate-field, on one value | accepted |
 | [0114](0114-a-transport-may-prepare-the-request-hooks-see-and-a-send-may-answer-with-output.md) | A transport may prepare the request hooks see, and a send may answer with output | accepted |
+| [0115](0115-a-contract-records-a-plugin-interaction-as-its-bridges-operators-and-names-its-plugins.md) | A contract records a plugin interaction as its bridge's operators, and names its plugins | accepted |
 
 ## Decision backlog
 

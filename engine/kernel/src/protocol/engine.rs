@@ -886,7 +886,7 @@ impl Engine {
       Err(err) => return ResponseFrame::err(id, err),
     };
     for source in &contracts {
-      if let Err(unavailable) = source.check(&scope) {
+      if let Err(unavailable) = source.check(&scope, &[]) {
         return ResponseFrame::err(id, EngineError::component_unresolved(&unavailable));
       }
     }
@@ -1395,13 +1395,26 @@ impl Engine {
       Ok(req) => req,
       Err(err) => return ResponseFrame::err(id, err),
     };
-    let options = upgrade::Options {
-      exclude_pending: req.options.exclude_pending,
-      redaction: self.redaction(None, SessionRedaction::default()),
-    };
     let pact = match crate::contract::text::document(&req.pact, "/pact") {
       Ok(pact) => pact,
       Err(problem) => return ResponseFrame::err(id, EngineError::document_invalid(&[problem])),
+    };
+    // ADR 0115 decision 7: which bodies, rules and transports are a plugin's is its bridge's to say, so
+    // one is loaded for each plugin the pact names when the host said how to start one, and none otherwise.
+    let declarations = req
+      .options
+      .plugin_bridge
+      .as_ref()
+      .map(|bridge| crate::legacy::plugins::document_declarations(&pact, &[], bridge))
+      .unwrap_or_default();
+    let scope = match self.scope(&declarations) {
+      Ok(scope) => scope,
+      Err(err) => return ResponseFrame::err(id, err),
+    };
+    let options = upgrade::Options {
+      exclude_pending: req.options.exclude_pending,
+      redaction: self.redaction(Some(&scope), SessionRedaction::default()),
+      bridges: crate::legacy::plugins::Bridges::read(scope.contributions().capabilities()),
     };
     match upgrade::pact_with("pact", &pact, &options) {
       Ok(upgraded) => {
@@ -1617,6 +1630,10 @@ struct UpgradeOptions {
   /// Leave pending interactions out of the contract (ADR 0051).
   #[serde(default)]
   exclude_pending: bool,
+  /// How to start a bridge for each pact plugin the pact names (ADR 0115 decision 7), as a verification's
+  /// option says it.
+  #[serde(default)]
+  plugin_bridge: Option<Value>,
 }
 
 /// A document that could not be read at all. Everything a *conversion* could not carry is a

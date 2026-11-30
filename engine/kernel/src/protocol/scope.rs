@@ -141,7 +141,20 @@ impl Scope {
     content_types: Option<&ContentTypes>,
     parts: &BTreeMap<String, ShapePart>,
   ) -> Result<(), Unavailable> {
-    check_requirements(requirements, &self.resolved, &self.in_tree, &self.loaders)?;
+    self.check_with(requirements, content_types, parts, &[])
+  }
+
+  /// [`Scope::check`], counting what `more` provides: components a run loaded after its scope was
+  /// resolved ([`Scope::load`]).
+  pub fn check_with<'a>(
+    &self,
+    requirements: impl IntoIterator<Item = &'a Requirement>,
+    content_types: Option<&ContentTypes>,
+    parts: &BTreeMap<String, ShapePart>,
+    more: &[Resolved],
+  ) -> Result<(), Unavailable> {
+    let resolved: Vec<Resolved> = self.resolved.iter().chain(more).cloned().collect();
+    check_requirements(requirements, &resolved, &self.in_tree, &self.loaders)?;
     for (part, slots) in content_types.into_iter().flatten() {
       for (slot, media_type) in slots {
         let component = format!("content/{media_type}");

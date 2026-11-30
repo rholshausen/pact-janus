@@ -15,6 +15,7 @@
 use super::compile::PluginBody;
 use super::pact::{MessageInteraction, PactInteraction, PactPlugin, PluginGenerate, PluginInteraction};
 use crate::component::{Part, Parts, SlotValue};
+use crate::contract::{Contract, Interaction};
 use crate::plan::RuntimeValue;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -30,12 +31,12 @@ use std::collections::BTreeMap;
 pub const CAPABILITY: &str = "pact-plugin";
 
 /// What each plugin a run has a bridge for serves, by the plugin's name.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Bridges {
   served: BTreeMap<String, Served>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Served {
   component: String,
   /// Each content matcher: the content types it claims, and the action it is reached through.
@@ -260,7 +261,8 @@ impl Refused {
   }
 }
 
-fn named(plugins: &[String]) -> String {
+/// Plugin names as a sentence lists them, each quoted.
+pub(super) fn named(plugins: &[String]) -> String {
   plugins
     .iter()
     .map(|plugin| format!("'{plugin}'"))
@@ -414,6 +416,50 @@ pub fn bridged(
     }
     _ => Err(Refused::Kind),
   }
+}
+
+/// A body as a contract records it when one of `needs`' plugins compares it (ADR 0115 decision 1): its
+/// bridge's action, and the argument a contract's operator has as its members. `part` is the one the plugin
+/// may keep its configuration by, `None` for an asynchronous message. A request is compared closed, as
+/// `pact_matching` compares one, and anything else open.
+pub fn recorded_body(
+  needs: &PluginInteraction,
+  bridges: &Bridges,
+  pact_plugins: &[PactPlugin],
+  body: &OptionalBody,
+  content_type: &str,
+  rules: &MatchingRules,
+  part: Option<&str>,
+) -> Option<PluginBody> {
+  let mut recorded = plugin_body(
+    body,
+    &Some(content_type.to_string()),
+    rules,
+    &needs.plugins,
+    bridges,
+    |plugin| configuration(needs, pact_plugins, plugin, part),
+  )?;
+  recorded.argument["allow-unexpected-keys"] = json!(part != Some("request"));
+  Some(recorded)
+}
+
+/// The field-level rules of a request part resolved to their bridges' actions, which [`bridged`] leaves
+/// alone because a verifier compares no request. A contract's shapes say what a mock compares (ADR 0115
+/// decision 6). A rule no bridge serves is left as it is. A body a plugin compares keeps its own rules.
+pub fn resolve_request_rules(
+  needs: &PluginInteraction,
+  bridges: &Bridges,
+  rules: &mut MatchingRules,
+  compared_by_plugin: bool,
+) {
+  resolve_rules(
+    rules,
+    "request",
+    compared_by_plugin,
+    &needs.plugins,
+    bridges,
+    &mut Vec::new(),
+  );
 }
 
 /// Each field-level matching rule in `rules` resolved to the bridge action that applies it (ADR 0113
@@ -639,6 +685,48 @@ pub fn declarations<'a>(
       declaration
     })
     .collect()
+}
+
+/// The plugins a contract's interactions name (ADR 0115 decision 2), as a run declares their bridges.
+pub fn contract_plugins(contract: &Contract) -> Vec<PactPlugin> {
+  contract
+    .interactions
+    .iter()
+    .flat_map(|interaction| interaction.plugins.iter().flatten())
+    .map(|plugin| PactPlugin {
+      name: plugin.name.clone(),
+      version: plugin.version.clone(),
+      configuration: Value::Null,
+    })
+    .collect()
+}
+
+/// [`declarations`] for one document, a Janus contract or a v1–v4 pact. One that cannot be read declares
+/// nothing: whoever reads it next says why.
+pub fn document_declarations(document: &Value, declared: &[&str], bridge: &Value) -> Vec<Value> {
+  let plugins = match document.get("$format") {
+    Some(_) => serde_json::from_value::<Contract>(document.clone())
+      .map(|contract| contract_plugins(&contract))
+      .unwrap_or_default(),
+    None => super::pact::read("document", document)
+      .map(|pact| super::pact::pact_plugins(pact.as_ref()))
+      .unwrap_or_default(),
+  };
+  declarations([plugins.as_slice()], declared, bridge)
+}
+
+/// Where a contract's interaction over a plugin's transport takes its provider-state values (ADR 0115
+/// decision 5), and `None` for any other: the part and slot the exchange's are written to before its send.
+/// It is one whose recorded request is what a bridge drives, a pact and its interaction's key.
+pub fn contract_transport(interaction: &Interaction, request: &Parts) -> Option<(String, String)> {
+  interaction.plugins.as_ref()?;
+  let sent = request.get(TRANSPORT_REQUEST)?;
+  (sent.contains_key("pact") && sent.contains_key("key")).then(|| {
+    (
+      TRANSPORT_REQUEST.to_string(),
+      TRANSPORT_PROVIDER_STATE.to_string(),
+    )
+  })
 }
 
 /// Whether `candidate` is a later version than `current`, as semantic versions where both are, and as

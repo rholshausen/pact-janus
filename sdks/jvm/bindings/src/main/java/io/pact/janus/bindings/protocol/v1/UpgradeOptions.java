@@ -25,7 +25,8 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonPropertyOrder({
-    "exclude-pending"
+    "exclude-pending",
+    "plugin-bridge"
 })
 public class UpgradeOptions {
 
@@ -36,6 +37,15 @@ public class UpgradeOptions {
     @JsonProperty("exclude-pending")
     @JsonPropertyDescription("Leave the pact's pending interactions out of the contract, each reported as 'pending-excluded'. Otherwise each is converted without its flag and reported as 'pending-dropped': a contract has no pending interactions (ADR 0051).")
     private Boolean excludePending;
+    /**
+     * PluginBridge
+     * <p>
+     * How to start janus-plugin-bridge (spec.md §8.3, ADR 0110 decision 6): a component declaration but its name, as component-interfaces spec §10.2 has one. Given it, the engine declares 'pact-plugin-<name>' for each pact plugin a v1–v4 pact's metadata names, the plugin's name and version appended to the source's 'args', unless the run's components already declare that name; for a pact fetched from a broker or by URL, when it arrives. A plugin interaction no bridge can verify is refused, as without one.
+     * 
+     */
+    @JsonProperty("plugin-bridge")
+    @JsonPropertyDescription("How to start janus-plugin-bridge (spec.md \u00a78.3, ADR 0110 decision 6): a component declaration but its name, as component-interfaces spec \u00a710.2 has one. Given it, the engine declares 'pact-plugin-<name>' for each pact plugin a v1\u2013v4 pact's metadata names, the plugin's name and version appended to the source's 'args', unless the run's components already declare that name; for a pact fetched from a broker or by URL, when it arrives. A plugin interaction no bridge can verify is refused, as without one.")
+    private PluginBridge pluginBridge;
     @JsonIgnore
     private Map<String, Object> additionalProperties = new LinkedHashMap<String, Object>();
 
@@ -57,6 +67,28 @@ public class UpgradeOptions {
         this.excludePending = excludePending;
     }
 
+    /**
+     * PluginBridge
+     * <p>
+     * How to start janus-plugin-bridge (spec.md §8.3, ADR 0110 decision 6): a component declaration but its name, as component-interfaces spec §10.2 has one. Given it, the engine declares 'pact-plugin-<name>' for each pact plugin a v1–v4 pact's metadata names, the plugin's name and version appended to the source's 'args', unless the run's components already declare that name; for a pact fetched from a broker or by URL, when it arrives. A plugin interaction no bridge can verify is refused, as without one.
+     * 
+     */
+    @JsonProperty("plugin-bridge")
+    public PluginBridge getPluginBridge() {
+        return pluginBridge;
+    }
+
+    /**
+     * PluginBridge
+     * <p>
+     * How to start janus-plugin-bridge (spec.md §8.3, ADR 0110 decision 6): a component declaration but its name, as component-interfaces spec §10.2 has one. Given it, the engine declares 'pact-plugin-<name>' for each pact plugin a v1–v4 pact's metadata names, the plugin's name and version appended to the source's 'args', unless the run's components already declare that name; for a pact fetched from a broker or by URL, when it arrives. A plugin interaction no bridge can verify is refused, as without one.
+     * 
+     */
+    @JsonProperty("plugin-bridge")
+    public void setPluginBridge(PluginBridge pluginBridge) {
+        this.pluginBridge = pluginBridge;
+    }
+
     @JsonAnyGetter
     public Map<String, Object> getAdditionalProperties() {
         return this.additionalProperties;
@@ -75,6 +107,10 @@ public class UpgradeOptions {
         sb.append('=');
         sb.append(((this.excludePending == null)?"<null>":this.excludePending));
         sb.append(',');
+        sb.append("pluginBridge");
+        sb.append('=');
+        sb.append(((this.pluginBridge == null)?"<null>":this.pluginBridge));
+        sb.append(',');
         sb.append("additionalProperties");
         sb.append('=');
         sb.append(((this.additionalProperties == null)?"<null>":this.additionalProperties));
@@ -91,6 +127,7 @@ public class UpgradeOptions {
     public int hashCode() {
         int result = 1;
         result = ((result* 31)+((this.excludePending == null)? 0 :this.excludePending.hashCode()));
+        result = ((result* 31)+((this.pluginBridge == null)? 0 :this.pluginBridge.hashCode()));
         result = ((result* 31)+((this.additionalProperties == null)? 0 :this.additionalProperties.hashCode()));
         return result;
     }
@@ -104,7 +141,7 @@ public class UpgradeOptions {
             return false;
         }
         UpgradeOptions rhs = ((UpgradeOptions) other);
-        return (((this.excludePending == rhs.excludePending)||((this.excludePending!= null)&&this.excludePending.equals(rhs.excludePending)))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))));
+        return ((((this.excludePending == rhs.excludePending)||((this.excludePending!= null)&&this.excludePending.equals(rhs.excludePending)))&&((this.pluginBridge == rhs.pluginBridge)||((this.pluginBridge!= null)&&this.pluginBridge.equals(rhs.pluginBridge))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))));
     }
 
 }

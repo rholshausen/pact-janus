@@ -925,6 +925,7 @@ impl ConsumerSession {
         parts: entry.raw_parts.clone(),
         content_types: entry.spec.content_types.clone(),
         requires: entry.spec.requires.clone(),
+        plugins: None,
         redacted: None,
         policy: entry.spec.policy.clone(),
         selection: contract::RecordedSelection {
@@ -934,7 +935,7 @@ impl ConsumerSession {
       };
       // Credentials are never recorded (ADR 0074 decision 4), unless the session kept them.
       let kind = entry.spec.transport.as_ref().map(|t| t.kind.as_str());
-      redaction::redact_interaction(&mut interaction, &self.redaction.recorded(kind));
+      crate::legacy::recorded::redact(&mut interaction, &self.redaction.recorded(kind));
       interactions.push(interaction);
     }
 
@@ -951,6 +952,7 @@ impl ConsumerSession {
       consumer: self.consumer.clone(),
       provider: self.provider.clone(),
       interactions,
+      plugin_configurations: None,
       metadata: metadata(self.scope.recorded()),
     }))
   }

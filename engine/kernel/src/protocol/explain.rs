@@ -140,8 +140,10 @@ pub fn compile(subject: &Subject, scope: &Scope) -> Result<Plan, ExplainError> {
 /// (`super::verification::interaction_spec`), which is what makes an explained plan the plan a run
 /// would actually execute rather than a lookalike.
 fn janus(document: &Value, index: usize, variant: Option<&str>, scope: &Scope) -> Result<Plan, ExplainError> {
-  let contract: Contract =
+  let mut contract: Contract =
     serde_json::from_value(document.clone()).map_err(|err| ExplainError::NotReadable(err.to_string()))?;
+  // As a run reads one (ADR 0115 decision 3), so the plan shown is the plan it would execute.
+  crate::legacy::recorded::restore(&mut contract).map_err(ExplainError::DocumentInvalid)?;
   let interaction = contract
     .interactions
     .get(index)
@@ -414,20 +416,12 @@ pub fn bridge_declarations(subject: &Subject, declared: &[Value], options: Optio
   let Some(bridge) = options.and_then(|options| options.get("plugin-bridge")) else {
     return Vec::new();
   };
-  let Some(document) = subject
-    .contract
-    .as_ref()
-    .filter(|document| document.get("$format").is_none())
-  else {
+  let Some(document) = subject.contract.as_ref() else {
     return Vec::new();
   };
-  let Ok(pact) = legacy_pact::read("explain", document) else {
-    return Vec::new();
-  };
-  let plugins = legacy_pact::pact_plugins(pact.as_ref());
   let names: Vec<&str> = declared
     .iter()
     .filter_map(|declaration| declaration.get("name").and_then(Value::as_str))
     .collect();
-  crate::legacy::plugins::declarations([plugins.as_slice()], &names, bridge)
+  crate::legacy::plugins::document_declarations(document, &names, bridge)
 }

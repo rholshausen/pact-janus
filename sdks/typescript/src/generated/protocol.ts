@@ -1314,6 +1314,7 @@ export interface UpgradeOptions {
    * Leave the pact's pending interactions out of the contract, each reported as 'pending-excluded'. Otherwise each is converted without its flag and reported as 'pending-dropped': a contract has no pending interactions (ADR 0051).
    */
   "exclude-pending"?: boolean;
+  "plugin-bridge"?: PluginBridge;
   [k: string]: unknown;
 }
 

@@ -22,6 +22,11 @@
       "description": "In the order the consumer submitted them. Every interaction here was exercised successfully on every variant its selection required (spec.md §2.2) — a contract is never written otherwise.",
       "items": { "$ref": "#/$defs/Interaction" }
     },
+    "plugin-configurations": {
+      "type": "object",
+      "description": "Each pact plugin configuration an interaction's 'plugins' names, by its digest: 'sha256:' and the SHA-256 of its canonical JSON (spec.md §7.1, ADR 0115). Absent when no interaction names one.",
+      "additionalProperties": true
+    },
     "metadata": { "$ref": "#/$defs/Metadata" }
   },
   "$defs": {
@@ -61,6 +66,11 @@
           "type": "array",
           "description": "Components this interaction cannot be matched without (spec.md §7). A verifier collects the union across interactions before it starts.",
           "items": { "$ref": "#/$defs/Requirement" }
+        },
+        "plugins": {
+          "type": "array",
+          "description": "The pact plugins the interaction was configured with (spec.md §7.1, ADR 0115), sorted by name. Absent when there were none.",
+          "items": { "$ref": "#/$defs/InteractionPlugin" }
         },
         "redacted": {
           "type": "array",
@@ -159,6 +169,21 @@
       "description": "One part's shapes: slot name -> shape node. Each value is design 2.2's shape document, opaque here.",
       "type": "object",
       "additionalProperties": { "type": "object" }
+    },
+    "InteractionPlugin": {
+      "title": "InteractionPlugin",
+      "description": "A pact plugin an interaction was configured with, at the version a verifier loads (spec.md §7.1, ADR 0115).",
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "The plugin's name, as a pact's metadata gives it: 'protobuf'." },
+        "version": { "type": "string", "description": "The plugin's version." },
+        "configuration": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "The digest its configuration is stored under in the contract's 'plugin-configurations'. Absent when it has none."
+        }
+      }
     },
     "Requirement": {
       "title": "Requirement",

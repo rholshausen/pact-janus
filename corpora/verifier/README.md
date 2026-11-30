@@ -193,8 +193,9 @@ Every case whose pacts all convert into contracts with every interaction is run 
 `janus upgrade` converts each pact, and `janus verify` verifies the contracts against a provider of
 their own. Each verdict is compared with `janus verify`'s on the pact itself. That is plan-grammar spec
 §4.4's two-path agreement, observed against a provider rather than over captured values. A message
-converts too, and is asked of the same producer (S2.12, ADR 0067). A case with an interaction that
-needs a plugin has no contract form for it yet, so it is left out.
+converts too, and is asked of the same producer (S2.12, ADR 0067). An
+interaction that needs a plugin converts through its bridge (S5.2f1, ADR 0115), so the `plugins/` cases
+are compared too.
 
 [`upgrade-disagreements.json`](upgrade-disagreements.json) is this comparison's ledger, with
 `pact` and `contract` in place of `today` and `janus`, and it is held to the same rules: a difference

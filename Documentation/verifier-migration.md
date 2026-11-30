@@ -168,9 +168,14 @@ version 1) is refused by name, and the rest of the pact is verified
 | The plugin's output lines, printed under the interaction, in colour even where the output is not a terminal | Printed under the interaction, without the plugin's colours, and on its result as `output` | A credential known to be one (the `authorization`, `proxy-authorization` and `cookie` metadata) is `[redacted]` in them, and in the plugin's mismatches and errors |
 | A matching rule or request generator a plugin provides (`creditcard`), the plugin named only in the pact's metadata | The same: the plugin's `MatchField` on the value at the rule's path, its mismatch in its words at that path; its `GenerateField` for a request value | The same verdicts (fixtures `plugins/creditcard*`). A rule or generator no plugin of the pact's provides fails before anything is sent, naming it, where today's verifier fails the value with `No catalogue entry found` |
 
-`janus upgrade` drops an interaction that needs a plugin from the contract it writes, with an
-`interaction-dropped` finding naming the plugin (until S5.2f gives one a contract form), and
-`janus explain` shows its plan through the bridge, as `verify` compiles it.
+`janus upgrade` converts an interaction that needs a plugin through the same bridge, and `janus verify`
+verifies the contract with it
+([ADR 0115](decisions/0115-a-contract-records-a-plugin-interaction-as-its-bridges-operators-and-names-its-plugins.md)).
+The contract names each plugin and its version. An interaction with no bridge, or that its bridges
+cannot verify in full, is left out with an `interaction-dropped` finding that says why. A generator a
+plugin provides is dropped, with a `generator-dropped` finding, and the contract sends the recorded
+value (S5.9). `janus explain` shows the plan of either document through the bridge, as `verify`
+compiles it.
 
 ## Message pacts
 

@@ -1430,6 +1430,9 @@ or the status; no plugin configuration, and an empty test context, as today's ve
 }
 ```
 
+A contract's operator has one object, so the action also takes that object alone, with the recorded
+value as its `expected` ([ADR 0115](../../decisions/0115-a-contract-records-a-plugin-interaction-as-its-bridges-operators-and-names-its-plugins.md)).
+
 The answer is `ok` when the plugin found nothing, and otherwise one `error` whose message is what the plugin
 said, its mismatches joined with `, ` as today's verifier joins them, or its error when it could not apply
 the rule (an unknown `brand`). When it found several, or located one elsewhere, the result's `mismatches`
@@ -1462,7 +1465,9 @@ a name no core rule has compiles to the `action` of the `matcher` entry it names
 request generator of such a name is filled through the `generator` entry's `action`; an interaction with one
 no bridge for its plugins provides is refused by its name. A run whose host says how to
 start the bridge (engine-protocol spec §8.3's `options.plugin-bridge`) declares one for each plugin a pact
-names.
+names, and for each plugin a contract's interactions name. A contract records `compare-contents`,
+`match-field` and `verdict` as operators, and an exchange's `pact` and `key` as its request
+(contract-file spec §7.1).
 
 An action the bridge did not contribute is `unknown-action`, a content type none of the plugin's content
 matchers or generators claims is `unsupported-content-type`, an argument it cannot read is `invalid-config`, and a

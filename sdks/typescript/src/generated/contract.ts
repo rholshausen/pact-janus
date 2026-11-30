@@ -21,6 +21,12 @@ export interface Contract {
    * In the order the consumer submitted them. Every interaction here was exercised successfully on every variant its selection required (spec.md §2.2) — a contract is never written otherwise.
    */
   interactions: Interaction[];
+  /**
+   * Each pact plugin configuration an interaction's 'plugins' names, by its digest: 'sha256:' and the SHA-256 of its canonical JSON (spec.md §7.1, ADR 0115). Absent when no interaction names one.
+   */
+  "plugin-configurations"?: {
+    [k: string]: unknown;
+  };
   metadata?: Metadata;
   [k: string]: unknown;
 }
@@ -57,6 +63,10 @@ export interface Interaction {
    * Components this interaction cannot be matched without (spec.md §7). A verifier collects the union across interactions before it starts.
    */
   requires?: Requirement[];
+  /**
+   * The pact plugins the interaction was configured with (spec.md §7.1, ADR 0115), sorted by name. Absent when there were none.
+   */
+  plugins?: InteractionPlugin[];
   /**
    * The members whose values the writer replaced by a placeholder because they carry credentials (spec.md §5.6, ADR 0074), as paths: a part, a slot, then member names ('request.headers.authorization'). Sorted. Absent when there were none.
    */
@@ -155,6 +165,25 @@ export interface ShapePart {
   [k: string]: {
     [k: string]: unknown;
   };
+}
+
+/**
+ * A pact plugin an interaction was configured with, at the version a verifier loads (spec.md §7.1, ADR 0115).
+ */
+export interface InteractionPlugin {
+  /**
+   * The plugin's name, as a pact's metadata gives it: 'protobuf'.
+   */
+  name: string;
+  /**
+   * The plugin's version.
+   */
+  version: string;
+  /**
+   * The digest its configuration is stored under in the contract's 'plugin-configurations'. Absent when it has none.
+   */
+  configuration?: string;
+  [k: string]: unknown;
 }
 
 /**

@@ -389,6 +389,15 @@ Three sources are the source of truth and take precedence over this file when th
 > plugin's, are on the interaction's result and in the report, as plain text (`display::plain_text`). A kind
 > only a declared component has now has its `credential-members` redacted, and so is each mismatch one
 > node found. Only S5.2f, the consumer side, is left of S5.2.
+> S5.2f is split into four (ADR 0115: f1 the contract form, f2 recording plugin content, f3 a plugin
+> transport's mock, whose design needs an ADR, f4 pact-jvm's DSL). S5.2f1 is built: a contract records a
+> body a plugin compares as its bridge's `compare-contents` operator, a field-level rule as `match-field`,
+> and a plugin transport's exchange as the pact its bridge drives. Each interaction's `plugins` names its
+> plugins at their versions, and a plugin's configuration is stored once, by its SHA-256, in the contract's
+> `plugin-configurations`, taken out and put back only by `engine/kernel/src/legacy/recorded.rs`.
+> `janus upgrade` needs the bridge (`options.plugin-bridge`) to convert such an interaction, and drops it
+> otherwise. Write an interaction through `legacy::recorded::redact`, which also redacts the credentials
+> inside a transport's pact. S1.1's harness compares the `plugins/` fixtures' contracts too.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

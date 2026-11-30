@@ -45,6 +45,9 @@ either = "1"
 regex = "1"
 semver = "1"
 base64 = "0.23"
+# The digest a contract stores a pact plugin's configuration under (ADR 0115), which a reader checks.
+# Pure Rust, wasm-safe, and the version the component host already uses.
+sha2 = "0.11"
 # The facade only — pure Rust, wasm-safe. A subscriber (tracing-subscriber) is an application
 # concern, installed by whatever embeds the kernel (the CLI, a host process), never by this crate.
 tracing = "0.1"

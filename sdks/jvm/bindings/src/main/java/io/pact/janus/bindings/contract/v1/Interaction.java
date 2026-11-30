@@ -32,6 +32,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
     "parts",
     "content-types",
     "requires",
+    "plugins",
     "redacted",
     "policy",
     "selection"
@@ -86,6 +87,13 @@ public class Interaction {
     @JsonProperty("requires")
     @JsonPropertyDescription("Components this interaction cannot be matched without (spec.md \u00a77). A verifier collects the union across interactions before it starts.")
     private List<Requirement> requires;
+    /**
+     * The pact plugins the interaction was configured with (spec.md §7.1, ADR 0115), sorted by name. Absent when there were none.
+     * 
+     */
+    @JsonProperty("plugins")
+    @JsonPropertyDescription("The pact plugins the interaction was configured with (spec.md \u00a77.1, ADR 0115), sorted by name. Absent when there were none.")
+    private List<InteractionPlugin> plugins;
     /**
      * The members whose values the writer replaced by a placeholder because they carry credentials (spec.md §5.6, ADR 0074), as paths: a part, a slot, then member names ('request.headers.authorization'). Sorted. Absent when there were none.
      * 
@@ -234,6 +242,24 @@ public class Interaction {
     }
 
     /**
+     * The pact plugins the interaction was configured with (spec.md §7.1, ADR 0115), sorted by name. Absent when there were none.
+     * 
+     */
+    @JsonProperty("plugins")
+    public List<InteractionPlugin> getPlugins() {
+        return plugins;
+    }
+
+    /**
+     * The pact plugins the interaction was configured with (spec.md §7.1, ADR 0115), sorted by name. Absent when there were none.
+     * 
+     */
+    @JsonProperty("plugins")
+    public void setPlugins(List<InteractionPlugin> plugins) {
+        this.plugins = plugins;
+    }
+
+    /**
      * The members whose values the writer replaced by a placeholder because they carry credentials (spec.md §5.6, ADR 0074), as paths: a part, a slot, then member names ('request.headers.authorization'). Sorted. Absent when there were none.
      * 
      */
@@ -331,6 +357,10 @@ public class Interaction {
         sb.append('=');
         sb.append(((this.requires == null)?"<null>":this.requires));
         sb.append(',');
+        sb.append("plugins");
+        sb.append('=');
+        sb.append(((this.plugins == null)?"<null>":this.plugins));
+        sb.append(',');
         sb.append("redacted");
         sb.append('=');
         sb.append(((this.redacted == null)?"<null>":this.redacted));
@@ -360,6 +390,7 @@ public class Interaction {
         int result = 1;
         result = ((result* 31)+((this.selection == null)? 0 :this.selection.hashCode()));
         result = ((result* 31)+((this.redacted == null)? 0 :this.redacted.hashCode()));
+        result = ((result* 31)+((this.plugins == null)? 0 :this.plugins.hashCode()));
         result = ((result* 31)+((this.parts == null)? 0 :this.parts.hashCode()));
         result = ((result* 31)+((this.description == null)? 0 :this.description.hashCode()));
         result = ((result* 31)+((this.transport == null)? 0 :this.transport.hashCode()));
@@ -380,7 +411,7 @@ public class Interaction {
             return false;
         }
         Interaction rhs = ((Interaction) other);
-        return (((((((((((this.selection == rhs.selection)||((this.selection!= null)&&this.selection.equals(rhs.selection)))&&((this.redacted == rhs.redacted)||((this.redacted!= null)&&this.redacted.equals(rhs.redacted))))&&((this.parts == rhs.parts)||((this.parts!= null)&&this.parts.equals(rhs.parts))))&&((this.description == rhs.description)||((this.description!= null)&&this.description.equals(rhs.description))))&&((this.transport == rhs.transport)||((this.transport!= null)&&this.transport.equals(rhs.transport))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.contentTypes == rhs.contentTypes)||((this.contentTypes!= null)&&this.contentTypes.equals(rhs.contentTypes))))&&((this.states == rhs.states)||((this.states!= null)&&this.states.equals(rhs.states))))&&((this.requires == rhs.requires)||((this.requires!= null)&&this.requires.equals(rhs.requires))))&&((this.policy == rhs.policy)||((this.policy!= null)&&this.policy.equals(rhs.policy))));
+        return ((((((((((((this.selection == rhs.selection)||((this.selection!= null)&&this.selection.equals(rhs.selection)))&&((this.redacted == rhs.redacted)||((this.redacted!= null)&&this.redacted.equals(rhs.redacted))))&&((this.plugins == rhs.plugins)||((this.plugins!= null)&&this.plugins.equals(rhs.plugins))))&&((this.parts == rhs.parts)||((this.parts!= null)&&this.parts.equals(rhs.parts))))&&((this.description == rhs.description)||((this.description!= null)&&this.description.equals(rhs.description))))&&((this.transport == rhs.transport)||((this.transport!= null)&&this.transport.equals(rhs.transport))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.contentTypes == rhs.contentTypes)||((this.contentTypes!= null)&&this.contentTypes.equals(rhs.contentTypes))))&&((this.states == rhs.states)||((this.states!= null)&&this.states.equals(rhs.states))))&&((this.requires == rhs.requires)||((this.requires!= null)&&this.requires.equals(rhs.requires))))&&((this.policy == rhs.policy)||((this.policy!= null)&&this.policy.equals(rhs.policy))));
     }
 
 }

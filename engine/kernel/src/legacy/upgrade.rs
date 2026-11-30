@@ -33,8 +33,11 @@ use super::compile::{
 };
 use super::multipart as legacy_multipart;
 use super::pact::{
-  self as legacy_pact, BodyKind, LegacyInteraction, MESSAGE_PART, MessageInteraction, Unsupported,
+  self as legacy_pact, BodyKind, LegacyInteraction, MESSAGE_PART, MessageInteraction, PactInteraction,
+  PactPlugin, PluginInteraction, Unsupported,
 };
+use super::plugins::{self, Bridged, Bridges, PluginTransport};
+use super::recorded;
 use super::xml::{self as legacy_xml, rule_name};
 use crate::common::{ContentTypes, Requirement, State, Transport};
 use crate::component::PactGenerators;
@@ -117,6 +120,10 @@ pub struct Options {
   /// member redacted is a `value-redacted` finding. The default redacts nothing, which is what
   /// `add-pact-interaction` asks for: its session redacts the contract it writes.
   pub redaction: crate::redaction::Redaction,
+  /// The bridges of the plugins the pact names (ADR 0115 decision 7), whose handshakes say which bodies,
+  /// rules and transports are theirs. An interaction they cannot verify is dropped, and with none, the
+  /// default, so is every one that needs a plugin.
+  pub bridges: Bridges,
 }
 
 /// Convert a v1–v4 pact document to a Janus contract, with the default [`Options`].
@@ -139,10 +146,11 @@ pub fn pact_with(source: &str, doc: &Value, options: &Options) -> Result<Upgrade
     "interactions"
   };
   let mut conversion = Conversion::default();
+  let pact_plugins = legacy_pact::pact_plugins(pact.as_ref());
   // Each interaction beside its position in the pact, so a finding points at the interaction the
   // author wrote, whatever was left out before it.
   let mut converting = Vec::new();
-  let mut needing_plugins = Vec::new();
+  let mut dropped = 0;
   let mut excluded = 0;
   for (index, interaction) in legacy_pact::interactions(pact.as_ref()).into_iter().enumerate() {
     // ADR 0051: a contract has no pending interactions. Asked to, the conversion leaves them out,
@@ -163,17 +171,38 @@ pub fn pact_with(source: &str, doc: &Value, options: &Options) -> Result<Upgrade
       continue;
     }
     match interaction {
-      legacy_pact::PactInteraction::NeedsPlugins(needs) => needing_plugins.push(needs),
+      // One that needs a pact plugin is converted when its bridges can verify all of it, decided as a
+      // run decides it (ADR 0115 decision 7). Otherwise its body or rules are the plugin's, and a
+      // contract converted without it would assert less than the pact does (staged plan S1.8).
+      PactInteraction::NeedsPlugins(needs) => {
+        match plugins::bridged(&needs, &options.bridges, &pact_plugins) {
+          Ok(bridged) => converting.push((index, Converting::Bridged(Box::new(needs), bridged))),
+          Err(refused) => {
+            dropped += 1;
+            conversion.finding(Finding::new(
+              "interaction-dropped",
+              "lossy",
+              format!("/{key}"),
+              format!(
+                "'{}' needs the pact plugin(s) {} and was not converted: {}",
+                needs.description,
+                plugins::named(&needs.plugins),
+                refused.message()
+              ),
+            ));
+          }
+        }
+      }
       // HTTP and messages alike (ADR 0067), in the pact's order, so a duplicate description is
       // found against what came before it.
-      convertible => converting.push((index, convertible)),
+      convertible => converting.push((index, Converting::Plain(convertible))),
     }
   }
 
   // Every interaction the pact declared: one that is neither HTTP nor a message is not converted,
   // and vanishing silently is exactly the outcome §8.1's honesty rule forbids.
   let declared = pact.interactions().len();
-  let unknown = declared - excluded - converting.len() - needing_plugins.len();
+  let unknown = declared - excluded - converting.len() - dropped;
   if unknown > 0 {
     conversion.finding(Finding::new(
       "interaction-dropped",
@@ -185,42 +214,46 @@ pub fn pact_with(source: &str, doc: &Value, options: &Options) -> Result<Upgrade
       ),
     ));
   }
-  // One that needs a pact plugin (staged plan S1.8): its body or rules are the plugin's, and a
-  // contract converted without it would assert less than the pact does.
-  for needs in &needing_plugins {
-    let named = needs
-      .plugins
-      .iter()
-      .map(|plugin| format!("'{plugin}'"))
-      .collect::<Vec<_>>()
-      .join(", ");
-    conversion.finding(Finding::new(
-      "interaction-dropped",
-      "lossy",
-      format!("/{key}"),
-      format!(
-        "'{}' needs the pact plugin(s) {named} and was not converted; pact plugins have no contract \
-         form yet",
-        needs.description
-      ),
-    ));
-  }
 
+  let mut plugin_configurations = BTreeMap::new();
   let mut interactions = Vec::with_capacity(converting.len());
   let mut seen: Vec<(String, Option<Vec<State>>)> = Vec::new();
   let mut problems = Vec::new();
   for (index, interaction) in &converting {
     let at = format!("/{key}/{index}");
-    let converted = match interaction {
-      legacy_pact::PactInteraction::Http(http) => conversion.interaction(&at, http, &mut seen),
-      legacy_pact::PactInteraction::Message(message) => conversion.message(&at, message, &mut seen),
-      legacy_pact::PactInteraction::NeedsPlugins(_) => continue,
+    let (needs, converted) = match interaction {
+      Converting::Plain(interaction) => (None, conversion.plain(&at, interaction, &mut seen)),
+      Converting::Bridged(needs, Bridged::Interaction(interaction)) => {
+        conversion.plugins = Some(PluginContext {
+          needs: (**needs).clone(),
+          bridges: options.bridges.clone(),
+          pact_plugins: pact_plugins.clone(),
+          part: None,
+        });
+        let converted = conversion.plain(&at, interaction, &mut seen);
+        conversion.plugins = None;
+        (Some(needs), converted)
+      }
+      Converting::Bridged(needs, Bridged::Transport(transport)) => (
+        Some(needs),
+        conversion
+          .plugin_transport(&at, needs, transport, &mut seen)
+          .map(Some),
+      ),
+    };
+    let converted = match converted {
+      Ok(Some(converted)) => Ok(converted),
+      Ok(None) => continue,
+      Err(problems) => Err(problems),
     };
     match converted {
       Ok(mut converted) => {
+        if let Some(needs) = needs {
+          record_plugins(&mut converted, needs, &pact_plugins, &mut plugin_configurations);
+        }
         let kind = converted.transport.as_ref().map(|t| t.kind.clone());
         let members = options.redaction.recorded(kind.as_deref());
-        for path in crate::redaction::redact_interaction(&mut converted, &members) {
+        for path in recorded::redact(&mut converted, &members) {
           conversion.finding(Finding::new(
             "value-redacted",
             "note",
@@ -259,6 +292,7 @@ pub fn pact_with(source: &str, doc: &Value, options: &Options) -> Result<Upgrade
         name: pact.provider().name,
       },
       interactions,
+      plugin_configurations: (!plugin_configurations.is_empty()).then_some(plugin_configurations),
       metadata: None,
     },
     findings: conversion.findings,
@@ -285,14 +319,144 @@ fn resolved_states(provider_states: &[ProviderState]) -> Option<Vec<ResolvedStat
 /// The kind a message is routed by when its pact names no transport (ADR 0046 decision 5).
 const MESSAGE_TRANSPORT_KIND: &str = "message";
 
+/// One of a pact's interactions, as it is converted.
+enum Converting {
+  Plain(PactInteraction),
+  /// One that needs plugins, and how their bridges verify it.
+  Bridged(Box<PluginInteraction>, Bridged),
+}
+
+/// Name an interaction's plugins on it and require each one's bridge (ADR 0115 decisions 2 and 3).
+fn record_plugins(
+  interaction: &mut Interaction,
+  needs: &PluginInteraction,
+  pact_plugins: &[PactPlugin],
+  configurations: &mut BTreeMap<String, Value>,
+) {
+  let needed: Vec<PactPlugin> = pact_plugins
+    .iter()
+    .filter(|plugin| needs.plugins.contains(&plugin.name))
+    .cloned()
+    .collect();
+  let requires = interaction.requires.get_or_insert_with(Vec::new);
+  for plugin in &needs.plugins {
+    requires.push(Requirement {
+      component: format!("matcher/{}", plugins::component_name(plugin)),
+      min_version: None,
+    });
+  }
+  recorded::record(interaction, &needed, configurations);
+}
+
+impl PluginContext {
+  fn body(
+    &self,
+    body: &OptionalBody,
+    content_type: &str,
+    rules: &MatchingRules,
+  ) -> Option<super::compile::PluginBody> {
+    plugins::recorded_body(
+      &self.needs,
+      &self.bridges,
+      &self.pact_plugins,
+      body,
+      content_type,
+      rules,
+      self.part,
+    )
+  }
+}
+
+/// The plugins an interaction being converted needs, which its bodies and rules are read through.
+struct PluginContext {
+  needs: PluginInteraction,
+  bridges: Bridges,
+  pact_plugins: Vec<PactPlugin>,
+  /// The part being converted, as a plugin keeps its configuration by part: `request` or `response`, and
+  /// `None` for an asynchronous message.
+  part: Option<&'static str>,
+}
+
 #[derive(Default)]
 struct Conversion {
   findings: Vec<Finding>,
+  /// Set while an interaction that needs plugins is converted.
+  plugins: Option<PluginContext>,
 }
 
 impl Conversion {
   fn finding(&mut self, finding: Finding) {
     self.findings.push(finding);
+  }
+
+  /// Which part the bodies converted next are in, for an interaction that needs plugins.
+  fn in_part(&mut self, part: Option<&'static str>) {
+    if let Some(context) = &mut self.plugins {
+      context.part = part;
+    }
+  }
+
+  /// An HTTP interaction or a message; `None` for anything else.
+  fn plain(
+    &mut self,
+    at: &str,
+    interaction: &PactInteraction,
+    seen: &mut Vec<(String, Option<Vec<State>>)>,
+  ) -> Result<Option<Interaction>, Vec<Problem>> {
+    match interaction {
+      PactInteraction::Http(http) => self.interaction(at, http, seen).map(Some),
+      PactInteraction::Message(message) => self.message(at, message, seen).map(Some),
+      PactInteraction::NeedsPlugins(_) => Ok(None),
+    }
+  }
+
+  /// An interaction over a plugin's transport, recorded as the exchange its bridge drives (ADR 0115
+  /// decision 5): what the bridge is sent, as the variant's request, and the verdict's operator. The
+  /// request has no shape, since nothing matches it: it is replayed as recorded.
+  fn plugin_transport(
+    &mut self,
+    at: &str,
+    needs: &PluginInteraction,
+    transport: &PluginTransport,
+    seen: &mut Vec<(String, Option<Vec<State>>)>,
+  ) -> Result<Interaction, Vec<Problem>> {
+    let states = self.states(&needs.provider_states, at);
+    let description = self.identity(&needs.description, &states, at, seen);
+    if needs.pending {
+      self.pending(at);
+    }
+    let parts = BTreeMap::from([(
+      plugins::TRANSPORT_RESPONSE.to_string(),
+      ShapePart::from([(
+        plugins::TRANSPORT_VERDICT.to_string(),
+        json!({ "shape": transport.action, "example": { "ok": true } }),
+      )]),
+    )]);
+    let selection = self.selection(&description, &states, &parts, &ContentTypes::new(), at)?;
+    Ok(Interaction {
+      description,
+      transport: Some(Transport {
+        kind: transport.kind.clone(),
+        mode: Some("passive".to_string()),
+      }),
+      states,
+      parts,
+      content_types: None,
+      requires: None,
+      plugins: None,
+      redacted: None,
+      policy: None,
+      selection: RecordedSelection {
+        variants: vec![RecordedVariant {
+          id: "base".to_string(),
+          origin: variant::Origin::Base,
+          assignment: Vec::new(),
+          states: resolved_states(&needs.provider_states),
+          parts: transport.request(),
+        }],
+        report: selection,
+      },
+    })
   }
 
   fn interaction(
@@ -310,10 +474,13 @@ impl Conversion {
 
     let mut declarations = Declarations::default();
     let mut parts: BTreeMap<String, ShapePart> = BTreeMap::new();
+    self.in_part(Some("request"));
+    let request = self.resolved_request(&interaction.request);
     parts.insert(
       "request".to_string(),
-      self.request_shapes(&interaction.request, &at, &mut declarations),
+      self.request_shapes(&request, &at, &mut declarations),
     );
+    self.in_part(Some("response"));
     parts.insert(
       "response".to_string(),
       self.response_shapes(&interaction.response, &at, &mut declarations),
@@ -343,6 +510,7 @@ impl Conversion {
       // bytes are what an undeclared slot already means (staged plan S1.25).
       content_types: (!content_types.is_empty()).then_some(content_types),
       requires: (!requires.is_empty()).then_some(requires),
+      plugins: None,
       redacted: None,
       policy: None,
       selection: RecordedSelection {
@@ -378,6 +546,7 @@ impl Conversion {
     let mut parts: BTreeMap<String, ShapePart> = BTreeMap::new();
     let mut values = Parts::new();
     if let Some(sent) = &message.sent {
+      self.in_part(Some("request"));
       let source = format!("{at}/request");
       parts.insert(
         "request".to_string(),
@@ -385,6 +554,7 @@ impl Conversion {
       );
       values.insert("request".to_string(), legacy_pact::message_parts(sent));
     }
+    self.in_part(message.synchronous.then_some("response"));
     // A synchronous message's answer is its first response: today's verifier compares that one.
     let source = if message.synchronous {
       format!("{at}/response/0")
@@ -436,6 +606,7 @@ impl Conversion {
       parts,
       content_types: (!content_types.is_empty()).then_some(content_types),
       requires: (!requires.is_empty()).then_some(requires),
+      plugins: None,
       redacted: None,
       policy: None,
       selection: RecordedSelection {
@@ -589,6 +760,24 @@ impl Conversion {
   // -------------------------------------------------------------------------------------------
   // Slots
   // -------------------------------------------------------------------------------------------
+
+  /// `request` with the field-level rules its plugins provide resolved to their bridges' actions, as
+  /// [`plugins::bridged`] has already resolved a response's.
+  fn resolved_request(&self, request: &HttpRequest) -> HttpRequest {
+    let mut request = request.clone();
+    if let Some(context) = &self.plugins {
+      let content_type = legacy_pact::part_content_type(&request).to_string();
+      let rules = request.matching_rules.clone();
+      let compared = context.body(&request.body, &content_type, &rules).is_some();
+      plugins::resolve_request_rules(
+        &context.needs,
+        &context.bridges,
+        &mut request.matching_rules,
+        compared,
+      );
+    }
+    request
+  }
 
   fn request_shapes(&mut self, request: &HttpRequest, at: &str, decl: &mut Declarations) -> ShapePart {
     let rules = &request.matching_rules;
@@ -1107,6 +1296,25 @@ impl Conversion {
   ) -> Option<ConvertedBody> {
     let content_type = legacy_pact::part_content_type(http);
     let checked_type = Some(content_type.to_string()).filter(|ct| !ct.contains('*'));
+    // A body a plugin compares is its bridge's operator, its octets the example (ADR 0115 decision 1). Its
+    // slot is undeclared, so it reaches the plugin decoded as a pact's does.
+    if let Some(plugin) = self
+      .plugins
+      .as_ref()
+      .and_then(|context| context.body(http.body(), &content_type.to_string(), rules))
+    {
+      let mut shape = Map::from_iter([("shape".to_string(), json!(plugin.action))]);
+      if let Value::Object(members) = plugin.argument {
+        shape.extend(members);
+      }
+      if let OptionalBody::Present(bytes, _, _) = http.body() {
+        shape.insert("example".to_string(), json!(BASE64.encode(bytes)));
+        shape.insert("encoded".to_string(), json!("base64"));
+      }
+      let mut converted = ConvertedBody::of(Value::Object(shape), BodyKindShaped::Plugin);
+      converted.checked_type = checked_type;
+      return Some(converted);
+    }
     let body = match legacy_pact::legacy_body(http) {
       // The interaction never mentioned a body: there is nothing to say about it, and an invented
       // shape would assert something the pact did not.
@@ -1243,8 +1451,8 @@ impl Conversion {
         )
       }
       (_, LegacyBody::Empty) => ConvertedBody::of(json!({ "shape": "forbidden" }), BodyKindShaped::Empty),
-      // Upgrade reads no body as a plugin's: an interaction that needs one is dropped (ADR 0045 decision
-      // 4). Were one here, it would be the body it was recorded as.
+      // `legacy_body` reads no body as a plugin's: one that is was converted above. Were one here, it would
+      // be the body it was recorded as.
       (_, LegacyBody::Plugin(plugin)) => {
         let ctx = BodyCtx::root(at);
         ConvertedBody::of(
@@ -1382,6 +1590,14 @@ impl Conversion {
       let values_at = self.entry_values_at(values_rules, first.map(|(name, _)| name.as_str()), ctx);
       let values = self.body_shape(values_rules, &sample, &values_at);
       return json!({ "shape": "each-entry", "values": values, "min": 0 });
+    }
+    // A bridge's field-level rule is applied to an object whole, as the legacy compiler applies it (ADR
+    // 0113).
+    if let Some((list, _)) = &list
+      && let Some((name, values)) = plugin_rule(list)
+      && plugins::is_match_field(name)
+    {
+      return self.plugin_rule_shape(name, values, &Value::Object(members.clone()), &ctx.at);
     }
     let mut shapes = Map::new();
     for (name, value) in members {
@@ -2066,7 +2282,19 @@ impl Conversion {
   /// component's operator, its configuration as members, so it fails the interaction by name too,
   /// until an engine provides it. Nothing below it is walked: the rule is the position's whole
   /// shape, as it is the pact's.
+  ///
+  /// One a bridge provides has been resolved to its `match-field`, which the contract names with the
+  /// rule's argument and the value the pact records as its members (ADR 0115 decision 6).
   fn plugin_rule_shape(&mut self, name: &str, values: &Value, example: &Value, at: &Where) -> Value {
+    if plugins::is_match_field(name) {
+      let mut node = Map::from_iter([("shape".to_string(), json!(name))]);
+      if let Value::Object(members) = values {
+        node.extend(members.clone());
+      }
+      node.insert("expected".to_string(), example.clone());
+      node.insert("example".to_string(), example.clone());
+      return Value::Object(node);
+    }
     let operator = format!("{}:{name}", PactGenerators::NAME);
     self.finding(Finding::at(
       "rule-unmapped",
@@ -2240,6 +2468,18 @@ impl Conversion {
             }
             Some(BodyKindShaped::Form) => form_target(&shape, tokens).into_iter().collect(),
             Some(BodyKindShaped::Xml) => xml_targets(&shape, tokens),
+            // Today's verifier has the plugin fill one (ADR 0110 decision 7), so this one is a loss.
+            Some(BodyKindShaped::Plugin) => {
+              self.finding(Finding::new(
+                "generator-dropped",
+                "lossy",
+                pointer,
+                "the body is a pact plugin's, whose content generator fills it, and a declared \
+                 component's generators have no contract form yet; the recorded value is kept"
+                  .to_string(),
+              ));
+              continue;
+            }
             _ => {
               self.finding(Finding::new(
                 "generator-dropped",
@@ -2735,6 +2975,8 @@ enum BodyKindShaped {
   Form,
   Xml,
   Multipart,
+  /// The plugin's, which no shape looks inside.
+  Plugin,
   Empty,
 }
 

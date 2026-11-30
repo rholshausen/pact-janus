@@ -629,14 +629,18 @@ impl Source {
   /// Component-interfaces spec §2.3: everything this document's interactions cannot run without —
   /// their requirements and a component for each content type they declare — checked against the
   /// run's scope before the run starts. A v1–v4 pact declares neither.
-  pub(crate) fn check(&self, scope: &Scope) -> Result<(), Unavailable> {
+  ///
+  /// `more` is what the run loaded after its scope was resolved: the bridges a fetched document's
+  /// plugins need, which its interactions require (ADR 0115 decision 2).
+  pub(crate) fn check(&self, scope: &Scope, more: &[crate::component::Resolved]) -> Result<(), Unavailable> {
     match self {
       Source::Janus(contract) => contract.interactions.iter().try_for_each(|interaction| {
         // A content component that refuses a slot's shape fails the run before it starts, too.
-        scope.check(
+        scope.check_with(
           interaction.requires.iter().flatten(),
           interaction.content_types.as_ref(),
           &interaction.parts,
+          more,
         )
       }),
       Source::Legacy(_) => Ok(()),
@@ -651,8 +655,8 @@ impl Source {
   }
 }
 
-/// The bridges a run declares for the pact plugins its v1–v4 pacts name, when its options say how to
-/// start one (`options.plugin-bridge`, ADR 0110 decision 6), beside the `declared` components, which win.
+/// The bridges a run declares for the pact plugins its pacts and contracts name, when its options say how
+/// to start one (`options.plugin-bridge`, ADR 0110 decision 6, ADR 0115 decision 2), beside the `declared` components, which win.
 pub(crate) fn bridge_declarations(
   sources: &[Source],
   declared: &[Value],
@@ -665,14 +669,14 @@ pub(crate) fn bridge_declarations(
     .iter()
     .filter_map(|declaration| declaration.get("name").and_then(Value::as_str))
     .collect();
-  legacy_plugins::declarations(
-    sources.iter().filter_map(|source| match source {
-      Source::Legacy(pact) => Some(pact.plugins.as_slice()),
-      Source::Janus(_) => None,
-    }),
-    &names,
-    bridge,
-  )
+  let plugins: Vec<_> = sources
+    .iter()
+    .map(|source| match source {
+      Source::Legacy(pact) => pact.plugins.clone(),
+      Source::Janus(contract) => legacy_plugins::contract_plugins(contract),
+    })
+    .collect();
+  legacy_plugins::declarations(plugins.iter().map(Vec::as_slice), &names, bridge)
 }
 
 /// Read the inline documents, identifying each before parsing it (contract-file spec §2.3, ADR
@@ -721,18 +725,25 @@ pub(crate) fn read_document(index: usize, doc: &Value) -> Result<Source, VerifyE
 }
 
 fn read_contract(index: usize, doc: &Value) -> Result<Contract, VerifyError> {
-  serde_path_to_error::deserialize(doc).map_err(|err| {
-    let pointer = format!(
-      "/source/contracts/{index}{}",
-      crate::error::json_pointer(err.path())
-    );
-    VerifyError::ContractInvalid {
+  let at = format!("/source/contracts/{index}");
+  let mut contract: Contract =
+    serde_path_to_error::deserialize(doc).map_err(|err| VerifyError::ContractInvalid {
       problems: vec![Problem {
-        pointer,
+        pointer: format!("{at}{}", crate::error::json_pointer(err.path())),
         message: err.inner().to_string(),
       }],
-    }
-  })
+    })?;
+  // ADR 0115 decision 3: each plugin's configuration, checked against its digest.
+  crate::legacy::recorded::restore(&mut contract).map_err(|problems| VerifyError::ContractInvalid {
+    problems: problems
+      .into_iter()
+      .map(|problem| Problem {
+        pointer: format!("{at}{}", problem.pointer),
+        message: problem.message,
+      })
+      .collect(),
+  })?;
+  Ok(contract)
 }
 
 /// A v1–v4 pact, identified before it is parsed. `pact_models` is deliberately lenient — it will
@@ -1152,9 +1163,6 @@ fn fetch_sources(fetch: &BrokerFetch, filter: &Filter, stream: &Stream) -> Resul
   for (index, pact) in fetched.iter().enumerate() {
     let source =
       read_document(index, &pact.document).map_err(|err| failed(super::engine::verify_error(err)))?;
-    source
-      .check(&fetch.scope)
-      .map_err(|unavailable| failed(EngineError::component_unresolved(&unavailable)))?;
     sources.push(source);
   }
   // ADR 0041: a filter naming an id none of them records ends the run here, before anything runs
@@ -1171,6 +1179,12 @@ fn fetch_sources(fetch: &BrokerFetch, filter: &Filter, stream: &Stream) -> Resul
       .load(&more)
       .map_err(|unavailable| failed(EngineError::component_unresolved(&unavailable)))?
   };
+  // Checked once those are loaded, since a contract requires the bridges it names (ADR 0115).
+  for source in &sources {
+    source
+      .check(&fetch.scope, &bridges)
+      .map_err(|unavailable| failed(EngineError::component_unresolved(&unavailable)))?;
+  }
   Ok((sources, fetched, brokers, bridges))
 }
 
@@ -1977,6 +1991,7 @@ fn prepare_janus(
         }));
       }
       let request = recorded_parts(variant);
+      let state_values = legacy_plugins::contract_transport(interaction, &request);
       let mut secrets = Secrets::default();
       secrets.collect_shapes(&redacted, &interaction.parts);
       secrets.collect_parts(&redacted, &variant.parts);
@@ -1990,7 +2005,7 @@ fn prepare_janus(
         hooked["pact-message"] = produced_request(interaction, &transport, states.as_deref(), &request);
       }
       Replay::Ready(Box::new(Ready {
-        state_values: None,
+        state_values,
         variant: variant.id.clone(),
         answer: if emissive {
           Answer::Produced {
@@ -2031,7 +2046,11 @@ fn prepare_janus(
     .collect();
 
   Prepared {
-    at_provider: false,
+    // With no binding of a plugin transport's kind, it is reached at the provider, as a pact's is (ADR
+    // 0111 decision 4).
+    at_provider: interaction.selection.variants.first().is_some_and(|variant| {
+      legacy_plugins::contract_transport(interaction, &recorded_parts(variant)).is_some()
+    }),
     reference,
     transport,
     replays,

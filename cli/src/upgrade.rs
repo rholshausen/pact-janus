@@ -40,10 +40,15 @@ pub fn run(args: &UpgradeArgs) -> Result<Outcome, Error> {
     Output::Text => engine::Prints::Text,
     Output::Json => engine::Prints::Documents,
   })?;
+  let mut options = json!({ "exclude-pending": args.exclude_pending });
+  // ADR 0115 decision 7: which parts of a pact are a plugin's is its bridge's to say.
+  if let Some(bridge) = crate::plugin_bridge::option() {
+    options["plugin-bridge"] = bridge;
+  }
   let result = engine::call(
     &mut engine,
     "upgrade/pact",
-    json!({ "pact": pact, "options": { "exclude-pending": args.exclude_pending } }),
+    json!({ "pact": pact, "options": options }),
   )
   .map_err(|err| format!("{}: {err}", args.pact.display()))?;
 

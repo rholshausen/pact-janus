@@ -36,6 +36,15 @@ pub struct Contract {
   pub consumer: Party,
   pub provider: Party,
   pub interactions: Vec<Interaction>,
+  /// Each configuration an interaction's `plugins` names, by its digest (contract-file spec §7.1, ADR
+  /// 0115). Opaque here: only the v1–v4 layer reads a plugin's configuration.
+  #[serde(
+    rename = "plugin-configurations",
+    skip_serializing_if = "Option::is_none",
+    serialize_with = "super::canonical::optional_record_map",
+    default
+  )]
+  pub plugin_configurations: Option<BTreeMap<String, Value>>,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub metadata: Option<Metadata>,
 }
@@ -68,6 +77,10 @@ pub struct Interaction {
   pub content_types: Option<ContentTypes>,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub requires: Option<Vec<Requirement>>,
+  /// The pact plugins it was configured with (contract-file spec §7.1, ADR 0115), in name order.
+  /// Absent when there were none.
+  #[serde(skip_serializing_if = "Option::is_none", default)]
+  pub plugins: Option<Vec<InteractionPlugin>>,
   /// The members whose values the writer redacted (contract-file spec §5.6, ADR 0074), as paths:
   /// `request.headers.authorization`. Absent when there were none.
   #[serde(skip_serializing_if = "Option::is_none", default)]
@@ -106,6 +119,17 @@ impl Interaction {
     }
     document
   }
+}
+
+/// A pact plugin an interaction was configured with (contract-file spec §7.1, ADR 0115): the version a
+/// run loads, which `requires`' majors cannot say, and the digest its configuration is stored under in
+/// the contract's `plugin-configurations`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InteractionPlugin {
+  pub name: String,
+  pub version: String,
+  #[serde(skip_serializing_if = "Option::is_none", default)]
+  pub configuration: Option<String>,
 }
 
 /// Design 2.3's variant-selection document plus this design's evidence

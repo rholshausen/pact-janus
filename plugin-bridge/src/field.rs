@@ -44,20 +44,31 @@ pub struct MatchArguments {
 }
 
 impl MatchArguments {
-  /// Reads the arguments from an application's `config` (spec §7.2): the expected value, then an object.
+  /// Reads the arguments from an application's `config` (spec §7.2): the expected value, then an object,
+  /// as a v1–v4 pact's rule compiles; or that object alone with the expected value as its `expected`, as
+  /// a contract's operator compiles (ADR 0115 decision 6).
   pub fn read(config: Option<&Value>) -> Result<MatchArguments, ComponentError> {
     let arguments = config
       .and_then(|config| config.get("arguments"))
       .and_then(Value::as_array)
-      .filter(|arguments| arguments.len() == 2)
+      .map(Vec::as_slice)
+      .unwrap_or_default();
+    let (expected, argument) = match arguments {
+      [expected, argument] => (Some(expected), argument),
+      [argument] => (argument.get("expected"), argument),
+      _ => (None, &Value::Null),
+    };
+    let expected = expected
       .ok_or_else(|| {
         ComponentError::invalid_config(
-          "match-field takes two arguments: the value the pact records, and an object naming the rule",
+          "match-field takes two arguments, the value the pact records and an object naming the rule, or \
+           that object alone with the value as its 'expected'",
         )
-      })?;
-    let argument = arguments[1]
-      .as_object()
-      .ok_or_else(|| ComponentError::invalid_config("match-field's second argument must be an object"))?;
+      })?
+      .clone();
+    let argument = argument.as_object().ok_or_else(|| {
+      ComponentError::invalid_config("match-field's argument naming the rule must be an object")
+    })?;
     let rule = argument
       .get("rule")
       .and_then(Value::as_str)
@@ -75,7 +86,7 @@ impl MatchArguments {
       values,
       mismatch_type,
       root,
-      expected: arguments[0].clone(),
+      expected,
     })
   }
 
@@ -344,6 +355,29 @@ mod tests {
       Some(field_value::Value::StringValue("4111111111111111".into()))
     );
     assert!(request.plugin_configuration.is_none());
+  }
+
+  /// ADR 0115 decision 6: a contract's operator is one object, its recorded value `expected`, and the plugin
+  /// is asked what a pact's rule asks it. One with no `expected` is refused, as is any other count.
+  #[test]
+  fn a_contracts_operator_asks_what_a_pacts_rule_asks() {
+    let rule = json!({
+      "rule": "creditcard", "values": { "brand": "visa" }, "mismatch-type": "body", "root": "$.response.body"
+    });
+    let mut operator = rule.clone();
+    operator["expected"] = json!("4111111111111111");
+    let value = json!({ "content": "4111111111111112", "path": "$.response.body.card.number" });
+    let of_contract = MatchArguments::read(Some(&json!({ "arguments": [operator] }))).unwrap();
+    assert_eq!(
+      of_contract.request("creditcard", &value).unwrap(),
+      arguments(rule.clone()).request("creditcard", &value).unwrap()
+    );
+    for refused in [json!([rule]), json!([]), json!(["4111", rule, 1])] {
+      assert!(
+        MatchArguments::read(Some(&json!({ "arguments": refused }))).is_err(),
+        "{refused}"
+      );
+    }
   }
 
   #[rstest]

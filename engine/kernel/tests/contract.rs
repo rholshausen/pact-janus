@@ -83,6 +83,7 @@ fn sample_contract() -> Contract {
       parts,
       content_types: None,
       requires: None,
+      plugins: None,
       redacted: None,
       policy: None,
       selection: RecordedSelection {
@@ -96,6 +97,7 @@ fn sample_contract() -> Contract {
         report: BTreeMap::new(),
       },
     }],
+    plugin_configurations: None,
     metadata: None,
   }
 }

@@ -813,9 +813,11 @@ Schema: [`schemas/v1/verification.schema.json`](schemas/v1/verification.schema.j
   the first binding's options, the provider's, as today's verifier reaches a plugin transport at the
   provider's host and port.
   **`options.plugin-bridge`** says how to start a bridge: a component declaration but its name. Given
-  it, the engine declares `pact-plugin-<name>` for each plugin a pact's metadata names, unless
-  `target.components` declares that name already; a pact fetched from a broker or by URL is declared for
-  when it arrives, before any of its interactions runs. Otherwise it is refused by name before anything
+  it, the engine declares `pact-plugin-<name>` for each plugin a pact's metadata or a contract's
+  interactions name (contract-file spec §7.1), unless
+  `target.components` declares that name already; a document fetched from a broker or by URL is declared for
+  when it arrives, before its requirements are checked. A contract whose bridge is not loaded is
+  `component-unavailable`, as for any requirement. Otherwise a pact's interaction is refused by name before anything
   runs for it: its result is `failed` with `component-unavailable`, `details.component` naming the first
   plugin as `pact-plugin/<name>`, `details.plugins` every one, `details.reason` `pact-plugin`, and
   `details.why` what stopped it: `no-bridge`, `transport` (a plugin's transport its bridge does not
@@ -890,7 +892,7 @@ Schema: [`schemas/v1/verification.schema.json`](schemas/v1/verification.schema.j
   run's own executed plans arrive on its event stream (§9). A `variant` the interaction does not
   record is `variant-not-found`, with the `recorded` ids in its details, as a run refuses it (ADR
   0041); a v1–v4 interaction records only `base`. `options.plugin-bridge` declares a bridge for each
-  pact plugin a v1–v4 subject names, as it does for `verify`, so a plugin interaction is explained as a
+  pact plugin a pact or contract subject names, as it does for `verify`, so a plugin interaction is explained as a
   run verifies it, its plugin bodies compiled to their bridges' actions (ADR 0110).
 
 ### 8.4 Upgrade — `upgrade/*`
@@ -914,6 +916,13 @@ problem at the empty pointer, the whole document.
 each reported as `pending-excluded`. Without it, each is converted without its flag and reported as
 `pending-dropped`, because a contract has no pending interactions
 ([ADR 0051](../../decisions/0051-leave-pending-out-of-the-contract-and-let-upgrade-exclude-pending-interactions.md)).
+
+`plugin-bridge` says how to start a bridge, as §8.3's option does, and the engine loads one for each
+pact plugin the pact names. It converts each interaction that a run could verify through those bridges
+(contract-file spec §7.1,
+[ADR 0115](../../decisions/0115-a-contract-records-a-plugin-interaction-as-its-bridges-operators-and-names-its-plugins.md)).
+Any other interaction that needs a plugin is left out, as `interaction-dropped`, saying why. A bridge
+that cannot be loaded is `component-unavailable`. Without the option, nothing is loaded.
 
 ### 8.5 Provider shapes — `provider-shape-session/*`
 

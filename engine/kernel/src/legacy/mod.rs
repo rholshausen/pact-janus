@@ -39,5 +39,6 @@ pub mod compile;
 pub mod multipart;
 pub mod pact;
 pub mod plugins;
+pub mod recorded;
 pub mod upgrade;
 pub mod xml;

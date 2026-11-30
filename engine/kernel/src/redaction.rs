@@ -314,17 +314,23 @@ pub fn redact_interaction(interaction: &mut contract::Interaction, members: &[Me
       redacted.push(member.to_path());
     }
   }
-  if !redacted.is_empty() {
-    let mut listed = interaction.redacted.take().unwrap_or_default();
-    for path in &redacted {
-      if !listed.contains(path) {
-        listed.push(path.clone());
-      }
-    }
-    listed.sort();
-    interaction.redacted = Some(listed);
-  }
+  list_redacted(interaction, &redacted);
   redacted
+}
+
+/// Add `paths` to the interaction's `redacted`, which is sorted and has each once.
+pub(crate) fn list_redacted(interaction: &mut contract::Interaction, paths: &[String]) {
+  if paths.is_empty() {
+    return;
+  }
+  let mut listed = interaction.redacted.take().unwrap_or_default();
+  for path in paths {
+    if !listed.contains(path) {
+      listed.push(path.clone());
+    }
+  }
+  listed.sort();
+  interaction.redacted = Some(listed);
 }
 
 /// A shape node is an object naming its operator.
@@ -453,7 +459,7 @@ fn redact_slot_value(slot: &mut SlotValue, path: &[String]) -> bool {
 }
 
 /// Replace what `path` names in a document; true when it named something.
-fn redact_value_at(value: &mut Value, path: &[String]) -> bool {
+pub(crate) fn redact_value_at(value: &mut Value, path: &[String]) -> bool {
   let Some((name, rest)) = path.split_first() else {
     *value = placeholder_of(value, None);
     return true;

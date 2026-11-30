@@ -585,6 +585,60 @@ degraded run. The plan's `content/protobuf >= 2` is written structurally rather 
 because a document that has to be *evaluated* to be understood cannot be reviewed, which is the same
 reasoning that keeps an expression language out of exclusions (variant semantics §3.5).
 
+### 7.1 Pact plugins
+
+An interaction that one of today's pact-plugins configured is recorded through the plugin's bridge,
+`janus-plugin-bridge` (component-interfaces spec §9.3.1,
+[ADR 0115](../../decisions/0115-a-contract-records-a-plugin-interaction-as-its-bridges-operators-and-names-its-plugins.md)):
+
+- **A body the plugin compares** is the component operator `pact-plugin-<name>:compare-contents`. Its
+  members are the action's argument, and its example is the body's octets. `allow-unexpected-keys` is
+  `false` for a request and `true` for anything else.
+- **A field-level rule** is `pact-plugin-<name>:match-field` on the value. Its members are the rule's
+  argument, with the recorded value as `expected`.
+- **An exchange over the plugin's transport** has the bridge's kind (`grpc`) as its `transport.kind`.
+  Each variant's `request` part holds `pact`, a v4 pact with this interaction alone, and `key`, the
+  interaction's key there. The `response` part's `verdict` has the shape `pact-plugin-<name>:verdict`.
+  The request has no shape, because it is replayed and never matched. A verifier adds `provider-state`
+  when it sends it, and the slot is never recorded.
+
+The interaction lists each bridge in `requires` (`matcher/pact-plugin-<name>`), and each plugin in
+**`plugins`**, sorted by name, at the version a verifier loads. `min-version` cannot give that version.
+A plugin's pact configuration, which a pact keeps once in its metadata, is stored once in the
+contract's top-level **`plugin-configurations`**:
+
+```json sketch
+{ "interactions": [
+    { "description": "a MATT request",
+      "parts": { "response": { "body": {
+        "shape": "pact-plugin-matt:compare-contents",
+        "content-type": "application/matt",
+        "expected": { "content": "TUFUVHdvcmxkTUFUVA==", "encoded": "base64" },
+        "rules": {}, "allow-unexpected-keys": true,
+        "plugin-configuration": { "interaction": {} },
+        "example": "TUFUVHdvcmxkTUFUVA==", "encoded": "base64" } } },
+      "requires": [ { "component": "matcher/pact-plugin-matt" } ],
+      "plugins": [ { "name": "matt", "version": "0.1.1", "configuration": "sha256:4f1c…" } ] } ],
+  "plugin-configurations": { "sha256:4f1c…": { "version": 1 } } }
+```
+
+- **A key is its value's digest:** `sha256:` and the lower-case hexadecimal SHA-256 of the value's JSON,
+  written compactly with every object's members in name order. An interaction names the digest, so a
+  change of configuration changes the interaction, as §3.2 requires.
+- **A writer leaves the configuration out of the interaction, and a reader puts it back:** as the
+  operator's `plugin-configuration.pact`, and as the plugin's `configuration` in the metadata of a
+  recorded `pact`. A plugin with none is handed an empty object. A digest with no value, or a value
+  that does not match its digest, is `contract-invalid`, with a problem at the `configuration` that
+  names it.
+- **Merging** (§2.4) keeps both contracts' entries. An entry no interaction names is not written.
+- **Credentials** (§5.6) are redacted inside a recorded `pact` as they are in the request the plugin
+  prepares, and listed by the same path (`request.metadata.authorization`). A redacted credential is
+  also replaced wherever else the pact repeats it. A redacted `match-field`'s `expected` is replaced
+  with its example.
+
+A verifier told how to start the bridge declares one for each plugin a contract names, as it does for a
+pact (engine-protocol spec §8.3). Without the bridge, the requirement is `component-unavailable`.
+
 ## 8. Converting v1–v4 pacts
 
 ### 8.1 What conversion is for
@@ -592,7 +646,8 @@ reasoning that keeps an expression language out of exclusions (variant semantics
 A provider must be able to adopt Janus without waiting for its consumers. Conversion is what makes that
 true: an existing pact becomes a contract, verifies through the same plan path as a native one, and the
 consumer changes nothing. `upgrade/pact` is document-in, document-out and session-less (protocol spec
-§8.4).
+§8.4). To convert an interaction that needs a pact plugin, it loads the plugin's bridge, because only
+the bridge's handshake says what is the plugin's (§7.1).
 
 Conversion is **not** required to be lossless, and pretending otherwise would be the failure mode here.
 It is required to be *honest*: every place the conversion lost something or chose between readings
@@ -722,7 +777,7 @@ distinguish), and `note` (neither, and still worth reading).
 | `duplicate-description` | `lossy` | two interactions collided under §4.2 and were disambiguated |
 | `pending-dropped` | `lossy` | a v4 interaction was marked pending, which a contract has no form for (§4.1): it is converted, and a failure of it fails the run (ADR 0051) |
 | `pending-excluded` | `lossy` | the conversion was asked to leave pending interactions out (`upgrade/pact`'s `exclude-pending`), and this one was: the contract says nothing about it (ADR 0051) |
-| `interaction-dropped` | `lossy` | an interaction could not be converted at all: one that needs a pact plugin, named in the message (ADR 0045), or one that is neither HTTP nor a message |
+| `interaction-dropped` | `lossy` | an interaction could not be converted at all: one that needs a pact plugin with no bridge, or whose bridges cannot verify all of it, with the plugin and the reason in the message (§7.1, ADR 0115), or one that is neither HTTP nor a message |
 | `responses-dropped` | `lossy` | a synchronous message expects more than one response, and the contract records the first; today's verifier fails it for expecting more (ADR 0067) |
 | `value-redacted` | `note` | a member that carries a credential (§5.6) is recorded as a placeholder, which a verifier sends unless something replaces it; the pact is unchanged (ADR 0074) |
 
@@ -799,6 +854,7 @@ Phase 3 starts, which is exactly why the fix belongs now rather than later.
 | `$format` names a major this engine does not implement | `contract-version-unsupported` |
 | structurally invalid — missing required member, duplicate interaction identity (§4.2), a name in both `params` and `variant-params` (§6) | `contract-invalid`, with `problems[]` positions |
 | a shape operator the engine does not implement | `interaction-invalid`, naming the operator (shape spec §3.7) |
+| a plugin configuration that is missing, or does not match its digest (§7.1) | `contract-invalid`, with a problem at the `configuration` that names it |
 | a required component missing or too old (§7) | `component-unavailable`, `details.component` naming the requirement |
 | a variant id that is not in the contract | `variant-not-found` |
 

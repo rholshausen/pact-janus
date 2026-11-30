@@ -31,6 +31,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
     "consumer",
     "provider",
     "interactions",
+    "plugin-configurations",
     "metadata"
 })
 public class Contract {
@@ -42,14 +43,14 @@ public class Contract {
      */
     @JsonProperty("$format")
     @JsonPropertyDescription("The format token. A writer MUST emit this as the document's first member, so a conformant file begins with the byte prefix '{\"$format\":' (spec.md \u00a72.3). JSON Schema cannot express member order; the writer conformance test does.")
-    private String $format;
+    private java.lang.String $format;
     /**
      * Advisory: the schema this document claims to follow. Identifier only — a reader MUST NOT fetch it (spec.md §2.3).
      * 
      */
     @JsonProperty("$schema")
     @JsonPropertyDescription("Advisory: the schema this document claims to follow. Identifier only \u2014 a reader MUST NOT fetch it (spec.md \u00a72.3).")
-    private String $schema;
+    private java.lang.String $schema;
     /**
      * Party
      * <p>
@@ -79,6 +80,13 @@ public class Contract {
     @JsonPropertyDescription("In the order the consumer submitted them. Every interaction here was exercised successfully on every variant its selection required (spec.md \u00a72.2) \u2014 a contract is never written otherwise.")
     private List<Interaction> interactions;
     /**
+     * Each pact plugin configuration an interaction's 'plugins' names, by its digest: 'sha256:' and the SHA-256 of its canonical JSON (spec.md §7.1, ADR 0115). Absent when no interaction names one.
+     * 
+     */
+    @JsonProperty("plugin-configurations")
+    @JsonPropertyDescription("Each pact plugin configuration an interaction's 'plugins' names, by its digest: 'sha256:' and the SHA-256 of its canonical JSON (spec.md \u00a77.1, ADR 0115). Absent when no interaction names one.")
+    private Map<String, Object> pluginConfigurations;
+    /**
      * Metadata
      * <p>
      * How the file came to exist, and nothing that changes what a verifier does (spec.md §3.2). Deliberately outside the content-addressed identity, so an unchanged rebuild is not a new contract. MUST NOT carry 'pactSpecification' — a Janus contract conforms to no pact specification version (ADR 0011).
@@ -88,7 +96,7 @@ public class Contract {
     @JsonPropertyDescription("How the file came to exist, and nothing that changes what a verifier does (spec.md \u00a73.2). Deliberately outside the content-addressed identity, so an unchanged rebuild is not a new contract. MUST NOT carry 'pactSpecification' \u2014 a Janus contract conforms to no pact specification version (ADR 0011).")
     private Metadata metadata;
     @JsonIgnore
-    private Map<String, Object> additionalProperties = new LinkedHashMap<String, Object>();
+    private Map<java.lang.String, java.lang.Object> additionalProperties = new LinkedHashMap<java.lang.String, java.lang.Object>();
 
     /**
      * The format token. A writer MUST emit this as the document's first member, so a conformant file begins with the byte prefix '{"$format":' (spec.md §2.3). JSON Schema cannot express member order; the writer conformance test does.
@@ -96,7 +104,7 @@ public class Contract {
      * 
      */
     @JsonProperty("$format")
-    public String get$format() {
+    public java.lang.String get$format() {
         return $format;
     }
 
@@ -106,7 +114,7 @@ public class Contract {
      * 
      */
     @JsonProperty("$format")
-    public void set$format(String $format) {
+    public void set$format(java.lang.String $format) {
         this.$format = $format;
     }
 
@@ -115,7 +123,7 @@ public class Contract {
      * 
      */
     @JsonProperty("$schema")
-    public String get$schema() {
+    public java.lang.String get$schema() {
         return $schema;
     }
 
@@ -124,7 +132,7 @@ public class Contract {
      * 
      */
     @JsonProperty("$schema")
-    public void set$schema(String $schema) {
+    public void set$schema(java.lang.String $schema) {
         this.$schema = $schema;
     }
 
@@ -197,6 +205,24 @@ public class Contract {
     }
 
     /**
+     * Each pact plugin configuration an interaction's 'plugins' names, by its digest: 'sha256:' and the SHA-256 of its canonical JSON (spec.md §7.1, ADR 0115). Absent when no interaction names one.
+     * 
+     */
+    @JsonProperty("plugin-configurations")
+    public Map<String, Object> getPluginConfigurations() {
+        return pluginConfigurations;
+    }
+
+    /**
+     * Each pact plugin configuration an interaction's 'plugins' names, by its digest: 'sha256:' and the SHA-256 of its canonical JSON (spec.md §7.1, ADR 0115). Absent when no interaction names one.
+     * 
+     */
+    @JsonProperty("plugin-configurations")
+    public void setPluginConfigurations(Map<String, Object> pluginConfigurations) {
+        this.pluginConfigurations = pluginConfigurations;
+    }
+
+    /**
      * Metadata
      * <p>
      * How the file came to exist, and nothing that changes what a verifier does (spec.md §3.2). Deliberately outside the content-addressed identity, so an unchanged rebuild is not a new contract. MUST NOT carry 'pactSpecification' — a Janus contract conforms to no pact specification version (ADR 0011).
@@ -219,17 +245,17 @@ public class Contract {
     }
 
     @JsonAnyGetter
-    public Map<String, Object> getAdditionalProperties() {
+    public Map<java.lang.String, java.lang.Object> getAdditionalProperties() {
         return this.additionalProperties;
     }
 
     @JsonAnySetter
-    public void setAdditionalProperty(String name, Object value) {
+    public void setAdditionalProperty(java.lang.String name, java.lang.Object value) {
         this.additionalProperties.put(name, value);
     }
 
     @Override
-    public String toString() {
+    public java.lang.String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(Contract.class.getName()).append('@').append(Integer.toHexString(System.identityHashCode(this))).append('[');
         sb.append("$format");
@@ -252,6 +278,10 @@ public class Contract {
         sb.append('=');
         sb.append(((this.interactions == null)?"<null>":this.interactions));
         sb.append(',');
+        sb.append("pluginConfigurations");
+        sb.append('=');
+        sb.append(((this.pluginConfigurations == null)?"<null>":this.pluginConfigurations));
+        sb.append(',');
         sb.append("metadata");
         sb.append('=');
         sb.append(((this.metadata == null)?"<null>":this.metadata));
@@ -271,6 +301,7 @@ public class Contract {
     @Override
     public int hashCode() {
         int result = 1;
+        result = ((result* 31)+((this.pluginConfigurations == null)? 0 :this.pluginConfigurations.hashCode()));
         result = ((result* 31)+((this.metadata == null)? 0 :this.metadata.hashCode()));
         result = ((result* 31)+((this.$schema == null)? 0 :this.$schema.hashCode()));
         result = ((result* 31)+((this.provider == null)? 0 :this.provider.hashCode()));
@@ -282,7 +313,7 @@ public class Contract {
     }
 
     @Override
-    public boolean equals(Object other) {
+    public boolean equals(java.lang.Object other) {
         if (other == this) {
             return true;
         }
@@ -290,7 +321,7 @@ public class Contract {
             return false;
         }
         Contract rhs = ((Contract) other);
-        return ((((((((this.metadata == rhs.metadata)||((this.metadata!= null)&&this.metadata.equals(rhs.metadata)))&&((this.$schema == rhs.$schema)||((this.$schema!= null)&&this.$schema.equals(rhs.$schema))))&&((this.provider == rhs.provider)||((this.provider!= null)&&this.provider.equals(rhs.provider))))&&((this.$format == rhs.$format)||((this.$format!= null)&&this.$format.equals(rhs.$format))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.consumer == rhs.consumer)||((this.consumer!= null)&&this.consumer.equals(rhs.consumer))))&&((this.interactions == rhs.interactions)||((this.interactions!= null)&&this.interactions.equals(rhs.interactions))));
+        return (((((((((this.pluginConfigurations == rhs.pluginConfigurations)||((this.pluginConfigurations!= null)&&this.pluginConfigurations.equals(rhs.pluginConfigurations)))&&((this.metadata == rhs.metadata)||((this.metadata!= null)&&this.metadata.equals(rhs.metadata))))&&((this.$schema == rhs.$schema)||((this.$schema!= null)&&this.$schema.equals(rhs.$schema))))&&((this.provider == rhs.provider)||((this.provider!= null)&&this.provider.equals(rhs.provider))))&&((this.$format == rhs.$format)||((this.$format!= null)&&this.$format.equals(rhs.$format))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.consumer == rhs.consumer)||((this.consumer!= null)&&this.consumer.equals(rhs.consumer))))&&((this.interactions == rhs.interactions)||((this.interactions!= null)&&this.interactions.equals(rhs.interactions))));
     }
 
 }

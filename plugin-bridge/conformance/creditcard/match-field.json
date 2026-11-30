@@ -259,6 +259,40 @@
           "code": "invalid-config"
         }
       }
+    },
+    {
+      "op": "matcher/apply",
+      "body": {
+        "action": "pact-plugin-creditcard:match-field",
+        "values": [
+          {
+            "content": "4111111111111111",
+            "path": "$.response.body.card.number"
+          }
+        ],
+        "config": {
+          "arguments": [
+            {
+              "rule": "creditcard",
+              "values": {
+                "brand": "visa"
+              },
+              "mismatch-type": "body",
+              "root": "$.response.body",
+              "expected": "4111111111111111"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": {
+          "results": [
+            {
+              "status": "ok"
+            }
+          ]
+        }
+      }
     }
   ]
 }
