@@ -59,7 +59,7 @@ pub fn record(
     });
     let configuration = (!is_empty(&plugin.configuration)).then(|| {
       let digest = digest(&plugin.configuration);
-      configurations.insert(digest.clone(), plugin.configuration.clone());
+      configurations.insert(digest.clone(), canonical::sorted(&plugin.configuration));
       digest
     });
     named.push(InteractionPlugin {

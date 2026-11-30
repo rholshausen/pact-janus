@@ -448,3 +448,38 @@ fn a_contract_whose_configuration_was_changed_is_invalid() {
   );
   assert!(explained.get("error").is_some(), "{explained}");
 }
+
+/// A contract is the same bytes whenever it is written (contract-file spec §2.4), or a second run of the
+/// same test is a `contract-conflict`. `pact_models` keeps rules and configuration in hash maps, whose order
+/// changes from one reading to the next, and writes its own version into a pact's metadata.
+#[test]
+fn an_interaction_is_recorded_as_the_same_bytes_every_time() {
+  let rules: Value = (0..8)
+    .map(|field| {
+      let rule = json!({ "combine": "AND", "matchers": [ { "match": "type" } ] });
+      (format!("$.field{field}"), rule)
+    })
+    .collect::<serde_json::Map<_, _>>()
+    .into();
+  let configured: Value = (0..8)
+    .map(|key| (format!("key{key}"), json!(key)))
+    .collect::<serde_json::Map<_, _>>()
+    .into();
+  for (mut pact, slots) in [
+    (http_pact(), ["/request", "/response"]),
+    (grpc_pact(), ["/request", "/response/0"]),
+  ] {
+    let interaction = &mut pact["interactions"][0];
+    interaction["pluginConfiguration"]["matt"] = configured.clone();
+    for slot in slots {
+      interaction.pointer_mut(slot).unwrap()["matchingRules"] = json!({ "body": rules.clone() });
+    }
+    pact["metadata"]["plugins"][0]["configuration"] = configured.clone();
+    let written = |pact: &Value| upgrade(&mut engine(&Arc::default()), pact.clone()).to_string();
+    let first = written(&pact);
+    for _ in 0..5 {
+      assert_eq!(written(&pact), first);
+    }
+    assert!(!first.contains("pactRust"), "the engine's own version: {first}");
+  }
+}

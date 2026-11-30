@@ -15,7 +15,7 @@
 use super::compile::PluginBody;
 use super::pact::{MessageInteraction, PactInteraction, PactPlugin, PluginGenerate, PluginInteraction};
 use crate::component::{Part, Parts, SlotValue};
-use crate::contract::{Contract, Interaction};
+use crate::contract::{Contract, Interaction, canonical};
 use crate::plan::RuntimeValue;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -740,14 +740,16 @@ fn plugin_body(
   Some(PluginBody {
     expected: RuntimeValue::Bytes(bytes.to_vec()),
     action: action.to_string(),
-    argument: json!({
+    // `pact_models` keeps rules and configuration in hash maps, and a contract records these, so the
+    // members are put in name order for the same interaction to be recorded as the same bytes.
+    argument: canonical::sorted(&json!({
       "content-type": content_type,
       "expected": { "content": BASE64.encode(bytes), "encoded": "base64" },
       "rules": rules,
       // Every body a verifier compares, `pact_matching` compares with `AllowUnexpectedKeys`.
       "allow-unexpected-keys": true,
       "plugin-configuration": configured(plugin),
-    }),
+    })),
   })
 }
 

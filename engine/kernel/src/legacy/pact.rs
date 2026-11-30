@@ -25,7 +25,7 @@ use crate::common::ContentTypes;
 use crate::component::{
   ComponentError, Generate, GeneratorComponent, PactGenerators, Part, Parts, SlotValue,
 };
-use crate::contract::{ContractError, Problem};
+use crate::contract::{ContractError, Problem, canonical};
 use crate::plan::{ActionApplier, CapturedValues, NodeResult, RuntimeValue};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -296,7 +296,10 @@ pub fn interactions(pact: &dyn Pact) -> Vec<PactInteraction> {
 }
 
 /// `pact` holding `interaction` alone, keyed, as a v4 pact document, and its key: what pact-plugin-driver
-/// hands a plugin's transport, which looks the interaction up by its key in the pact it is given.
+/// hands a plugin's transport, which looks the interaction up by its key in the pact it is given. A
+/// contract records it, so it is the same document every time: its members are in name order, where
+/// `pact_models` has them in a hash map's, and its `pactRust` is the pact's own, which `pact_models`
+/// replaces with its version.
 fn alone_in(
   pact: &dyn Pact,
   interaction: &(dyn pact_models::v4::interaction::V4Interaction + Send + Sync + RefUnwindSafe),
@@ -305,8 +308,14 @@ fn alone_in(
   let keyed = interaction.with_unique_key();
   let key = keyed.unique_key();
   v4.interactions = vec![keyed];
-  let document = v4.to_json(pact_models::PactSpecification::V4).ok()?;
-  Some((document, key))
+  let mut document = v4.to_json(pact_models::PactSpecification::V4).ok()?;
+  if let Some(metadata) = document.get_mut("metadata").and_then(Value::as_object_mut) {
+    match v4.metadata.get("pactRust") {
+      Some(own) => metadata.insert("pactRust".to_string(), own.clone()),
+      None => metadata.remove("pactRust"),
+    };
+  }
+  Some((canonical::sorted(&document), key))
 }
 
 /// An interaction as it is verified when it needs no plugin, or once its plugin bodies are its bridges'.
