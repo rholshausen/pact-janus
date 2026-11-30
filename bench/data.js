@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796013224377,
+  "lastUpdate": 1796013226637,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -74526,6 +74526,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 68.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "648ca1b96f08cdbb8b34705c7984fb06daefcfb3",
+          "message": "feat: S5.2i, a request filter changes the request a plugin's transport sends, and the plugin's output is in the report (ADR 0114)\n\nA transport kind that declares `prepares` builds its request in `transport/prepare`, after state setup\nand before the `before-request` hooks, and its send also carries what the request was built from, as\n`prepared-from`, which no hook sees. Every plugin transport janus-plugin-bridge drives prepares, so a\nhook sees the plugin's request as `metadata`, `binary-metadata` and `body`, with any --header already in\nits metadata, as a request filter does under today's verifier. Under ADR 0111 a hook could change the\npact the provider's answer was compared with; it no longer can. A failed prepare is component-failed,\nand nothing is sent.\n\nA send may answer with `output`, where the plugin's lines now are instead of in the verdict. They are on\nthe interaction's result, passed or failed, and in the report before the mismatches, as plain text.\n\nThree redaction fixes, since a filter can add a token: the engine reads the `credential-members` of a\nkind only a declared component has, and scrubs each of the mismatches one node found and a transport's\nerror. The bridge declares the authorization, proxy-authorization and cookie metadata.\n\nThe area calculator takes --requires <name>=<value>. cli/tests/cli.rs verifies against it through the\nprotobuf plugin with a filter and without, in CI's verifier-diff job, and\ncorpora/verifier/plugins/grpc-area-calculator-header and -no-header agree with pact_verifier_cli 1.5.0.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T15:22:10+11:00",
+          "tree_id": "f5067bb33541ac4d486ef10b1f4907f46f529519",
+          "url": "https://github.com/rholshausen/pact-janus/commit/648ca1b96f08cdbb8b34705c7984fb06daefcfb3"
+        },
+        "date": 1796013226052,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 55114,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 36919,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 77.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 56.4,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 200.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 142.5,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
