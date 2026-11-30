@@ -38,6 +38,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
+          workspaces: |
+            . -> target
+            plugin-bridge -> target
           # Saved from main only: a pull request restores main's, and its own would push
           # main's out of the repository's 10 GB.
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -65,6 +68,22 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Build janus
         run: cargo build --package pact_janus_cli --bin janus
+      # Compare runs the whole corpus, so its plugins/ fixtures need what ci.yml's verifier-diff job gives
+      # them (ADR 0110, ADR 0111, ADR 0113): the pinned plugins, the bridge and the area calculator. A
+      # fixture that needs something new needs it here too. They come after the broker and janus, so
+      # the broker's own checks below still run when a plugin cannot be fetched or built.
+      - name: Pinned pact plugins (cache)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/pact-plugins
+          key: pact-plugins-${{ runner.os }}-${{ hashFiles('plugin-bridge/pact-plugins.json') }}
+      - name: Pinned pact plugins, the bridge and the area calculator
+        run: |
+          echo "PACT_PLUGIN_DIR=$(.github/scripts/pact-plugins.sh "$RUNNER_TEMP/pact-plugins")" >> "$GITHUB_ENV"
+          (cd plugin-bridge && cargo build --locked && cargo build --locked --example area_calculator)
+          echo "JANUS_PLUGIN_BRIDGE=$PWD/plugin-bridge/target/debug/janus-plugin-bridge" >> "$GITHUB_ENV"
+          echo "JANUS_AREA_CALCULATOR=$PWD/plugin-bridge/target/debug/examples/area_calculator" >> "$GITHUB_ENV"
+          echo "PACT_DO_NOT_TRACK=true" >> "$GITHUB_ENV"
       - name: Compare
         if: ${{ !cancelled() }}
         run: cargo run --package pact_janus_verifier_diff -- run --any-version --json target/verifier-diff.json
