@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796017505450,
+  "lastUpdate": 1796017507379,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -75060,6 +75060,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 142.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "663edeb24a3d533d786b2cd27acd9dada9ee8075",
+          "message": "feat: S5.2f1, a contract records a pact plugin's interaction, which janus upgrade writes and janus verify verifies (ADR 0115)\n\nA body a plugin compares is recorded as its bridge's compare-contents operator, a field-level rule as its\nmatch-field, and an exchange over the plugin's transport as the pact its bridge drives, with the verdict's\noperator. Each interaction names its plugins at their versions in `plugins`. A plugin's configuration is\nstored once, by its SHA-256, in the contract's `plugin-configurations`, and verify and explain check each\nagainst its digest. Only legacy/ reads either member. The bridge's match-field also takes the one object a\ncontract's operator has.\n\nupgrade/pact takes options.plugin-bridge, since only a bridge's handshake says what is its plugin's, and\njanus upgrade finds the bridge as janus verify does. An interaction its bridges cannot verify is dropped\nas before, saying why. A run declares a bridge for each plugin a contract names, and checks a fetched\ndocument's requirements once its bridges are loaded.\n\nCredentials inside a recorded exchange's pact are redacted, as is a match-field's `expected` under a\nredacted member, by the function that upgrade and a consumer session both write interactions through.\n\nS1.1's harness now compares the plugins/ fixtures' upgraded contracts: 28 of 30 verdicts agree, and the\nother two, a plugin's request generator, are in the upgrade ledger against S5.9.\n\nADR 0115 splits S5.2f into four. S5.2f2 (recording plugin content), S5.2f3 (a plugin transport's mock,\nwhich needs an ADR of its own) and S5.2f4 (pact-jvm's plugin DSL) are left.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T16:36:51+11:00",
+          "tree_id": "5add7ae506a933c5a15333b403823b5b90368c67",
+          "url": "https://github.com/rholshausen/pact-janus/commit/663edeb24a3d533d786b2cd27acd9dada9ee8075"
+        },
+        "date": 1796017507035,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 57030,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 52571,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 57.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 45.9,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 155.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 119.2,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
