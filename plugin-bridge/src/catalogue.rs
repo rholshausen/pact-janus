@@ -200,6 +200,10 @@ pub fn handshake(plugin: &Plugin, entries: &[Entry]) -> Value {
           "exchange-parts": {
             "initiating": crate::transport::INITIATING,
             "answering": crate::transport::ANSWERING
+          },
+          "prepares": true,
+          "credential-members": {
+            crate::transport::INITIATING: { crate::transport::METADATA: crate::transport::CREDENTIALS }
           }
         })
       })
@@ -281,7 +285,11 @@ mod tests {
         "transports": [{
           "kind": "grpc",
           "roles": ["drive"],
-          "exchange-parts": { "initiating": "request", "answering": "response" }
+          "exchange-parts": { "initiating": "request", "answering": "response" },
+          "prepares": true,
+          "credential-members": {
+            "request": { "metadata": ["authorization", "proxy-authorization", "cookie"] }
+          }
         }]
       })
     );

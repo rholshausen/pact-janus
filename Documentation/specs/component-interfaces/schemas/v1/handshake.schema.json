@@ -183,6 +183,11 @@
             "answering": { "type": "string", "minLength": 1 }
           }
         },
+        "prepares": {
+          "type": "boolean",
+          "description": "Whether a driven exchange of this kind has its request built by 'transport/prepare', so that 'before-request' hooks see and may change the built request (spec.md §5.2.1, ADR 0114).",
+          "default": false
+        },
         "credential-members": {
           "type": "object",
           "description": "Which members of which slots carry credentials (spec.md §5.8, ADR 0074), as part name -> slot name -> member names, compared ignoring ASCII case: the engine records their values as a placeholder in a contract, unless a session keeps them, and never repeats them in a report. HTTP's are the request's 'authorization', 'proxy-authorization' and 'cookie' headers and the response's 'set-cookie'. Absent means none.",

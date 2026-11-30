@@ -204,7 +204,11 @@ fn the_handshake_is_the_plugins_catalogue_translated() {
         "transports": [{
           "kind": "lines",
           "roles": ["drive"],
-          "exchange-parts": { "initiating": "request", "answering": "response" }
+          "exchange-parts": { "initiating": "request", "answering": "response" },
+          "prepares": true,
+          "credential-members": {
+            "request": { "metadata": ["authorization", "proxy-authorization", "cookie"] }
+          }
         }]
       },
       "capabilities": {
@@ -515,7 +519,7 @@ struct AreaCalculator {
 
 #[cfg(unix)]
 impl AreaCalculator {
-  fn start(answers: &str) -> AreaCalculator {
+  fn start(args: &[&str]) -> AreaCalculator {
     let bridge = Path::new(env!("CARGO_BIN_EXE_janus-plugin-bridge"));
     let program = bridge
       .parent()
@@ -523,7 +527,7 @@ impl AreaCalculator {
       .join("examples")
       .join(format!("area_calculator{}", std::env::consts::EXE_SUFFIX));
     let mut child = Command::new(&program)
-      .args(["--answers", answers])
+      .args(args)
       .stdin(Stdio::piped())
       .stdout(Stdio::piped())
       .spawn()
@@ -550,12 +554,12 @@ impl Drop for AreaCalculator {
   }
 }
 
-/// ADR 0111: a plugin's transport is a kind the bridge drives, and one send is the whole exchange. The
-/// plugin builds the request from the pact, calls the provider, and its verdict is the reply, which the
-/// bridge's `verdict` action reads.
+/// ADR 0111, ADR 0114: a plugin's transport is a kind the bridge drives. The plugin prepares the request
+/// from the pact, which is the one the engine's hooks may change. The send has the plugin make that request
+/// and compare the answer, and its verdict is the reply, which the bridge's `verdict` action reads.
 #[test]
 #[cfg(unix)]
-fn a_plugin_transport_is_one_send_whose_reply_is_the_plugins_verdict() {
+fn a_plugin_transport_prepares_its_request_and_replies_with_the_plugins_verdict() {
   let Some(plugins) = pinned_plugins() else {
     return;
   };
@@ -565,7 +569,7 @@ fn a_plugin_transport_is_one_send_whose_reply_is_the_plugins_verdict() {
   pact["interactions"][0]["key"] = json!("area-1");
 
   for (answers, ok) in [("areas", true), ("nothing", false)] {
-    let calculator = AreaCalculator::start(answers);
+    let calculator = AreaCalculator::start(&["--answers", answers, "--requires", "authorization=Bearer t"]);
     let mut bridge = Bridge::start_in(plugins.path(), &["protobuf", "0.8.1"]);
     let hello = bridge.call("component/hello", json!({ "component-protocol-versions": [1] }));
     assert_eq!(
@@ -576,19 +580,53 @@ fn a_plugin_transport_is_one_send_whose_reply_is_the_plugins_verdict() {
     let started = bridge.call(
       "transport/start",
       json!({ "instance": "t-1", "kind": "grpc", "role": "drive",
-              "options": { "base-url": format!("http://127.0.0.1:{}", calculator.port) } }),
+              "options": { "base-url": format!("http://127.0.0.1:{}", calculator.port),
+                           "headers": { "x-trace": "1" } } }),
     );
     assert_eq!(
       started["ok"]["endpoint"],
       json!({ "host": "127.0.0.1", "port": calculator.port }),
       "{started}"
     );
-    let sent = bridge.call(
-      "transport/send",
-      json!({ "instance": "t-1", "await-reply": true, "parts": { "request": {
-        "pact": { "content": pact }, "key": { "content": "area-1" }, "provider-state": { "content": {} }
-      } } }),
+    let given = json!({ "request": {
+      "pact": { "content": pact }, "key": { "content": "area-1" }, "provider-state": { "content": {} }
+    } });
+    let prepared = bridge.call("transport/prepare", json!({ "instance": "t-1", "parts": given }));
+    let mut parts = prepared["ok"]["parts"].clone();
+    let request = &parts["request"];
+    let metadata = &request["metadata"]["content"];
+    assert_eq!(
+      metadata["request-path"], "/area_calculator.Calculator/calculateMulti",
+      "{prepared}"
     );
+    assert_eq!(metadata["x-trace"], "1", "the instance's headers are in it");
+    assert_eq!(request["binary-metadata"], json!({ "content": {} }));
+    assert_eq!(request["body"]["encoded"], "base64");
+    assert_eq!(request["body"]["content-type"], "application/grpc");
+    assert!(
+      request.get("pact").is_none(),
+      "what it is compared with is not in it"
+    );
+
+    // As prepared, the provider refuses it: there is no filter.
+    let send = |bridge: &mut Bridge, parts: &Value| {
+      bridge.call(
+        "transport/send",
+        json!({ "instance": "t-1", "await-reply": true, "parts": parts, "prepared-from": given }),
+      )
+    };
+    let refused = send(&mut bridge, &parts);
+    assert_ne!(
+      refused["ok"]["reply"]["response"]["verdict"]["content"]["ok"],
+      json!(true),
+      "{refused}"
+    );
+
+    // With what a filter adds, it answers.
+    parts["request"]["metadata"]["content"]["authorization"] = json!("Bearer t");
+    let sent = send(&mut bridge, &parts);
+    let output = sent["ok"]["output"].to_string();
+    assert!(output.contains("calculateMulti"), "{sent}");
     let verdict = &sent["ok"]["reply"]["response"]["verdict"]["content"];
     assert_eq!(verdict["ok"], json!(ok), "{answers}: {sent}");
 

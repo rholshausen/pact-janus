@@ -264,7 +264,7 @@ sense of, and the engine ignores members it does not know.
 
 | Member | Declared by | Each entry carries |
 |---|---|---|
-| `transports` | `transport` | `kind` (the open transport vocabulary: `http`, `message`, …), `roles` (`serve`, `drive`) |
+| `transports` | `transport` | `kind` (the open transport vocabulary: `http`, `message`, …), `roles` (`serve`, `drive`), optional `prepares` (§5.2.1) |
 | `content-types` | `content` | `media-type` (a media type or a `type/*` pattern), optional `substitutions` (§6.3) and `degradations` (§6.4) |
 | `actions` | `matcher`, `content` | `name` (namespaced), optional `lazy` (plan grammar §2.4) |
 | `operators` | `matcher`, `content` | `name` (namespaced), `comparability` (§7.5), `variant-facet` (§7.4) |
@@ -349,14 +349,16 @@ Schema: [`schemas/v1/transport.schema.json`](schemas/v1/transport.schema.json).
 
 Spike 1.5 restated the RFC's transport sketch in role-neutral terms after finding that "start a mock
 endpoint / drive requests at a provider" is HTTP-accented and does not survive messaging literally.
-What survives is five operations plus a disposition, and every scenario in that spike — HTTP mock, HTTP
-verification, message publish, message consume, sync-message both ways — is a composition of them:
+What survived is five operations plus a disposition, and every scenario in that spike — HTTP mock, HTTP
+verification, message publish, message consume, sync-message both ways — is a composition of them.
+`prepare`, which only a kind that declares it answers, came later (§5.2.1):
 
 | Operation | Body → Result |
 |---|---|
 | `transport/start` | `{ instance, kind, role, options? }` → `{ endpoint }` |
 | `transport/stop` | `{ instance }` → `{ }` |
-| `transport/send` | `{ instance, parts, await-reply?, timeout-ms? }` → `{ reply? }` |
+| `transport/prepare` | `{ instance, parts }` → `{ parts }` (a kind that `prepares` only, §5.2.1) |
+| `transport/send` | `{ instance, parts, prepared-from?, await-reply?, timeout-ms? }` → `{ reply?, output? }` |
 | `transport/poll-inbound` | `{ instance, timeout-ms? }` → `{ inbound? }` |
 | `transport/reply` | `{ instance, event, parts }` → `{ }` |
 | `transport/dispose` | `{ instance, event, disposition }` → `{ }` |
@@ -380,6 +382,32 @@ started; the HTTP transport's is `timeouts.request-ms` (§5.6). When a send carr
 well, the shorter one applies. Verification sends none: how long a provider may take is the drive
 instance's configuration, which a host sets (ADR 0035 decision 5). The engine's own call deadline
 (§3.4) applies on top of either.
+
+`output` is lines of text for a person to read about the exchange, whatever its verdict. It is not part
+of the reply, and nothing scores it. The engine removes terminal control sequences and every control
+character but line breaks and tabs, replaces every credential it knows of (§5.8), and reports the
+lines on the interaction's result (engine-protocol spec §9.6) and in the run's report
+([ADR 0114](../../decisions/0114-a-transport-may-prepare-the-request-hooks-see-and-a-send-may-answer-with-output.md)).
+
+#### 5.2.1 Preparing a request
+
+Some transports build the request themselves, from something that is not one, so there is nothing for a
+`before-request` hook (lifecycle-hooks spec §3.3) to change until they have. A kind that declares
+**`prepares: true`** has its request built in a call of its own (ADR 0114). For each driven exchange,
+once its states are set up:
+
+1. The engine calls `prepare` with the parts it would otherwise have sent.
+2. The answer's `parts` are the request. Its `initiating` part (§5.7) is what the hooks at
+   `before-request` see, and may change. An answer without that part fails the exchange.
+3. The engine calls `send` with `parts`, the request as the hooks left it, and `prepared-from`, the
+   parts `prepare` was given.
+
+No hook sees `prepared-from`, so what an exchange is compared with belongs there and never in the
+prepared request. A component MUST NOT need to remember anything between the two calls, which different
+processes may answer. It MUST ignore a slot of the request that its `prepare` does not answer with: one
+hook may be written for several transports. A `prepare` that fails is reported as a failed `send`
+is, with no hook run at `before-request` and nothing sent; teardown still runs. A kind that does not
+declare `prepares` is never sent `prepare`. An in-tree transport declares it in code (§9.1).
 
 ### 5.3 Receiving
 
@@ -533,7 +561,9 @@ The engine compares the names ignoring ASCII case. It records each such member's
 placeholder in a contract (contract-file spec §5.6), unless a consumer session keeps it, and replaces
 every value it finds under one wherever it would appear in a report (engine-protocol spec §8.3). A
 transport that declares none has nothing redacted by default; a session can still name members of its
-own. An in-tree transport declares them in code (§9.1).
+own. An in-tree transport declares them in code (§9.1). The engine reads them from every transport its
+scope provides, including one whose kind only a declared component has, and one loaded when a broker's
+pact arrived (ADR 0114).
 
 ### 5.9 How the built-in HTTP transport presents a header
 
@@ -1327,27 +1357,53 @@ A plugin's **transport** is a transport kind the bridge drives
 ([ADR 0111](../../decisions/0111-a-plugin-transports-exchange-is-one-send-and-its-verdict-a-reply-the-bridges-action-reads.md)),
 contributed as the entry's key (`grpc`) with `roles: ["drive"]` and exchange parts `request` and
 `response`; its catalogue entry names the `kind` and the `action`, `<component>:verdict`. The plugin, not
-the engine, sends the request and compares the reply, as it does for today's verifier, so one `send` is the
-whole exchange. A drive instance's options say where the provider is: `host` and `port`, else `base-url`'s
-host and port, and `headers`, which are added to the request's metadata. The `request` part has three
-plain JSON slots: `pact`, the v4 pact holding the one interaction, with the pact's metadata; `key`, its key
-there; and `provider-state`, the exchange's provider-state values. The bridge asks the plugin to prepare the
-request and then to verify the interaction, each with the context today's verifier builds (`host`, `port`,
-`providerState`), and replies with one slot, the `response` part's `verdict`:
+the engine, builds the request, makes the call and compares the answer, as it does for today's verifier,
+in the same two calls: `PrepareInteractionForVerification` and `VerifyInteraction`, each with the context
+today's verifier builds (`host`, `port`, `providerState`). The kind `prepares` (§5.2.1), so a
+`before-request` hook is between them, where today's request filter is
+([ADR 0114](../../decisions/0114-a-transport-may-prepare-the-request-hooks-see-and-a-send-may-answer-with-output.md)).
+A drive instance's options say where the provider is: `host` and `port`, else `base-url`'s host and port,
+and `headers`, which are added to the request's metadata.
+
+`prepare` is given a `request` part of three plain JSON slots: `pact`, the v4 pact holding the one
+interaction, with the pact's metadata; `key`, its key there; and `provider-state`, the exchange's
+provider-state values. Its answer is the request the plugin prepared, with the instance's `headers` in
+its metadata, as a `request` part of:
+
+| Slot | |
+|---|---|
+| `metadata` | the metadata values that are JSON, by name; always there |
+| `binary-metadata` | the metadata values that are octets (gRPC's `-bin` keys), by name, each base64 text; always there |
+| `body` | the request's octets, labelled with the plugin's content type; absent when it has none |
+
+```json sketch
+{ "parts": { "request": {
+    "metadata": { "content": { "request-path": "/area_calculator.Calculator/calculateMulti" } },
+    "binary-metadata": { "content": {} },
+    "body": { "content": "CgwSCg0AAEBAFQAAgEA=", "encoded": "base64", "content-type": "application/grpc" } } } }
+```
+
+`send` hands the plugin the request it was given, the hooks' changes included, with the pact from
+`prepared-from`. A name in both metadata slots, a `binary-metadata` value that is not base64 text and a
+`body` that cannot be read as octets are `invalid-config`. It replies with one slot, the `response`
+part's `verdict`, and the plugin's output lines are its `output`, as the plugin wrote them:
 
 ```json sketch
 { "reply": { "response": { "verdict": { "content": {
     "ok": false,
     "mismatches": [ { "message": "Expected message 'AreaResponse' but was missing or empty", "at": "$" } ],
-    "errors": [],
-    "output": [ "Given a Calculator/calculateMulti request ... [FAILED]" ] } } } } }
+    "errors": [] } } } },
+  "output": [ "Given a Calculator/calculateMulti request ... [FAILED]" ] }
 ```
 
-`<component>:verdict`'s value under test is that slot: `ok` is `ok`, and otherwise the result is one
+The bridge declares the `authorization`, `proxy-authorization` and `cookie` members of the request's
+`metadata` as credentials (§5.8).
+
+`<component>:verdict`'s value under test is the `verdict` slot: `ok` is `ok`, and otherwise the result is one
 `error` whose `mismatches` are each of the plugin's mismatches, located `at` its path, and each of its
-errors, unlocated. A plugin that answers either call with an error is the send's `transport-failed`, with
-the plugin's message; one the bridge cannot reach is `unavailable`, as for any call. The bridge serves no
-plugin transport's mock: a `serve` instance is `operation-unsupported` (staged plan S5.2f).
+errors, unlocated. A plugin that answers either call with an error is that operation's `transport-failed`,
+with the plugin's message; one the bridge cannot reach is `unavailable`, as for any call. The bridge serves
+no plugin transport's mock: a `serve` instance is `operation-unsupported` (staged plan S5.2f).
 
 A plugin's **field-level** matching rule and generator (pact-plugins' proposal 006, a plugin of interface
 version 2: the `creditcard` example registers both, keyed `creditcard`) are reached one value at a time,

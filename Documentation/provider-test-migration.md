@@ -174,6 +174,22 @@ changes nothing
 The plugins are installed as today. Without a bridge, an interaction that needs a plugin is refused by
 name and the rest of the pact is verified.
 
+A gRPC provider that needs a token gets it from a request filter that declares the request's `metadata`,
+where pact-jvm's test changed its `RequestData` parameter
+([ADR 0114](decisions/0114-a-transport-may-prepare-the-request-hooks-see-and-a-send-may-answer-with-output.md)).
+In TypeScript:
+
+```ts
+verifier.requestFilter(
+  (request) => ({ ...request, metadata: { ...(request.metadata as object), authorization: token } }),
+  { changes: ["metadata"] },
+);
+```
+
+On the JVM it is `requestFilter(filter, List.of("metadata"))`. A pact with HTTP interactions too needs a
+filter that declares `headers` and `metadata`, and changes the one the request it was given has. The
+plugin's own account of each interaction is printed in the run's report.
+
 ## Differences from today's verdicts
 
 - **A credential header in a Janus contract.** A contract records the `Authorization`, `Cookie` and

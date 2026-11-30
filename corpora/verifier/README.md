@@ -124,8 +124,10 @@ interaction of a pact it did not fetch is `absent` there too.
   `JANUS_PLUGIN_BRIDGE` names, as CI's job sets them. And the gRPC area calculator's (S5.2e, ADR 0111),
   the pact pact-plugins' Go consumer wrote, carried over the protobuf plugin's `grpc` transport: a
   provider of kind `area-calculator`, `{ "kind": "area-calculator", "answers": "areas" | "nothing" |
-  "error" }`, is `plugin-bridge/examples/area_calculator.rs`, which `JANUS_AREA_CALCULATOR` names, answering
-  each shape's area, an answer with none, or a gRPC `INTERNAL` status. Both verifiers reach it at the
+  "error", "requires": "<name>=<value>" }`, is `plugin-bridge/examples/area_calculator.rs`, which `JANUS_AREA_CALCULATOR` names, answering
+  each shape's area, an answer with none, or a gRPC `INTERNAL` status, and, with `requires`, refusing a
+  call whose metadata does not have that value (S5.2i, ADR 0114: `grpc-area-calculator-header` gives it
+  with `--header`, and `-no-header` does not). Both verifiers reach it at the
   provider's port, with no `--transports` entry, as pact-plugins' examples verify it.
 - `bodies/`: bodies that are not JSON, and how a reply's content type is read (S1.6, ADR 0036): a
   reply with no `Content-Type`, one labelled with a type the pact's does not agree with, a regex on

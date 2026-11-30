@@ -39,10 +39,12 @@ components:
 - `matcher/apply` of `match-field` applies the plugin's field-level rule to one value through its
   `MatchField`, and of `generate-field` asks its field-level generator for one through `GenerateField`
   (ADR 0113): the rule's name and configuration, and where the value sits, are the arguments.
-- `transport/send` on a drive instance of a plugin transport is the whole exchange (ADR 0111): the plugin
-  prepares the request from the pact it is sent, calls the provider and compares its answer, and the reply
-  is the plugin's verdict, which `matcher/apply` of `verdict` reads. A `serve` instance, a plugin
-  transport's mock, is not served yet (S5.2f).
+- `transport/prepare` on a drive instance of a plugin transport has the plugin prepare the request from
+  the pact it is given, and answers with its metadata and body, which the engine's `before-request` hooks
+  may change (ADR 0114). `transport/send` has the plugin make that request and compare the answer with
+  the pact, which comes again as `prepared-from`. The reply is the plugin's verdict, which `matcher/apply`
+  of `verdict` reads (ADR 0111), and the plugin's output lines are the send's `output`. A `serve`
+  instance, a plugin transport's mock, is not served yet (S5.2f).
 - What the plugin answers is read as the driver reads it for today's verifier, its failures included. A
   plugin the call cannot reach is the bridge's failure, not a mismatch: the call is answered
   `unavailable`, and the bridge exits, so the engine starts a new one.

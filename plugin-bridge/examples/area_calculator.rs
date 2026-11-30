@@ -7,12 +7,14 @@
 //! service is written as tonic would generate its server, so building it needs no `protoc`.
 //!
 //! ```text
-//! area_calculator [--port <port>] [--answers areas|nothing|error]
+//! area_calculator [--port <port>] [--answers areas|nothing|error] [--requires <name>=<value>]
 //! ```
 //!
 //! It listens on 127.0.0.1, port 0 unless told, and prints `listening on <port>` once it is. `--answers`
 //! is what it answers with: the areas (the default), an `AreaResponse` with none, or a gRPC `INTERNAL`
-//! status. It exits when its standard input ends, so a harness that dies leaves nothing running.
+//! status. With `--requires`, a call whose metadata does not have that value under that name is answered
+//! with a gRPC `UNAUTHENTICATED` status that quotes what it had, as a careless provider's would (S5.2i, ADR
+//! 0114). It exits when its standard input ends, so a harness that dies leaves nothing running.
 
 use std::convert::Infallible;
 use std::io::{Read, Write};
@@ -119,6 +121,25 @@ fn area(shape: &ShapeMessage) -> Result<f32, Status> {
   }
 }
 
+/// The metadata every call must have, when the provider demands some.
+type Required = Option<Arc<(String, String)>>;
+
+/// Refuses a call without the required metadata, quoting what it sent instead.
+fn authenticate<T>(required: &Required, request: &Request<T>) -> Result<(), Status> {
+  let Some((name, value)) = required.as_deref() else {
+    return Ok(());
+  };
+  let sent = request
+    .metadata()
+    .get(name.as_str())
+    .and_then(|sent| sent.to_str().ok());
+  match sent {
+    Some(sent) if sent == value => Ok(()),
+    Some(sent) => Err(Status::unauthenticated(format!("{name} '{sent}' is not valid"))),
+    None => Err(Status::unauthenticated(format!("{name} is required"))),
+  }
+}
+
 fn answer(answers: Answers, shapes: &[ShapeMessage]) -> Result<Response<AreaResponse>, Status> {
   match answers {
     Answers::Areas => Ok(Response::new(AreaResponse {
@@ -133,33 +154,40 @@ fn answer(answers: Answers, shapes: &[ShapeMessage]) -> Result<Response<AreaResp
 #[derive(Clone)]
 struct CalculatorServer {
   answers: Answers,
+  required: Required,
 }
 
 impl NamedService for CalculatorServer {
   const NAME: &'static str = "area_calculator.Calculator";
 }
 
-struct CalculateOne(Answers);
+struct CalculateOne(Answers, Required);
 
 impl UnaryService<ShapeMessage> for CalculateOne {
   type Response = AreaResponse;
   type Future = BoxFuture<Response<AreaResponse>, Status>;
 
   fn call(&mut self, request: Request<ShapeMessage>) -> Self::Future {
-    let answers = self.0;
-    Box::pin(async move { answer(answers, std::slice::from_ref(request.get_ref())) })
+    let (answers, required) = (self.0, self.1.clone());
+    Box::pin(async move {
+      authenticate(&required, &request)?;
+      answer(answers, std::slice::from_ref(request.get_ref()))
+    })
   }
 }
 
-struct CalculateMulti(Answers);
+struct CalculateMulti(Answers, Required);
 
 impl UnaryService<AreaRequest> for CalculateMulti {
   type Response = AreaResponse;
   type Future = BoxFuture<Response<AreaResponse>, Status>;
 
   fn call(&mut self, request: Request<AreaRequest>) -> Self::Future {
-    let answers = self.0;
-    Box::pin(async move { answer(answers, &request.get_ref().shapes) })
+    let (answers, required) = (self.0, self.1.clone());
+    Box::pin(async move {
+      authenticate(&required, &request)?;
+      answer(answers, &request.get_ref().shapes)
+    })
   }
 }
 
@@ -177,15 +205,15 @@ where
   }
 
   fn call(&mut self, request: http::Request<B>) -> Self::Future {
-    let answers = self.answers;
+    let (answers, required) = (self.answers, self.required.clone());
     match request.uri().path() {
       "/area_calculator.Calculator/calculateOne" => Box::pin(async move {
         let mut grpc = Grpc::new(tonic_prost::ProstCodec::default());
-        Ok(grpc.unary(CalculateOne(answers), request).await)
+        Ok(grpc.unary(CalculateOne(answers, required), request).await)
       }),
       "/area_calculator.Calculator/calculateMulti" => Box::pin(async move {
         let mut grpc = Grpc::new(tonic_prost::ProstCodec::default());
-        Ok(grpc.unary(CalculateMulti(answers), request).await)
+        Ok(grpc.unary(CalculateMulti(answers, required), request).await)
       }),
       _ => Box::pin(async move { Ok(Status::unimplemented("no such method").into_http()) }),
     }
@@ -194,7 +222,8 @@ where
 
 fn usage(message: &str) -> ! {
   eprintln!(
-    "area_calculator: {message}\nusage: area_calculator [--port <port>] [--answers areas|nothing|error]"
+    "area_calculator: {message}\nusage: area_calculator [--port <port>] [--answers areas|nothing|error] \
+     [--requires <name>=<value>]"
   );
   std::process::exit(2);
 }
@@ -202,6 +231,7 @@ fn usage(message: &str) -> ! {
 fn main() {
   let mut port = 0u16;
   let mut answers = Answers::Areas;
+  let mut required: Required = None;
   let mut args = std::env::args().skip(1);
   while let Some(arg) = args.next() {
     match arg.as_str() {
@@ -218,6 +248,14 @@ fn main() {
           Some("error") => Answers::Error,
           _ => usage("--answers takes areas, nothing or error"),
         }
+      }
+      "--requires" => {
+        required = args
+          .next()
+          .as_deref()
+          .and_then(|named| named.split_once('='))
+          .map(|(name, value)| Arc::new((name.to_string(), value.to_string())))
+          .or_else(|| usage("--requires takes <name>=<value>"))
       }
       other => usage(&format!("unknown argument '{other}'")),
     }
@@ -247,7 +285,7 @@ fn main() {
     });
 
     let served = tonic::transport::Server::builder()
-      .add_service(CalculatorServer { answers })
+      .add_service(CalculatorServer { answers, required })
       .serve_with_incoming_shutdown(tokio_stream::wrappers::TcpListenerStream::new(listener), async {
         let _ = ended.await;
       })

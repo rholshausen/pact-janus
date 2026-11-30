@@ -30,17 +30,37 @@ pub struct Stop {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct StopResult {}
 
+/// Builds the request a send will carry, for a kind that [`TransportComponent::prepares`] (spec §5.2.1,
+/// ADR 0114).
+#[derive(Debug, Clone)]
+pub struct Prepare {
+  pub instance: String,
+  /// The parts the engine would otherwise have sent.
+  pub parts: Parts,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PrepareResult {
+  /// The request: what `before-request` hooks see and may change, and the send then carries.
+  pub parts: Parts,
+}
+
 #[derive(Debug, Clone)]
 pub struct Send {
   pub instance: String,
   pub parts: Parts,
+  /// What `prepare` was given, when `parts` are what it answered (ADR 0114 decision 2). No hook sees
+  /// them.
+  pub prepared_from: Option<Parts>,
   pub await_reply: bool,
   pub timeout_ms: Option<u64>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct SendResult {
   pub reply: Option<Parts>,
+  /// Lines for a person to read, which nothing scores (ADR 0114 decision 5).
+  pub output: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -165,8 +185,18 @@ pub trait TransportComponent: ::std::marker::Send + ::std::marker::Sync {
   fn outcome_slots(&self) -> OutcomeSlots {
     OutcomeSlots::new()
   }
+  /// Whether a driven exchange of `kind` has its request built by [`TransportComponent::prepare`]
+  /// before the hooks see it (spec §5.2.1, ADR 0114). The in-tree form of
+  /// `TransportContribution.prepares`; a transport does not unless it says so.
+  fn prepares(&self, _kind: &str) -> bool {
+    false
+  }
   fn start(&self, req: Start) -> Result<StartResult, ComponentError>;
   fn stop(&self, req: Stop) -> Result<StopResult, ComponentError>;
+  /// `transport/prepare`, called only for a kind that [`TransportComponent::prepares`].
+  fn prepare(&self, _req: Prepare) -> Result<PrepareResult, ComponentError> {
+    Err(ComponentError::operation_unsupported("transport/prepare"))
+  }
   fn send(&self, req: Send) -> Result<SendResult, ComponentError>;
   fn poll_inbound(&self, req: PollInbound) -> Result<PollInboundResult, ComponentError>;
   fn reply(&self, req: Reply) -> Result<ReplyResult, ComponentError>;

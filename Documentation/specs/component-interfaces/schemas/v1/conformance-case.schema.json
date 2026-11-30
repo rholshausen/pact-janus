@@ -49,6 +49,7 @@
             "component/shutdown",
             "transport/start",
             "transport/stop",
+            "transport/prepare",
             "transport/send",
             "transport/poll-inbound",
             "transport/reply",

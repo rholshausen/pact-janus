@@ -120,6 +120,12 @@ impl Reporter {
       text.text_plain(format!("\n{DETAIL}"));
       text.text_as(Kind::Quiet, note);
     }
+    for line in output_lines(payload) {
+      match line.is_empty() {
+        true => text.text_plain("\n"),
+        false => text.text_plain(format!("\n{DETAIL}{line}")),
+      };
+    }
     for mismatch in payload["mismatches"].as_array().into_iter().flatten() {
       text.text_plain(format!("\n{DETAIL}"));
       text.text_as(Kind::Path, mismatch["path"].as_str().unwrap_or(""));
@@ -300,6 +306,32 @@ impl Reporter {
     let said = error_text(error, self.options.error_chain).replace('\n', &format!("\n{DETAIL}"));
     text.text_plain(format!("\n{DETAIL}{said}"));
   }
+}
+
+/// What the transport said of the exchange (ADR 0114 decision 5), without the blank lines around it or
+/// the indent every line shares: the report sets it apart itself. The indents between lines are kept.
+fn output_lines(payload: &Value) -> Vec<&str> {
+  let lines: Vec<&str> = payload["output"]
+    .as_array()
+    .into_iter()
+    .flatten()
+    .filter_map(Value::as_str)
+    .map(str::trim_end)
+    .collect();
+  let said = |line: &&str| !line.is_empty();
+  let (Some(first), Some(last)) = (lines.iter().position(&said), lines.iter().rposition(&said)) else {
+    return Vec::new();
+  };
+  let indent = lines
+    .iter()
+    .filter(|line| said(line))
+    .map(|line| line.len() - line.trim_start_matches(' ').len())
+    .min()
+    .unwrap_or(0);
+  lines[first..=last]
+    .iter()
+    .map(|line| line.get(indent..).unwrap_or(""))
+    .collect()
 }
 
 impl Observer for Reporter {
@@ -564,6 +596,37 @@ mod tests {
 
   fn reporter() -> Reporter {
     Reporter::new(ReportOptions::default(), true)
+  }
+
+  /// What a transport said (ADR 0114 decision 5) is under its result, whatever the verdict, before what
+  /// failed it, and set in by the report rather than by the transport.
+  #[test]
+  fn a_result_says_its_transports_output_before_its_mismatches() {
+    let result = json!({
+      "interaction": { "description": "an area", "states": ["a calculator"], "format": "pact/4.0" },
+      "variant": "base",
+      "status": "failed",
+      "output": ["", "  Given a request", "", "      will return a response [FAILED]  ", "", ""],
+      "mismatches": [ { "path": "$.response.verdict", "at": "$.value", "message": "it was empty" } ],
+    });
+    assert_eq!(
+      text(&mut reporter(), "verification/interaction-result", result),
+      "  FAILED  an area\n\
+       \x20         given a calculator\n\
+       \x20         Given a request\n\
+       \n\
+       \x20             will return a response [FAILED]\n\
+       \x20         $.response.verdict ($.value): it was empty"
+    );
+    let blank = json!({
+      "interaction": { "description": "an area", "format": "pact/4.0" }, "variant": "base",
+      "status": "verified",
+      "output": ["", "  "],
+    });
+    assert_eq!(
+      text(&mut reporter(), "verification/interaction-result", blank),
+      "  ok      an area"
+    );
   }
 
   /// The status is marked by what it says, and so is each tally that is not zero.

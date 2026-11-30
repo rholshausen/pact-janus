@@ -128,6 +128,7 @@ fn send(transport: &HttpTransport, instance: &str, parts: Parts, await_reply: bo
     .send(Send {
       instance: instance.to_string(),
       parts,
+      prepared_from: None,
       await_reply,
       timeout_ms: Some(5_000),
     })
@@ -340,6 +341,7 @@ fn a_serve_instance_refuses_send_by_name() {
     .send(Send {
       instance: "t-1".to_string(),
       parts: request_parts(vec![("method", text_slot("GET")), ("path", text_slot("/"))]),
+      prepared_from: None,
       await_reply: true,
       timeout_ms: None,
     })
@@ -393,6 +395,7 @@ fn stopping_a_drive_instance_releases_it() {
     .send(Send {
       instance: "t-1".to_string(),
       parts: request_parts(vec![("method", text_slot("GET")), ("path", text_slot("/"))]),
+      prepared_from: None,
       await_reply: true,
       timeout_ms: Some(100),
     })
@@ -512,6 +515,7 @@ fn a_provider_that_never_answers_fails_the_request_at_the_instances_timeout() {
     .send(Send {
       instance: "t-1".to_string(),
       parts: request_parts(vec![("method", text_slot("GET")), ("path", text_slot("/slow"))]),
+      prepared_from: None,
       await_reply: true,
       timeout_ms: None,
     })

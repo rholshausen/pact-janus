@@ -245,6 +245,15 @@ ids, tenant headers. Two rules keep it from becoming a way to rewrite the test:
 - what it changed is **recorded by path** in the hook report (§10.2), so "which hook set this header" is
   answerable from the run rather than by bisecting the configuration.
 
+A transport that builds its own request (component-interfaces spec §5.2.1) has done so before this point,
+so a hook sees that request and never what it was built from or what the answer is compared with. A pact
+plugin's transport (`grpc`) does: its `request` has `metadata`, `binary-metadata` and `body`
+(component-interfaces spec §9.3.1), and a token goes in with `parts.request.metadata`
+([ADR 0114](../../decisions/0114-a-transport-may-prepare-the-request-hooks-see-and-a-send-may-answer-with-output.md)).
+If the request could not be built, the exchange has already failed and no hook runs here. A slot that kind
+of request does not have is ignored, so one hook can serve a pact with both HTTP and gRPC
+interactions, declaring `parts.request.headers` and `parts.request.metadata`.
+
 The outbound parts it changes are the ones that go on the wire. The **contract is unchanged**: hooks are
 not recorded (§7.4), and the request the contract describes is the request the consumer declared, not the
 signed one that a particular provider run happened to send.
@@ -360,6 +369,7 @@ should not turn a passing verification into a failing one.
 before-verification                      (run scope, once)
   for each interaction, for each selected variant:          ← an exchange
     state-setup            per state, recorded order
+    [ the transport prepares its request, if its kind does ]
     before-request | produce-message      (whichever the transport binding calls for)
     [ the exchange happens ]
     after-response | consume-message

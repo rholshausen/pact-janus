@@ -13,9 +13,10 @@
 //! - `matcher/apply` of `<component>:match-field` applies an interface version 2 plugin's field-level
 //!   matching rule to one value, and of `<component>:generate-field` asks its field-level generator for one
 //!   ([`crate::field`], ADR 0113).
-//! - `transport/start`, `transport/send` and `transport/stop` drive the plugin's transport (ADR 0111): one
-//!   send is the whole exchange, the plugin preparing the request and verifying the interaction, and the
-//!   reply is its verdict, which `matcher/apply` of `<component>:verdict` reads ([`crate::transport`]).
+//! - `transport/start`, `transport/prepare`, `transport/send` and `transport/stop` drive the plugin's
+//!   transport (ADR 0111, ADR 0114): the plugin prepares the request, which the engine's hooks may change,
+//!   and the send has it verify the interaction. The reply is its verdict, which `matcher/apply` of
+//!   `<component>:verdict` reads ([`crate::transport`]).
 //! - `component/shutdown` is answered and changes nothing: the plugin lives as long as the bridge's
 //!   stdin, the binding's lease on life, because the engine may start another instance at any time.
 
@@ -26,6 +27,7 @@ use crate::field;
 use crate::generate;
 use crate::transport::{self, Endpoint, Exchange};
 use itertools::Either;
+use pact_models::v4::interaction::V4Interaction;
 use pact_models::v4::pact::V4Pact;
 use pact_plugin_driver::call_chain;
 use pact_plugin_driver::catalogue_manager::{
@@ -35,7 +37,8 @@ use pact_plugin_driver::plugin_manager;
 use pact_plugin_driver::plugin_models::PluginDependency;
 use serde_json::{Value, json};
 use std::cell::{Cell, RefCell};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::panic::RefUnwindSafe;
 use tokio::runtime::Runtime;
 
 /// The plugin a bridge was started for: its arguments (ADR 0106 decision 3).
@@ -126,6 +129,7 @@ impl Bridge {
         self.instances.borrow_mut().remove(instance(body)?);
         Ok(json!({}))
       }
+      "transport/prepare" => self.prepare(loaded, body),
       "transport/send" => self.send(loaded, body),
       _ => Err(
         ComponentError::protocol(
@@ -251,11 +255,59 @@ impl Bridge {
     Ok(json!({ "endpoint": descriptor }))
   }
 
-  /// `transport/send`: the whole exchange, as today's verifier has the plugin run it
-  /// (`verify_interaction_using_transport`). The plugin prepares the request from the pact and verifies the
-  /// interaction, each handed the context today's verifier builds, the instance's headers added to the
-  /// request's metadata as today's `--header`s are. Its verdict is the reply.
+  /// `transport/prepare` (ADR 0114): the plugin prepares the request from the pact, handed the context
+  /// today's verifier builds, and the instance's headers are added to its metadata. What it answers is what
+  /// the engine's `before-request` hooks see.
+  fn prepare(&self, loaded: &Loaded, body: &Value) -> Result<Value, ComponentError> {
+    let driven = self.driven(loaded, body, "parts")?;
+    let plugin = &loaded.plugin;
+    match self
+      .runtime
+      .block_on(plugin_manager::prepare_validation_for_interaction(
+        driven.entry,
+        &driven.pact,
+        driven.interaction.as_ref(),
+        &driven.context,
+      )) {
+      Ok(data) => Ok(transport::request_parts(&data, &driven.endpoint.headers)),
+      Err(err) if compare::unreachable(&err) => Err(self.lost(plugin, err)),
+      Err(err) => Err(failed(
+        plugin,
+        &driven.kind,
+        "Failed to prepare interaction for verification",
+        &err,
+      )),
+    }
+  }
+
+  /// `transport/send`: the plugin verifies the interaction with the prepared request, as the hooks left
+  /// it, against the pact `prepare` was given, which comes with it as `prepared-from`. Its verdict is the
+  /// reply (ADR 0111 decision 3), and its output the send's.
   fn send(&self, loaded: &Loaded, body: &Value) -> Result<Value, ComponentError> {
+    let driven = self.driven(loaded, body, "prepared-from")?;
+    let data = transport::request_data(body.get("parts"))?;
+    let plugin = &loaded.plugin;
+    match self.runtime.block_on(plugin_manager::verify_interaction(
+      driven.entry,
+      &data,
+      &driven.context,
+      &driven.pact,
+      driven.interaction.as_ref(),
+    )) {
+      Ok(result) => Ok(transport::reply(&result)),
+      Err(err) if compare::unreachable(&err) => Err(self.lost(plugin, err)),
+      Err(err) => Err(failed(
+        plugin,
+        &driven.kind,
+        "Verification failed with an error",
+        &err,
+      )),
+    }
+  }
+
+  /// The exchange a `prepare` or a `send` is for: its instance, and what the plugin builds it from and
+  /// compares it with, read from the operation's `member`.
+  fn driven<'a>(&self, loaded: &'a Loaded, body: &Value, member: &str) -> Result<Driven<'a>, ComponentError> {
     let id = instance(body)?;
     let Some((kind, endpoint)) = self.instances.borrow().get(id).cloned() else {
       return Err(
@@ -265,7 +317,7 @@ impl Bridge {
     };
     let entry = transport_entry(loaded, &kind)
       .ok_or_else(|| ComponentError::internal(format!("the transport '{kind}' left the catalogue")))?;
-    let exchange = Exchange::read(body.get("parts"))?;
+    let exchange = Exchange::read(body.get(member), member)?;
     let pact = V4Pact::pact_from_json(&exchange.pact, "janus-plugin-bridge").map_err(|err| {
       ComponentError::invalid_config(format!("the request's 'pact' slot is not a v4 pact: {err}"))
     })?;
@@ -273,49 +325,22 @@ impl Bridge {
       .interactions
       .iter()
       .find(|interaction| interaction.unique_key() == exchange.key)
+      .map(|interaction| interaction.boxed_v4())
       .ok_or_else(|| {
         ComponentError::invalid_config(format!(
           "the request's pact has no interaction with the key '{}'",
           exchange.key
         ))
       })?;
-    let plugin = &loaded.plugin;
     let context = endpoint.context(exchange.provider_state);
-    let mut data = match self
-      .runtime
-      .block_on(plugin_manager::prepare_validation_for_interaction(
-        entry,
-        &pact,
-        interaction.as_ref(),
-        &context,
-      )) {
-      Ok(data) => data,
-      Err(err) if compare::unreachable(&err) => return Err(self.lost(plugin, err)),
-      Err(err) => {
-        return Err(failed(
-          plugin,
-          &kind,
-          "Failed to prepare interaction for verification",
-          &err,
-        ));
-      }
-    };
-    for (name, value) in &endpoint.headers {
-      data
-        .metadata
-        .insert(name.clone(), Either::Left(Value::String(value.clone())));
-    }
-    match self.runtime.block_on(plugin_manager::verify_interaction(
+    Ok(Driven {
+      kind,
+      endpoint,
       entry,
-      &data,
-      &context,
-      &pact,
-      interaction.as_ref(),
-    )) {
-      Ok(result) => Ok(transport::reply(transport::verdict(&result))),
-      Err(err) if compare::unreachable(&err) => Err(self.lost(plugin, err)),
-      Err(err) => Err(failed(plugin, &kind, "Verification failed with an error", &err)),
-    }
+      pact,
+      interaction,
+      context,
+    })
   }
 
   fn apply(&self, loaded: &Loaded, body: &Value) -> Result<Value, ComponentError> {
@@ -542,6 +567,17 @@ impl Bridge {
     }
     self.runtime.shutdown_background();
   }
+}
+
+/// One exchange of a plugin's transport ([`Bridge::driven`]).
+struct Driven<'a> {
+  kind: String,
+  endpoint: Endpoint,
+  entry: &'a CatalogueEntry,
+  pact: V4Pact,
+  interaction: Box<dyn V4Interaction + Send + Sync + RefUnwindSafe>,
+  /// The context today's verifier hands the plugin.
+  context: HashMap<String, Value>,
 }
 
 /// The instance a transport operation names (spec §3.4).

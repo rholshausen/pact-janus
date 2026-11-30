@@ -12,10 +12,7 @@
             "content": {
               "ok": true,
               "mismatches": [],
-              "errors": [],
-              "output": [
-                "will return an output .area_calculator.AreaResponse message [OK]"
-              ]
+              "errors": []
             },
             "path": "$.response.verdict"
           },
@@ -30,8 +27,7 @@
               ],
               "errors": [
                 "the provider closed the stream"
-              ],
-              "output": []
+              ]
             },
             "path": "$.response.verdict"
           },

@@ -235,6 +235,15 @@ impl Redaction {
     self
   }
 
+  /// The same for a kind nothing has declared yet: a component loaded once the run has started, whose
+  /// kinds come after the ones known by then (ADR 0114 decision 6).
+  pub fn or_credentials(&mut self, kind: &str, credentials: &CredentialMembers) {
+    self
+      .defaults
+      .entry(kind.to_string())
+      .or_insert_with(|| members_of(credentials));
+  }
+
   /// The members the transport an interaction of `kind` goes through declares; an interaction that
   /// names none goes through the default kind's.
   pub fn defaults(&self, kind: Option<&str>) -> &[Member] {
@@ -746,10 +755,22 @@ impl Secrets {
     }
     match &mut executed.result {
       Some(NodeResult::Value(value)) => self.scrub_runtime(value),
-      Some(NodeResult::Error { message, marks, .. }) => {
+      Some(NodeResult::Error {
+        message,
+        marks,
+        found,
+        ..
+      }) => {
         *message = self.scrub(message);
         if let Some(marks) = marks {
           self.scrub_marked(marks);
+        }
+        // Each is reported as a mismatch of its own, in place of the message (ADR 0110).
+        for found in found {
+          found.message = self.scrub(&found.message);
+          if let Some(at) = &mut found.at {
+            *at = self.scrub(at);
+          }
         }
       }
       _ => {}
@@ -787,6 +808,33 @@ mod tests {
 
   fn member(path: &str) -> Member {
     Member::parse(path).expect("parses")
+  }
+
+  /// The mismatches a node found are what is reported, in place of its message (ADR 0110).
+  #[test]
+  fn each_mismatch_a_node_found_is_scrubbed() {
+    let mut secrets = Secrets::default();
+    secrets.add("tok-1");
+    let mut executed = Executed {
+      kind: ExecutedKind::Action {
+        name: "x:verdict".to_string(),
+        children: vec![],
+      },
+      result: Some(NodeResult::Error {
+        message: "tok-1 is not valid".to_string(),
+        path: None,
+        marks: None,
+        found: vec![crate::plan::Found {
+          message: "tok-1 is not valid".to_string(),
+          at: Some("metadata tok-1".to_string()),
+        }],
+      }),
+    };
+    secrets.scrub_executed(&mut executed);
+    let (_, mismatches) = crate::plan::outcome(&executed);
+    assert_eq!(mismatches.len(), 1);
+    assert_eq!(mismatches[0].message, "[redacted] is not valid");
+    assert_eq!(mismatches[0].at.as_deref(), Some("metadata [redacted]"));
   }
 
   #[test]

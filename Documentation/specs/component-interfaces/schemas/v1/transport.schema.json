@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://pact.io/janus/component/v1/transport.schema.json",
   "title": "Transport",
-  "description": "The transport interface: five role-neutral primitives plus a disposition, restated from the RFC's HTTP-accented sketch by spike 1.5 after finding that 'mock endpoint' and 'drive requests' do not survive messaging literally. Every scenario in that spike composes from these. See spec.md §5.",
+  "description": "The transport interface: five role-neutral primitives plus a disposition, and an optional 'prepare' (spec.md §5.2.1, ADR 0114), restated from the RFC's HTTP-accented sketch by spike 1.5 after finding that 'mock endpoint' and 'drive requests' do not survive messaging literally. Every scenario in that spike composes from these. See spec.md §5.",
   "$defs": {
     "Start": {
       "title": "Start",
@@ -44,6 +44,30 @@
       "title": "StopResult",
       "type": "object"
     },
+    "Prepare": {
+      "title": "Prepare",
+      "description": "Builds the request a send will carry, before any 'before-request' hook runs, for a kind that declares 'prepares' (spec.md §5.2.1, ADR 0114). A kind that does not is never sent it.",
+      "type": "object",
+      "required": ["instance", "parts"],
+      "properties": {
+        "instance": { "$ref": "#/$defs/InstanceId" },
+        "parts": {
+          "$ref": "parts.schema.json",
+          "description": "The parts the engine would otherwise have sent. The send carries them again, as 'prepared-from'."
+        }
+      }
+    },
+    "PrepareResult": {
+      "title": "PrepareResult",
+      "type": "object",
+      "required": ["parts"],
+      "properties": {
+        "parts": {
+          "$ref": "parts.schema.json",
+          "description": "The request, in its 'initiating' part: what 'before-request' hooks see and may change, and the send then carries. Nothing the exchange is compared with belongs here."
+        }
+      }
+    },
     "Send": {
       "title": "Send",
       "description": "Outbound traffic. The reply half is optional in both directions: fire-and-forget publication has no response to match (spike 1.5 finding 1).",
@@ -52,6 +76,10 @@
       "properties": {
         "instance": { "$ref": "#/$defs/InstanceId" },
         "parts": { "$ref": "parts.schema.json" },
+        "prepared-from": {
+          "$ref": "parts.schema.json",
+          "description": "The parts 'prepare' was given, when 'parts' are the request it answered with, as the hooks left it (spec.md §5.2.1). No hook sees them. Absent for a kind that does not prepare."
+        },
         "await-reply": {
           "type": "boolean",
           "description": "Wait for and return a reply. A transport whose kind cannot honour this answers 'operation-unsupported' rather than returning an empty reply — 'no reply expected' and 'reply expected but absent' are different observations (spec.md §5.2).",
@@ -71,6 +99,11 @@
         "reply": {
           "$ref": "parts.schema.json",
           "description": "The reply's parts, when one was awaited and arrived."
+        },
+        "output": {
+          "type": "array",
+          "description": "Lines for a person to read about the exchange, whatever its verdict (spec.md §5.2, ADR 0114). Nothing scores them. The engine makes them plain text, replaces every credential it knows of, and puts them on the interaction's result and in the run's report.",
+          "items": { "type": "string" }
         }
       }
     },

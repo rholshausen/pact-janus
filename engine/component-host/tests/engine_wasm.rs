@@ -353,6 +353,7 @@ fn the_sample_providers_answers() -> Vec<(&'static str, Value)> {
       .send(Send {
         instance: "provider".to_string(),
         parts: [("request".to_string(), request)].into(),
+        prepared_from: None,
         await_reply: true,
         timeout_ms: Some(5_000),
       })

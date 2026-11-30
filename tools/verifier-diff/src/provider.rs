@@ -388,7 +388,10 @@ pub struct AreaCalculator {
 pub const AREA_CALCULATOR_VARIABLE: &str = "JANUS_AREA_CALCULATOR";
 
 impl AreaCalculator {
-  pub fn start(answers: crate::fixture::AreaAnswers) -> Result<AreaCalculator, String> {
+  pub fn start(
+    answers: crate::fixture::AreaAnswers,
+    requires: Option<&str>,
+  ) -> Result<AreaCalculator, String> {
     use std::io::BufRead;
     let program = std::env::var_os(AREA_CALCULATOR_VARIABLE).ok_or_else(|| {
       format!(
@@ -398,6 +401,7 @@ impl AreaCalculator {
     })?;
     let mut child = std::process::Command::new(&program)
       .args(["--answers", answers.arg()])
+      .args(requires.into_iter().flat_map(|named| ["--requires", named]))
       .stdin(std::process::Stdio::piped())
       .stdout(std::process::Stdio::piped())
       .stderr(std::process::Stdio::inherit())

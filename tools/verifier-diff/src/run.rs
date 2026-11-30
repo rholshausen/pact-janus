@@ -53,7 +53,8 @@ pub enum CaseProvider {
     callback: StateCallback,
   },
   OrderService,
-  AreaCalculator(crate::fixture::AreaAnswers),
+  /// What it answers with, and the metadata it demands.
+  AreaCalculator(crate::fixture::AreaAnswers, Option<String>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -156,7 +157,9 @@ pub fn expand(id: &str, dir: &Path, fixture: &Fixture) -> Result<Vec<Case>, Stri
       callback: state_callback.clone(),
     },
     ProviderSpec::OrderService => CaseProvider::OrderService,
-    ProviderSpec::AreaCalculator { answers } => CaseProvider::AreaCalculator(*answers),
+    ProviderSpec::AreaCalculator { answers, requires } => {
+      CaseProvider::AreaCalculator(*answers, requires.clone())
+    }
   };
 
   if let Some(spec) = &fixture.broker {
@@ -770,8 +773,8 @@ impl Started {
           _area_calculator: None,
         })
       }
-      CaseProvider::AreaCalculator(answers) => {
-        let provider = crate::provider::AreaCalculator::start(*answers)?;
+      CaseProvider::AreaCalculator(answers, requires) => {
+        let provider = crate::provider::AreaCalculator::start(*answers, requires.as_deref())?;
         Ok(Started {
           base_url: provider.base_url(),
           port: provider.port(),

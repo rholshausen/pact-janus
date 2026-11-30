@@ -554,11 +554,16 @@ impl Engine {
   }
 
   /// What the engine redacts in `scope` (ADR 0074): the credentials each kind declares, a transport
-  /// the project declared ahead of the embedding's own and a kind with no transport included (ADR
-  /// 0094), and a session's own choices.
+  /// the project declared ahead of the embedding's own, whether or not the embedding has its kind (ADR
+  /// 0114 decision 6), a kind with no transport included (ADR 0094), and a session's own choices.
   fn redaction(&self, scope: Option<&Scope>, chosen: SessionRedaction) -> Redaction {
-    let kinds: std::collections::BTreeSet<&String> =
-      self.transports.keys().chain(self.kinds.keys()).collect();
+    let declared = scope.map(Scope::transports).unwrap_or_default();
+    let kinds: std::collections::BTreeSet<&String> = self
+      .transports
+      .keys()
+      .chain(self.kinds.keys())
+      .chain(declared.iter().map(|(kind, _)| kind))
+      .collect();
     kinds.into_iter().fold(Redaction::new(chosen), |redaction, kind| {
       let declared = match scope.and_then(|scope| scope.transport(kind)) {
         Some(transport) => Some(KindDeclarations::of(transport.as_ref())),

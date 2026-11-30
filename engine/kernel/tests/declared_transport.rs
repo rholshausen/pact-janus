@@ -86,6 +86,7 @@ impl TransportComponent for LineTransport {
     );
     Ok(component::SendResult {
       reply: Some(part_named("answer", response)),
+      ..Default::default()
     })
   }
   fn poll_inbound(

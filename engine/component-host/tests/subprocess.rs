@@ -269,6 +269,7 @@ fn one_hung_call_takes_every_instance_in_the_process_and_says_which() {
     .send(pact_janus_kernel::component::Send {
       instance: "t-2".to_string(),
       parts: Default::default(),
+      prepared_from: None,
       await_reply: true,
       timeout_ms: None,
     })

@@ -234,9 +234,12 @@ impl TransportComponent for HttpTransport {
     })?;
     let reply = drive.send(request_part, req.timeout_ms.map(Duration::from_millis))?;
     if !req.await_reply {
-      return Ok(SendResult { reply: None });
+      return Ok(SendResult::default());
     }
-    Ok(SendResult { reply: Some(reply) })
+    Ok(SendResult {
+      reply: Some(reply),
+      ..SendResult::default()
+    })
   }
 
   fn poll_inbound(&self, req: PollInbound) -> Result<PollInboundResult, ComponentError> {

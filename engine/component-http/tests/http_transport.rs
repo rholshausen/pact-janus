@@ -468,6 +468,7 @@ fn serves_http_2_with_prior_knowledge() {
       transport.send(pact_janus_kernel::component::Send {
         instance: "t-h2-drive".to_string(),
         parts,
+        prepared_from: None,
         await_reply: true,
         timeout_ms: Some(5_000),
       })
@@ -551,6 +552,7 @@ fn http_2_cookie_crumbs_are_joined_and_other_field_lines_are_kept() {
       transport.send(pact_janus_kernel::component::Send {
         instance: "t-h2-crumbs-drive".to_string(),
         parts,
+        prepared_from: None,
         await_reply: true,
         timeout_ms: Some(5_000),
       })

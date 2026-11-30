@@ -46,6 +46,6 @@ pub use parts::{Part, Parts, SlotValue};
 pub use registry::{ContentRegistry, EMBEDDING_DEPTH, media_type_matches};
 pub use transport::{
   ContentSlots, Dispose, DisposeResult, ExchangeParts, Inbound, KindDeclarations, OutcomeSlots, PollInbound,
-  PollInboundResult, Reply, ReplyResult, Send, SendResult, Start, StartResult, Stop, StopResult,
-  TransportComponent,
+  PollInboundResult, Prepare, PrepareResult, Reply, ReplyResult, Send, SendResult, Start, StartResult, Stop,
+  StopResult, TransportComponent,
 };

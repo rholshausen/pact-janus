@@ -52,6 +52,59 @@ pub enum Kind {
   Arrow,
 }
 
+/// Text from outside the engine, as the engine may write it into its own (ADR 0114 decision 5): a
+/// component's output, which its author may have coloured for a terminal. Display text is plain, whatever
+/// prints it, so terminal control sequences are removed whole, and then every control character but a
+/// line break and a tab. `\r\n` is a line break.
+pub fn plain_text(text: &str) -> String {
+  let mut plain = String::with_capacity(text.len());
+  let mut chars = text.chars().peekable();
+  while let Some(c) = chars.next() {
+    match c {
+      '\u{1b}' => match chars.next() {
+        Some('[') => skip_control_sequence(&mut chars),
+        // A string (a title, a hyperlink): everything up to its terminator.
+        Some(']' | 'P' | 'X' | '^' | '_') => skip_control_string(&mut chars),
+        // Intermediate bytes, then one final: `ESC ( B`.
+        Some(' '..='/') => while matches!(chars.next(), Some(' '..='/')) {},
+        _ => {}
+      },
+      // The same introducers as one character (C1).
+      '\u{9b}' => skip_control_sequence(&mut chars),
+      '\u{90}' | '\u{98}' | '\u{9d}' | '\u{9e}' | '\u{9f}' => skip_control_string(&mut chars),
+      '\n' | '\t' => plain.push(c),
+      c if c.is_control() => {}
+      c => plain.push(c),
+    }
+  }
+  plain
+}
+
+/// The rest of a control sequence: its parameters, then one final character from `@` to `~`. A character
+/// no sequence can hold ends a broken one, and is kept.
+fn skip_control_sequence(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) {
+  while let Some(c) = chars.next_if(|c| matches!(c, ' '..='~')) {
+    if matches!(c, '@'..='~') {
+      return;
+    }
+  }
+}
+
+/// The rest of a control string, with its terminator: BEL, `ESC \` or ST. One that is never terminated
+/// ends at its line, so it cannot take the rest of the text with it.
+fn skip_control_string(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) {
+  while let Some(c) = chars.next_if(|c| *c != '\n') {
+    match c {
+      '\u{7}' | '\u{9c}' => return,
+      '\u{1b}' => {
+        chars.next_if_eq(&'\\');
+        return;
+      }
+      _ => {}
+    }
+  }
+}
+
 /// One piece of display text, and what it is. No kind is plain text.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Segment {
@@ -180,6 +233,30 @@ impl From<&str> for Marked {
 mod tests {
   use super::*;
   use pretty_assertions::assert_eq;
+
+  #[test]
+  fn plain_text_has_no_control_sequences_and_keeps_everything_else() {
+    for (text, plain) in [
+      ("a \u{1b}[1mbold\u{1b}[0m [\u{1b}[32mOK\u{1b}[0m]", "a bold [OK]"),
+      ("\u{1b}[38;2;1;2;3mcolour", "colour"),
+      ("\u{9b}31mone character", "one character"),
+      ("\u{1b}]0;a title\u{7}after", "after"),
+      (
+        "\u{1b}]8;;https://example.com\u{1b}\\a link\u{1b}]8;;\u{1b}\\",
+        "a link",
+      ),
+      ("\u{1b}(Bcharset", "charset"),
+      ("\u{1b}]never ended\nthe next line", "\nthe next line"),
+      ("\u{1b}[31", ""),
+      ("\u{1b}[3\nkept", "\nkept"),
+      ("over\rwritten \u{8}\u{7}\u{0}\u{7f}", "overwritten "),
+      ("one\r\n\ttwo", "one\n\ttwo"),
+      ("naïve – 12 °C 🎉", "naïve – 12 °C 🎉"),
+      ("", ""),
+    ] {
+      assert_eq!(plain_text(text), plain, "{text:?}");
+    }
+  }
 
   #[test]
   fn the_segments_join_to_the_text_and_like_pieces_are_one() {

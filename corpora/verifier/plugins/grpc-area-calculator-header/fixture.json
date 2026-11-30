@@ -1,0 +1,17 @@
+{
+  "description": "A gRPC provider that demands an authorization value in the call's metadata, given with --header: both verifiers add it to the metadata of the request the plugin prepared",
+  "source": "staged plan S5.2i; ADR 0114; pact-plugins examples/gRPC/area_calculator (MIT), consumer-go's pact as written, verified against the example's provider (plugin-bridge/examples/area_calculator.rs); the pinned protobuf plugin",
+  "pacts": [
+    "grpc-consumer-go-area-calculator-provider.json"
+  ],
+  "provider": {
+    "kind": "area-calculator",
+    "requires": "authorization=Bearer area-token"
+  },
+  "connection": {
+    "headers": {
+      "authorization": "Bearer area-token"
+    }
+  },
+  "expected": "pass"
+}

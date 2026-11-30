@@ -183,18 +183,21 @@ impl<P: Pipe> MatcherComponent for PipeClient<P> {
 }
 
 /// The transport interface over a [`Pipe`] (spec §5, `schemas/v1/transport.schema.json`): the five
-/// primitives and a disposition, written as their documents and read back, with what the kind declares
+/// primitives, a preparation and a disposition, written as their documents and read back, with what the kind declares
 /// read from the handshake's `contributes.transports` (spec §3.3). The subprocess binding's transport
 /// (ADR 0108 decision 7); the WASM binding has none (spec §13).
 ///
 /// The kernel asks a transport for its declarations, not a kind, so a component contributing several
-/// kinds is answered with the first kind's `exchange-parts` and the union of the rest.
+/// kinds is answered with the first kind's `exchange-parts` and the union of the rest, but for `prepares`,
+/// which is asked of one kind.
 pub struct TransportClient<P> {
   pipe: P,
   content_slots: super::ContentSlots,
   exchange_parts: super::ExchangeParts,
   credential_members: crate::redaction::CredentialMembers,
   outcome_slots: super::OutcomeSlots,
+  /// The kinds that declare `prepares`, each for itself (ADR 0114).
+  preparing: std::collections::BTreeSet<String>,
 }
 
 impl<P: Pipe> TransportClient<P> {
@@ -242,8 +245,14 @@ impl<P: Pipe> TransportClient<P> {
         union_slots(part, Some(slots));
       }
     }
+    let preparing = kinds
+      .iter()
+      .filter(|kind| kind.get("prepares").and_then(Value::as_bool) == Some(true))
+      .filter_map(|kind| optional_string(kind, "kind"))
+      .collect();
     Ok(TransportClient {
       pipe,
+      preparing,
       content_slots,
       exchange_parts,
       credential_members,
@@ -298,6 +307,10 @@ impl<P: Pipe> super::TransportComponent for TransportClient<P> {
     self.outcome_slots.clone()
   }
 
+  fn prepares(&self, kind: &str) -> bool {
+    self.preparing.contains(kind)
+  }
+
   fn start(&self, req: super::Start) -> Result<super::StartResult, ComponentError> {
     let mut body = json!({ "instance": req.instance, "kind": req.kind, "role": req.role });
     if let Some(options) = req.options {
@@ -318,9 +331,22 @@ impl<P: Pipe> super::TransportComponent for TransportClient<P> {
     Ok(super::StopResult {})
   }
 
+  fn prepare(&self, req: super::Prepare) -> Result<super::PrepareResult, ComponentError> {
+    let result = self.pipe.call(
+      "transport/prepare",
+      json!({ "instance": req.instance, "parts": parts_json(&req.parts)? }),
+    )?;
+    Ok(super::PrepareResult {
+      parts: parts_of(result.get("parts"), "a prepared request's parts")?,
+    })
+  }
+
   fn send(&self, req: super::Send) -> Result<super::SendResult, ComponentError> {
     let mut body =
       json!({ "instance": req.instance, "parts": parts_json(&req.parts)?, "await-reply": req.await_reply });
+    if let Some(from) = &req.prepared_from {
+      body["prepared-from"] = parts_json(from)?;
+    }
     if let Some(timeout) = req.timeout_ms {
       body["timeout-ms"] = json!(timeout);
     }
@@ -329,7 +355,16 @@ impl<P: Pipe> super::TransportComponent for TransportClient<P> {
       None | Some(Value::Null) => None,
       Some(reply) => Some(parts_of(Some(reply), "a reply's parts")?),
     };
-    Ok(super::SendResult { reply })
+    let output = match result.get("output") {
+      None | Some(Value::Null) => Vec::new(),
+      Some(output) => serde_json::from_value(output.clone()).map_err(|err| {
+        ComponentError::synthesised(
+          "component-malformed",
+          format!("the component answered a send with an 'output' that is not lines of text: {err}"),
+        )
+      })?,
+    };
+    Ok(super::SendResult { reply, output })
   }
 
   fn poll_inbound(&self, req: super::PollInbound) -> Result<super::PollInboundResult, ComponentError> {

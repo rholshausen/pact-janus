@@ -142,6 +142,7 @@ impl TransportComponent for Provider {
     );
     Ok(component::SendResult {
       reply: Some(component::Parts::from([("response".to_string(), part)])),
+      ..Default::default()
     })
   }
   fn poll_inbound(&self, _: component::PollInbound) -> Result<component::PollInboundResult, ComponentError> {

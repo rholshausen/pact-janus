@@ -286,6 +286,10 @@ pub enum ProviderSpec {
   AreaCalculator {
     #[serde(default)]
     answers: AreaAnswers,
+    /// Metadata every call must have, `<name>=<value>`, or it is answered with a gRPC
+    /// `UNAUTHENTICATED` status (S5.2i).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    requires: Option<String>,
   },
 }
 

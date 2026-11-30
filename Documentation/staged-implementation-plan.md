@@ -3231,6 +3231,40 @@ The component model, opened to the ecosystem.
     verify), and have the report print a verdict's output.
     *Exit:* a provider test whose request filter adds gRPC metadata passes through the bridge as it does
     under today's verifier, and `janus verify`'s report prints the plugin's output lines.
+    *Done 2026-11-30* ([ADR 0114](decisions/0114-a-transport-may-prepare-the-request-hooks-see-and-a-send-may-answer-with-output.md),
+    amending ADR 0111's decisions 2 and 5):
+    - A hook may see and change the prepared request. A transport kind that declares `prepares` builds its
+      request in `transport/prepare`, after the states are set up and before `before-request`, and every
+      plugin transport the bridge drives does. The hooks see the plugin's request, as `metadata`,
+      `binary-metadata` and `body`, with the `--header`s already in its metadata, as today's filter does.
+      The send carries what the request was prepared from as `prepared-from`, which no hook sees. Under
+      ADR 0111 a hook could declare `parts.request.pact` and change the pact the answer was compared with.
+      It cannot now. The bridge keeps nothing between the two calls.
+    - A slot that a prepared request does not have is ignored. The pact-js facade's `requestFilter` always
+      answers with `headers`, and would otherwise fail every gRPC interaction.
+    - A send may answer with `output`, and the plugin's lines are the bridge's, no longer in the verdict.
+      They are on the interaction's result, passed or failed, and in the report that `janus verify` and
+      both SDKs print, before the mismatches. The engine removes control sequences from them: the
+      protobuf plugin colours its lines whether or not they go to a terminal.
+    - A token a filter adds is in no report. That took two fixes to ADR 0074's redaction. The engine
+      ignored the `credential-members` of a kind only a declared component has, such as `grpc`. It also
+      did not scrub the several mismatches one node can find, which are the ones reported (ADR 0110). The
+      bridge declares the `authorization`, `proxy-authorization` and `cookie` metadata, and a failed
+      prepare's or send's error is scrubbed too. Turning off any of the three fixes fails
+      `engine/kernel/tests/plugin_transport.rs`.
+    - The exit: the area calculator takes `--requires <name>=<value>` and refuses a call without it, quoting
+      a wrong value back. `cli/tests/cli.rs` verifies against it with the real protobuf plugin, in CI's
+      `verifier-diff` job. It passes with a script hook that adds the token, the plugin's lines compared
+      whole, and fails without one. A wrong token the provider quotes is `[redacted]`.
+    - Today's verifier takes a filter only from the Rust library, so S1.1's harness cannot run one. Its new
+      fixtures, `plugins/grpc-area-calculator-header` and `-no-header`, hold `--header` to
+      `pact_verifier_cli` 1.5.0, and all 30 verdicts of the 13 `plugins/` fixtures agree. The filter was
+      checked once, by hand: a program outside the repository using `pact_verifier` 1.5.0 with a
+      `call_non_http` that adds the token passes against the same provider, and fails without it. That
+      filter is handed the same metadata names and `application/grpc` body. The TypeScript SDK's
+      `requestFilter`, unchanged and declaring `metadata`, passes there too, run by hand as well.
+    - Not done, on purpose: the plugin's colours are dropped, not turned into segments. A credential under
+      a metadata name other than those three is not known to be one, as over HTTP.
 - **S5.3 Content components that are not JSON** — **M**: `encode` seeing the shape (finding 12), and
   decode errors and degradations reaching the user as their own finding kind, not as "expected a
   value" (findings 13, 14). Member order moved to S1.20.
@@ -3634,7 +3668,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S4.11 | A check tries every provider-shape entry for every interaction (done: ADR 0096) | ADR 0095; found measuring S4.5 |
 | S5.3 | `encode` sees the shape; decode errors and degradations reach the user (done: ADR 0101) | findings 12–14 |
 | S5.1 | Recording the components that took part (done: S5.1a, ADR 0097); registry credentials (done: S1.27, ADR 0052); `wkg` artifacts (done: S5.1b, ADR 0098); signing (done: S5.1c, ADR 0099); generally available, with a guide (done: S5.1d, ADR 0104) | findings 15–17 |
-| S5.2 | Interactions that need a pact plugin are refused (ADR 0045); split into S5.2a–h by ADR 0106 (the subprocess loader done: S5.2b, ADR 0108; the bridge and its handshake done: S5.2c, ADR 0109; a v1–v4 pact's plugin content verified: S5.2d, ADR 0110; plugin transports verified: S5.2e, ADR 0111, whose request filters and output are S5.2i; the bridge released with the engine and declared by both SDKs' verifiers: S5.2h, ADR 0112; field-level rules and generators: S5.2g, ADR 0113) | S1.8 |
+| S5.2 | Interactions that need a pact plugin are refused (ADR 0045); split into S5.2a–h by ADR 0106 (the subprocess loader done: S5.2b, ADR 0108; the bridge and its handshake done: S5.2c, ADR 0109; a v1–v4 pact's plugin content verified: S5.2d, ADR 0110; plugin transports verified: S5.2e, ADR 0111, and their request filters and output: S5.2i, ADR 0114; the bridge released with the engine and declared by both SDKs' verifiers: S5.2h, ADR 0112; field-level rules and generators: S5.2g, ADR 0113) | S1.8 |
 | S5.5 | Out-of-process containment and command form (moved to S5.2b by ADR 0106; done: ADR 0108); the subprocess binding has no author guide and is not generally available | findings 18, 20 |
 | S5.6 | A multipart part's body reaches only the built-in content components (done: ADR 0103) | ADR 0040 decision 3 |
 | S5.8 | A component's substitutions do not reach content embedded in a slot | ADR 0103 |

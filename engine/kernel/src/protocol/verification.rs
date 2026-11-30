@@ -50,8 +50,8 @@ use crate::broker::{
 };
 use crate::common::ContentTypes;
 use crate::component::{
-  ContentComponent, ExchangeParts, PactGenerators, Parts, Send as SendRequest, Stop, TransportComponent,
-  Unavailable,
+  ContentComponent, ExchangeParts, PactGenerators, Parts, Prepare, Send as SendRequest, Stop,
+  TransportComponent, Unavailable,
 };
 use crate::contract::{self, Contract, RecordedComponent};
 use crate::error::Problem;
@@ -1029,6 +1029,15 @@ pub(crate) fn start(
                 components.contributions = Arc::new(components.contributions.with_declared(&bridges));
                 // A bridge's plugin transport, which the run starts when an interaction needs it (ADR 0111).
                 targets.provide(&bridges);
+                for bridge in &bridges {
+                  if let Some(transport) = &bridge.transport {
+                    for kind in &bridge.transport_kinds {
+                      components
+                        .redaction
+                        .or_credentials(kind, &transport.credential_members());
+                    }
+                  }
+                }
                 components
                   .recorded
                   .extend(bridges.iter().map(crate::component::Resolved::recorded));
@@ -2777,8 +2786,9 @@ enum Stopped {
 /// A driven exchange (spec §4.1): the replay's request — the recorded one, cloned because
 /// `before-request` may rewrite it and the recording must survive the run unchanged; or, for a pact
 /// with request generators, generated now that the states have answered (ADR 0034), so a
-/// `before-request` hook signs the request that is actually sent — then `before-request`, then the
-/// send and the score.
+/// `before-request` hook signs the request that is actually sent — then, for a kind that prepares its
+/// request, the transport's own ([`prepare`], ADR 0114) — then `before-request`, then the send and the
+/// score.
 fn drive_exchange(
   exchange: &Exchange<'_>,
   target: &Target,
@@ -2812,6 +2822,21 @@ fn drive_exchange(
     })));
   };
 
+  let prepared_from = match target.component.prepares(&target.kind) {
+    true => {
+      let given = encode_declared(
+        request,
+        &exchange.ready.content_types,
+        &exchange.ready.content_shapes,
+        &target.component.content_slots(),
+        ctx.content,
+      );
+      request = prepare(exchange, &given, target, &names).map_err(Stopped::Failed)?;
+      Some(given)
+    }
+    false => None,
+  };
+
   let (status, aborted) = hook_point(ctx, "before-request", base, Some(&mut request), scratch);
   if let Some(abort) = aborted {
     return Err(Stopped::Aborted(abort));
@@ -2831,7 +2856,10 @@ fn drive_exchange(
   secrets.collect_parts(&exchange.ready.redacted, &request);
   let mut driven = drive(
     exchange,
-    request,
+    Outbound {
+      parts: request,
+      prepared_from,
+    },
     target,
     ctx.content,
     ctx.actions,
@@ -2843,6 +2871,54 @@ fn drive_exchange(
     driven.payload["redacted"] = json!(unreplaced);
   }
   Ok(driven)
+}
+
+/// The request `target` builds from `given`, for a kind that prepares its own (component-interfaces spec
+/// §5.2.1, ADR 0114): what the hooks see, and may change, and the send carries. `given` stays the
+/// engine's, for the send's `prepared-from`, so no hook can change what the exchange is compared with.
+fn prepare(
+  exchange: &Exchange<'_>,
+  given: &Parts,
+  target: &Target,
+  names: &ExchangeParts,
+) -> Result<Parts, Value> {
+  let mut secrets = exchange.ready.secrets.clone();
+  secrets.collect_parts(&exchange.ready.redacted, given);
+  let prepared = target
+    .component
+    .prepare(Prepare {
+      instance: target.instance.clone(),
+      parts: given.clone(),
+    })
+    .map_err(|error| transport_failure(exchange, target, &error, &secrets))?;
+  sent_parts(&prepared.parts, names).ok_or_else(|| {
+    let error = crate::component::ComponentError::synthesised(
+      "no-request",
+      format!(
+        "the transport prepared a request with no '{}' part to send",
+        names.initiating
+      ),
+    );
+    transport_failure(exchange, target, &error, &secrets)
+  })
+}
+
+/// A variant whose exchange its transport failed: the protocol's `component-failed` (spec §10.2), whose
+/// message carries the component's own, so a host can say why without reading the component's document.
+/// A transport that builds or compares the request itself may quote it, so no credential is repeated
+/// (ADR 0114 decision 6).
+fn transport_failure(
+  exchange: &Exchange<'_>,
+  target: &Target,
+  error: &crate::component::ComponentError,
+  secrets: &Secrets,
+) -> Value {
+  let error = EngineError::component_failed(&format!("transport/{}", target.kind), error);
+  let mut error = serde_json::to_value(error).unwrap_or(Value::Null);
+  secrets.scrub_json(&mut error);
+  json!({
+    "interaction": exchange.reference, "variant": exchange.ready.variant, "status": "failed", "error": error,
+  })
 }
 
 /// What a `produce-message` exchange came to.
@@ -3121,6 +3197,15 @@ struct Driven {
   executed: Option<Value>,
   /// What the reply's decoding says beside the verdict (ADR 0101), emitted before the result.
   warnings: Vec<Value>,
+  /// What nothing reported of this exchange repeats, the reply's credentials included.
+  secrets: Secrets,
+}
+
+/// What one driven exchange sends.
+struct Outbound {
+  parts: Parts,
+  /// What the transport prepared `parts` from, when it prepares its requests (ADR 0114 decision 2).
+  prepared_from: Option<Parts>,
 }
 
 /// Send the request and score the reply against this replay's plan ([`score`]) — pinned to the
@@ -3128,7 +3213,7 @@ struct Driven {
 /// plan either way. `Err` carries a payload for the cases where nothing came back to match.
 fn drive(
   exchange: &Exchange<'_>,
-  request: Parts,
+  request: Outbound,
   target: &Target,
   content: Option<&dyn ContentComponent>,
   actions: &dyn ActionApplier,
@@ -3153,8 +3238,8 @@ fn drive(
     }));
   };
 
-  let request = encode_declared(
-    request,
+  let parts = encode_declared(
+    request.parts,
     &exchange.ready.content_types,
     &exchange.ready.content_shapes,
     &target.component.content_slots(),
@@ -3162,7 +3247,8 @@ fn drive(
   );
   let sent = target.component.send(SendRequest {
     instance: target.instance.clone(),
-    parts: request,
+    parts,
+    prepared_from: request.prepared_from,
     await_reply: true,
     // How long a provider may take is the drive instance's own configuration (ADR 0035
     // decision 5): the HTTP transport's request timeout, today's 5 s unless the host says
@@ -3171,20 +3257,15 @@ fn drive(
     // hang reported as this variant's failure.
     timeout_ms: None,
   });
-  let reply = match sent {
-    Ok(result) => result.reply,
+  let sent = match sent {
+    Ok(result) => result,
     Err(error) => {
       // The result event reports it; a log line at the default level would say it twice.
       tracing::debug!(%variant, ?error, "the provider could not be driven for this variant");
-      // The protocol's `component-failed` (spec §10.2), whose message carries the component's own,
-      // so a host can say why a request got no answer without reading the component's document.
-      let error = EngineError::component_failed(&format!("transport/{}", target.kind), &error);
-      return Err(json!({
-        "interaction": reference, "variant": variant, "status": "failed", "error": error,
-      }));
+      return Err(transport_failure(exchange, target, &error, &secrets));
     }
   };
-  let Some(reply) = reply else {
+  let Some(reply) = sent.reply else {
     // Spec §5.2: "no reply expected" and "reply expected but absent" are different observations,
     // and this is the second one — a transport that answered a driven `send` with no reply cannot
     // be matched against a response shape.
@@ -3197,7 +3278,7 @@ fn drive(
     }));
   };
 
-  Ok(score(
+  let mut driven = score(
     exchange,
     reply,
     answering,
@@ -3205,7 +3286,19 @@ fn drive(
     actions,
     executed_plans,
     secrets,
-  ))
+  );
+  // What the transport has to say of the exchange, whatever the verdict (ADR 0114 decision 5). Control
+  // sequences go first, so that none hides a credential from the scrubbing.
+  let output: Vec<String> = sent
+    .output
+    .iter()
+    .map(|text| driven.secrets.scrub(&crate::display::plain_text(text)))
+    .flat_map(|text| text.split('\n').map(str::to_string).collect::<Vec<_>>())
+    .collect();
+  if output.iter().any(|line| !line.trim().is_empty()) {
+    driven.payload["output"] = json!(output);
+  }
+  Ok(driven)
 }
 
 /// Score a reply, or a produced message, against the replay's plan. Only the `answering` part is
@@ -3251,6 +3344,7 @@ fn score(
       reply: Some(reply),
       executed: None,
       warnings,
+      secrets,
     };
   }
   // `match:content-type` reads the reply's own octets and labels (staged plan S1.10, ADR 0049): by
@@ -3314,6 +3408,7 @@ fn score(
     reply: Some(reply),
     executed,
     warnings,
+    secrets,
   }
 }
 

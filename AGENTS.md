@@ -360,15 +360,15 @@ Three sources are the source of truth and take precedence over this file when th
 > reported as mismatches of their own (`Mismatch.at`). A plugin transport or rule is refused by name
 > (S5.2e, S5.2g). `corpora/verifier/plugins/` holds the CSV and protobuf fixtures, agreeing with today's
 > verifier.
-> S5.2e (ADR 0111): a plugin's transport (`grpc`) is a kind the bridge drives, and one `transport/send` is
-> the whole exchange: the plugin builds the request from the pact it is sent (`pact`, `key`,
-> `provider-state`), calls the provider and compares the answer, and the reply is its verdict, which the
+> S5.2e (ADR 0111): a plugin's transport (`grpc`) is a kind the bridge drives: the plugin
+> builds the request from the pact it is sent (`pact`, `key`, `provider-state`), calls the provider and
+> compares the answer (in two calls since S5.2i), and the reply is its verdict, which the
 > legacy compiler reads with the bridge's `<component>:verdict` and nothing else. A `target.transports`
 > binding may be `optional`, held until a component that provides its kind loads; `janus verify` binds
 > `--transports` entries that way, and a plugin transport with no binding is reached at the provider, as
 > today. `plugin-bridge/examples/area_calculator.rs` is pact-plugins' gRPC provider, which
-> `corpora/verifier/plugins/grpc-area-calculator*` verify against (`JANUS_AREA_CALCULATOR`). A request
-> filter and a plugin's output lines on a plugin transport are S5.2i.
+> `corpora/verifier/plugins/grpc-area-calculator*` verify against (`JANUS_AREA_CALCULATOR`). What a
+> hook sees of the exchange, and the plugin's output lines, are S5.2i's (ADR 0114).
 > S5.2h (ADR 0112): the bridge is released with the engine, from 0.8.1, as `janus-plugin-bridge-<triple>`
 > assets of its `v<version>` release, at the engine's version (which `knope prepare-release` writes into
 > `plugin-bridge/Cargo.toml`). `release.yml`'s `plugin-bridge` job verifies a protobuf pact with the
@@ -382,6 +382,13 @@ Three sources are the source of truth and take precedence over this file when th
 > a `Generator::Plugin` request value through `generate-field`; one no bridge provides is refused by name.
 > The plugin, which has no release, is pinned by its Lua files' digests (`plugin-bridge/pact-plugins.json`),
 > and `corpora/verifier/plugins/creditcard-*` agree with today's verifier.
+> S5.2i (ADR 0114): a transport kind that declares `prepares` builds its request in `transport/prepare`,
+> before the `before-request` hooks, which see and may change that request and nothing it was built from;
+> the send carries both (`prepared-from`). A plugin transport's request is `metadata`, `binary-metadata` and
+> `body`, so a request filter adds gRPC metadata as it does for today's verifier. A send's `output` lines, a
+> plugin's, are on the interaction's result and in the report, as plain text (`display::plain_text`). A kind
+> only a declared component has now has its `credential-members` redacted, and so is each mismatch one
+> node found. Only S5.2f, the consumer side, is left of S5.2.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -643,7 +650,9 @@ against a Lua fixture plugin, downloading nothing; the one that kills a plugin p
 drives the protobuf plugin's gRPC transport against `examples/area_calculator.rs` need
 `JANUS_PACT_PLUGINS` to name a directory of the pinned plugins, and skip without it unless `CI` is set.
 The verifier-diff harness's gRPC fixtures need `JANUS_AREA_CALCULATOR` to name that example, built with
-`cargo build --example area_calculator` there.
+`cargo build --example area_calculator` there, and so does the CLI's own test of a request filter on it
+(`cli/tests/cli.rs`, S5.2i), which also needs `PACT_PLUGIN_DIR` and `JANUS_PLUGIN_BRIDGE`, and skips without
+`JANUS_AREA_CALCULATOR`.
 Its conformance cases need the pinned plugins and a built `janus`, as CI's `rust` job runs them (Node is
 not needed; `jq` and `curl` are):
 

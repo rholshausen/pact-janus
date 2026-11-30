@@ -1618,6 +1618,114 @@ fn a_content_type_shape_is_matched_against_the_replys_octets_through_janus_verif
 }
 
 // ---------------------------------------------------------------------------------------------
+// a pact plugin's transport (staged plan S5.2i, ADR 0114)
+// ---------------------------------------------------------------------------------------------
+
+/// The gRPC area calculator, killed when dropped: its standard input is its lease on life.
+struct AreaCalculator {
+  child: std::process::Child,
+  port: u16,
+}
+
+impl AreaCalculator {
+  /// Starts the program `JANUS_AREA_CALCULATOR` names, demanding this metadata of every call. `None`
+  /// when it names none.
+  fn requiring(metadata: &str) -> Option<AreaCalculator> {
+    use std::io::{BufRead, BufReader};
+    let program = std::env::var_os("JANUS_AREA_CALCULATOR").filter(|program| !program.is_empty())?;
+    let mut child = Command::new(program)
+      .args(["--requires", metadata])
+      .stdin(std::process::Stdio::piped())
+      .stdout(std::process::Stdio::piped())
+      .spawn()
+      .expect("the area calculator starts");
+    let mut line = String::new();
+    BufReader::new(child.stdout.take().expect("its stdout"))
+      .read_line(&mut line)
+      .expect("it says where it listens");
+    let port = line.trim().strip_prefix("listening on ").map(str::parse);
+    let Some(Ok(port)) = port else {
+      panic!("the area calculator said '{line}'");
+    };
+    Some(AreaCalculator { child, port })
+  }
+}
+
+impl Drop for AreaCalculator {
+  fn drop(&mut self) {
+    let _ = self.child.kill();
+    let _ = self.child.wait();
+  }
+}
+
+/// S5.2i's exit, with the real protobuf plugin: a provider that demands a token in the gRPC metadata
+/// verifies with the `before-request` hook that adds it, and not without. The plugin's own lines are in
+/// the report, without the colours it writes them in, and a token the provider quotes back is not. CI's
+/// `verifier-diff` job sets `JANUS_AREA_CALCULATOR`, with the bridge and the pinned plugins.
+#[test]
+fn verify_filters_a_plugin_transports_request_and_prints_the_plugins_output() {
+  let Some(calculator) = AreaCalculator::requiring("authorization=Bearer area-token") else {
+    eprintln!("skipped: JANUS_AREA_CALCULATOR names no area calculator");
+    return;
+  };
+  let pact =
+    repo("corpora/verifier/plugins/grpc-area-calculator/grpc-consumer-go-area-calculator-provider.json");
+  let url = format!("http://127.0.0.1:{}", calculator.port);
+  let config = |token: &str| {
+    let path = std::env::temp_dir().join(format!("{}.yaml", unique("grpc-filter")));
+    let source = format!(
+      "function hook(ctx) {{ var metadata = ctx.parts.request.metadata.content; \
+       metadata.authorization = '{token}'; \
+       return {{ changes: {{ 'parts.request.metadata': {{ content: metadata }} }} }}; }}"
+    );
+    let hooks = json!({ "version": 1, "hooks": { "before-request": [
+      { "name": "token", "changes": ["parts.request.metadata"], "run": { "kind": "script", "source": source } }
+    ] } });
+    // JSON is YAML.
+    std::fs::write(&path, hooks.to_string()).expect("the configuration is written");
+    path.display().to_string()
+  };
+
+  let filter = config("Bearer area-token");
+  let passed = janus(&["verify", &pact, "--provider-url", &url, "--config", &filter]);
+  assert_eq!(code(&passed), 0, "{}{}", stdout(&passed), stderr(&passed));
+  assert_data_eq!(
+    stdout(&passed),
+    str![[r#"
+Verifying 1 interaction in 1 document [pact/4.0] against area-calculator-provider
+
+  ok      calculate rectangle area request
+          Given a Calculator/calculateMulti request
+              with an input .area_calculator.AreaRequest message
+              will return an output .area_calculator.AreaResponse message [OK]
+                with metadata
+
+VERIFIED: 1 verified, 0 failed (1 interaction)
+
+"#]]
+  );
+
+  let unfiltered = janus(&["verify", &pact, "--provider-url", &url]);
+  assert_eq!(code(&unfiltered), 1, "{}", stdout(&unfiltered));
+  assert!(
+    stdout(&unfiltered).contains("authorization is required"),
+    "{}",
+    stdout(&unfiltered)
+  );
+
+  let wrong = config("Bearer wrong-token");
+  let refused = janus(&["verify", &pact, "--provider-url", &url, "--config", &wrong]);
+  assert_eq!(code(&refused), 1, "{}", stdout(&refused));
+  let said = format!("{}{}", stdout(&refused), stderr(&refused));
+  assert!(said.contains("authorization '[redacted]' is not valid"), "{said}");
+  assert!(!said.contains("wrong-token"), "{said}");
+
+  for path in [filter, wrong] {
+    let _ = std::fs::remove_file(path);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 // publish, and verify from a broker (staged plan S1.3)
 // ---------------------------------------------------------------------------------------------
 
