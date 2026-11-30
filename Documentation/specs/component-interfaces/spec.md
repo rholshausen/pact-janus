@@ -1265,8 +1265,8 @@ version as its arguments, and granted what the plugin driver reads from its envi
 
 The bridge loads the plugin at the handshake and answers with its catalogue translated. Its version is
 the loaded plugin's. It implements `matcher`, and `transport` when the plugin registers a transport, and
-contributes only what it answers: the action `<component>:compare-contents` when the plugin registers a
-content matcher, `<component>:generate-content` for a content generator, for each transport a kind of
+contributes only what it answers: the actions `<component>:compare-contents` and
+`<component>:configure-contents` when the plugin registers a content matcher, `<component>:generate-content` for a content generator, for each transport a kind of
 the entry's key, driven, with `<component>:verdict`, and `<component>:match-field` and
 `<component>:generate-field` for a plugin of interface version 2 that registers a field-level `matcher` or
 `generator` (below). Every catalogue entry is described under the
@@ -1278,7 +1278,8 @@ plugin:
   "component-protocol-version": 1,
   "component": { "name": "pact-plugin-csv", "version": "0.1.0" },
   "interfaces": ["matcher"],
-  "contributes": { "actions": [ { "name": "pact-plugin-csv:compare-contents" } ] },
+  "contributes": { "actions": [ { "name": "pact-plugin-csv:compare-contents" },
+                                { "name": "pact-plugin-csv:configure-contents" } ] },
   "capabilities": {
     "pact-plugin": {
       "name": "csv", "version": "0.1.0", "interface-version": 2,
@@ -1288,6 +1289,7 @@ plugin:
           "values": { "content-types": "text/csv;application/csv" } },
         { "type": "content-matcher", "key": "csv", "content-types": ["text/csv", "application/csv"],
           "action": "pact-plugin-csv:compare-contents",
+          "configure": "pact-plugin-csv:configure-contents",
           "values": { "content-types": "text/csv;application/csv" } }
       ]
     }
@@ -1298,8 +1300,8 @@ plugin:
 A catalogue entry's `type` is the driver's name for it (`content-matcher`, `content-generator`,
 `transport`, `matcher`, `interaction`, `generator`), its `values` are the plugin's own, `action` names what
 an entry is reached through when the bridge serves it, and a transport it drives names its `kind`; the
-others are described and not contributed: an `interaction` entry until the bridge answers for one (staged
-plan S5.2f), and a version 1 plugin's `matcher`, which no driver ever called. Each of `content-types` is a
+others are described and not contributed: an `interaction` entry, whose kind the engine's v1–v4 reader
+knows, and a version 1 plugin's `matcher`, which no driver ever called. Each of `content-types` is a
 **pattern**, claimed as pact-plugin-driver claims it: a regular expression, anchored at both ends, over a
 media type's type and subtype with any suffix, parameters stripped (`text/csv` claims
 `text/csv;charset=utf-8`).
@@ -1343,6 +1345,31 @@ string and a failure the plugin answered the call with are mismatches:
     "mismatches": [ { "message": "Expected 'many' to match a number", "at": "row:    1, column: 1",
                       "expected": "100", "actual": "many" } ]
   } ]
+}
+```
+
+A content matcher also configures an interaction's contents, through `<component>:configure-contents`,
+which its catalogue entry names as `configure`
+([ADR 0115](../../decisions/0115-a-contract-records-a-plugin-interaction-as-its-bridges-operators-and-names-its-plugins.md)).
+The value under test is what a consumer test wrote, an object, and the one argument names the
+`content-type`. The result is the plugin's `ConfigureInteraction` answer as a `value`, or an `error`. The
+answer's `contents` lists each content, and its `plugin-configuration`, when there is one, has
+`interaction` and `pact`. Each content has its `part`, as the plugin names it, and, when the plugin gave
+them:
+
+| Member | |
+|---|---|
+| `contents` | the body: `content`, base64, its `content-type`, and its `hint` (`text`, `binary` or `default`) |
+| `rules`, `metadata-rules` | by path, the rules that must all hold, each a `type` and its `values` |
+| `generators`, `metadata-generators` | by path, one `type` and its `values` |
+| `metadata` | the message's metadata |
+| `plugin-configuration` | `interaction` and `pact` |
+
+```json matcher-apply
+{
+  "action": "pact-plugin-matt:configure-contents",
+  "values": [ { "content": { "response": { "body": "world" } } } ],
+  "config": { "arguments": [ { "content-type": "application/matt" } ] }
 }
 ```
 
@@ -1403,7 +1430,7 @@ The bridge declares the `authorization`, `proxy-authorization` and `cookie` memb
 `error` whose `mismatches` are each of the plugin's mismatches, located `at` its path, and each of its
 errors, unlocated. A plugin that answers either call with an error is that operation's `transport-failed`,
 with the plugin's message; one the bridge cannot reach is `unavailable`, as for any call. The bridge serves
-no plugin transport's mock: a `serve` instance is `operation-unsupported` (staged plan S5.2f).
+no plugin transport's mock: a `serve` instance is `operation-unsupported` (staged plan S5.2f3).
 
 A plugin's **field-level** matching rule and generator (pact-plugins' proposal 006, a plugin of interface
 version 2: the `creditcard` example registers both, keyed `creditcard`) are reached one value at a time,

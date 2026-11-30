@@ -36,6 +36,8 @@ components:
   capability.
 - `matcher/apply` of `compare-contents` compares a whole body through the plugin's content matcher, with
   what a pact says about the body as its one argument (spec §9.3.1).
+- `matcher/apply` of `configure-contents` has the plugin's content matcher configure an interaction's
+  contents from what a test wrote, through `ConfigureInteraction` (ADR 0115).
 - `matcher/apply` of `match-field` applies the plugin's field-level rule to one value through its
   `MatchField`, and of `generate-field` asks its field-level generator for one through `GenerateField`
   (ADR 0113): the rule's name and configuration, and where the value sits, are the arguments.
@@ -44,7 +46,7 @@ components:
   may change (ADR 0114). `transport/send` has the plugin make that request and compare the answer with
   the pact, which comes again as `prepared-from`. The reply is the plugin's verdict, which `matcher/apply`
   of `verdict` reads (ADR 0111), and the plugin's output lines are the send's `output`. A `serve`
-  instance, a plugin transport's mock, is not served yet (S5.2f).
+  instance, a plugin transport's mock, is not served yet (S5.2f3).
 - What the plugin answers is read as the driver reads it for today's verifier, its failures included. A
   plugin the call cannot reach is the bridge's failure, not a mismatch: the call is answered
   `unavailable`, and the bridge exits, so the engine starts a new one.
@@ -65,7 +67,11 @@ carried over the plugin's transport is driven through the bridge's kind (S5.2e),
 verifier declares it too, from its own option (`pluginBridge`, `withPluginBridge`) or else
 `JANUS_PLUGIN_BRIDGE`.
 
-Not yet: a plugin transport's mock and a plugin's `interaction` entries are not served (S5.2f), and no
+A consumer session uses it too (S5.2f2): when a test names a plugin, the engine declares its bridge and
+has the plugin configure the interaction through `configure-contents`. pact-js's facade finds the bridge
+as the verifiers do.
+
+Not yet: a plugin transport's mock is not served (S5.2f3), and no
 callback a plugin makes to its host (proposal 007) is answered.
 
 ## Releases
@@ -107,7 +113,7 @@ and has no release, so its files are pinned at the pact-plugins commit that last
 cp -r plugin-bridge/tests/fixtures/plugins/lines-0.1.0 /tmp/plugins/
 cargo build -p pact_janus_cli --bin janus
 export JANUS_PLUGIN_BRIDGE=$PWD/plugin-bridge/target/debug/janus-plugin-bridge PACT_PLUGIN_DIR=/tmp/plugins PACT_DO_NOT_TRACK=true
-for plugin in lines csv protobuf creditcard; do
+for plugin in lines csv protobuf creditcard matt; do
   target/debug/janus component check --config plugin-bridge/conformance/plugins.janus.yaml \
     pact-plugin-$plugin plugin-bridge/conformance/$plugin
 done

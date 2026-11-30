@@ -119,6 +119,17 @@ impl Scope {
     Ok(loaded)
   }
 
+  /// Load `more` declarations into this scope, for a session that learns it needs a pact plugin's bridge
+  /// as its interactions arrive (ADR 0115 decision 9). What they contribute is used from the next
+  /// [`Scope::contributions`], and what was loaded is answered. They decode nothing, as for [`Scope::load`].
+  pub fn extend(&mut self, more: &[Value]) -> Result<&[Resolved], Unavailable> {
+    let loaded = self.load(more)?;
+    self.contributions = Arc::new(self.contributions.with_declared(&loaded));
+    let first = self.resolved.len();
+    self.resolved.extend(loaded);
+    Ok(&self.resolved[first..])
+  }
+
   /// The declared components this scope loaded, as a contract's `metadata.components` and a run's
   /// summary record them (spec §10.3, ADR 0097): in name order, and none of the embedding's own.
   pub fn recorded(&self) -> Vec<RecordedComponent> {

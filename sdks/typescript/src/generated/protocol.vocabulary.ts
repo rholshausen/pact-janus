@@ -249,6 +249,8 @@ export const PactStepCall = {
   MessageWithMetadataV2: "message_with_metadata_v2",
   WithBinaryBody: "with_binary_body",
   WithGenerators: "with_generators",
+  UsingPlugin: "using_plugin",
+  InteractionContents: "interaction_contents",
 } as const;
 
 /**

@@ -18,6 +18,7 @@
 mod bridge;
 mod catalogue;
 mod compare;
+mod configure;
 mod error;
 mod field;
 mod frames;

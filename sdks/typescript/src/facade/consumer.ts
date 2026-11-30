@@ -15,6 +15,7 @@ import { Engine } from "../engine/engine.js";
 import type { FramePipe } from "../engine/pipe.js";
 import { SubprocessPipe, type SubprocessOptions } from "../engine/subprocess.js";
 import { causeText, ContractWithheldError } from "../errors.js";
+import { withPluginBridge } from "../verifier.js";
 import { isMatcher, isStatusCodeMatcher, reify, regex, type Matcher, type StatusCodeMatcher } from "./matchers.js";
 import { UnconfiguredAsynchronousMessage, UnconfiguredSynchronousMessage } from "./message.js";
 
@@ -43,6 +44,8 @@ export interface PactV4Options {
   tls?: boolean;
   /** Accepted; no effect. The mock answers no CORS preflight. */
   cors?: boolean;
+  /** The `janus-plugin-bridge` program, for `usingPlugin`, as the verifier's own option. Default: `JANUS_PLUGIN_BRIDGE`. */
+  pluginBridge?: string;
   /** How the engine is reached, as the Janus SDK's own `engine` option. */
   engine?: SubprocessOptions | (() => FramePipe);
 }
@@ -135,6 +138,10 @@ export class Calls {
     this.call("with_multipart_file_v2", { part, content_type: contentType, file, contents, part_name: partName, boundary });
   }
 
+  plugin({ plugin, version }: PluginConfig): void {
+    this.call("using_plugin", { plugin, version });
+  }
+
   rules(part: Part, rules: Rules): void {
     this.call("with_matching_rules", { part, rules: rulesForFfi(rules) });
   }
@@ -210,7 +217,7 @@ function execute<T>(opts: PactV4Options, specification: string, interactions: Ca
  * decision 5). A message is served with no transport and answered as its parts.
  */
 export async function run<T>(
-  opts: Pick<PactV4Options, "consumer" | "provider" | "dir" | "spec" | "logLevel" | "host" | "port" | "engine">,
+  opts: Pick<PactV4Options, "consumer" | "provider" | "dir" | "spec" | "logLevel" | "host" | "port" | "pluginBridge" | "engine">,
   specification: string,
   interactions: Calls[],
   transport: string | undefined,
@@ -221,7 +228,7 @@ export async function run<T>(
   }
   const engine = await Engine.start(typeof opts.engine === "function" ? opts.engine() : await SubprocessPipe.start(opts.engine, opts.logLevel));
   try {
-    const config = { consumer: { name: opts.consumer }, provider: { name: opts.provider } };
+    const config = withPluginBridge<protocol.SessionConfig>({ consumer: { name: opts.consumer }, provider: { name: opts.provider } }, opts.pluginBridge);
     const { session } = await engine.call(Op.ConsumerSessionCreate, { config });
     const options = opts.host === undefined && opts.port === undefined ? {} : { options: { host: opts.host ?? "127.0.0.1", port: opts.port ?? 0 } };
     const endpoint = transport === undefined ? undefined : (await engine.call(Op.ConsumerSessionStartTransport, { session, transport, ...options })).endpoint;
@@ -404,10 +411,9 @@ export class UnconfiguredInteraction {
     return new InteractionWithRequest(this.opts, this.calls);
   }
 
-  usingPlugin(config: PluginConfig): never {
-    throw new Error(
-      `usingPlugin: the pact plugin '${config.plugin}' is refused, since pact-janus cannot load pact plugins (ADR 0045, ADR 0066 decision 6)`,
-    );
+  usingPlugin(config: PluginConfig): this {
+    this.calls.plugin(config);
+    return this;
   }
 }
 
@@ -448,6 +454,12 @@ class PartBuilder {
 
   body(contentType: string, body: Buffer): this {
     this.calls.call("with_binary_file", { part: this.#part, content_type: contentType, body: body.toString("base64") });
+    return this;
+  }
+
+  /** What the plugin that owns `contentType` makes of `contents`, JSON it defines. Follows `usingPlugin`. */
+  pluginContents(contentType: string, contents: string): this {
+    this.calls.call("interaction_contents", { part: this.#part, content_type: contentType, contents });
     return this;
   }
 }

@@ -40,6 +40,11 @@ pub struct Bridges {
 #[derive(Debug, Clone)]
 struct Served {
   component: String,
+  /// The version of the plugin that was loaded.
+  version: String,
+  /// Each content matcher's types, and the action it configures an interaction's contents through, when
+  /// its bridge has one (ADR 0115 decision 9).
+  configures: Vec<(Vec<String>, Option<String>)>,
   /// Each content matcher: the content types it claims, and the action it is reached through.
   matchers: Vec<(Vec<String>, String)>,
   /// Each content generator, likewise (ADR 0110 decision 7).
@@ -102,6 +107,18 @@ impl Bridges {
       let field_generators = of_type("generator").filter_map(keyed).collect();
       let matchers = of_type("content-matcher").filter_map(served_by).collect();
       let generators = of_type("content-generator").filter_map(served_by).collect();
+      let configures = of_type("content-matcher")
+        .filter_map(|entry| {
+          let (patterns, _) = served_by(entry)?;
+          let action = entry.get("configure").and_then(Value::as_str);
+          Some((patterns, action.map(str::to_string)))
+        })
+        .collect();
+      let version = described
+        .get("version")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
       let transports = of_type("transport")
         .filter_map(|entry| {
           let key = entry.get("key").and_then(Value::as_str)?;
@@ -117,6 +134,8 @@ impl Bridges {
         plugin.to_string(),
         Served {
           component: component.to_string(),
+          version,
+          configures,
           matchers,
           generators,
           transports,
@@ -131,6 +150,28 @@ impl Bridges {
   /// The component serving `plugin`, when the run has one.
   pub fn component(&self, plugin: &str) -> Option<&str> {
     self.served.get(plugin).map(|served| served.component.as_str())
+  }
+
+  /// The version of `plugin` its bridge loaded.
+  pub fn version(&self, plugin: &str) -> Option<&str> {
+    self.served.get(plugin).map(|served| served.version.as_str())
+  }
+
+  /// The first of `plugins` whose bridge has a content matcher claiming `content_type`, and the action it
+  /// configures an interaction's contents through, `None` when its bridge is too old to have one.
+  pub fn configures<'a>(
+    &'a self,
+    plugins: &'a [String],
+    content_type: &str,
+  ) -> Option<(&'a str, Option<&'a str>)> {
+    plugins.iter().find_map(|plugin| {
+      let served = self.served.get(plugin)?;
+      served
+        .configures
+        .iter()
+        .find(|(patterns, _)| patterns.iter().any(|pattern| claims(pattern, content_type)))
+        .map(|(_, action)| (plugin.as_str(), action.as_deref()))
+    })
   }
 
   /// The first of `plugins` whose bridge has a content matcher claiming `content_type`, and the action
@@ -722,7 +763,7 @@ fn request_generator(
   if !request.body.is_present() {
     return None;
   }
-  let generators = super::pact::body_generators(request)?;
+  let generators = super::pact::body_generators(&request.generators)?;
   let content_type = request.content_type()?.to_string();
   let (plugin, action) = bridges.generator(plugins, &content_type)?;
   Some(PluginGenerate {
@@ -755,6 +796,84 @@ fn configuration(needs: &PluginInteraction, pact: &[PactPlugin], plugin: &str, p
     .map(|named| named.configuration.clone())
     .unwrap_or_else(|| Value::Object(Map::new()));
   json!({ "interaction": interaction, "pact": pact })
+}
+
+/// A body a session has a component's action fill each time it serves it (ADR 0116 decision 4): which
+/// part's, the action, applied to the body as written, and its argument.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fill {
+  pub part: String,
+  pub action: String,
+  pub argument: Value,
+}
+
+/// The slot a [`Fill`] fills.
+pub const FILLED_SLOT: &str = "body";
+
+/// How the body that `needs` serves, its response's or its message's, is filled by the plugin that owns
+/// it, when it has generators and the plugin's bridge can apply them. `Err` names a field-level generator
+/// a plugin provides, which nothing fills when serving (ADR 0116 decision 5).
+pub fn fill(
+  needs: &PluginInteraction,
+  bridges: &Bridges,
+  pact_plugins: &[PactPlugin],
+) -> Result<Option<Fill>, String> {
+  let (part, body, content_type, generators) = match needs.inner.as_deref() {
+    Some(PactInteraction::Http(http)) => (
+      TRANSPORT_RESPONSE,
+      &http.response.body,
+      Some(super::pact::part_content_type(&http.response)),
+      &http.response.generators,
+    ),
+    Some(PactInteraction::Message(message)) => match &message.expected {
+      Some(expected) => (
+        super::pact::MESSAGE_PART,
+        &expected.contents,
+        expected.message_content_type(),
+        &expected.generators,
+      ),
+      None => return Ok(None),
+    },
+    _ => return Ok(None),
+  };
+  let content_type = content_type.map(|content_type| content_type.to_string());
+  let owned = body.is_present()
+    && content_type
+      .as_ref()
+      .is_some_and(|content_type| bridges.matcher(&needs.plugins, content_type).is_some());
+  for (category, generators) in &generators.categories {
+    // A plugin's own body is filled whole, whatever its generators are called.
+    if owned && *category == GeneratorCategory::BODY {
+      continue;
+    }
+    for generator in generators.values() {
+      if let Generator::Plugin { name, .. } = generator {
+        return Err(format!(
+          "the {part} has the generator '{name}', which a pact plugin provides at the field level, and \
+           nothing can fill it where the interaction is served (ADR 0116 decision 5)"
+        ));
+      }
+    }
+  }
+  let (true, Some(content_type), Some(generators)) =
+    (owned, content_type, super::pact::body_generators(generators))
+  else {
+    return Ok(None);
+  };
+  Ok(
+    bridges
+      .generator(&needs.plugins, &content_type)
+      .map(|(plugin, action)| Fill {
+        part: part.to_string(),
+        action: action.to_string(),
+        argument: json!({
+          "content-type": content_type,
+          "generators": generators,
+          "plugin-configuration": configuration(needs, pact_plugins, plugin, None),
+          "test-context": {},
+        }),
+      }),
+  )
 }
 
 /// The component a plugin's bridge is declared as (ADR 0106 decision 3).

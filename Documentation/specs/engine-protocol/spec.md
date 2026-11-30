@@ -594,6 +594,9 @@ Schema: [`schemas/v1/consumer-session.schema.json`](schemas/v1/consumer-session.
   a component that cannot be loaded — no loader for its source, a failed handshake, a name that
   collides — fails the `create` with `component-unavailable` naming it. They belong to the session
   and end with it.
+  `config.plugin-bridge` says how to start a bridge for each pact plugin a `using_plugin` step names, as
+  `verification/verify`'s `options.plugin-bridge` does (§8.3). It is loaded when a step first names the
+  plugin, and one that `components` declares is used instead.
   `config.redaction` is `{ add?, keep? }`, each a list of paths (`request.headers.x-api-key`;
   contract-file spec §5.6): `add` names members the contract records redacted beyond the ones the
   transport declares as credentials (component-interfaces spec §5.8), and `keep` names members to
@@ -650,6 +653,8 @@ Schema: [`schemas/v1/consumer-session.schema.json`](schemas/v1/consumer-session.
   | `message_given` | `description` |
   | `message_with_contents` | `content_type?` (default `text/plain`), `body` or `contents` (base64) |
   | `message_with_metadata_v2` | `name`, `value` |
+  | `using_plugin` | `plugin`, `version` |
+  | `interaction_contents` | `part`, `content_type`, `contents` |
 
   The steps build an HTTP interaction unless the first is one of the three that begin a message
   (staged plan S2.5c), which no later step may be. `new_async_message` and `new_message` begin an
@@ -666,6 +671,21 @@ Schema: [`schemas/v1/consumer-session.schema.json`](schemas/v1/consumer-session.
   ([ADR 0070](../../decisions/0070-port-pact-jvms-java-dsl-into-the-facade-and-submit-what-it-builds-as-ffi-calls.md)). `message_with_contents` and `message_with_metadata_v2` apply
   to an asynchronous message, and a call for another kind of interaction is refused, but for
   `message_with_metadata_v2` on a synchronous message, which the FFI ignores.
+
+  `using_plugin` and `interaction_contents` have a pact plugin configure the interaction, through its
+  bridge ([ADR 0115](../../decisions/0115-a-contract-records-a-plugin-interaction-as-its-bridges-operators-and-names-its-plugins.md)).
+  Each plugin the steps use is loaded before any step is applied, and its bridge stays for the session.
+  `interaction_contents` asks the first plugin this interaction uses that claims `content_type` to
+  configure `contents`, JSON the plugin defines, through the bridge's `configure-contents`, and sets up
+  its answer as `pactffi_interaction_contents` does for each kind of interaction. A type that no plugin
+  claims is set up as the FFI's core does. The pact configuration is what the plugin gave for this
+  interaction alone, and the contract names the plugin (contract-file spec §7.1). A response body or a
+  message that is the plugin's and has generators is filled through `generate-content` each time it is
+  served. The written octets are recorded, and served if it cannot be filled
+  ([ADR 0116](../../decisions/0116-a-plugin-owns-what-its-bridge-claims-and-a-mock-has-it-fill-its-own-bodies.md)).
+  A plugin's field-level generator there is `interaction-invalid`. What the plugin says is wrong is
+  `interaction-invalid`, pointing at the step. A plugin with no bridge, or a second version of one the
+  session has loaded, is `component-unavailable`, whose `details.why` is `no-bridge` or `version`.
 
   Two things differ from the FFI. A multipart boundary not given is derived from the part, so the
   same test records the same bytes on every run, and a part's `Content-Type` is the call's

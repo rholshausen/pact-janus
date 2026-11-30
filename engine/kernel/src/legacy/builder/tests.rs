@@ -3,7 +3,24 @@
 //! pact-js wrote through `pact_ffi`.
 
 use super::*;
+use crate::legacy::plugins::Bridges;
 use pretty_assertions::assert_eq;
+
+/// `build` and `interaction` for steps that use no plugin.
+fn build_plain(pact: &Value) -> Result<Building, Vec<Problem>> {
+  build(pact, &no_plugins(&Bridges::default())).map(|(built, _)| built)
+}
+
+fn interaction_plain(pact: &Value) -> Result<Built, Vec<Problem>> {
+  interaction(pact, &no_plugins(&Bridges::default()))
+}
+
+fn no_plugins(bridges: &Bridges) -> Plugins<'_> {
+  Plugins {
+    bridges,
+    actions: None,
+  }
+}
 
 /// The v4 form of the interaction `description` in a pact-js example's pact.
 fn recorded(example: &str, description: &str) -> Value {
@@ -56,7 +73,7 @@ fn built(steps: Value) -> Value {
 }
 
 fn built_as(specification: &str, steps: Value) -> Value {
-  let interaction = build(&json!({ "specification": specification, "steps": steps }))
+  let interaction = build_plain(&json!({ "specification": specification, "steps": steps }))
     .unwrap_or_else(|problems| panic!("{problems:?}"));
   comparable(interaction.to_json())
 }
@@ -78,7 +95,7 @@ fn recorded_message(pact: &str, description: &str) -> Value {
 
 /// A built message, its contents' JSON text read as the document it holds.
 fn built_message(specification: &str, steps: Value) -> Value {
-  let interaction = build(&json!({ "specification": specification, "steps": steps }))
+  let interaction = build_plain(&json!({ "specification": specification, "steps": steps }))
     .unwrap_or_else(|problems| panic!("{problems:?}"));
   message_documents(interaction.to_json())
 }
@@ -485,7 +502,7 @@ fn a_binary_body_keeps_a_content_type_header_already_set() {
 /// facade asks for none, and the body keeps its type.
 #[test]
 fn a_binary_body_can_be_typed_without_a_content_type_header() {
-  let interaction = build(&json!({ "specification": "V4", "steps": [
+  let interaction = build_plain(&json!({ "specification": "V4", "steps": [
     { "call": "upon_receiving", "description": "an order" },
     { "call": "with_request", "method": "GET", "path": "/orders/1" },
     { "call": "with_binary_body", "part": "response", "content_type": "application/json",
@@ -504,7 +521,7 @@ fn a_binary_body_can_be_typed_without_a_content_type_header() {
 
 #[test]
 fn a_content_type_header_that_is_not_a_boolean_is_refused() {
-  let problems = build(&json!({ "steps": [
+  let problems = build_plain(&json!({ "steps": [
     { "call": "upon_receiving", "description": "an order" },
     { "call": "with_binary_body", "part": "response", "content_type_header": "no",
       "body": BASE64.encode("{}") }
@@ -547,7 +564,7 @@ fn a_message_takes_a_binary_body_and_generators() {
 
 #[test]
 fn each_problem_points_at_its_step() {
-  let problems = build(&json!({ "steps": [
+  let problems = build_plain(&json!({ "steps": [
     { "call": "upon_receiving", "description": "broken" },
     { "call": "with_plugin_contents" },
     { "call": "with_header_v2", "part": "sideways", "name": "A", "value": "b" },
@@ -571,7 +588,7 @@ fn each_problem_points_at_its_step() {
 
 #[test]
 fn the_built_interaction_converts_as_upgrade_converts_the_pact() {
-  let converted = interaction(&json!({ "steps": steps(vec![
+  let converted = interaction_plain(&json!({ "steps": steps(vec![
     vec![
       json!({ "call": "given", "description": "a user with ID 1 exists" }),
       json!({ "call": "upon_receiving", "description": "a GET request for user 1" }),
@@ -720,7 +737,7 @@ fn message_contents_are_text_octets_or_integration_json_by_their_type() {
 
 #[test]
 fn a_call_for_another_kind_of_interaction_is_refused_pointing_at_it() {
-  let problems = build(&json!({ "steps": [
+  let problems = build_plain(&json!({ "steps": [
     { "call": "new_async_message", "description": "an event" },
     { "call": "with_request", "method": "GET", "path": "/" },
     { "call": "new_sync_message_interaction", "description": "too late" },
@@ -749,7 +766,7 @@ fn a_call_for_another_kind_of_interaction_is_refused_pointing_at_it() {
       ),
     ]
   );
-  let problems = build(&json!({ "steps": [
+  let problems = build_plain(&json!({ "steps": [
     { "call": "upon_receiving", "description": "a request" },
     { "call": "message_with_contents", "content_type": "text/plain", "body": "hi" }
   ] }))
@@ -764,7 +781,7 @@ fn a_call_for_another_kind_of_interaction_is_refused_pointing_at_it() {
 /// The example's message converts as `janus upgrade` converts pact-js's pact.
 #[test]
 fn the_built_message_converts_as_upgrade_converts_the_pact() {
-  let converted = interaction(&json!({ "steps": [
+  let converted = interaction_plain(&json!({ "steps": [
     { "call": "new_async_message", "description": "" },
     { "call": "message_given", "description": "an order has been placed" },
     { "call": "message_expects_to_receive", "description": "an OrderPlaced event" },

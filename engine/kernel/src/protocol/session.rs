@@ -3,8 +3,10 @@
 //! there is no per-object cleanup call (spec §7.1).
 
 use super::background::{Background, SpawnError, Task};
+use super::contributions::Contributions;
 use super::events::Stream;
 use super::exchange::{self, ArmedExchange, Exchange};
+use super::frame::EngineError;
 
 /// The terminal event of a consumer session's stream (spec §9.6), which `finalise` appends.
 pub(crate) const FINISHED_EVENT: &str = "consumer-session/finished";
@@ -14,6 +16,8 @@ use crate::component::{ComponentError, Parts, Start, Stop, TransportComponent, U
 use crate::contract::{self, Contract, Party};
 use crate::error::Problem;
 use crate::interaction_spec::{self, InteractionSpec, InteractionSpecError};
+use crate::legacy::pact::PactPlugin;
+use crate::legacy::plugins::{self as legacy_plugins, Bridges, Fill};
 use crate::plan::{self, Assignment, Plan};
 use crate::redaction::{self, Redaction};
 use crate::variant::generate::Generated;
@@ -98,6 +102,10 @@ struct Converted {
   /// What the contract records as the base variant's values: the example as `upgrade` records it,
   /// so a verifier replays the request today's verifier sends, octets and all.
   recorded: BTreeMap<String, contract::ValuePart>,
+  /// The pact plugins it was configured with, which its contract names (ADR 0115).
+  plugins: Vec<PactPlugin>,
+  /// How a plugin fills the body it owns each time it is served (ADR 0116 decision 4).
+  fill: Option<Arc<Fill>>,
 }
 
 /// The test's verdict on one variant (ADR 0064 decision 1): whether it passed, and what it failed
@@ -264,6 +272,10 @@ pub(crate) struct ConsumerSession {
   /// The stream each arrival's outcome is told on, when `create` asked for one (spec §9.6, staged
   /// plan S3.5). `finalise` closes it.
   events: Option<Arc<Stream>>,
+  /// How to start a pact plugin's bridge, and the version of each plugin a `using_plugin` step had one
+  /// started for (ADR 0115 decision 9).
+  plugin_bridge: Option<Value>,
+  plugin_versions: BTreeMap<String, String>,
 }
 
 /// Why `add-interaction` refused an interaction: it is malformed (`interaction-invalid`), or it
@@ -302,7 +314,82 @@ impl ConsumerSession {
       refused: Vec::new(),
       redaction: Arc::new(redaction),
       events: None,
+      plugin_bridge: None,
+      plugin_versions: BTreeMap::new(),
     }
+  }
+
+  /// How to start a bridge for each pact plugin a `using_plugin` step names.
+  pub fn bridge_plugins(&mut self, bridge: Option<Value>) {
+    self.plugin_bridge = bridge;
+  }
+
+  /// What the session's components contribute, the bridges loaded so far included.
+  pub fn contributions(&self) -> Arc<Contributions> {
+    self.scope.contributions()
+  }
+
+  /// Load a bridge for each of `wanted`'s plugins, by name and version, that the session has none for
+  /// (ADR 0115 decision 9). One its project declared is used as it is. A session has one bridge for each
+  /// plugin, so a second version of one is refused.
+  pub fn use_plugins(&mut self, wanted: &[(String, String)]) -> Result<(), EngineError> {
+    for (name, version) in wanted {
+      let refused = |why: &str, message: String| {
+        EngineError::pact_plugin_refused(std::slice::from_ref(name), why, message)
+      };
+      match self.plugin_versions.get(name) {
+        Some(loaded) if loaded == version => continue,
+        Some(loaded) => {
+          return Err(refused(
+            "version",
+            format!(
+              "this session loaded the pact plugin '{name}' at version '{loaded}', and has one bridge for \
+               each plugin, so it cannot use version '{version}' as well"
+            ),
+          ));
+        }
+        None => {}
+      }
+      if Bridges::read(self.contributions().capabilities())
+        .version(name)
+        .is_some()
+      {
+        continue;
+      }
+      let plugin = PactPlugin {
+        name: name.clone(),
+        version: version.clone(),
+        configuration: Value::Null,
+      };
+      let declarations = self
+        .plugin_bridge
+        .as_ref()
+        .map(|bridge| legacy_plugins::declarations([std::slice::from_ref(&plugin)], &[], bridge))
+        .unwrap_or_default();
+      if declarations.is_empty() {
+        return Err(refused(
+          "no-bridge",
+          format!(
+            "this interaction uses the pact plugin '{name}', and this session has no bridge for it: a \
+             session starts janus-plugin-bridge for each plugin used when its host says where the bridge \
+             is (an SDK's plugin bridge option, or else JANUS_PLUGIN_BRIDGE)"
+          ),
+        ));
+      }
+      let loaded = self
+        .scope
+        .extend(&declarations)
+        .map_err(|unavailable| EngineError::component_unresolved(&unavailable))?;
+      for bridge in loaded {
+        if let Some(transport) = &bridge.transport {
+          for kind in &bridge.transport_kinds {
+            Arc::make_mut(&mut self.redaction).or_credentials(kind, &transport.credential_members());
+          }
+        }
+      }
+      self.plugin_versions.insert(name.clone(), version.clone());
+    }
+    Ok(())
   }
 
   /// Tell each arrival's outcome on `events` (spec §9.6), from the next transport started.
@@ -430,11 +517,10 @@ impl ConsumerSession {
   /// values, as `upgrade` does.
   pub fn add_converted_interaction(
     &mut self,
-    interaction: &Value,
-    example: &BTreeMap<String, contract::ValuePart>,
-    written: &BTreeMap<String, Vec<u8>>,
+    built: &crate::legacy::builder::Built,
   ) -> Result<String, AddInteractionError> {
-    let handle = self.add_interaction(interaction)?;
+    let (example, written) = (&built.example, &built.written);
+    let handle = self.add_interaction(&built.spec)?;
     let content = self.scope.content();
     if let Some(entry) = self.interactions.get_mut(&handle) {
       // The example's slots as a mock serves them, over what the shapes generate. A body no generator
@@ -467,6 +553,8 @@ impl ConsumerSession {
       entry.converted = Some(Converted {
         served: Arc::new(served),
         recorded: example.clone(),
+        plugins: built.plugins.clone(),
+        fill: built.fill.clone().map(Arc::new),
       });
     }
     Ok(handle)
@@ -505,14 +593,12 @@ impl ConsumerSession {
     let thread_exchange = Arc::clone(&exchange);
     let thread_instance = instance.clone();
     let content = self.scope.content();
-    let contributions = self.scope.contributions();
     let spawned = background.spawn(
       &format!("janus exchange {instance}"),
       Box::new(move || {
         exchange::run(
           thread_component,
           content,
-          contributions,
           thread_instance,
           thread_stop,
           thread_exchange,
@@ -686,6 +772,16 @@ impl ConsumerSession {
         handle,
         variant_id,
       );
+      let delivered = exchange::fill_body(
+        delivered,
+        entry
+          .converted
+          .as_ref()
+          .and_then(|converted| converted.fill.as_deref()),
+        contributions.as_ref(),
+        handle,
+        variant_id,
+      );
       let parts = exchange::wire_parts(
         &delivered,
         &entry.content_types,
@@ -721,6 +817,11 @@ impl ConsumerSession {
           provider_state: Arc::clone(&arming.provider_state),
           redacted: Arc::clone(&redacted),
           secrets: Arc::clone(&secrets),
+          contributions: Arc::clone(&contributions),
+          fill: entry
+            .converted
+            .as_ref()
+            .and_then(|converted| converted.fill.clone()),
         });
       }
     }
@@ -883,6 +984,7 @@ impl ConsumerSession {
       return Ok(None);
     }
     let mut interactions = Vec::with_capacity(self.order.len());
+    let mut plugin_configurations = BTreeMap::new();
     for handle in &self.order {
       let entry = &self.interactions[handle];
       let Some(selected) = &entry.selection else {
@@ -933,6 +1035,10 @@ impl ConsumerSession {
           report: report_to_map(&selected.report),
         },
       };
+      // Its plugins, and their configuration stored by its digest (ADR 0115 decision 3).
+      if let Some(converted) = &entry.converted {
+        crate::legacy::recorded::record(&mut interaction, &converted.plugins, &mut plugin_configurations);
+      }
       // Credentials are never recorded (ADR 0074 decision 4), unless the session kept them.
       let kind = entry.spec.transport.as_ref().map(|t| t.kind.as_str());
       crate::legacy::recorded::redact(&mut interaction, &self.redaction.recorded(kind));
@@ -952,7 +1058,7 @@ impl ConsumerSession {
       consumer: self.consumer.clone(),
       provider: self.provider.clone(),
       interactions,
-      plugin_configurations: None,
+      plugin_configurations: (!plugin_configurations.is_empty()).then_some(plugin_configurations),
       metadata: metadata(self.scope.recorded()),
     }))
   }

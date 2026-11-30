@@ -2,7 +2,7 @@
 //!
 //! The bridge is a component named `pact-plugin-<name>`, at the plugin's own version, implementing the
 //! matcher interface, and the transport interface when the plugin has a transport. What it contributes is
-//! only what it can be called for: a content matcher becomes the action `<component>:compare-contents`, a
+//! only what it can be called for: a content matcher becomes the actions `<component>:compare-contents` and `:configure-contents`, a
 //! content generator `<component>:generate-content`, a transport a kind the bridge drives, whose
 //! verdict `<component>:verdict` reads (ADR 0111), and an interface version 2 plugin's field-level
 //! matchers and generators `<component>:match-field` and `<component>:generate-field` (ADR 0113). Every catalogue entry, bridged or not, is described under
@@ -32,6 +32,11 @@ impl Plugin {
 
   pub fn compare_contents(&self) -> String {
     format!("{}:compare-contents", self.component())
+  }
+
+  /// The action a content matcher configures an interaction's contents through (ADR 0115 decision 9).
+  pub fn configure_contents(&self) -> String {
+    format!("{}:configure-contents", self.component())
   }
 
   /// The action a content generator is reached through (ADR 0110 decision 7).
@@ -129,6 +134,7 @@ pub fn usable_kind(key: &str) -> bool {
 /// The handshake a bridge answers `component/hello` with, for `plugin` and its catalogue.
 pub fn handshake(plugin: &Plugin, entries: &[Entry]) -> Value {
   let compare_contents = plugin.compare_contents();
+  let configure_contents = plugin.configure_contents();
   let generate_content = plugin.generate_content();
   let verdict = plugin.verdict();
   let match_field = plugin.match_field();
@@ -158,6 +164,7 @@ pub fn handshake(plugin: &Plugin, entries: &[Entry]) -> Value {
       }
       if entry.kind == "content-matcher" {
         described.insert("action".to_string(), json!(compare_contents));
+        described.insert("configure".to_string(), json!(configure_contents));
       }
       if entry.kind == "content-generator" {
         described.insert("action".to_string(), json!(generate_content));
@@ -178,6 +185,7 @@ pub fn handshake(plugin: &Plugin, entries: &[Entry]) -> Value {
     .collect();
   let actions: Vec<Value> = [
     (matches_contents, compare_contents),
+    (matches_contents, configure_contents),
     (generates_contents, generate_content),
     (!kinds.is_empty(), verdict),
     (matches_fields, match_field),
@@ -279,6 +287,7 @@ mod tests {
       json!({
         "actions": [
           { "name": "pact-plugin-protobuf:compare-contents" },
+          { "name": "pact-plugin-protobuf:configure-contents" },
           { "name": "pact-plugin-protobuf:generate-content" },
           { "name": "pact-plugin-protobuf:verdict" }
         ],
@@ -311,6 +320,7 @@ mod tests {
           "key": "protobuf",
           "content-types": ["application/protobuf", "application/grpc"],
           "action": "pact-plugin-protobuf:compare-contents",
+          "configure": "pact-plugin-protobuf:configure-contents",
           "values": { "content-types": "application/protobuf;application/grpc" }
         },
         {

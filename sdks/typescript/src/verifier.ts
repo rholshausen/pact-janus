@@ -72,16 +72,12 @@ export interface StateHandler {
 export type RequestFilter = (request: Record<string, unknown>) => unknown;
 
 /**
- * The run's options, with `plugin-bridge` added as `janus verify` sends it when they have none and a
- * bridge is named (ADR 0110 decision 6, ADR 0112 decision 5). Nothing is checked: whether the bridge
- * starts is the engine's answer, when a pact needs it.
+ * A request's options or a session's config, with `plugin-bridge` added as `janus verify` sends it when
+ * they have none and a bridge is named (ADR 0110 decision 6, ADR 0112 decision 5). Nothing is checked:
+ * whether the bridge starts is the engine's answer, when a plugin is needed.
  */
-function withPluginBridge(
-  options: protocol.VerifyOptions,
-  named: string | undefined,
-  env: NodeJS.ProcessEnv = process.env,
-): protocol.VerifyOptions {
-  const program = named || env.JANUS_PLUGIN_BRIDGE || undefined;
+export function withPluginBridge<T extends { "plugin-bridge"?: protocol.PluginBridge }>(options: T, named: string | undefined): T {
+  const program = named || process.env.JANUS_PLUGIN_BRIDGE || undefined;
   if (options["plugin-bridge"] !== undefined || program === undefined) {
     return options;
   }

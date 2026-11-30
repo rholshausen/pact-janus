@@ -398,6 +398,14 @@ Three sources are the source of truth and take precedence over this file when th
 > `janus upgrade` needs the bridge (`options.plugin-bridge`) to convert such an interaction, and drops it
 > otherwise. Write an interaction through `legacy::recorded::redact`, which also redacts the credentials
 > inside a transport's pact. S1.1's harness compares the `plugins/` fixtures' contracts too.
+> S5.2f2 (ADR 0116) is built: a plugin a pact names owns every body and `transport` its bridge claims, not
+> only what `pluginConfiguration` names, which MATT's plugin leaves out. Pass a v1–v4 interaction through
+> `legacy::plugins::settle` before `bridged`. A consumer session given `config.plugin-bridge` loads a
+> plugin's bridge at a `using_plugin` step, and `interaction_contents` has it configure the interaction
+> (`legacy/builder/plugin.rs`, the bridge's `configure-contents`). An armed variant carries the components
+> its plan runs, and a mock has a plugin fill its own body for each reply. `pact-janus/pact` has pact-js's
+> `usingPlugin`, `pluginContents` and `withPluginContents`; `sdks/typescript/test/plugins.test.ts` needs
+> `JANUS_PLUGIN_BRIDGE` and `PACT_PLUGIN_DIR`, and skips without them unless `JANUS_PLUGINS_REQUIRED` is set.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -666,7 +674,7 @@ Its conformance cases need the pinned plugins and a built `janus`, as CI's `rust
 not needed; `jq` and `curl` are):
 
 ```bash
-.github/scripts/pact-plugins.sh <dir>                    # the pinned csv, protobuf and creditcard plugins, digests checked
+.github/scripts/pact-plugins.sh <dir>                    # the pinned csv, protobuf, creditcard and matt plugins, digests checked
 cp -r plugin-bridge/tests/fixtures/plugins/lines-0.1.0 <dir>/
 (cd plugin-bridge && cargo build)
 JANUS_PLUGIN_BRIDGE=$PWD/plugin-bridge/target/debug/janus-plugin-bridge PACT_PLUGIN_DIR=<dir> PACT_DO_NOT_TRACK=true \

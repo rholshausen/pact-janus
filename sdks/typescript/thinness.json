@@ -49,7 +49,7 @@
     "idiomatic": 1400,
     "embedding": 400,
     "loopback": 80,
-    "facade": 1550,
+    "facade": 1580,
     "integration": 60
   }
 }

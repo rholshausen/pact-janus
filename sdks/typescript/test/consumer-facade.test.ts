@@ -4,7 +4,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Matchers, Pact, PactV3 } from "../src/facade/pact.js";
 import { contractDir } from "./examples/support.js";
 
@@ -38,11 +38,29 @@ describe("what has no conversion", () => {
 
   it("is refused at the call, by name", () => {
     expect(() => new Pact({ ...options(dir), tls: true })).toThrow(/tls/);
-    expect(() => new Pact(options(dir)).addInteraction().usingPlugin({ plugin: "protobuf", version: "0.4" })).toThrow(/'protobuf'/);
-    expect(() => new Pact(options(dir)).addAsynchronousInteraction().usingPlugin({ plugin: "protobuf", version: "0.4" })).toThrow(/'protobuf'/);
-    expect(() => new Pact(options(dir)).addSynchronousInteraction("a plugin message").usingPlugin({ plugin: "protobuf", version: "0.4" })).toThrow(/'protobuf'/);
   });
 
+  // `plugins.test.ts` has the rest of the plugin API, which needs a bridge and plugins.
+  it("is refused when the test runs, naming the plugin, when no bridge is named", async () => {
+    vi.stubEnv("JANUS_PLUGIN_BRIDGE", "");
+    try {
+      const plugin = { plugin: "protobuf", version: "0.4" };
+      const pact = new Pact(options(dir));
+      const http = pact
+        .addInteraction()
+        .uponReceiving("a plugin request")
+        .usingPlugin(plugin)
+        .withRequest("GET", "/")
+        .willRespondWith(200, (builder) => {
+          builder.pluginContents("application/protobuf", "{}");
+        });
+      await expect(http.executeTest(async () => undefined)).rejects.toThrow(/pact plugin 'protobuf'.*no bridge/);
+      const message = pact.addSynchronousInteraction("a plugin message").usingPlugin(plugin).withPluginContents("{}", "application/protobuf");
+      await expect(message.executeTest(async () => undefined)).rejects.toThrow(/pact plugin 'protobuf'.*no bridge/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 // ADR 0069 (staged plan S2.13): every interaction pact-js would serve is armed at once, each for

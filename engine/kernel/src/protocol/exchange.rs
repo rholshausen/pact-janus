@@ -23,7 +23,8 @@ use crate::common::ContentTypes;
 use crate::component::{
   ContentComponent, ContentSlots, Dispose, Inbound, Part, Parts, PollInbound, Reply, TransportComponent,
 };
-use crate::plan::{Plan, Status, execute_with, outcome};
+use crate::legacy::plugins::{FILLED_SLOT, Fill};
+use crate::plan::{ActionApplier, NodeResult, Plan, RuntimeValue, Status, execute_with, outcome};
 use crate::variant::generate::Generated;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -61,6 +62,11 @@ pub(crate) struct ArmedExchange {
   /// interaction's own examples (ADR 0074 decision 7).
   pub redacted: Arc<Vec<crate::redaction::Member>>,
   pub secrets: Arc<crate::redaction::Secrets>,
+  /// What runs the plan's component actions: the session's when the variant was armed, which may have
+  /// been loaded since the transport started (ADR 0115 decision 9).
+  pub contributions: Arc<Contributions>,
+  /// The body a component's action fills each time it is served, when one does (ADR 0116 decision 4).
+  pub fill: Option<Arc<Fill>>,
 }
 
 /// Shared between `serve_variant` (arms) and this module's background loop (matches, replies,
@@ -159,7 +165,6 @@ const POLL_TIMEOUT_MS: u64 = 200;
 pub(crate) fn run(
   transport: Arc<dyn TransportComponent>,
   content: Option<Arc<dyn ContentComponent>>,
-  contributions: Arc<Contributions>,
   instance: String,
   stop: Arc<AtomicBool>,
   exchange: Arc<Exchange>,
@@ -185,7 +190,6 @@ pub(crate) fn run(
     handle_arrival(
       transport.as_ref(),
       content.as_deref(),
-      &contributions,
       &instance,
       inbound,
       &exchange,
@@ -243,7 +247,6 @@ fn passed_actions(executed: &crate::plan::Executed) -> usize {
 pub(crate) fn handle_arrival(
   transport: &dyn TransportComponent,
   content: Option<&dyn ContentComponent>,
-  contributions: &Contributions,
   instance: &str,
   inbound: Inbound,
   exchange: &Exchange,
@@ -297,7 +300,7 @@ pub(crate) fn handle_arrival(
         detection
           .as_ref()
           .map(|detection| detection as &dyn crate::plan::ContentDetector),
-        Some(contributions),
+        Some(armed.contributions.as_ref()),
       );
       let request_subtree = find_container(&executed, &names.initiating).unwrap_or(&executed);
       let (status, mismatches) = outcome(request_subtree);
@@ -443,14 +446,61 @@ pub(crate) fn handle_arrival(
 /// produces nothing leaves the armed value, and says so in the log. A reply with no generators is the
 /// armed one, shared rather than copied.
 fn fresh_reply(armed: &ArmedExchange, answering: &str) -> Arc<Payload> {
-  fill_fresh(
+  let fresh = fill_fresh(
     &armed.response_parts,
     &armed.fresh,
     &[answering],
     &armed.provider_state,
     &armed.handle,
     &armed.variant_id,
+  );
+  fill_body(
+    fresh,
+    armed.fill.as_deref(),
+    armed.contributions.as_ref(),
+    &armed.handle,
+    &armed.variant_id,
   )
+}
+
+/// `payload` with the body `fill` names replaced by what its action makes of it (ADR 0116 decision 4). An
+/// action that makes no body leaves the one that was written, and the log says so.
+pub(crate) fn fill_body(
+  payload: Arc<Payload>,
+  fill: Option<&Fill>,
+  actions: &dyn ActionApplier,
+  handle: &str,
+  variant: &str,
+) -> Arc<Payload> {
+  let Some(fill) = fill else {
+    return payload;
+  };
+  let Some(Generated::Octets(written)) = payload.get(&fill.part).and_then(|slots| slots.get(FILLED_SLOT))
+  else {
+    return payload;
+  };
+  let applied = actions.apply(
+    &fill.action,
+    &[
+      RuntimeValue::Bytes(written.clone()),
+      RuntimeValue::from_json(&fill.argument),
+    ],
+    Some(&format!("$.{}.{FILLED_SLOT}", fill.part)),
+  );
+  let message = match applied {
+    Some(NodeResult::Value(RuntimeValue::Bytes(body))) => {
+      let mut filled = Payload::clone(&payload);
+      if let Some(slots) = filled.get_mut(&fill.part) {
+        slots.insert(FILLED_SLOT.to_string(), Generated::Octets(body));
+      }
+      return Arc::new(filled);
+    }
+    Some(NodeResult::Error { message, .. }) => message,
+    Some(_) => "it answered with something that is not a body".to_string(),
+    None => "no component in this session contributes it".to_string(),
+  };
+  tracing::warn!(handle, variant, action = %fill.action, %message, "the body was not filled; the one that was written was served");
+  payload
 }
 
 /// Every part of an armed payload with its generators' fresh values filled, as a reply's are: what

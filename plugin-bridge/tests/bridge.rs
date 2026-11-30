@@ -199,6 +199,7 @@ fn the_handshake_is_the_plugins_catalogue_translated() {
       "contributes": {
         "actions": [
           { "name": "pact-plugin-lines:compare-contents" },
+          { "name": "pact-plugin-lines:configure-contents" },
           { "name": "pact-plugin-lines:verdict" }
         ],
         "transports": [{
@@ -222,6 +223,7 @@ fn the_handshake_is_the_plugins_catalogue_translated() {
               "key": "lines",
               "content-types": ["text/x-lines", "application/x-lines\\+text"],
               "action": "pact-plugin-lines:compare-contents",
+              "configure": "pact-plugin-lines:configure-contents",
               "values": { "content-types": "text/x-lines;application/x-lines\\+text" }
             },
             {
@@ -650,7 +652,7 @@ fn a_plugin_transport_prepares_its_request_and_replies_with_the_plugins_verdict(
     );
   }
 
-  // It drives the plugin's transports, of the kinds the plugin has, and serves none yet (S5.2f).
+  // It drives the plugin's transports, of the kinds the plugin has, and serves none yet (S5.2f3).
   let mut bridge = Bridge::start_in(plugins.path(), &["protobuf", "0.8.1"]);
   bridge.call("component/hello", json!({ "component-protocol-versions": [1] }));
   let serve = bridge.call(

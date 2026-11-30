@@ -26,6 +26,9 @@
                 "name": "pact-plugin-protobuf:compare-contents"
               },
               {
+                "name": "pact-plugin-protobuf:configure-contents"
+              },
+              {
                 "name": "pact-plugin-protobuf:generate-content"
               },
               {
@@ -70,7 +73,8 @@
                     "application/protobuf",
                     "application/grpc"
                   ],
-                  "action": "pact-plugin-protobuf:compare-contents"
+                  "action": "pact-plugin-protobuf:compare-contents",
+                  "configure": "pact-plugin-protobuf:configure-contents"
                 },
                 {
                   "type": "transport",

@@ -247,7 +247,7 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then root="$(cygpath -m "$PWD")" exe=".exe"; fi
           export PACT_PLUGIN_DIR="$JANUS_PACT_PLUGINS" PACT_DO_NOT_TRACK=true
           export JANUS_PLUGIN_BRIDGE="$root/plugin-bridge/target/debug/janus-plugin-bridge$exe"
-          for plugin in lines csv protobuf creditcard; do
+          for plugin in lines csv protobuf creditcard matt; do
             "target/debug/janus$exe" component check --config plugin-bridge/conformance/plugins.janus.yaml \
               "pact-plugin-$plugin" "plugin-bridge/conformance/$plugin"
           done
@@ -312,6 +312,23 @@ jobs:
         # verifier's CLI takes no request filter, so the harness cannot compare this: its fixtures
         # compare `--header`. The test skips wherever JANUS_AREA_CALCULATOR is unset.
         run: cargo test --package pact_janus_cli --test cli -- verify_filters_a_plugin_transports_request
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: sdks/typescript/package-lock.json
+      - name: pact-js's plugin example, recorded and verified
+        # S5.2f2 (ADR 0115, ADR 0116): pact-js's plugin API on the TypeScript facade, with the engine, the
+        # bridge and the pinned MATT and CSV plugins. The test skips where the plugins are not set, so
+        # JANUS_PLUGINS_REQUIRED makes it fail here instead.
+        working-directory: sdks/typescript
+        run: |
+          npm ci
+          cargo build --package pact_janus_cli --bin janus-engine
+          JANUS_ENGINE="$GITHUB_WORKSPACE/target/debug/janus-engine" npx vitest run test/plugins.test.ts
+        env:
+          JANUS_PLUGINS_REQUIRED: "1"
+          PACT_DO_NOT_TRACK: "true"
       - name: Publish to the broker, and verify from it
         # `janus publish` a pact and a Janus contract, then `janus verify --broker-url` over what the
         # broker serves back (S1.3); and both behind basic auth and a bearer token, at trace, failing

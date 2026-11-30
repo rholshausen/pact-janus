@@ -25,6 +25,9 @@
                 "name": "pact-plugin-csv:compare-contents"
               },
               {
+                "name": "pact-plugin-csv:configure-contents"
+              },
+              {
                 "name": "pact-plugin-csv:generate-content"
               }
             ]
@@ -54,7 +57,8 @@
                     "text/csv",
                     "application/csv"
                   ],
-                  "action": "pact-plugin-csv:compare-contents"
+                  "action": "pact-plugin-csv:compare-contents",
+                  "configure": "pact-plugin-csv:configure-contents"
                 }
               ]
             }

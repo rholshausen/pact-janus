@@ -8,7 +8,7 @@
 // 8a8f27a9: src/v4/message/, src/messageConsumerPact.ts and src/dsl/message.ts.
 
 import { received, type ReceivedMessage } from "../message.js";
-import { Calls, rulesForFfi, run, type JsonMap, type PactV4Options, type Part, type Rules, type Served } from "./consumer.js";
+import { Calls, rulesForFfi, run, type JsonMap, type PactV4Options, type Part, type PluginConfig, type Rules, type Served } from "./consumer.js";
 
 export type AnyJson = boolean | number | string | null | AnyJson[] | { [key: string]: AnyJson };
 export type Metadata = Record<string, unknown>;
@@ -45,12 +45,6 @@ export interface ConcreteMessage {
 export type MessageConsumer = (m: ConcreteMessage) => Promise<unknown>;
 export type V4MessageConsumer = (m: AsynchronousMessage) => Promise<unknown>;
 
-/** pact-js's message `PluginConfig`, whose use is refused. */
-interface PluginConfig {
-  plugin: string;
-  version: string;
-}
-
 /** ramda's `isEmpty`, which pact-js's V4 builders check with. */
 function isEmpty(value: unknown): boolean {
   return value === "" || (Array.isArray(value) && value.length === 0) || (isObject(value) && Object.keys(value).length === 0);
@@ -65,10 +59,17 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value) && !Buffer.isBuffer(value);
 }
 
-function refusePlugin(config: PluginConfig): never {
-  throw new Error(
-    `usingPlugin: the pact plugin '${config.plugin}' is refused, since pact-janus cannot load pact plugins (ADR 0045, ADR 0066 decision 6)`,
-  );
+/** A plugin's contents as pact-js hands them: JSON as its document, text as text, and any other type's octets in base64. */
+function pluginContent(message: ReceivedMessage, contentType: string): AnyJson {
+  if (/[/+]json\s*(;|$)/i.test(contentType)) {
+    return message.json() as AnyJson;
+  }
+  return /^\s*text\/|[/+]xml\s*(;|$)/i.test(contentType) ? message.text() : Buffer.from(message.body).toString("base64");
+}
+
+/** A synchronous message as pact-js hands it: each half's octets. */
+function halves(message: ReceivedMessage): SynchronousMessage {
+  return { Request: { content: Buffer.from(message.request?.body ?? []) }, Response: [{ content: Buffer.from(message.body) }] };
 }
 
 /** What pact-js's reified contents are: octets the test gave as octets, a JSON body as its document, any other as text. */
@@ -103,8 +104,43 @@ function jsonContent(content: unknown): string {
   return JSON.stringify(content);
 }
 
+/** What follows a message's `usingPlugin`; `hand` makes what its test is handed. */
+export class MessageWithPlugin<M> {
+  readonly #opts: PactV4Options;
+  readonly #calls: Calls;
+  readonly #hand: (message: ReceivedMessage, contentType: string) => M;
+
+  constructor(opts: PactV4Options, calls: Calls, hand: (message: ReceivedMessage, contentType: string) => M) {
+    this.#opts = opts;
+    this.#calls = calls;
+    this.#hand = hand;
+  }
+
+  usingPlugin(config: PluginConfig): this {
+    this.#calls.plugin(config);
+    return this;
+  }
+
+  expectsToReceive(description: string): this {
+    this.#calls.call("message_expects_to_receive", { description });
+    return this;
+  }
+
+  withPluginContents(contents: string, contentType: string) {
+    this.#calls.call("interaction_contents", { part: "request", content_type: contentType, contents });
+    return {
+      executeTest: <T>(integrationTest: (m: M) => Promise<T>): Promise<T | undefined> =>
+        run(this.#opts, "V4", [this.#calls], undefined, (served) => integrationTest(this.#hand(delivered(served), contentType))),
+      /** Refused: a plugin's own mock server is not started yet. */
+      startTransport: (transport: string): never => {
+        throw new Error(`startTransport: pact-janus cannot start the '${transport}' plugin's mock server yet (staged plan S5.2f3)`);
+      },
+    };
+  }
+}
+
 /** What the V4 message builders share before their contents: the states and the decorations. */
-class UnconfiguredMessage {
+abstract class UnconfiguredMessage<M> {
   protected readonly opts: PactV4Options;
   protected readonly calls: Calls;
   readonly #given: string;
@@ -142,17 +178,24 @@ class UnconfiguredMessage {
     return this;
   }
 
-  usingPlugin(config: PluginConfig): never {
-    return refusePlugin(config);
+  usingPlugin(config: PluginConfig): MessageWithPlugin<M> {
+    return new MessageWithPlugin(this.opts, this.calls, (message, contentType) => this.hand(message, contentType)).usingPlugin(config);
   }
+
+  /** What a plugin message's test is handed. */
+  protected abstract hand(message: ReceivedMessage, contentType: string): M;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Asynchronous messages
 
-export class UnconfiguredAsynchronousMessage extends UnconfiguredMessage {
+export class UnconfiguredAsynchronousMessage extends UnconfiguredMessage<AsynchronousMessage> {
   constructor(opts: PactV4Options, calls: Calls) {
     super(opts, calls, "message_given");
+  }
+
+  protected hand(message: ReceivedMessage, contentType: string): AsynchronousMessage {
+    return { contents: { content: pluginContent(message, contentType) }, metadata: { ...message.metadata } };
   }
 
   expectsToReceive(description: string, builder: (builder: AsynchronousMessageBuilder) => void): AsynchronousMessageWithContent {
@@ -216,9 +259,13 @@ export class AsynchronousMessageWithContent {
 // ---------------------------------------------------------------------------------------------
 // Synchronous messages
 
-export class UnconfiguredSynchronousMessage extends UnconfiguredMessage {
+export class UnconfiguredSynchronousMessage extends UnconfiguredMessage<SynchronousMessage> {
   constructor(opts: PactV4Options, calls: Calls) {
     super(opts, calls, "given");
+  }
+
+  protected hand(message: ReceivedMessage): SynchronousMessage {
+    return halves(message);
   }
 
   withRequest(builder: (builder: SynchronousMessagePartBuilder) => void): SynchronousMessageWithRequest {
@@ -285,13 +332,7 @@ export class SynchronousMessageWithResponse {
 
   /** The test is handed each half's octets, its one response being the first, which a contract keeps (ADR 0067). */
   executeTest<T>(integrationTest: (m: SynchronousMessage) => Promise<T>): Promise<T | undefined> {
-    return run(this.#opts, "V4", [this.#calls], undefined, (served) => {
-      const message = delivered(served);
-      return integrationTest({
-        Request: { content: Buffer.from(message.request?.body ?? []) },
-        Response: [{ content: Buffer.from(message.body) }],
-      });
-    });
+    return run(this.#opts, "V4", [this.#calls], undefined, (served) => integrationTest(halves(delivered(served))));
   }
 }
 

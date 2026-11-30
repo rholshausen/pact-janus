@@ -6,7 +6,7 @@
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Verifier, MessageProviderPact } from "../src/facade/verifier.js";
 import { ScriptedPipe } from "./conformance/scripted-engine.js";
 import { json, serve, type Provider } from "./examples/support.js";
@@ -31,6 +31,14 @@ async function pactFile(document: unknown = pact): Promise<string> {
 }
 
 describe("pact-js's options", () => {
+  // The verifier sends a bridge this names, and these tests compare every option it sends.
+  beforeEach(() => {
+    vi.stubEnv("JANUS_PLUGIN_BRIDGE", "");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("are a broker source and publishing options, as S1.13 maps the CLI's", async () => {
     const pipe = new ScriptedPipe();
     await new Verifier({

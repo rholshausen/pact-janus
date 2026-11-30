@@ -3186,6 +3186,32 @@ The component model, opened to the ecosystem.
       `config.plugin-bridge` on a consumer session, the bridge's `configure-contents`, the HTTP mock and
       messages handed to the test, and pact-js's `usingPlugin`, `pluginContents` and `withPluginContents`.
       *Exit:* S5.2f's.
+      *Done 2026-11-30* (ADR 0115, and [ADR 0116](decisions/0116-a-plugin-owns-what-its-bridge-claims-and-a-mock-has-it-fill-its-own-bodies.md)):
+      - Found on the way: `janus verify` had given wrong verdicts on plugin pacts since S5.2d, one of them
+        a false pass. ADR 0045 decided from the pact which interactions need a plugin, and a plugin that
+        returns no configuration, as MATT does, leaves nothing there to decide by. ADR 0116 has a plugin
+        own what its bridge claims, and `verify`, `explain`, `upgrade` and the builder settle that in one
+        place, `legacy::plugins::settle`. `plugins/csv-unconfigured` (the false pass), `matt-request` and
+        `matt-request-mismatch` are S1.1's fixtures for it. Before the fix, the first two disagreed with
+        today's verifier while each pact still agreed with its own upgraded contract, so S5.2f1's
+        comparison could not have found this. All 36 `plugins/` verdicts now agree.
+      - A session loads a plugin's bridge when a step first names it, and each armed variant carries the
+        components its plan runs, so a mock already running uses a bridge loaded later. The bridge's
+        `configure-contents` answers as plain data, and `legacy/builder/plugin.rs` sets it up as
+        `pactffi_interaction_contents` does.
+      - ADR 0116 also corrects ADR 0115, which had a session refuse a plugin's generators. The CSV
+        plugin gives one for a response in its own example. A mock has the plugin fill the body each time
+        it is served.
+      - The exit: `sdks/typescript/test/plugins.test.ts` runs pact-js's plugin example with the pinned MATT
+        plugin, whose contract verifies through the bridge, and fails on another message. It also covers
+        the CSV plugin and both kinds of message. CI's `verifier-diff` job runs it, and fails if the
+        plugins are missing.
+      - The real plugins corrected three assumptions: MATT returns no configuration, `pact_models` writes its
+        bodies as base64, and the pinned CSV plugin generates nothing for a column given by its number,
+        through today's driver too. Turning off claiming by type, filling a body, or giving the
+        configuration back each fails `engine/kernel/tests/plugin_recording.rs`.
+      - Not done: a plugin's `interaction` entries and markup are not recorded, and `generate-content` is
+        given an empty test context, without the mock's address that today's mock gives it.
     - **S5.2f3 A plugin transport's mock** — **M**. An ADR deciding how a mock that takes the whole pact
       before it listens, and matches requests itself, is started, armed and judged in a consumer session;
       then that, and pact-js's `startTransport`.

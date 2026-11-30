@@ -26,6 +26,9 @@
                 "name": "pact-plugin-lines:compare-contents"
               },
               {
+                "name": "pact-plugin-lines:configure-contents"
+              },
+              {
                 "name": "pact-plugin-lines:verdict"
               }
             ],
@@ -58,7 +61,8 @@
                     "text/x-lines",
                     "application/x-lines\\+text"
                   ],
-                  "action": "pact-plugin-lines:compare-contents"
+                  "action": "pact-plugin-lines:compare-contents",
+                  "configure": "pact-plugin-lines:configure-contents"
                 },
                 {
                   "type": "transport",

@@ -34,8 +34,8 @@ use pact_models::content_types::ContentType;
 use pact_models::generators::form_urlencoded::FormUrlEncodedHandler;
 use pact_models::generators::xml::XmlHandler;
 use pact_models::generators::{
-  ContentTypeHandler, GenerateValue, Generator, GeneratorCategory, GeneratorTestMode, JsonHandler,
-  NoopVariantMatcher, VariantMatcher,
+  ContentTypeHandler, GenerateValue, Generator, GeneratorCategory, GeneratorTestMode, Generators,
+  JsonHandler, NoopVariantMatcher, VariantMatcher,
 };
 use pact_models::http_parts::HttpPart;
 use pact_models::matchingrules::{MatchingRule, MatchingRules};
@@ -1173,8 +1173,8 @@ impl RequestTemplate {
 
 /// The body generators of `request`, in the v4 pact form keyed by path, which a pact plugin's content
 /// generator is handed (every one, as today's verifier hands them); `None` when it has none.
-pub fn body_generators(request: &HttpRequest) -> Option<Value> {
-  let generators = request.build_generators(&GeneratorCategory::BODY);
+pub fn body_generators(generators: &Generators) -> Option<Value> {
+  let generators = generators.categories.get(&GeneratorCategory::BODY)?;
   if generators.is_empty() {
     return None;
   }

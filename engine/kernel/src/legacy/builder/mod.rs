@@ -26,11 +26,17 @@
 //! `with_body`, `with_binary_file` and `with_matching_rules`, whose message branches are ported too.
 //! A call the FFI applies only to an interaction of another kind is refused, but for
 //! `message_with_metadata_v2` on a synchronous message, which the FFI ignores and pact-js makes.
+//!
+//! `using_plugin` and `interaction_contents` (staged plan S5.2f2) are [`plugin`]'s.
 
 pub mod form;
 pub mod integration;
+pub mod plugin;
 pub mod xml;
 
+use super::pact::{self as legacy_pact, PactInteraction, PactPlugin};
+use super::plugins::{self as legacy_plugins, Fill};
+use super::recorded;
 use super::upgrade::{self, Finding, Options};
 use crate::contract::ValuePart;
 use crate::error::Problem;
@@ -47,14 +53,17 @@ use pact_models::generators::{Generators, generators_from_json};
 use pact_models::headers::parse_header;
 use pact_models::http_parts::HttpPart;
 use pact_models::matchingrules::{MatchingRule, MatchingRules, RuleLogic, matchers_from_json};
+use pact_models::pact::Pact as _;
 use pact_models::path_exp::DocPath;
 use pact_models::provider_states::ProviderState;
 use pact_models::v4::async_message::AsynchronousMessage;
 use pact_models::v4::http_parts::{HttpRequest, HttpResponse};
 use pact_models::v4::interaction::V4Interaction;
 use pact_models::v4::message_parts::MessageContents;
+use pact_models::v4::pact::V4Pact;
 use pact_models::v4::sync_message::SynchronousMessage;
 use pact_models::v4::synch_http::SynchronousHttp;
+pub use plugin::Plugins;
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, HashMap};
@@ -77,13 +86,19 @@ pub struct Built {
   /// Part -> each body's octets as the steps wrote them, which a mock serves where no generator
   /// fills the body, as today's mocks serve a body as it was written (ADR 0066 decision 4).
   pub written: BTreeMap<String, Vec<u8>>,
+  /// The pact plugins it needs, each with its pact configuration, which `spec` holds whole: what its
+  /// contract names and stores (ADR 0115).
+  pub plugins: Vec<PactPlugin>,
+  /// How a plugin fills the body it owns each time it is served, when it does (ADR 0116 decision 4).
+  pub fill: Option<Fill>,
   pub findings: Vec<Finding>,
 }
 
 /// Build the interaction `pact`'s steps describe and convert it. Every problem with a step is
 /// reported, each pointing at it under `/pact/steps`.
-pub fn interaction(pact: &Value) -> Result<Built, Vec<Problem>> {
-  convert(build(pact)?)
+pub fn interaction(pact: &Value, plugins: &Plugins<'_>) -> Result<Built, Vec<Problem>> {
+  let (built, used) = build(pact, plugins)?;
+  convert(built, &used, plugins)
 }
 
 /// The v4 interaction the steps build: HTTP, unless the first step begins a message.
@@ -159,8 +174,9 @@ impl Building {
   }
 }
 
-/// The v4 interaction `pact`'s steps build, as `pact_ffi` would have built it.
-fn build(pact: &Value) -> Result<Building, Vec<Problem>> {
+/// The v4 interaction `pact`'s steps build, as `pact_ffi` would have built it, and a pact that names the
+/// plugins they use, with each one's pact configuration.
+fn build(pact: &Value, plugins: &Plugins<'_>) -> Result<(Building, V4Pact), Vec<Problem>> {
   let Some(form) = pact.as_object() else {
     return Err(vec![problem(
       "/pact",
@@ -192,6 +208,7 @@ fn build(pact: &Value) -> Result<Building, Vec<Problem>> {
   };
 
   let mut built = Building::Http(Box::default());
+  let mut used = V4Pact::default();
   let mut problems = Vec::new();
   for (index, step) in steps.iter().enumerate() {
     let at = format!("/pact/steps/{index}");
@@ -203,6 +220,14 @@ fn build(pact: &Value) -> Result<Building, Vec<Problem>> {
         &format!("{at}/call"),
         "a call that begins an interaction is the first step, and only the first",
       )),
+      Ok(Step::UsingPlugin(name)) => found.extend(plugin::using(&mut used, &name, plugins).err()),
+      Ok(Step::InteractionContents {
+        part,
+        content_type,
+        contents,
+      }) => {
+        found.extend(plugin::contents(&mut built, &mut used, plugins, part, &content_type, &contents).err())
+      }
       Ok(step) => step.apply(&mut built, specification, &mut found),
       Err(problem) => problems.push(problem),
     }
@@ -211,25 +236,55 @@ fn build(pact: &Value) -> Result<Building, Vec<Problem>> {
   if !problems.is_empty() {
     return Err(problems);
   }
-  Ok(built)
+  Ok((built, used))
 }
 
 /// Upgrade the built interaction as a one-interaction v4 pact (ADR 0066 decision 3).
-fn convert(built: Building) -> Result<Built, Vec<Problem>> {
+fn convert(built: Building, used: &V4Pact, plugins: &Plugins<'_>) -> Result<Built, Vec<Problem>> {
   let written = built.written();
-  let document = json!({
+  let mut document = json!({
     "consumer": { "name": "consumer" },
     "provider": { "name": "provider" },
     "interactions": [ built.to_json() ],
     "metadata": { "pactSpecification": { "version": "4.0" } }
   });
-  let upgraded = upgrade::pact_with("the interaction its steps built", &document, &Options::default())
-    .map_err(|err| match err {
-      crate::contract::ContractError::Invalid { problems } => problems,
-      other => vec![problem("/pact", &other.to_string())],
-    })?;
+  let named = used.plugin_data();
+  if !named.is_empty() {
+    document["metadata"]["plugins"] = named
+      .iter()
+      .map(|data| json!({ "name": data.name, "version": data.version, "configuration": data.configuration }))
+      .collect();
+  }
+  let unreadable = |err| match err {
+    crate::contract::ContractError::Invalid { problems } => problems,
+    other => vec![problem("/pact", &other.to_string())],
+  };
+  let source = "the interaction its steps built";
+  let options = Options {
+    bridges: plugins.bridges.clone(),
+    ..Options::default()
+  };
+  let mut upgraded = upgrade::pact_with(source, &document, &options).map_err(unreadable)?;
+  let fill = served_fill(source, &document, plugins).map_err(unreadable)?;
+  let fill = fill.map_err(|refused| vec![problem("/pact", &refused)])?;
+  if fill.is_some() {
+    // The session has the plugin apply these, and a contract has no use for them (ADR 0116 decision 4).
+    upgraded.findings.retain(|finding| {
+      !(finding.code == "generator-dropped"
+        && finding.path.contains("/generators/body")
+        && !finding.path.contains("/request/"))
+    });
+  }
+  // A session runs the interaction, so its plugins' configuration is whole, as a verifier reads one, and
+  // is stored by its digest as the contract is written.
+  let configurations = upgraded
+    .contract
+    .plugin_configurations
+    .clone()
+    .unwrap_or_default();
+  recorded::restore(&mut upgraded.contract)?;
   let Some(interaction) = upgraded.contract.interactions.first() else {
-    // Only a pact plugin's interaction is not converted, and no step asks for one.
+    // Only a pact plugin's interaction its bridges cannot verify is not converted.
     let said = upgraded
       .findings
       .iter()
@@ -267,11 +322,48 @@ fn convert(built: Building) -> Result<Built, Vec<Problem>> {
     .first()
     .map(|base| base.parts.clone())
     .unwrap_or_default();
+  let plugins = interaction
+    .plugins
+    .iter()
+    .flatten()
+    .map(|plugin| PactPlugin {
+      name: plugin.name.clone(),
+      version: plugin.version.clone(),
+      configuration: plugin
+        .configuration
+        .as_ref()
+        .and_then(|digest| configurations.get(digest).cloned())
+        .unwrap_or_else(|| json!({})),
+    })
+    .collect();
   Ok(Built {
     spec: interaction.spec_document(),
     example,
     written,
+    plugins,
+    fill,
     findings,
+  })
+}
+
+/// How the one interaction in `document` has the body it serves filled by a plugin, or why it cannot be
+/// served ([`legacy_plugins::fill`]).
+#[allow(clippy::type_complexity)]
+fn served_fill(
+  source: &str,
+  document: &Value,
+  plugins: &Plugins<'_>,
+) -> Result<Result<Option<Fill>, String>, crate::contract::ContractError> {
+  let pact = legacy_pact::read(source, document)?;
+  let interactions = legacy_pact::interactions(pact.as_ref());
+  let settled = interactions
+    .first()
+    .map(|interaction| legacy_plugins::settle(interaction, plugins.bridges));
+  Ok(match settled {
+    Some(PactInteraction::NeedsPlugins(needs)) => {
+      legacy_plugins::fill(&needs, plugins.bridges, &legacy_pact::pact_plugins(pact.as_ref()))
+    }
+    _ => Ok(None),
   })
 }
 
@@ -376,6 +468,14 @@ enum Step {
   MessageWithMetadata {
     name: String,
     value: String,
+  },
+  /// `pactffi_using_plugin` ([`plugin::using`]). Its version is the session's to load.
+  UsingPlugin(String),
+  /// `pactffi_interaction_contents` ([`plugin::contents`]).
+  InteractionContents {
+    part: Part,
+    content_type: String,
+    contents: String,
   },
 }
 
@@ -570,6 +670,15 @@ impl Step {
         name: args.string("name")?,
         value: args.text("value")?,
       },
+      "using_plugin" => {
+        args.string("version")?;
+        Step::UsingPlugin(args.string("plugin")?)
+      }
+      "interaction_contents" => Step::InteractionContents {
+        part: args.part()?,
+        content_type: args.string("content_type")?,
+        contents: args.text("contents")?,
+      },
       other => {
         return Err(problem(
           &format!("{at}/call"),
@@ -597,12 +706,16 @@ impl Step {
       Step::WithMultipartFile(_) => "with_multipart_file_v2",
       Step::MessageWithContents { .. } => "message_with_contents",
       Step::MessageWithMetadata { .. } => "message_with_metadata_v2",
+      Step::UsingPlugin(_) => "using_plugin",
+      Step::InteractionContents { .. } => "interaction_contents",
     }
   }
 
   fn apply(self, built: &mut Building, specification: PactSpecification, problems: &mut Problems) {
     match (self, built) {
-      (Step::Begin(..), _) => unreachable!("a step that begins an interaction is applied by `build`"),
+      (Step::Begin(..) | Step::UsingPlugin(_) | Step::InteractionContents { .. }, _) => {
+        unreachable!("a step that begins an interaction or asks a plugin is applied by `build`")
+      }
       (Step::Description(description), built) => built.set_description(description),
       (Step::Given(name, None), built) => built.provider_states().push(ProviderState::default(&name)),
       (Step::Given(name, Some(params)), built) => {
@@ -819,6 +932,8 @@ impl Step {
         Part::Response => with_multipart_file(&mut built.response, &file),
       },
       Step::Begin(..)
+      | Step::UsingPlugin(_)
+      | Step::InteractionContents { .. }
       | Step::Description(_)
       | Step::Given(..)
       | Step::MessageWithContents { .. }

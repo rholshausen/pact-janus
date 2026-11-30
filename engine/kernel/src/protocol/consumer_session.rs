@@ -29,6 +29,10 @@ pub struct SessionConfig {
   /// component-interfaces spec §10.2). Loaded before `create` answers.
   #[serde(default)]
   pub components: Vec<Value>,
+  /// How to start a bridge for each pact plugin a `using_plugin` step names (ADR 0115 decision 9), as a
+  /// verification's `options.plugin-bridge` says it.
+  #[serde(default, rename = "plugin-bridge")]
+  pub plugin_bridge: Option<Value>,
 }
 
 #[derive(Debug, Deserialize)]

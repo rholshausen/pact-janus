@@ -252,6 +252,7 @@ export interface SessionConfig {
   components?: {
     [k: string]: unknown;
   }[];
+  "plugin-bridge"?: PluginBridge;
   redaction?: Redaction;
   [k: string]: unknown;
 }

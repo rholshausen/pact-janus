@@ -1,0 +1,115 @@
+{
+  "name": "pact-plugin-csv/configure-contents",
+  "component": "pact-plugin-csv",
+  "interface": "matcher",
+  "calls": [
+    {
+      "op": "matcher/apply",
+      "body": {
+        "action": "pact-plugin-csv:configure-contents",
+        "values": [
+          {
+            "content": {
+              "csvHeaders": false,
+              "column:1": "matching(type,'Name')",
+              "column:2": "matching(number,100)",
+              "column:3": "matching(datetime, 'yyyy-MM-dd','2000-01-01')"
+            }
+          }
+        ],
+        "config": {
+          "arguments": [
+            {
+              "content-type": "text/csv"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": {
+          "results": [
+            {
+              "status": "value",
+              "value": {
+                "value": {
+                  "contents": [
+                    {
+                      "contents": {
+                        "content": "TmFtZSwxMDAsMjAwMC0wMS0wMQo=",
+                        "encoded": "base64"
+                      },
+                      "rules": {
+                        "column:1": [
+                          {
+                            "type": "type"
+                          }
+                        ],
+                        "column:2": [
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "column:3": [
+                          {
+                            "type": "datetime",
+                            "values": {
+                              "format": "yyyy-MM-dd"
+                            }
+                          }
+                        ]
+                      },
+                      "generators": {
+                        "column:3": {
+                          "type": "DateTime",
+                          "values": {
+                            "format": "yyyy-MM-dd"
+                          }
+                        }
+                      },
+                      "plugin-configuration": {
+                        "interaction": {
+                          "csvHeaders": false
+                        },
+                        "pact": {}
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "matcher/apply",
+      "body": {
+        "action": "pact-plugin-csv:configure-contents",
+        "values": [
+          {
+            "content": {
+              "csvHeaders": false,
+              "column:1": "matching(nonsense"
+            }
+          }
+        ],
+        "config": {
+          "arguments": [
+            {
+              "content-type": "text/csv"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": {
+          "results": [
+            {
+              "status": "error"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

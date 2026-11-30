@@ -7,7 +7,8 @@
 //!   reports the declaration as one that did not load.
 //! - `matcher/apply` of `<component>:compare-contents` compares a body through the plugin's content
 //!   matcher ([`crate::compare`]), and of `<component>:generate-content` fills one through its content
-//!   generator ([`crate::generate`]). A plugin the call cannot reach is `unavailable`, and the bridge leaves
+//!   generator ([`crate::generate`]), and of `<component>:configure-contents` has the plugin configure an
+//!   interaction's contents from what a test wrote ([`crate::configure`]). A plugin the call cannot reach is `unavailable`, and the bridge leaves
 //!   once it has answered, so the engine's next call starts a new bridge and a new plugin (ADR 0108
 //!   decision 3: out of process, the process is what is recreated).
 //! - `matcher/apply` of `<component>:match-field` applies an interface version 2 plugin's field-level
@@ -22,6 +23,7 @@
 
 use crate::catalogue::{self, Entry, Plugin};
 use crate::compare::{self, Arguments};
+use crate::configure;
 use crate::error::ComponentError;
 use crate::field;
 use crate::generate;
@@ -219,7 +221,7 @@ impl Bridge {
   }
 
   /// `transport/start` (spec §5.1): a drive instance of one of the plugin's transports, sending where its
-  /// options say (ADR 0111 decision 4). Serving a plugin transport's mock is staged plan S5.2f's.
+  /// options say (ADR 0111 decision 4). Serving a plugin transport's mock is staged plan S5.2f3's.
   fn start(&self, loaded: &Loaded, body: &Value) -> Result<Value, ComponentError> {
     let id = instance(body)?;
     let kind = body.get("kind").and_then(Value::as_str).unwrap_or_default();
@@ -238,7 +240,7 @@ impl Bridge {
         ComponentError::protocol(
           "operation-unsupported",
           format!(
-            "the bridge drives the pact plugin '{}''s '{kind}' transport and serves none yet (staged plan S5.2f)",
+            "the bridge drives the pact plugin '{}''s '{kind}' transport and serves none yet (staged plan S5.2f3)",
             loaded.plugin.name
           ),
         )
@@ -368,7 +370,8 @@ impl Bridge {
       return self.apply_field(loaded, action, body);
     }
     // Which catalogue entries the action is served by: a content matcher's or a content generator's.
-    let (kind, served) = if action == plugin.compare_contents() {
+    let configures = action == plugin.configure_contents();
+    let (kind, served) = if configures || action == plugin.compare_contents() {
       ("content-matcher", "content matcher")
     } else if action == plugin.generate_content() {
       ("content-generator", "content generator")
@@ -402,7 +405,9 @@ impl Bridge {
       .and_then(Value::as_array)
       .ok_or_else(|| ComponentError::invalid_config("matcher/apply has no 'values'"))?;
     let config = body.get("config");
-    let content_type = if kind == "content-matcher" {
+    let content_type = if configures {
+      configure::content_type(config)?
+    } else if kind == "content-matcher" {
       Arguments::read(config)?.content_type
     } else {
       generate::Arguments::read(config)?.content_type
@@ -439,7 +444,13 @@ impl Bridge {
     };
     let mut results = Vec::with_capacity(values.len());
     for value in values {
-      let result = if kind == "content-matcher" {
+      let result = if configures {
+        let request = configure::request(&content_type, value)?;
+        match self.runtime.block_on(instance.configure_interaction(request)) {
+          Err(err) if compare::unreachable(&err) => return Err(self.lost(plugin, err)),
+          answer => configure::result(answer),
+        }
+      } else if kind == "content-matcher" {
         let arguments = Arguments::read(config)?;
         let request = arguments.request(&arguments.actual(value)?);
         match self.runtime.block_on(instance.compare_contents_with_chain(

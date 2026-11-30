@@ -1,0 +1,111 @@
+{
+  "name": "pact-plugin-matt/configure-contents",
+  "component": "pact-plugin-matt",
+  "interface": "matcher",
+  "calls": [
+    {
+      "op": "matcher/apply",
+      "body": {
+        "action": "pact-plugin-matt:configure-contents",
+        "values": [
+          {
+            "content": {
+              "request": {
+                "body": "hello"
+              }
+            }
+          }
+        ],
+        "config": {
+          "arguments": [
+            {
+              "content-type": "application/matt"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": {
+          "results": [
+            {
+              "status": "value",
+              "value": {
+                "value": {
+                  "contents": [
+                    {
+                      "part": "request",
+                      "contents": {
+                        "content": "TUFUVGhlbGxvTUFUVA==",
+                        "encoded": "base64",
+                        "content-type": "application/matt",
+                        "hint": "default"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "matcher/apply",
+      "body": {
+        "action": "pact-plugin-matt:configure-contents",
+        "values": [
+          {
+            "content": {
+              "request": {
+                "body": "hellotcp"
+              },
+              "response": {
+                "body": "tcpworld"
+              }
+            }
+          }
+        ],
+        "config": {
+          "arguments": [
+            {
+              "content-type": "application/matt"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": {
+          "results": [
+            {
+              "status": "value",
+              "value": {
+                "value": {
+                  "contents": [
+                    {
+                      "part": "request",
+                      "contents": {
+                        "content": "TUFUVGhlbGxvdGNwTUFUVA==",
+                        "encoded": "base64",
+                        "content-type": "application/matt",
+                        "hint": "default"
+                      }
+                    },
+                    {
+                      "part": "response",
+                      "contents": {
+                        "content": "TUFUVHRjcHdvcmxkTUFUVA==",
+                        "encoded": "base64",
+                        "content-type": "application/matt",
+                        "hint": "default"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -533,6 +533,7 @@ impl Engine {
       }
     };
     let redaction = self.redaction(Some(&scope), chosen);
+    let plugin_bridge = create.config.plugin_bridge;
     let session = self.sessions.create(
       create.config.consumer,
       create.config.provider,
@@ -541,6 +542,9 @@ impl Engine {
       redaction,
       self.test_verdicts,
     );
+    if let Some(created) = self.sessions.get_mut(&session) {
+      created.bridge_plugins(plugin_bridge);
+    }
     if !create.events {
       return ResponseFrame::ok(id, json!({ "session": session }));
     }
@@ -605,12 +609,24 @@ impl Engine {
     let Some(session) = self.sessions.get_mut(&req.session) else {
       return ResponseFrame::err(id, EngineError::session_not_found(&req.session));
     };
-    let (interaction, error) = match crate::legacy::builder::interaction(&req.pact) {
+    // Each plugin the steps use is loaded first, since they ask it (ADR 0115 decision 9).
+    if let Err(error) = session.use_plugins(&crate::legacy::builder::plugin::wanted(&req.pact)) {
+      let interaction = built_description(&req.pact);
+      session.record_refusal(&interaction, &error.code, &error.message);
+      return ResponseFrame::err(id, error);
+    }
+    let contributions = session.contributions();
+    let bridges = crate::legacy::plugins::Bridges::read(contributions.capabilities());
+    let plugins = crate::legacy::builder::Plugins {
+      bridges: &bridges,
+      actions: Some(contributions.as_ref()),
+    };
+    let (interaction, error) = match crate::legacy::builder::interaction(&req.pact, &plugins) {
       Err(problems) => (
         built_description(&req.pact),
         EngineError::interaction_invalid(&problems),
       ),
-      Ok(built) => match session.add_converted_interaction(&built.spec, &built.example, &built.written) {
+      Ok(built) => match session.add_converted_interaction(&built) {
         Ok(handle) if built.findings.is_empty() => return ResponseFrame::ok(id, json!({ "handle": handle })),
         Ok(handle) => return ResponseFrame::ok(id, json!({ "handle": handle, "findings": built.findings })),
         Err(AddInteractionError::Invalid(err)) => {
