@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796020638541,
+  "lastUpdate": 1796020640607,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -75594,6 +75594,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 119.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "dea275d00a0c9e15cc5bea16a09b0a0894b7d831",
+          "message": "feat: S5.2f2, a consumer session records what a pact plugin configures, and pact-js's plugin example runs on the facade (ADR 0115, ADR 0116)\n\nadd-pact-interaction takes using_plugin and interaction_contents, ported from pact_ffi 0.5.6, and\nconsumer-session/create takes config.plugin-bridge. A plugin's bridge is loaded when a step first names it,\nand asked through its new configure-contents action, whose answer legacy/builder/plugin.rs sets up as\npactffi_interaction_contents does for each kind of interaction. An interaction's pact configuration is\nwhat the plugin gave for it alone, and its contract names the plugin and stores that by its digest.\n\nAn armed variant carries the components its plan runs, so a mock that is already running uses a bridge\nloaded later. A mock has a plugin fill the body it owns for each reply, and a message as it is handed to\nthe test. A plugin's field-level generator there is refused by name.\n\npact-janus/pact has pact-js's usingPlugin, pluginContents and withPluginContents, and reports what a\nplugin refuses, which pact-js ignores. startTransport is refused until S5.2f3. plugins.test.ts runs\npact-js's plugin example, and the CSV plugin and messages, with the real bridge and pinned plugins. CI's\nverifier-diff job runs it. The verifier facade's option test no longer fails where JANUS_PLUGIN_BRIDGE is\nset, which these tests need.\n\nThe TypeScript facade's thinness budget goes from 1550 to 1580 code lines, for pact-js's plugin builder\nmethods and the forms it hands a message test. They record calls, and all matching is the engine's.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T17:29:39+11:00",
+          "tree_id": "cde4ef9c512fca5de48bf18223c37ac24225620b",
+          "url": "https://github.com/rholshausen/pact-janus/commit/dea275d00a0c9e15cc5bea16a09b0a0894b7d831"
+        },
+        "date": 1796020640105,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 37655,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 27231,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 55.4,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 37.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 137.9,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 95.1,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
