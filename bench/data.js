@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796082641638,
+  "lastUpdate": 1796082643819,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -76662,6 +76662,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 132.4,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": false,
+          "id": "373eea678370bb128d8e043067267abaaa5b878c",
+          "message": "feat: S5.2f3, a consumer session runs a pact plugin's own mock, and pact-js's startTransport runs on the facade (ADR 0117)\n\nA transport kind may declare `hosts`: its serve instance is a mock of its own. start-transport passes it\nevery armed variant of the kind as `exchanges`, and it matches and answers its callers itself. The first\nreport-variant, or else finalise, stops it. The `reply` of that stop is read by each served variant's own\nplan, so a plugin's verdict is read as a verifier reads one, and is the result of every variant the mock\nserved. A mock that cannot be asked verifies nothing. With nothing armed, start-transport is refused, and\nwhile the mock runs, so is serve-variant for its kind.\n\nThe bridge starts the plugin's mock in the process that configured its interactions, because the MATT\nplugin serves what it last configured. It reads GetMockServerResults before ShutdownMockServer. The\nprotobuf plugin forgets its results once it is shut down, and the MATT plugin's shutdown says ok after a\nmismatch, so judging by the shutdown alone, as pact-jvm does, would pass a failing test.\n\nThe engine sees none of the mock's callers. When a mismatch is at a credential member, its values are\nremoved from what is reported, and so are the values the mock's pact holds there.\n\nadd-pact-interaction takes create_mock_server_for_transport, which gives an interaction its plugin's\ntransport. The recorded pact names the session's consumer and provider. pact-janus/pact has pact-js's\nstartTransport, which serves every message added since the last executeTest. Its failures now give the\nplace a plugin names for each mismatch, as pact-js's do.\n\n14 gRPC and MATT scenarios, run once by hand on pact-js 17.1.4 and on the facade, gave the same verdicts,\nreturned values and interactions written. plugins.test.ts runs the facade's own tests of the real plugins'\nmocks, and verifies the gRPC contract against the area calculator. All 36 of S1.1's plugin verdicts still\nagree with today's verifier.\n\nThe TypeScript facade's thinness budget goes from 1580 to 1610 code lines (it is 1607), for startTransport\nand for queueing messages as pact-js does. They record calls and start the mock, and all matching is the\nplugin's.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-01T10:43:06+11:00",
+          "tree_id": "b80a74e93664b28119d145eaf672810cc8957070",
+          "url": "https://github.com/rholshausen/pact-janus/commit/373eea678370bb128d8e043067267abaaa5b878c"
+        },
+        "date": 1796082643251,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 54440,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 46774,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 69.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 50.9,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 180.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 129.5,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
