@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796101956650,
+  "lastUpdate": 1796101958495,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -79332,6 +79332,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 114,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": false,
+          "id": "06d6ce374b45eb7e61cea4b93a7d667502f26e31",
+          "message": "feat: S5.9, a declared component's generators and variant dimensions are called (ADR 0119)\n\nBoth out-of-process bindings forward generator/generate and\nmatcher/variant-space. A handshake that contributes either now loads,\nunless the engine could not ask about what it declares.\n\nA shape names a declared generator as it names pact:Uuid. Its value is\nchecked against its node, pinned to the variant, in the shape's form or\nthe one the slot decodes to. A rejected value is not used, and is\nreported as the generator's failure. The built-in pact generators are\nnot checked, so no v1-v4 verdict changes.\n\nA contributed point's members narrow its operator's own and its value is\nwhat the node produces, so matcher/apply does not change. Each set is\nchecked, a forest of gates among the rules, and kept on its node, so a\ncomponent is asked once for each node however many values are generated.\nA recorded point its component no longer declares fails its variant.\n\njanus-csv and janus-csv-js contribute csv:reference and csv:flag, held\nto the same 14 cases. The exit still waits on a component written\noutside the core team.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-01T16:03:10+11:00",
+          "tree_id": "b6516dcf090d802f5dcb7e0185450a0c41649480",
+          "url": "https://github.com/rholshausen/pact-janus/commit/06d6ce374b45eb7e61cea4b93a7d667502f26e31"
+        },
+        "date": 1796101958168,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 37832,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 26773,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 54.8,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 36.8,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 137.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 93.8,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
