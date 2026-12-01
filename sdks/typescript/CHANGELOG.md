@@ -1,5 +1,7 @@
 ## 0.2.7 (2026-12-01)
 
+The SDK runs janus-engine 0.8.2, where it ran 0.8.1: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.8.2) says what changed.
+
 ### Features
 
 #### pact-js's plugin API records through janus-plugin-bridge
