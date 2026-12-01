@@ -1,0 +1,66 @@
+{
+  "description": "A body whose type has a parameter, in an interaction with no Content-Type header, which is how pact-jvm writes one whose headers a test replaced. The type is checked against the reply's. A charset is the same in any case, since today's verifier reads both types with a parser that puts it in lower case. Any other parameter's value has to be the same as written",
+  "source": "staged plan S5.2f4 (ADR 0118); pact_matching::match_body, and mime 0.3's parser",
+  "pacts": [
+    "pact.json"
+  ],
+  "provider": {
+    "kind": "scripted",
+    "state-callback": "none",
+    "routes": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/note"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain; charset=UTF-8"
+            ]
+          },
+          "body": {
+            "text": "a note"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/versioned"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain; version=a"
+            ]
+          },
+          "body": {
+            "text": "a note"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/flowed"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain; charset=UTF-8; format=flowed"
+            ]
+          },
+          "body": {
+            "text": "a note"
+          }
+        }
+      }
+    ]
+  },
+  "expected": "fail",
+  "mutations": false
+}

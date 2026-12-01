@@ -352,13 +352,15 @@ fn a_type_with_parameters_needs_the_same_ones() {
         "body": { "content": "Hello", "contentType": "text/plain; charset=UTF-8; format=flowed", "encoded": false } } }],
     "metadata": { "pactSpecification": { "version": "4.0" } }
   });
-  // `pact_models` writes the pact's charset in lower case, and a parameter's value is compared as it
-  // stands, as today (ADR 0043's context).
+  // Today's verifier reads both types with a parser that puts a charset in lower case (ADR 0043's
+  // context), so it is the same in any case, and any other parameter's value is compared as it stands.
+  // S1.1's `bodies/content-type-charset-case` holds this to today's verifier.
   for (label, expected) in [
     ("text/plain; charset=utf-8; format=flowed", MATCHED),
     ("text/plain;format=\"flowed\"; CHARSET=utf-8", MATCHED),
     ("text/plain; charset=utf-8", MISMATCHED),
-    ("text/plain; charset=UTF-8; format=flowed", MISMATCHED),
+    ("text/plain; charset=UTF-8; format=flowed", MATCHED),
+    ("text/plain; charset=utf-8; format=Flowed", MISMATCHED),
     ("text/plain; charset=utf-8; format=flowed; delsp=yes", MISMATCHED),
   ] {
     check(

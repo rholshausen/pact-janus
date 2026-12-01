@@ -3105,7 +3105,7 @@ fn is_media_type(value: &str) -> bool {
 /// A pattern for a `Content-Type` that `legacy:body-type` finds agrees with `expected`: the same type
 /// and subtype, in any case, or with no parameters in `expected`, a suffix type whose suffix is its
 /// subtype (`application/hal+json` for `application/json`), and any parameters; with parameters in
-/// `expected`, exactly those, in any order, the names in any case. A label with no `/`, or a wildcard,
+/// `expected`, exactly those, in any order, the names and a charset in any case. A label with no `/`, or a wildcard,
 /// also agrees, and the pattern does not admit it. `None` when every label agrees.
 fn media_type_pattern(expected: &str) -> Option<String> {
   let mut segments = expected.split(';').map(str::trim);
@@ -3143,11 +3143,11 @@ fn media_type_pattern(expected: &str) -> Option<String> {
       order
         .iter()
         .map(|(name, value)| {
-          format!(
-            r#";\s*(?i:{})\s*=\s*"*{}"*\s*{other}"#,
-            regex::escape(name),
-            regex::escape(value)
-          )
+          let value = match name.as_str() {
+            "charset" => format!("(?i:{})", regex::escape(value)),
+            _ => regex::escape(value),
+          };
+          format!(r#";\s*(?i:{})\s*=\s*"*{value}"*\s*{other}"#, regex::escape(name))
         })
         .collect::<String>()
     })
@@ -3380,6 +3380,8 @@ mod tests {
       "; charset=UTF-8",
       "; a=1; charset=utf-8",
       "; charset=utf-8; a=1",
+      "; charset=UTF-8; a=B",
+      "; charset=UTF-8; a=b",
       "; junk",
       "; charset = utf-8",
       "; charset=utf-8; charset=utf-8",
@@ -3391,6 +3393,7 @@ mod tests {
       "application/hal+json",
       "application/json",
       "text/plain;charset=utf-8;a=1",
+      "text/plain;charset=Utf-8;a=B",
     ];
     for expected in expected {
       let pattern = media_type_pattern(expected).expect("a type with no wildcard has a pattern");

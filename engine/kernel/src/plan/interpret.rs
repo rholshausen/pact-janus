@@ -1549,7 +1549,12 @@ fn body_types_agree(expected: &str, actual: &str) -> bool {
     let base = base.to_ascii_lowercase();
     let mut params: Vec<(String, String)> = params
       .into_iter()
-      .map(|(k, v)| (k.to_ascii_lowercase(), v))
+      .map(|(k, v)| match k.to_ascii_lowercase() {
+        // Today's verifier reads both types with a parser that puts a charset, and no other value, in
+        // lower case.
+        k if k == "charset" => (k, v.to_ascii_lowercase()),
+        k => (k, v),
+      })
       .collect();
     params.sort();
     base

@@ -1,0 +1,66 @@
+{
+  "consumer": {
+    "name": "bodies-consumer"
+  },
+  "provider": {
+    "name": "bodies-provider"
+  },
+  "interactions": [
+    {
+      "type": "Synchronous/HTTP",
+      "key": "charset-case",
+      "description": "a note",
+      "request": {
+        "method": "GET",
+        "path": "/note"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "a note",
+          "contentType": "text/plain; charset=UTF-8",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "parameter-case",
+      "description": "a versioned note",
+      "request": {
+        "method": "GET",
+        "path": "/versioned"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "a note",
+          "contentType": "text/plain; version=A",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "two-parameters",
+      "description": "a note with two parameters",
+      "request": {
+        "method": "GET",
+        "path": "/flowed"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "a note",
+          "contentType": "text/plain; charset=UTF-8; format=flowed",
+          "encoded": false
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  }
+}
