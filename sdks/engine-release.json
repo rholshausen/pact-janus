@@ -1,12 +1,12 @@
 {
   "$comment": "The released janus-engine the SDKs resolve when they are not building one from this tree (staged plan S0.4 and S0.10, X.1; ADR 0029 decision 3): a version, and the SHA-256 of the engine binary for each target triple, keyed by the release's asset name. Written by `cargo run -p pact_janus_engine_pin -- <version>`, which reads the digests from that release's SHA256SUMS once `gh attestation verify` has passed on it; never edited by hand. A resolver refuses any download whose digest is not here.",
   "repository": "rholshausen/pact-janus",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "sha256": {
-    "janus-engine-aarch64-apple-darwin": "ed6ca1743867b636d8714b4d992f676867103b4d79ee96bd3ff365c35c33d035",
-    "janus-engine-aarch64-unknown-linux-musl": "91a95d59539e3fdc18201a6e3751550662392979b704abf6eba735e13eae06a0",
-    "janus-engine-x86_64-apple-darwin": "63a048d3be30287326135c6082733db1850774f80ae3d607a3bf0d0fc8b5881d",
-    "janus-engine-x86_64-pc-windows-msvc.exe": "8743ce39afb25b8c467f7e8de8d4735b8cd2d800acbd4e46b01d1d8b7fa859ec",
-    "janus-engine-x86_64-unknown-linux-musl": "7cb28dcb2a0bc9caf55a94bbe690024387ae58d102b7aa7b70d4ecc9d9724b9d"
+    "janus-engine-aarch64-apple-darwin": "00bb4e3c5f81f50d608fca0a644a54b12e06f1a8c05ea0115cf40c47df71e308",
+    "janus-engine-aarch64-unknown-linux-musl": "ba57a95a8b38ff9752de148cdb5e63d0b316797bcc94fc172784debfa06d0110",
+    "janus-engine-x86_64-apple-darwin": "586f9a41bdc7e52f2140453378fdf474996422b09c4067823059bd97206c8023",
+    "janus-engine-x86_64-pc-windows-msvc.exe": "60696661b1223145c4d18a564be086e66f2ebb2788c03cf0359dc9571c9579e9",
+    "janus-engine-x86_64-unknown-linux-musl": "4a84312e7e1a3b9e6ecf59be6e09091ed9b0873a4abb04bf5a3c9ad455d85993"
   }
 }
