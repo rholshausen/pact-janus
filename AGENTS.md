@@ -327,7 +327,8 @@ Three sources are the source of truth and take precedence over this file when th
 > S5.1d (ADR 0104): the component interface is generally available for content and matcher components
 > over WASM, and `Documentation/component-author-guide.md` is where an author starts. A handshake that
 > declares what no binding calls (a hook, a WASM transport, generators, a variant facet) fails to load
-> as `component-invalid`; those are S5.9, and the conformance corpus spec §9.4 describes is S5.10.
+> as `component-invalid`: generators and variant facets are S5.9, hooks S5.13 and a WASM transport S5.15.
+> A pact plugin's generators have no contract form until S5.14. The corpus spec §9.4 describes is S5.10.
 > `third-party/janus-ndjson` was written by an author who read only the guide; `ndjson_component.rs`
 > publishes it with `wkg`, signs it, declares it and finds it recorded. S5.10 (ADR 0105): the engine's
 > half of the WASM binding is the kernel's `component::wire`, and the built-in components' conformance

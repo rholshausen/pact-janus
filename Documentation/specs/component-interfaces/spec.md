@@ -90,8 +90,9 @@ matcher components loaded through the WASM binding** ([ADR 0104](../../decisions
 for `component/*`, `content/*` and `matcher/{apply,compare,prefix}` and their semantics here, the
 declaration, the artifact layouts, signing, and the record of what was loaded, all evolving only
 additively (§12). Some of what follows is specified and not yet called on a declared component:
-generators (§7.3), variant dimensions (§7.4), hooks (§8), a WASM transport, and the subprocess binding
-(§9.3). A handshake declaring one of those fails to load (§3.2). The
+generators (§7.3) and variant dimensions (§7.4), which are staged plan S5.9, hooks (§8, S5.13) and a
+WASM transport (S5.15). A handshake declaring one of those fails to load (§3.2). The subprocess binding
+(§9.3) is loaded, and is not generally available until staged plan S5.5. The
 [component author guide](../../component-author-guide.md) is where an author starts.
 
 ## 2. What a component is
@@ -1096,7 +1097,7 @@ Schema: [`schemas/v1/hook.schema.json`](schemas/v1/hook.schema.json).
 | `hook/invoke` | `{ point, context, config? }` → `{ outcome, changes?, data? }` |
 
 The engine's built-in hook components implement it in-tree. A declared component implementing `hook`
-fails to load (§3.2): no loader binds one yet.
+fails to load (§3.2): no loader binds one yet (staged plan S5.13).
 
 ### 8.1 What a hook is handed
 

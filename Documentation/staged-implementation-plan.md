@@ -2990,7 +2990,8 @@ The component model, opened to the ecosystem.
       generators and variant dimensions are asked for by nothing, the WASM loader binds no hook or
       transport, and the component conformance corpus of spec §9.4 did not exist. A handshake declaring
       any of the first four now fails to load as `component-invalid`, where it loaded and was silently
-      unused. They are S5.9, and the corpus S5.10; the specification says so where each is described.
+      unused. Generators and variant dimensions are S5.9, hooks S5.13, a WASM transport S5.15 and the
+      corpus S5.10; the specification says so where each is described.
     - `Documentation/component-author-guide.md` takes an author from an empty directory to a published,
       signed, declared and recorded component, linking the specification for each rule.
     - The exit's author was a fresh agent, told to read the guide and what it links and nothing else.
@@ -3178,7 +3179,7 @@ The component model, opened to the ecosystem.
         consumer session also writes through.
       - All 30 verdicts of the 13 `plugins/` fixtures are compared, where none were, and 28 agree. The
         other two are `creditcard-request-generator`, whose plugin generator has no contract form until
-        S5.9. Each of the seven interactions that fail as a pact and as a contract gives the same detail
+        S5.14. Each of the seven interactions that fail as a pact and as a contract gives the same detail
         for both. No upgraded protobuf contract is larger than its pact: `protobuf-message`'s two
         messages share one stored configuration.
       - `engine/kernel/tests/plugin_contracts.rs` runs it through the protocol, a broker's contract
@@ -3536,6 +3537,9 @@ The component model, opened to the ecosystem.
   gates are not a forest is `interaction-invalid` (§7.4).
   *Exit:* a component written outside the core team generates a value a mock serves fresh and a contract
   records as its example, and contributes a dimension whose points are served as variants.
+  Two things other documents give to this item are items of their own since 2026-12-01: a declared
+  component's hooks (ADR 0108 decision 7) are S5.13, and the contract form of a pact plugin's generators
+  (ADR 0115 decision 6, ADR 0116 decision 5) is S5.14, which builds on this one.
 - **S5.10 A component conformance corpus** — **M**. Added 2026-11-22 by ADR 0104. Spec §9.4 specifies a
   corpus of `(op, body)` cases with expected results, run through the native and WASM bindings, and
   `conformance-case.schema.json` is its format; no case exists, and nothing runs one. It is what a
@@ -3581,6 +3585,49 @@ The component model, opened to the ecosystem.
   decodes (ADR 0088 decision 8).
   *Exit:* a Janus contract with a protobuf body verifies against the protobuf example's provider, and
   `janus derive` writes the shape that checks it.
+- **S5.13 Hooks from a declared component** — **M**. Added 2026-12-01, from ADR 0104 decision 3, which
+  refuses them and gave them no item. The hook system runs a `run: { kind: component }` entry, but only
+  against a component the embedding registers (`register_hook_component`, the built-in `oauth2`). A
+  declared component that implements `hook` fails to load, over either binding. The WASM and subprocess
+  bindings forward `hook/invoke`, through one client in `component::wire`, and a run's hooks find a
+  declared component by its name. The engine applies only the changes that the component's handshake
+  (`contributes.hook-points`) and the entry's `changes` both allow; today it reads only the entry's
+  (component-interfaces spec §8.2, lifecycle-hooks spec §4.3). The call's deadline is the hook's. A
+  configuration naming a component that does not implement `hook` is refused before the first exchange,
+  as `hook-unavailable`. The author guide gets a section on hooks, and an ADR adds `hook/invoke` to what
+  ADR 0104 calls generally available, for the WASM binding; the subprocess binding's is S5.5's.
+  *Exit:* one hook, written as a WASM component and again as a subprocess one, signs a request that a
+  provider refuses unsigned, and `janus verify --config` passes with either. A change its handshake does
+  not declare is refused, though the entry lists it. Its conformance cases run through both bindings.
+- **S5.14 A pact plugin's generators in a contract** — **M**, after S5.9. Added 2026-12-01, from ADR 0115
+  decision 6 and ADR 0116 decision 5, which leave it to S5.9. S5.9 is not enough: it fills one value, and
+  a plugin has two kinds of generator. `janus upgrade` drops both with a `generator-dropped` finding, so
+  the contract sends the recorded value where the pact sends a fresh one. A consumer session refuses a
+  field-level one in what it serves, and records neither kind in a request.
+  - A field-level generator (`generate-field`) fills one value, so the bridge contributes it as an S5.9
+    generator and a shape names it. `generate-field` always asks in the provider's test mode. The bridge
+    would take the mode from `context.side` (spec §7.3), so that a mock can fill one too.
+  - A content generator (`generate-content`) fills a whole body from its generators and the plugin's
+    configuration, which is not an S5.9 generator (ADR 0106 decision 4). A mock already fills its reply
+    with one (ADR 0116), but the contract has nowhere to record it. An ADR decides the form, and whether
+    it goes on the body's shape or beside the interaction's `plugins` (contract-file spec §7.1).
+
+  *Exit:* `corpora/verifier/plugins/creditcard-request-generator` gives one verdict as a pact and as its
+  upgraded contract, so its two entries leave the upgrade ledger. A new fixture, whose provider accepts
+  only a body a content generator has just filled, does too. A consumer session serves a field-level
+  generator's value fresh in each reply, and its contract records the example and names the generator.
+- **S5.15 A transport over the WASM binding** — decision, then **M** if it is built. Added 2026-12-01,
+  from ADR 0104 decision 3, which refuses one and gave it no item. The specification has every operation
+  on every binding (§9), but the WASM loader binds no transport. A transport wants sockets and a
+  long-lived server, which this binding suits least (§13), and the subprocess binding carries one already
+  (S5.2b, ADR 0108). An ADR decides between two answers. One is to specify a transport as out of process
+  only, an exception to §9. The other is to bind one, which must say how a `transport/poll-inbound` that
+  waits shares an instance whose calls are serial with the `transport/stop` that ends it, what its
+  deadline is, and which sockets `network: true` allows it. Wait for an author whose transport cannot be a
+  subprocess; S5.5's worked example is the first evidence.
+  *Exit:* an ADR. If it binds one, a WASM transport serves a mock and drives a provider, and is refused
+  without its `network` grant; if not, the specification says a transport is out of process, and the
+  refusal names the subprocess binding.
 
 **Done when** a protobuf plugin runs through either the bridge or a native component, and a second
 content component exists written by someone outside the core team.
@@ -3810,10 +3857,13 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S5.5 | Out-of-process containment and command form (moved to S5.2b by ADR 0106; done: ADR 0108); the subprocess binding has no author guide and is not generally available | findings 18, 20 |
 | S5.6 | A multipart part's body reaches only the built-in content components (done: ADR 0103) | ADR 0040 decision 3 |
 | S5.8 | A component's substitutions do not reach content embedded in a slot | ADR 0103 |
-| S5.9 | A declared component's generators and variant dimensions are refused at load: nothing calls them. So a pact plugin's generator has no contract form, and `janus upgrade` drops it (ADR 0115) | ADR 0104 |
+| S5.9 | A declared component's generators and variant dimensions are refused at load: nothing calls them | ADR 0104 |
 | S5.10 | No component conformance corpus exists, though spec §9.4 specifies one (done: ADR 0105) | ADR 0104 |
 | S5.11 | An in-tree component has no `component/hello` document, so nothing indexes a built-in as spec §9.1 says | ADR 0105 |
 | S5.12 | No protobuf body has a document, so a Janus contract cannot shape one and `janus derive` reads no `.proto` | ADR 0106; ADR 0088 decision 8 |
+| S5.13 | A declared component's hooks are refused at load, and the changes a hook component's handshake declares are not read | ADR 0104; ADR 0108 decision 7 |
+| S5.14 | A pact plugin's generators, field-level or whole-body, have no contract form: `janus upgrade` drops them, and a mock cannot fill a field-level one | ADR 0115 decision 6; ADR 0116 decision 5 |
+| S5.15 | A transport over the WASM binding is specified and refused at load | ADR 0104 |
 | S5.4 | Fragments: the variant, decoding in the plan, action configuration (done: ADR 0100) | findings 21, 22, 24; gate F |
 | S5.7 | A declared component's operators are opaque to `janus check`, which loads none (done: ADR 0102) | ADR 0087 |
 | S6.6 | A provider test under Vitest, Jest or Spock is one test for the whole run, where JUnit 5 has one per interaction | asked by a community member, 2026-11-12; moved from S3.7 |

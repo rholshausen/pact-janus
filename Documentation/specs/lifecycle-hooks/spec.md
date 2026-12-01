@@ -655,6 +655,10 @@ configuration and implement the hook interface; the engine calls `hook/invoke` w
 and applies the result (design 2.6 §8). The component's handshake declares which context members it may
 change per point, and the entry's `changes` may narrow that further (§4.3).
 
+*Not built yet:* a declared component that implements `hook` fails to load. A `component` hook reaches
+only a component the embedding registers, such as the built-in `oauth2`, and the engine does not read
+which changes a component declares, only the entry's `changes` (staged plan S5.13).
+
 This is the implementation for hooks that are *products*: versioned, distributed, digest-pinned, sandboxed
 by grants (ADR 0013), and reusable across projects. It is also the only implementation with a per-call
 cost measured in microseconds (spike 1.4).

@@ -175,7 +175,7 @@ verifies the contract with it
 The contract names each plugin and its version. An interaction with no bridge, or that its bridges
 cannot verify in full, is left out with an `interaction-dropped` finding that says why. A generator a
 plugin provides is dropped, with a `generator-dropped` finding, and the contract sends the recorded
-value (S5.9). `janus explain` shows the plan of either document through the bridge, as `verify`
+value (S5.14). `janus explain` shows the plan of either document through the bridge, as `verify`
 compiles it.
 
 ## Message pacts

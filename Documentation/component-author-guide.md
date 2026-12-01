@@ -699,11 +699,12 @@ These are in the specification, and no engine calls them on a declared component
 declares one fails to load, with a message naming it
 ([ADR 0104](decisions/0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md)):
 
-- **Generators** (`contributes.generators`, `generator/generate`): fresh values a mock or verifier fills in.
-- **Variant dimensions** (an operator's `variant-facet`, `matcher/variant-space`).
-- **Hooks** (the `hook` interface).
-- **Transports** (the `transport` interface). A WebAssembly component has no sockets by design. Out-of-process
-  components, which could, are not loaded yet either.
+- **Generators** (`contributes.generators`, `generator/generate`): fresh values a mock or verifier fills in
+  (staged plan S5.9).
+- **Variant dimensions** (an operator's `variant-facet`, `matcher/variant-space`) (S5.9).
+- **Hooks** (the `hook` interface) (S5.13).
+- **Transports** (the `transport` interface) in a WebAssembly component (S5.15). An engine does load an
+  out-of-process component's transport, but that binding is not generally available until S5.5.
 
 ## 12. What stays stable
 
