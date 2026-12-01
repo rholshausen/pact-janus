@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796087570654,
+  "lastUpdate": 1796087572855,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -77196,6 +77196,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 129.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "565b225a5010726c73072229c753b8c9c0baa001",
+          "message": "feat: S5.2f4, pact-jvm's plugin DSL runs on the facade, with a plugin's contents set up as pact-jvm sets them up (ADR 0118)\n\njanus-facade has the plugin calls of pact-jvm's V4 PactBuilder: usingPlugin, expectsToReceive(description,\ntype), with and toPact. @MockServerConfig(implementation = Plugin, registryEntry = ...) runs a test against\nthe plugin's own mock, and a test can be given its V4Interaction.SynchronousMessages or\nAsynchronousMessage, filled with what the engine configured.\n\npact-jvm does not set up a plugin's answer as pact_ffi does. It keeps an HTTP interaction's configuration\nby part, where the FFI's set-up compares both bodies with the last. interaction_contents takes\n`library: pact-jvm`, and the engine makes pact-jvm's set-up (legacy/builder/pact_jvm.rs), because only it\nknows which plugin claims a type. That includes the lists pact-jvm repeats by merging a shared map into\nitself, so a contract is what janus upgrade writes from pact-jvm's pact. It also takes\ncontent_type_header.\n\nusing_plugin's version and the bridge's second argument are optional, and the newest installed is then\nloaded. Only a test can leave the version out, so what janus verify loads is unchanged. A plugin's mock\ntakes transport-config, which the plugin is given as transport_config in its test context. None of the\npinned plugins reads it.\n\nsdks/jvm/plugin-tests, in no release, runs pact-plugins' CSV and gRPC consumer tests with only their\nimports changed, and probes of the set-up that pact-jvm 4.7.7 passes too. It compares each of the six\ncontracts with janus upgrade of the pact pact-jvm wrote, and verifies the examples' through the bridge.\npact-jvm passes a MATT test with a mismatch, and writes its pact. The facade fails it (ADR 0117). Every\nbuild of the JVM SDK compiles the project, and CI's verifier-diff job runs its tests.\n\nThe JVM SDK's thinness budgets go up. The facade's goes from 9600 to 9900 code lines (it is 9836), for\nPactBuilder, the V4 interaction kinds and a plugin's mock. They are ported, or record calls, and all\nset-up and matching is the engine's and the plugin's. The idiomatic layer's goes from 2900 to 2910 (it is\n2902), for Engine.addPluginBridge, which adds the bridge JANUS_PLUGIN_BRIDGE names to a session.\n\nS5.2f is done, and with it S5.2.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-01T11:56:32+11:00",
+          "tree_id": "53e3057cb8df5f30be8ad14a61843464d88287b3",
+          "url": "https://github.com/rholshausen/pact-janus/commit/565b225a5010726c73072229c753b8c9c0baa001"
+        },
+        "date": 1796087572409,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 30532,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 25196,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 54,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 38.4,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 134.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 96.1,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
