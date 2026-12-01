@@ -22,6 +22,11 @@ public final class Calls {
     return calls;
   }
 
+  public Calls all(List<Map<String, Object>> more) {
+    calls.addAll(more);
+    return this;
+  }
+
   public Calls call(String name, Object... arguments) {
     Map<String, Object> call = new LinkedHashMap<>();
     call.put("call", name);

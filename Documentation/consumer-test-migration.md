@@ -226,13 +226,13 @@ Any other header the test wrote without a matcher is compared as written.
 |---|---|---|
 | `@ExtendWith(PactConsumerTestExt.class)`, `@PactConsumerTest` | The same | kept |
 | `@Pact(consumer, provider)` on a method taking `PactDslWithProvider` or `MessagePactBuilder`, returning `RequestResponsePact`, `MessagePact` or `V4Pact` | The same | kept |
-| A `@Pact` method taking pact-jvm's V4 `PactBuilder` or `SynchronousMessagePactBuilder` | Refused by name: those builders are staged plan S2.5d | dropped |
+| A `@Pact` method taking pact-jvm's V4 `PactBuilder` | The same, for the calls in the plugins section below. Its `expectsToReceiveHttpInteraction`, `expectsToReceiveMessageInteraction` and `expectsToReceiveSynchronousMessageInteraction` are not provided yet: they are staged plan S2.5d | adapted |
+| A `@Pact` method taking `SynchronousMessagePactBuilder` | Refused by name: that builder is staged plan S2.5d | dropped |
 | `@PactTestFor(providerName, pactMethod, pactMethods, pactVersion, providerType)`, on the class or the method | The same. `pactVersion` is the pact version the builders build to, V4 unless named | kept |
 | `@PactTestFor(hostInterface, port)`, `@MockServerConfig(hostInterface, port, providerName)`, `@MockServers` | The mock's address, `${name}` read from a system property, else the environment, as pact-jvm reads it. An IPv6 mock's URL has its brackets | kept |
 | Several providers in one test: `pactMethods` naming each provider's methods, `@ForProvider` on each parameter | The same: one mock for each provider, each recording its own contract | kept |
 | `@PactTestFor(https = true)`, its `keyStore*` options, `@MockServerConfig(tls, keyStore*)` | Refused by name: the mock serves plain HTTP | dropped |
-| `@PactTestFor(mockServerImplementation)`, `@MockServerConfig(implementation)` | Refused by name: the engine runs its own mock | dropped |
-| `@MockServerConfig(registryEntry, transportConfig)` | Accepted, no effect: they configure a pact plugin's transport, and Janus cannot load pact plugins ([ADR 0045](decisions/0045-refuse-an-interaction-that-needs-a-pact-plugin-by-name-and-verify-the-rest.md)) | dropped |
+| `@PactTestFor(mockServerImplementation)`, `@MockServerConfig(implementation)` | Refused by name, but for `@MockServerConfig(implementation = Plugin)`, below: the engine runs its own mock | dropped |
 | The injected `MockServer` | `getUrl()` and `getPort()`. The members pact-jvm's extension calls itself, such as `validateMockServerState`, are not provided | adapted |
 | The injected `RequestResponsePact` or `V4Pact` | The same | kept |
 | A message test's `List<Message>` (a V4 pact's `List<V4Interaction.AsynchronousMessage>`), `MessagePact` or `V4Pact` | The same: each message as its builder built it, its metadata keeping its values' own types. No mock is started ([ADR 0067](decisions/0067-record-a-message-as-an-emissive-interaction-and-hand-it-to-the-test-when-nothing-delivers-it.md)) | kept |
@@ -244,6 +244,26 @@ Any other header the test wrote without a matcher is compared as written.
 | `@PactDirectory`, `pact.rootDir`, else `build/pacts` under Gradle and `target/pacts` otherwise | Where the contract is written, as `<consumer>-<provider>.janus.json`: a Janus contract, not a pact. Test classes recording one pair merge into one file, as pact-jvm's do, and an interaction recorded two ways is a `contract-conflict` ([ADR 0065](decisions/0065-let-the-engines-host-write-and-merge-contract-files-in-identity-order.md)). `pact.writer.overwrite` is not read. A run should clear the directory first | adapted |
 | JUnit 4: `PactProviderRule`, `PactProviderRuleMk2`, `@PactVerification`, `ConsumerPactTest` | Not provided: JUnit 4 is not supported (S2.4). Move the test to JUnit 5's `PactConsumerTestExt` first | dropped |
 | `ConsumerPactRunnerKt.runConsumerTest` | Not provided: run the test under `PactConsumerTestExt` | dropped |
+
+### Plugins
+
+A plugin's test runs through `janus-plugin-bridge`, which `JANUS_PLUGIN_BRIDGE` names. Without it, the
+test fails, naming the plugin. pact-plugins' CSV and gRPC consumer tests run on the facade
+(`sdks/jvm/plugin-tests`) with only their imports changed. Each contract they record is what
+`janus upgrade` makes of the pact pact-jvm writes
+([ADR 0118](decisions/0118-set-up-a-plugins-contents-as-the-library-that-asked-does-and-name-a-plugin-without-its-version.md)).
+
+| pact-jvm | Janus | Verdict |
+|---|---|---|
+| `PactBuilder.usingPlugin(name)`, `usingPlugin(name, version)` | The same. With no version, the newest installed is used, and the contract records which it was, so name a version when several machines record one contract. The plugin is loaded after the `@Pact` method has run, so one that cannot be loaded fails the test then | adapted |
+| `expectsToReceive(description, type)`, and with a key | The same types, found by any trailing part of their name, such as `core/interaction/synchronous-message` or `http`. A type that is not found is refused by name. The key has no effect | adapted |
+| `with(Map)`, `with(PluginInteractionBuilder)` | The same. The plugin is asked after the `@Pact` method has run, so contents it refuses fail the test then, with its message. Each request and response body is compared with its own configuration. A body given as a `DslPart` keeps its own rules. Other HTTP properties are `request.method`, `path`, `query` and `headers`, and `response.status` and `headers` | adapted |
+| `request.headers` or `response.headers` given with contents | They replace every header, as pact-jvm's do, the contents' `Content-Type` included. The body's type is then compared with the one the client sends, parameters included, as today's Rust mock and verifier compare it. pact-jvm compares only the types, so name the `Content-Type` among the headers if the client leaves out a parameter | adapted |
+| `given`, `toPact`, `usingLegacyDsl`, `usingLegacyMessageDsl`, `filePath`, `textFile` | The same. `comment` and `addMetadataValue` are accepted and have no effect | adapted |
+| `@MockServerConfig(implementation = Plugin, registryEntry)`, with `hostInterface`, `port` and `transportConfig` | The test runs against the plugin's own mock, which serves every interaction of the provider's pact. The last part of `registryEntry` names the transport. An HTTP interaction in that pact is refused by name, where pact-jvm wrote it untested over the plugin's transport | adapted |
+| What a plugin's mock finds | It fails the test, and no contract is written. pact-jvm reads only what the plugin says as its mock is shut down, so it passes a mismatch the MATT plugin found, and writes its pact. Whether a test that never calls the mock fails is up to the plugin, as today ([ADR 0117](decisions/0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md)) | adapted |
+| An injected `V4Interaction.SynchronousMessages` or `V4Interaction.AsynchronousMessage`, a `List`, or a `V4Pact` | The message the plugin configured: its octets, its type and its metadata. Its rules and generators are the engine's, and are not given. With no mock, the plugin's generated values are filled in, where pact-jvm gave them as written. A synchronous message has its first response | adapted |
+| An injected `V4Interaction.SynchronousHttp` | Not injected. A `V4Pact` holds one, with no contents, because the engine sets them up | dropped |
 
 ### The builders
 

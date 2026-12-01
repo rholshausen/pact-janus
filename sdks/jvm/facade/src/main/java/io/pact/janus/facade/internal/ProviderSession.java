@@ -5,6 +5,8 @@ import io.pact.janus.facade.consumer.MockServer;
 import io.pact.janus.facade.core.model.BasePact;
 import io.pact.janus.facade.core.model.Interaction;
 import io.pact.janus.facade.core.model.PactSpecVersion;
+import io.pact.janus.facade.core.model.RequestResponseInteraction;
+import io.pact.janus.facade.core.model.V4Interaction;
 import io.pact.janus.facade.core.model.messaging.Message;
 import io.pact.janus.sdk.Engine;
 import java.nio.file.Path;
@@ -15,12 +17,15 @@ import java.util.Map;
 
 /**
  * One provider's pact in one test, over one engine session (ADR 0070 decision 5): every interaction
- * added and its one variant armed, through an HTTP transport for an HTTP pact, or handed over as a
- * message for a message pact; then each variant's verdict reported and the contract merged into its
+ * added and its one variant armed, through an HTTP transport for an HTTP pact or a plugin's own mock
+ * (ADR 0118 decision 6), or handed over as a message for a message pact; then each variant's verdict reported and the contract merged into its
  * file. Not API.
  */
 public final class ProviderSession implements MockServer {
   private record Armed(String handle, String variant, String description) {}
+
+  /** The mock a provider's test runs against: the HTTP one, or {@code hosted}, a plugin's own. */
+  public record Mock(String transport, boolean hosted, Map<String, Object> options) {}
 
   private final Engine engine;
   private final BasePact pact;
@@ -31,37 +36,57 @@ public final class ProviderSession implements MockServer {
   private String url;
   private int port;
 
-  /** Adds {@code pact}'s interactions and arms them; an HTTP pact's mock listens on {@code host}:{@code port}. */
-  public ProviderSession(Engine engine, BasePact pact, PactSpecVersion spec, boolean http, String host, int port) {
+  /**
+   * Adds {@code pact}'s interactions and arms them on {@code mock}, when there is one. A plugin's own is
+   * started once they all are, since it is given what it serves as it starts (ADR 0117).
+   */
+  public ProviderSession(Engine engine, BasePact pact, PactSpecVersion spec, Mock mock) {
     this.engine = engine;
     this.pact = pact;
     this.spec = spec;
-    Map<String, Object> config = Map.of(
-        "consumer", Map.of("name", pact.getConsumer().getName()),
-        "provider", Map.of("name", pact.getProvider().getName()));
+    Map<String, Object> config = new LinkedHashMap<>();
+    config.put("consumer", Map.of("name", pact.getConsumer().getName()));
+    config.put("provider", Map.of("name", pact.getProvider().getName()));
+    Engine.addPluginBridge(config);
     session = (String) engine.send(RequestFrameOp.CONSUMER_SESSION_CREATE, Map.of("config", config)).get("session");
-    if (http) {
-      Map<String, Object> start = new LinkedHashMap<>();
-      start.put("session", session);
-      start.put("transport", "http");
-      if (host != null || port > 0) {
-        start.put("options", Map.of("host", host == null ? "127.0.0.1" : host, "port", port));
-      }
-      @SuppressWarnings("unchecked")
-      Map<String, Object> endpoint = (Map<String, Object>) engine.send(RequestFrameOp.CONSUMER_SESSION_START_TRANSPORT,
-          start).get("endpoint");
-      this.port = ((Number) endpoint.get("port")).intValue();
-      this.url = String.valueOf(endpoint.get("base-url"));
+    if (mock != null && !mock.hosted()) {
+      start(mock);
     }
     for (Interaction interaction : pact.getInteractions()) {
-      arm(interaction);
+      arm(interaction, mock != null && mock.hosted() ? mock.transport() : null);
+    }
+    if (mock != null && mock.hosted()) {
+      start(mock);
     }
   }
 
+  private void start(Mock mock) {
+    Map<String, Object> start = new LinkedHashMap<>();
+    start.put("session", session);
+    start.put("transport", mock.transport());
+    if (!mock.options().isEmpty()) {
+      start.put("options", mock.options());
+    }
+    @SuppressWarnings("unchecked")
+    Map<String, Object> endpoint = (Map<String, Object>) engine.send(RequestFrameOp.CONSUMER_SESSION_START_TRANSPORT,
+        start).get("endpoint");
+    port = ((Number) endpoint.get("port")).intValue();
+    url = String.valueOf(endpoint.get("base-url"));
+  }
+
+  /** {@code hosted} is the transport of the plugin's mock that serves the interaction, when one does. */
   @SuppressWarnings("unchecked")
-  private void arm(Interaction interaction) {
+  private void arm(Interaction interaction, String hosted) {
     String name = "'" + interaction.getDescription() + "'";
-    Map<String, Object> steps = Map.of("specification", spec.forEngine(), "steps", interaction.calls(spec));
+    List<Map<String, Object>> calls = interaction.calls(spec);
+    if (hosted != null) {
+      if (interaction instanceof RequestResponseInteraction || interaction instanceof V4Interaction.SynchronousHttp) {
+        throw new Refused(name + " is an HTTP interaction, and a plugin's '" + hosted + "' mock serves this provider's "
+            + "pact: pact-jvm would write it untested, over that transport. Put it in a pact of its own");
+      }
+      calls = new Calls().all(calls).call("create_mock_server_for_transport", "transport", hosted).list();
+    }
+    Map<String, Object> steps = Map.of("specification", spec.forEngine(), "steps", calls);
     Map<String, Object> added = engine.send(RequestFrameOp.CONSUMER_SESSION_ADD_PACT_INTERACTION,
         Map.of("session", session, "pact", steps));
     String handle = (String) added.get("handle");
@@ -76,7 +101,12 @@ public final class ProviderSession implements MockServer {
     String variant = variants.isEmpty() ? "base" : (String) variants.get(0).get("id");
     Map<String, Object> served = engine.send(RequestFrameOp.CONSUMER_SESSION_SERVE_VARIANT,
         Map.of("session", session, "handle", handle, "variant", variant));
-    if (interaction instanceof Message message) {
+    if (interaction instanceof V4Interaction v4 && served.get("parts") != null) {
+      v4.configured((Map<String, Object>) served.get("parts"));
+    }
+    if (interaction instanceof V4Interaction.AsynchronousMessage asynchronous) {
+      messages.add(asynchronous.message());
+    } else if (interaction instanceof Message message) {
       if (served.get("parts") == null) {
         throw new IllegalStateException(name + ": the engine handed over no message, so it is older than ADR 0067's");
       }
@@ -130,7 +160,9 @@ public final class ProviderSession implements MockServer {
       }
       for (Map<String, Object> mismatch : (List<Map<String, Object>>) result.getOrDefault("mismatches", List.of())) {
         Object path = mismatch.get("path");
-        mismatched.add(one.description() + ": " + (path == null ? "" : path + ": ") + mismatch.get("message"));
+        // `at` is a plugin's own place for what it found there, as the engine's report writes it.
+        String at = mismatch.get("at") == null ? "" : " (" + mismatch.get("at") + ")";
+        mismatched.add(one.description() + ": " + (path == null ? "" : path + at + ": ") + mismatch.get("message"));
       }
     }
     Path file = directory.resolve(pact.getConsumer().getName() + "-" + pact.getProvider().getName() + ".janus.json");

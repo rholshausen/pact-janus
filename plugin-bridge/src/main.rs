@@ -1,4 +1,4 @@
-//! `janus-plugin-bridge <plugin> <version>`: one of today's pact-plugins, served to the Janus engine as a
+//! `janus-plugin-bridge <plugin> [<version>]`: one of today's pact-plugins, served to the Janus engine as a
 //! component over the subprocess binding (component-interfaces spec §9.3, ADR 0106, ADR 0109).
 //!
 //! The engine spawns it from a `subprocess` declaration, one process per plugin, named
@@ -29,10 +29,11 @@ use bridge::{Bridge, Wanted};
 use std::io::{self, BufReader};
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: janus-plugin-bridge <plugin-name> <plugin-version>
+const USAGE: &str = "usage: janus-plugin-bridge <plugin-name> [<plugin-version>]
 
 Serves one pact plugin to the Janus engine as the component 'pact-plugin-<plugin-name>', speaking
-component frames on stdin and stdout (component-interfaces spec §9.3). The engine starts it from a
+component frames on stdin and stdout (component-interfaces spec §9.3). With no version, it is the
+newest installed. The engine starts it from a
 'subprocess' declaration; it is not meant to be run by hand.";
 
 fn main() -> ExitCode {
@@ -100,11 +101,11 @@ fn main() -> ExitCode {
 /// The plugin the command line names, or why it names none a component can be made of.
 fn wanted(args: &[String]) -> Result<Wanted, String> {
   match args {
-    [name, version] => {
+    [name] | [name, _] => {
       if catalogue::usable_name(name) {
         Ok(Wanted {
           name: name.clone(),
-          version: version.clone(),
+          version: args.get(1).cloned(),
         })
       } else {
         Err(format!(
@@ -113,7 +114,7 @@ fn wanted(args: &[String]) -> Result<Wanted, String> {
       }
     }
     _ => Err(format!(
-      "janus-plugin-bridge was started with {} argument(s), and takes two: the plugin's name and its version",
+      "janus-plugin-bridge was started with {} argument(s), and takes the plugin's name and, unless it is the newest installed, its version",
       args.len()
     )),
   }

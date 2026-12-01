@@ -388,7 +388,7 @@ Three sources are the source of truth and take precedence over this file when th
 > `body`, so a request filter adds gRPC metadata as it does for today's verifier. A send's `output` lines, a
 > plugin's, are on the interaction's result and in the report, as plain text (`display::plain_text`). A kind
 > only a declared component has now has its `credential-members` redacted, and so is each mismatch one
-> node found. Only S5.2f, the consumer side, is left of S5.2.
+> node found.
 > S5.2f is split into four (ADR 0115: f1 the contract form, f2 recording plugin content, f3 a plugin
 > transport's mock, whose design needs an ADR, f4 pact-jvm's DSL). S5.2f1 is built: a contract records a
 > body a plugin compares as its bridge's `compare-contents` operator, a field-level rule as `match-field`,
@@ -415,6 +415,12 @@ Three sources are the source of truth and take precedence over this file when th
 > `create_mock_server_for_transport` gives an interaction its plugin's transport, and `pact-janus/pact`
 > has pact-js's `startTransport`. `pact_models` keeps rules and configuration in hash maps, so put
 > anything from it that a contract records through `contract::canonical::sorted`.
+> S5.2f4 (ADR 0118) is built, and with it S5.2: `janus-facade` has the plugin calls of pact-jvm's V4
+> `PactBuilder` (`usingPlugin`, `with`) and `@MockServerConfig(implementation = Plugin)`. The engine sets a
+> plugin's contents up as the library that asked does: `interaction_contents`' `library: pact-jvm` is
+> `legacy/builder/pact_jvm.rs`, and the FFI's set-up is `legacy/builder/plugin.rs`. A test may name a plugin
+> with no version, and the bridge then loads the newest. `sdks/jvm/plugin-tests` runs pact-plugins' CSV and
+> gRPC tests, and compares each contract with `janus upgrade` of pact-jvm 4.7.7's pact.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -449,7 +455,8 @@ sdks/typescript/ TypeScript SDK prototype (DSL + Jest/Vitest integration); src/g
                  release-check/ installs a release outside the repository and uses it (S1.36)
 sdks/jvm/        JVM SDK prototype (DSL + JUnit 5 integration); the Gradle `bindings` project
                  holds its protocol bindings (task 6.1), and `facade` pact-jvm's consumer DSL
-                 (S2.5b, ADR 0070); release-check/ as for TypeScript
+                 (S2.5b, ADR 0070); plugin-tests/, in no release, its plugin DSL against the real
+                 plugins (S5.2f4, ADR 0118); release-check/ as for TypeScript
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)
@@ -555,7 +562,10 @@ npm run lint         # ESLint
 `Documentation/specs/sdk-specification/behavioural-spec.json` — change it there first; `STYLE.md`
 records how the TypeScript spelling expresses it.
 
-JVM (from `sdks/jvm/`, JDK 17): `./gradlew build test`.
+JVM (from `sdks/jvm/`, JDK 17): `./gradlew build test`. `./gradlew :plugin-tests:check` also runs the facade
+against the real plugins, when `JANUS_PLUGIN_BRIDGE`, `PACT_PLUGIN_DIR` and `JANUS_AREA_CALCULATOR` are
+set. Otherwise it is skipped, unless `JANUS_PLUGINS_REQUIRED` is set, which makes it fail. The pacts in its
+`src/test/resources/pact-jvm` are what pact-jvm wrote running the same tests with the imports changed back.
 
 The SDK conformance suite (plan task 6.4, ADR 0017) is one corpus under `conformance/` that **both**
 SDKs run as part of the test commands above, each writing a report to `target/conformance/`. The

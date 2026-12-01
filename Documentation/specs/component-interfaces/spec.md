@@ -1287,7 +1287,8 @@ version as its arguments, and granted what the plugin driver reads from its envi
       "limits": { "deadline-ms": 30000 } } ] }
 ```
 
-The bridge loads the plugin at the handshake and answers with its catalogue translated. Its version is
+The version may be left out, and the newest installed is then loaded, which only a consumer test asks for
+(ADR 0118). The bridge loads the plugin at the handshake and answers with its catalogue translated. Its version is
 the loaded plugin's. It implements `matcher`, and `transport` when the plugin registers a transport, and
 contributes only what it answers: the actions `<component>:compare-contents` and
 `<component>:configure-contents` when the plugin registers a content matcher, `<component>:generate-content` for a content generator, for each transport a kind of
@@ -1459,9 +1460,10 @@ The kind `hosts` its mock (§5.3.1, [ADR 0117](../../decisions/0117-a-plugin-tra
 A `serve` instance is the plugin's own mock, in the plugin process that configured the interactions,
 because a plugin may serve what it remembers of them. Each of `exchanges` is a `request` part with the
 same `pact` and `key` slots, and the mock is given one v4 pact: every exchange's interaction, in order,
-with the configurations of the plugins they name merged. As `pact_ffi` starts one, it has no TLS and no
-test context. Its options are `host`, resolved to an address (default `127.0.0.1`), and `port` (default
-`0`, any free port). Its endpoint is `host`, `port` and the plugin's `base-url`. A plugin that answers
+with the configurations of the plugins they name merged. As `pact_ffi` starts one, it has no TLS. Its
+options are `host`, resolved to an address (default `127.0.0.1`), `port` (default `0`, any free port) and
+`transport-config`, an object the plugin is given as `transport_config` in its test context, as pact-jvm
+gives it one ([ADR 0118](../../decisions/0118-set-up-a-plugins-contents-as-the-library-that-asked-does-and-name-a-plugin-without-its-version.md)). The test context is otherwise empty. Its endpoint is `host`, `port` and the plugin's `base-url`. A plugin that answers
 `StartMockServer` with an error is `transport-failed`.
 
 `stop` calls `GetMockServerResults` and then `ShutdownMockServer`. Some plugins forget what a mock found

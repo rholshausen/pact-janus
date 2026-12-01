@@ -293,10 +293,10 @@ pub(crate) struct ConsumerSession {
   /// The stream each arrival's outcome is told on, when `create` asked for one (spec §9.6, staged
   /// plan S3.5). `finalise` closes it.
   events: Option<Arc<Stream>>,
-  /// How to start a pact plugin's bridge, and the version of each plugin a `using_plugin` step had one
-  /// started for (ADR 0115 decision 9).
+  /// How to start a pact plugin's bridge, and any version asked for of each plugin a `using_plugin` step
+  /// had one started for (ADR 0115 decision 9, ADR 0118 decision 7).
   plugin_bridge: Option<Value>,
-  plugin_versions: BTreeMap<String, String>,
+  plugin_versions: BTreeMap<String, Option<String>>,
 }
 
 /// Why `add-interaction` refused an interaction: it is malformed (`interaction-invalid`), or it
@@ -354,14 +354,21 @@ impl ConsumerSession {
   /// Load a bridge for each of `wanted`'s plugins, by name and version, that the session has none for
   /// (ADR 0115 decision 9). One its project declared is used as it is. A session has one bridge for each
   /// plugin, so a second version of one is refused.
-  pub fn use_plugins(&mut self, wanted: &[(String, String)]) -> Result<(), EngineError> {
+  pub fn use_plugins(&mut self, wanted: &[(String, Option<String>)]) -> Result<(), EngineError> {
     for (name, version) in wanted {
       let refused = |why: &str, message: String| {
         EngineError::pact_plugin_refused(std::slice::from_ref(name), why, message)
       };
-      match self.plugin_versions.get(name) {
-        Some(loaded) if loaded == version => continue,
-        Some(loaded) => {
+      let loaded = Bridges::read(self.contributions().capabilities())
+        .version(name)
+        .map(str::to_string);
+      if let Some(loaded) = loaded {
+        // One its project declared is used as it is. Any other is at the version first asked for, or at
+        // the newest there was when none was (ADR 0118 decision 7).
+        if let (Some(asked), Some(version)) = (self.plugin_versions.get(name), version)
+          && asked.as_ref() != Some(version)
+          && loaded != *version
+        {
           return Err(refused(
             "version",
             format!(
@@ -370,25 +377,13 @@ impl ConsumerSession {
             ),
           ));
         }
-        None => {}
-      }
-      if Bridges::read(self.contributions().capabilities())
-        .version(name)
-        .is_some()
-      {
         continue;
       }
-      let plugin = PactPlugin {
-        name: name.clone(),
-        version: version.clone(),
-        configuration: Value::Null,
-      };
-      let declarations = self
+      let declared = self
         .plugin_bridge
         .as_ref()
-        .map(|bridge| legacy_plugins::declarations([std::slice::from_ref(&plugin)], &[], bridge))
-        .unwrap_or_default();
-      if declarations.is_empty() {
+        .and_then(|bridge| legacy_plugins::declaration(name, version.as_deref(), bridge));
+      let Some(declaration) = declared else {
         return Err(refused(
           "no-bridge",
           format!(
@@ -397,10 +392,10 @@ impl ConsumerSession {
              is (an SDK's plugin bridge option, or else JANUS_PLUGIN_BRIDGE)"
           ),
         ));
-      }
+      };
       let loaded = self
         .scope
-        .extend(&declarations)
+        .extend(&[declaration])
         .map_err(|unavailable| EngineError::component_unresolved(&unavailable))?;
       for bridge in loaded {
         if let Some(transport) = &bridge.transport {

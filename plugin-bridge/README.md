@@ -47,7 +47,7 @@ components:
   the pact, which comes again as `prepared-from`. The reply is the plugin's verdict, which `matcher/apply`
   of `verdict` reads (ADR 0111), and the plugin's output lines are the send's `output`.
 - `transport/start` in the `serve` role starts the plugin's own mock (`StartMockServer`) with one pact of
-  every interaction it is given to serve. `transport/stop` asks it what it found (`GetMockServerResults`),
+  every interaction it is given to serve, and any `transport-config` option in its test context (ADR 0118). `transport/stop` asks it what it found (`GetMockServerResults`),
   shuts it down (`ShutdownMockServer`), and replies with the verdict of both, which `verdict` reads (ADR
   0117).
 - What the plugin answers is read as the driver reads it for today's verifier, its failures included. A
@@ -73,7 +73,8 @@ verifier declares it too, from its own option (`pluginBridge`, `withPluginBridge
 A consumer session uses it too (S5.2f2): when a test names a plugin, the engine declares its bridge and
 has the plugin configure the interaction through `configure-contents`. A test of the plugin's transport
 runs against its own mock, in the same plugin process (S5.2f3). pact-js's facade finds the bridge as the
-verifiers do.
+verifiers do, and pact-jvm's where `JANUS_PLUGIN_BRIDGE` names it (S5.2f4). A test may name a plugin with no
+version, and the bridge, started with the plugin's name alone, then loads the newest installed.
 
 Not yet: no callback a plugin makes to its host (proposal 007) is answered.
 

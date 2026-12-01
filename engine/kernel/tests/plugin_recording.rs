@@ -83,6 +83,12 @@ impl MatcherComponent for StubBridge {
                 json!({ "$.a": { "type": "RandomInt", "values": { "min": 1, "max": 9 } } });
               contents["metadata"] = json!({ "of": part });
               contents["plugin-configuration"] = json!({ "interaction": { "for": text }, "pact": {} });
+              // A list, as the protobuf plugin's expectations are, and the type as the plugin spells it.
+              if text.starts_with("listed") {
+                contents["plugin-configuration"]["interaction"]["each"] = json!([text]);
+                contents["contents"]["content-type"] = json!("application/toy;charset=UTF-8");
+                contents["metadata-rules"] = json!({ "of": [ { "type": "type" } ] });
+              }
             }
             contents
           })
@@ -132,7 +138,9 @@ impl ComponentLoader for StubLoader {
   fn load(&self, declaration: &ComponentDeclaration) -> Result<Loaded, ComponentError> {
     let args: Vec<String> =
       serde_json::from_value(serde_json::to_value(&declaration.source.args).unwrap()).unwrap();
-    let (name, version) = (args[0].clone(), args[1].clone());
+    // With no version, the newest installed.
+    let version = args.get(1).cloned().unwrap_or_else(|| "1.0.0".to_string());
+    let name = args[0].clone();
     self.0.declared.lock().unwrap().push(args);
     let component = format!("pact-plugin-{name}");
     let action = |action: &str| format!("{component}:{action}");
@@ -531,7 +539,10 @@ fn what_a_session_cannot_do_is_refused_by_name() {
   steps[3] = contents("request", "matt", json!({ "refuse": true }));
   steps.push(json!({ "call": "interaction_contents", "part": "response",
                      "content_type": "application/matt", "contents": "not json" }));
-  steps.push(json!({ "call": "using_plugin", "plugin": "matt" }));
+  steps.push(json!({ "call": "using_plugin", "version": "1.0.0" }));
+  let mut unknown = contents("response", "matt", json!({}));
+  unknown["library"] = json!("pact-ruby");
+  steps.push(unknown);
   let refused = add(&mut engine, &session, steps);
   assert_eq!(refused["error"]["code"], "interaction-invalid", "{refused}");
   let problems = refused["error"]["details"]["problems"].as_array().unwrap();
@@ -541,11 +552,198 @@ fn what_a_session_cannot_do_is_refused_by_name() {
     .collect();
   assert_eq!(
     pointers,
-    ["/pact/steps/3", "/pact/steps/6", "/pact/steps/7/version"]
+    [
+      "/pact/steps/3",
+      "/pact/steps/6",
+      "/pact/steps/7/plugin",
+      "/pact/steps/8/library"
+    ]
   );
   let said = problems[0]["message"].as_str().unwrap();
   assert!(
     said.contains("Request to configure interaction failed: no"),
     "{said}"
   );
+}
+
+/// `contents`, set up as pact-jvm sets them up.
+fn jvm_contents(part: &str, plugin: &str, definition: Value) -> Value {
+  let mut step = contents(part, plugin, definition);
+  step["library"] = json!("pact-jvm");
+  step
+}
+
+fn recorded(engine: &mut Engine, session: &Value, handles: &[&Value]) -> Vec<Value> {
+  let finalised = finalise(engine, session, handles);
+  finalised["contract"]["interactions"]
+    .as_array()
+    .unwrap_or_else(|| panic!("{finalised}"))
+    .clone()
+}
+
+/// ADR 0118 decisions 1 and 2, for an HTTP interaction: each body is compared with its own part's
+/// configuration, where the FFI's set-up compares both with the last, and its `Content-Type` is the
+/// plugin's answer, written as pact-jvm writes one, unless the step says to add none.
+#[test]
+fn pact_jvms_set_up_keeps_each_http_parts_configuration() {
+  let mut engine = engine(&Arc::default());
+  let session = session(&mut engine, true);
+  let mock = start_mock(&mut engine, &session);
+  let mut steps = http("both", "toy", "ask", "answer");
+  steps[3] = jvm_contents("request", "toy", json!({ "request": "ask" }));
+  steps[3]["content_type_header"] = json!(false);
+  steps[5] = jvm_contents("response", "toy", json!({ "response": "listed" }));
+  let added = add(&mut engine, &session, steps);
+  let handle = added["ok"]["handle"].clone();
+  assert!(handle.is_string(), "{added}");
+  arm(&mut engine, &session, &handle);
+  assert_eq!(post(&format!("{mock}/ask"), "toy", "ask").0, 200);
+  let interactions = recorded(&mut engine, &session, &[&handle]);
+  let parts = &interactions[0]["parts"];
+  let configured = |part: &str| parts[part]["body"]["plugin-configuration"]["interaction"].clone();
+  assert_eq!(configured("request"), json!({ "for": "ask" }));
+  assert_eq!(
+    configured("response"),
+    json!({ "for": "listed", "each": ["listed"] })
+  );
+  let values = &interactions[0]["selection"]["variants"][0]["parts"];
+  assert_eq!(values["request"].get("headers"), None, "{values}");
+  assert_eq!(
+    values["response"]["headers"]["content"]["content-type"],
+    json!(["application/toy; charset=UTF-8"]),
+    "{values}"
+  );
+}
+
+/// ADR 0118 decision 1, for messages: what the plugin configured for each of a message's parts is shared by
+/// them all and merged into itself, which repeats a list, and an asynchronous message keeps its metadata
+/// rules.
+#[test]
+fn pact_jvms_set_up_merges_a_messages_configuration_and_keeps_its_metadata_rules() {
+  let mut engine = engine(&Arc::default());
+  let session = session(&mut engine, true);
+  let mut handles = Vec::new();
+  for (call, definition) in [
+    (
+      "new_sync_message_interaction",
+      json!({ "request": "listed?", "response": "listed!" }),
+    ),
+    ("new_async_message", json!({ "message": "listed" })),
+  ] {
+    let added = add(
+      &mut engine,
+      &session,
+      vec![
+        json!({ "call": call, "description": call }),
+        using("toy"),
+        jvm_contents("request", "toy", definition),
+      ],
+    );
+    let handle = added["ok"]["handle"].clone();
+    assert!(handle.is_string(), "{added}");
+    arm(&mut engine, &session, &handle);
+    handles.push(handle);
+  }
+  let interactions = recorded(&mut engine, &session, &[&handles[0], &handles[1]]);
+  let [asynchronous, synchronous] = interactions.as_slice() else {
+    panic!("{interactions:?}");
+  };
+  let configured = |interaction: &Value| {
+    interaction["parts"]["message"]["body"]["plugin-configuration"]["interaction"].clone()
+  };
+  // The last part's value, and its list twice, as pact-jvm writes a gRPC interaction's expectations.
+  assert_eq!(
+    configured(synchronous),
+    json!({ "for": "listed!", "each": ["listed!", "listed!"] })
+  );
+  assert_eq!(
+    configured(asynchronous),
+    json!({ "for": "listed", "each": ["listed"] })
+  );
+  let metadata = &asynchronous["parts"]["message"]["metadata"];
+  assert_eq!(metadata["members"]["of"]["shape"], "type", "{metadata}");
+}
+
+/// ADR 0118 decision 1: a type no plugin claims is read as pact-jvm's core content matchers read it, from
+/// the definition's `body`, and with none of them it is the definition itself.
+#[test]
+fn pact_jvms_set_up_reads_a_core_types_body() {
+  let mut engine = engine(&Arc::default());
+  let session = session(&mut engine, true);
+  let mock = start_mock(&mut engine, &session);
+  let mut handles = Vec::new();
+  for (content_type, definition, served) in [
+    ("application/json", json!({ "body": { "a": 1 } }), "{\"a\":1}"),
+    ("application/x-other", json!({ "b": 2 }), "{\"b\":2}"),
+  ] {
+    let path = content_type.replace('/', "-");
+    let mut response = jvm_contents("response", "toy", definition);
+    response["content_type"] = json!(content_type);
+    let added = add(
+      &mut engine,
+      &session,
+      vec![
+        json!({ "call": "upon_receiving", "description": content_type }),
+        using("toy"),
+        json!({ "call": "with_request", "method": "POST", "path": format!("/{path}") }),
+        json!({ "call": "response_status_v2", "status": "200" }),
+        response,
+      ],
+    );
+    let handle = added["ok"]["handle"].clone();
+    assert!(handle.is_string(), "{added}");
+    arm(&mut engine, &session, &handle);
+    assert_eq!(
+      post(&format!("{mock}/{path}"), "toy", ""),
+      (200, served.to_string())
+    );
+    handles.push(handle);
+  }
+  let handles: Vec<&Value> = handles.iter().collect();
+  assert_eq!(recorded(&mut engine, &session, &handles).len(), 2);
+}
+
+/// ADR 0118 decision 7: a plugin named with no version is started with none, the contract names the one
+/// that was loaded, and a step may name that one too.
+#[test]
+fn a_plugin_may_be_named_without_its_version() {
+  let stub = Arc::new(Stub::default());
+  let mut engine = engine(&stub);
+  let session = session(&mut engine, true);
+  let message = |description: &str, version: Option<&str>| {
+    let mut step = json!({ "call": "using_plugin", "plugin": "matt" });
+    if let Some(version) = version {
+      step["version"] = json!(version);
+    }
+    vec![
+      json!({ "call": "new_async_message", "description": description }),
+      step,
+      contents("request", "matt", json!({ "message": "hello" })),
+    ]
+  };
+  let mut handles = Vec::new();
+  for (description, version) in [("none", None), ("loaded", Some("1.0.0")), ("none again", None)] {
+    let added = add(&mut engine, &session, message(description, version));
+    let handle = added["ok"]["handle"].clone();
+    assert!(handle.is_string(), "{added}");
+    arm(&mut engine, &session, &handle);
+    handles.push(handle);
+  }
+  assert_eq!(
+    *stub.declared.lock().unwrap(),
+    vec![vec!["matt".to_string()]],
+    "one bridge"
+  );
+  let handles: Vec<&Value> = handles.iter().collect();
+  for interaction in recorded(&mut engine, &session, &handles) {
+    assert_eq!(
+      interaction["plugins"],
+      json!([{ "name": "matt", "version": "1.0.0" }])
+    );
+  }
+
+  let session = self::session(&mut engine, true);
+  assert!(add(&mut engine, &session, message("none", None))["ok"].is_object());
+  let refused = add(&mut engine, &session, message("other", Some("2.0.0")));
+  assert_eq!(refused["error"]["details"]["why"], "version", "{refused}");
 }

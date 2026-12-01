@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.List;
+import java.util.Map;
 
 /** The facade's one JSON mapper, and the path rules pact-jvm builds its rules' keys by. Not API. */
 public final class Json {
@@ -34,6 +36,25 @@ public final class Json {
   /** A value as the JSON tree pact-jvm's {@code Json.toJson} makes of it. */
   public static JsonNode toJson(Object value) {
     return value instanceof JsonNode node ? node : MAPPER.valueToTree(value);
+  }
+
+  /** pact-jvm's {@code Json.toJson} of a value a test wrote: null for anything JSON has no form for. */
+  public static JsonNode fromValue(Object value) {
+    if (value instanceof Map<?, ?> map) {
+      com.fasterxml.jackson.databind.node.ObjectNode object = NODES.objectNode();
+      map.forEach((name, member) -> object.set(String.valueOf(name), fromValue(member)));
+      return object;
+    }
+    if (value instanceof List<?> || value instanceof Object[]) {
+      com.fasterxml.jackson.databind.node.ArrayNode array = NODES.arrayNode();
+      (value instanceof List<?> list ? list : List.of((Object[]) value)).forEach(item -> array.add(fromValue(item)));
+      return array;
+    }
+    if (value instanceof JsonNode || value instanceof Number || value instanceof String || value instanceof Boolean
+        || value instanceof Character) {
+      return toJson(value);
+    }
+    return NODES.nullNode();
   }
 
   /** {@code node} written as pact-jvm writes JSON: each object's members in key order. */

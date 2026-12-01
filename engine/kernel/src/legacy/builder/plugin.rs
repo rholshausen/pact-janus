@@ -10,7 +10,7 @@
 //! process has loaded. A plugin's claim comes before the core's (ADR 0116 decision 3). And a pact's
 //! configuration is merged over this interaction alone (ADR 0115 decision 4).
 
-use super::{Building, CONTENT_TYPE, Part};
+use super::{Building, CONTENT_TYPE, Part, pact_jvm};
 use crate::legacy::plugins::Bridges;
 use crate::plan::{ActionApplier, NodeResult, RuntimeValue};
 use base64::Engine as _;
@@ -38,9 +38,9 @@ pub struct Plugins<'a> {
   pub provider: &'a str,
 }
 
-/// The plugins `pact`'s `using_plugin` steps name, with their versions, in order, for a session to load
-/// before the steps are applied. A step that cannot be read is left for [`super::interaction`] to report.
-pub fn wanted(pact: &Value) -> Vec<(String, String)> {
+/// The plugins `pact`'s `using_plugin` steps name, with any version each names, in order, for a session to
+/// load before the steps are applied. A step that cannot be read is left for [`super::interaction`] to report.
+pub fn wanted(pact: &Value) -> Vec<(String, Option<String>)> {
   pact
     .get("steps")
     .and_then(Value::as_array)
@@ -49,7 +49,7 @@ pub fn wanted(pact: &Value) -> Vec<(String, String)> {
     .filter(|step| step.get("call").and_then(Value::as_str) == Some("using_plugin"))
     .filter_map(|step| {
       let text = |name: &str| step.get(name).and_then(Value::as_str).map(str::to_string);
-      Some((text("plugin")?, text("version")?))
+      Some((text("plugin")?, text("version")))
     })
     .collect()
 }
@@ -84,21 +84,43 @@ pub(super) fn transport(
   Ok(())
 }
 
-/// `pactffi_interaction_contents`: `definition`, JSON text, set up as `part`'s contents.
+/// Whose set-up `interaction_contents` asks for (ADR 0118 decision 1).
+#[derive(Clone, Copy, PartialEq)]
+pub enum Library {
+  Ffi,
+  /// [`pact_jvm`]'s.
+  PactJvm,
+}
+
+/// What an `interaction_contents` step asks for.
+pub(super) struct Asked {
+  pub part: Part,
+  pub content_type: String,
+  /// What the test wrote, JSON text.
+  pub contents: String,
+  pub library: Library,
+  /// Whether an HTTP part with no `Content-Type` is given one.
+  pub header: bool,
+}
+
+/// `pactffi_interaction_contents`: `asked`'s contents set up as its part's, or as pact-jvm sets them up.
 pub(super) fn contents(
   built: &mut Building,
   used: &mut V4Pact,
   plugins: &Plugins<'_>,
-  part: Part,
-  content_type: &str,
-  definition: &str,
+  asked: &Asked,
 ) -> Result<(), String> {
-  let content_type = ContentType::parse(content_type)
-    .map_err(|err| format!("'{content_type}' is not a valid content type - {err}"))?;
+  let part = asked.part;
+  let content_type = ContentType::parse(asked.content_type.as_str())
+    .map_err(|err| format!("'{}' is not a valid content type - {err}", asked.content_type))?;
   let definition: Value =
-    serde_json::from_str(definition).map_err(|err| format!("Contents is not a valid JSON - {err}"))?;
+    serde_json::from_str(&asked.contents).map_err(|err| format!("Contents is not a valid JSON - {err}"))?;
   let names: Vec<String> = used.plugin_data().into_iter().map(|data| data.name).collect();
   let Some((plugin, action)) = plugins.bridges.configures(&names, &content_type.to_string()) else {
+    if asked.library == Library::PactJvm {
+      pact_jvm::core(built, part, &asked.content_type, &content_type, &definition);
+      return Ok(());
+    }
     return core(built, part, &content_type, &definition);
   };
   let action = action.ok_or_else(|| {
@@ -139,9 +161,25 @@ pub(super) fn contents(
     .map(Configured::read)
     .collect::<anyhow::Result<Vec<_>>>()
     .map_err(|err| format!("Failed to call out to plugin - {err}"))?;
-  set_up(built, part, &content_type, plugin, configured);
+  let version = plugins.bridges.version(plugin).unwrap_or_default();
+  if asked.library == Library::PactJvm {
+    let pact = answer
+      .get("plugin-configuration")
+      .map(|configuration| members(configuration, "pact"))
+      .unwrap_or_default();
+    pact_jvm::set_up(
+      built,
+      used,
+      part,
+      asked.header,
+      (plugin, version),
+      configured,
+      pact,
+    );
+    return Ok(());
+  }
+  set_up(built, part, asked.header, &content_type, plugin, configured);
   if let Some(configuration) = answer.get("plugin-configuration") {
-    let version = plugins.bridges.version(plugin).unwrap_or_default();
     used
       .add_plugin(plugin, version, Some(members(configuration, "pact")))
       .map_err(|err| format!("Failed to add plugin configuration to pact - {err}"))?;
@@ -151,14 +189,19 @@ pub(super) fn contents(
 
 /// One of the contents a plugin set up, as the driver's `InteractionContents` holds it, but for its
 /// markup, which a contract does not record.
-struct Configured {
-  part: String,
-  body: OptionalBody,
-  rules: Option<MatchingRuleCategory>,
+pub(super) struct Configured {
+  pub part: String,
+  pub body: OptionalBody,
+  /// The type the plugin gave the body, empty or not, as it wrote it.
+  pub content_type: Option<String>,
+  pub rules: Option<MatchingRuleCategory>,
   metadata_rules: Option<MatchingRuleCategory>,
-  generators: Option<Generators>,
+  pub generators: Option<Generators>,
   metadata: HashMap<String, Value>,
-  interaction: HashMap<String, Value>,
+  pub interaction: HashMap<String, Value>,
+  pub pact: HashMap<String, Value>,
+  /// Whether the plugin gave a configuration, whether or not it holds any.
+  pub described: bool,
   /// Whether the plugin gave any configuration, for the interaction or for the pact.
   configured: bool,
 }
@@ -195,11 +238,15 @@ impl Configured {
         categories.insert(category, read_generators(generators)?);
       }
     }
-    let configuration = contents
-      .get("plugin-configuration")
-      .cloned()
-      .unwrap_or_else(|| json!({}));
+    let content_type = contents
+      .pointer("/contents/content-type")
+      .and_then(Value::as_str)
+      .filter(|named| !named.is_empty())
+      .map(str::to_string);
+    let described = contents.get("plugin-configuration");
+    let configuration = described.cloned().unwrap_or_else(|| json!({}));
     let interaction = members(&configuration, "interaction");
+    let pact = members(&configuration, "pact");
     Ok(Configured {
       part: contents
         .get("part")
@@ -207,16 +254,19 @@ impl Configured {
         .unwrap_or_default()
         .to_string(),
       body,
+      content_type,
       rules: read_rules(contents.get("rules"))?,
       metadata_rules: read_rules(contents.get("metadata-rules"))?,
       generators: (!categories.is_empty()).then_some(Generators { categories }),
       metadata: members(contents, "metadata"),
-      configured: !interaction.is_empty() || !members(&configuration, "pact").is_empty(),
+      configured: !interaction.is_empty() || !pact.is_empty(),
+      described: described.is_some(),
       interaction,
+      pact,
     })
   }
 
-  fn message(&self) -> MessageContents {
+  pub(super) fn message(&self) -> MessageContents {
     let mut contents = MessageContents {
       contents: self.body.clone(),
       metadata: self.metadata.clone(),
@@ -294,6 +344,7 @@ fn read_generators(by_path: &Map<String, Value>) -> anyhow::Result<HashMap<DocPa
 fn set_up(
   built: &mut Building,
   part: Part,
+  header: bool,
   content_type: &ContentType,
   plugin: &str,
   configured: Vec<Configured>,
@@ -309,8 +360,8 @@ fn set_up(
           .insert(plugin.to_string(), first.interaction.clone());
       }
       match part {
-        Part::Request => set_up_http(&mut http.request, content_type, first),
-        Part::Response => set_up_http(&mut http.response, content_type, first),
+        Part::Request => set_up_http(&mut http.request, header, content_type, first),
+        Part::Response => set_up_http(&mut http.response, header, content_type, first),
       }
     }
     Building::Asynchronous(message) => {
@@ -359,9 +410,9 @@ fn set_up(
   }
 }
 
-fn set_up_http<P: HttpPart>(http: &mut P, content_type: &ContentType, configured: Configured) {
+fn set_up_http<P: HttpPart>(http: &mut P, header: bool, content_type: &ContentType, configured: Configured) {
   *http.body_mut() = configured.body;
-  if !http.has_header(CONTENT_TYPE) {
+  if header && !http.has_header(CONTENT_TYPE) {
     http
       .headers_mut()
       .insert("content-type".to_string(), vec![content_type.to_string()]);

@@ -72,14 +72,15 @@
       "sdk/src/test",
       "bindings/src/test",
       "release-check",
-      "facade/src/test"
+      "facade/src/test",
+      "plugin-tests"
     ]
   },
   "budgets": {
-    "idiomatic": 2900,
+    "idiomatic": 2910,
     "embedding": 600,
     "loopback": 100,
     "integration": 280,
-    "facade": 9600
+    "facade": 9900
   }
 }

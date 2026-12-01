@@ -908,12 +908,7 @@ pub fn declarations<'a>(
 ) -> Vec<Value> {
   let mut wanted: BTreeMap<String, String> = BTreeMap::new();
   for plugin in pacts.into_iter().flatten() {
-    let usable = !plugin.name.is_empty()
-      && plugin
-        .name
-        .chars()
-        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
-    if !usable || declared.contains(&component_name(&plugin.name).as_str()) {
+    if declared.contains(&component_name(&plugin.name).as_str()) {
       continue;
     }
     wanted
@@ -927,25 +922,36 @@ pub fn declarations<'a>(
   }
   wanted
     .into_iter()
-    .map(|(name, version)| {
-      let mut source = bridge.get("source").cloned().unwrap_or_else(|| json!({}));
-      let mut args: Vec<Value> = source
-        .get("args")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-      args.push(json!(name));
-      args.push(json!(version));
-      source["args"] = Value::Array(args);
-      let mut declaration = json!({ "name": component_name(&name), "source": source });
-      for member in ["grants", "limits"] {
-        if let Some(value) = bridge.get(member) {
-          declaration[member] = value.clone();
-        }
-      }
-      declaration
-    })
+    .filter_map(|(name, version)| declaration(&name, Some(&version), bridge))
     .collect()
+}
+
+/// The declaration of one plugin's bridge, `None` for a plugin whose name no component can have. With no
+/// version, which only a test may leave out, the bridge loads the newest installed (ADR 0118 decision 7).
+pub fn declaration(plugin: &str, version: Option<&str>, bridge: &Value) -> Option<Value> {
+  let usable = !plugin.is_empty()
+    && plugin
+      .chars()
+      .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+  if !usable {
+    return None;
+  }
+  let mut source = bridge.get("source").cloned().unwrap_or_else(|| json!({}));
+  let mut args: Vec<Value> = source
+    .get("args")
+    .and_then(Value::as_array)
+    .cloned()
+    .unwrap_or_default();
+  args.push(json!(plugin));
+  args.extend(version.map(|version| json!(version)));
+  source["args"] = Value::Array(args);
+  let mut declaration = json!({ "name": component_name(plugin), "source": source });
+  for member in ["grants", "limits"] {
+    if let Some(value) = bridge.get(member) {
+      declaration[member] = value.clone();
+    }
+  }
+  Some(declaration)
 }
 
 /// The plugins a contract's interactions name (ADR 0115 decision 2), as a run declares their bridges.

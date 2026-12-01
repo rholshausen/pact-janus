@@ -4,12 +4,15 @@ package io.pact.janus.facade.consumer.junit5;
 import io.pact.janus.facade.consumer.ConsumerPactBuilder;
 import io.pact.janus.facade.consumer.MessagePactBuilder;
 import io.pact.janus.facade.consumer.MockServer;
+import io.pact.janus.facade.consumer.dsl.PactBuilder;
 import io.pact.janus.facade.consumer.dsl.PactDslWithProvider;
 import io.pact.janus.facade.consumer.junit.MockServerConfig;
+import io.pact.janus.facade.consumer.junit.TransportConfigurationEntry;
 import io.pact.janus.facade.consumer.model.MockServerImplementation;
 import io.pact.janus.facade.core.model.BasePact;
 import io.pact.janus.facade.core.model.PactSpecVersion;
 import io.pact.janus.facade.core.model.RequestResponsePact;
+import io.pact.janus.facade.core.model.V4Interaction;
 import io.pact.janus.facade.core.model.V4Pact;
 import io.pact.janus.facade.core.model.annotations.Pact;
 import io.pact.janus.facade.core.model.annotations.PactDirectory;
@@ -60,9 +63,37 @@ public class PactConsumerTestExt implements BeforeAllCallback, BeforeTestExecuti
 
   /** One provider a test is for: its name, kind, version, mock address and {@code @Pact} methods. */
   record ProviderInfo(String name, ProviderType type, PactSpecVersion version, String host, String port,
-      List<String> methods) {
+      MockServerConfig config, List<String> methods) {
     boolean http() {
       return type == ProviderType.SYNCH || type == ProviderType.UNSPECIFIED;
+    }
+
+    /** Whether a plugin's own mock serves it, whatever kind of provider it is, as pact-jvm decides it. */
+    boolean hosted() {
+      return config != null && config.implementation() == MockServerImplementation.Plugin;
+    }
+
+    /** The mock its test runs against, if any. */
+    ProviderSession.Mock mock() {
+      Map<String, Object> options = new LinkedHashMap<>();
+      String listens = port == null ? "" : resolve(port);
+      int number = listens.isEmpty() ? 0 : Integer.parseInt(listens);
+      if (host != null || number > 0) {
+        options.put("host", host == null ? "127.0.0.1" : resolve(host));
+        options.put("port", number);
+      }
+      if (!hosted()) {
+        return http() ? new ProviderSession.Mock("http", false, options) : null;
+      }
+      Map<String, String> transportConfig = new LinkedHashMap<>();
+      for (TransportConfigurationEntry entry : config.transportConfig()) {
+        transportConfig.put(entry.key(), entry.value());
+      }
+      if (!transportConfig.isEmpty()) {
+        options.put("transport-config", transportConfig);
+      }
+      String entry = config.registryEntry();
+      return new ProviderSession.Mock(entry.substring(entry.lastIndexOf('/') + 1), true, options);
     }
 
     /** The specification the pact is written to, which is what pact-jvm writes: V4 unless the test names one. */
@@ -103,11 +134,17 @@ public class PactConsumerTestExt implements BeforeAllCallback, BeforeTestExecuti
     Class<?> type = parameterContext.getParameter().getType();
     List<ProviderInfo> providers = providers(context);
     if (type.isAssignableFrom(MockServer.class)) {
-      return providers.stream().anyMatch(ProviderInfo::http);
+      return providers.stream().anyMatch(p -> p.http() || p.hosted());
     }
     if (providers.stream().anyMatch(p -> p.type() == ProviderType.ASYNCH)) {
       if (type.isAssignableFrom(List.class) || type.isAssignableFrom(MessagePact.class)
-          || type.isAssignableFrom(V4Pact.class)) {
+          || type.isAssignableFrom(V4Pact.class) || type.isAssignableFrom(V4Interaction.AsynchronousMessage.class)) {
+        return true;
+      }
+    }
+    if (providers.stream().anyMatch(p -> p.type() == ProviderType.SYNCH_MESSAGE)) {
+      if (type.isAssignableFrom(List.class) || type.isAssignableFrom(V4Pact.class)
+          || type.isAssignableFrom(V4Interaction.SynchronousMessages.class)) {
         return true;
       }
     }
@@ -137,12 +174,25 @@ public class PactConsumerTestExt implements BeforeAllCallback, BeforeTestExecuti
       return session;
     }
     BasePact pact = session.getPact();
+    if (provider.type() == ProviderType.SYNCH_MESSAGE) {
+      if (type.isAssignableFrom(List.class)) {
+        return pact.getInteractions();
+      }
+      return type.isAssignableFrom(V4Pact.class) ? pact : first(pact, V4Interaction.SynchronousMessages.class);
+    }
     if (provider.type() == ProviderType.ASYNCH) {
       List<Message> messages = session.getMessages();
+      if (type.isAssignableFrom(V4Interaction.AsynchronousMessage.class)) {
+        return pact.getInteractions().get(0) instanceof Message message
+            ? new V4Interaction.AsynchronousMessage(message) : first(pact, V4Interaction.AsynchronousMessage.class);
+      }
+      if (type.isAssignableFrom(V4Pact.class) && pact.getInteractions().get(0) instanceof V4Interaction) {
+        return pact;
+      }
       if (type.isAssignableFrom(List.class)) {
         // A V4 pact's test is handed V4 messages, as pact-jvm hands it the V4 pact's interactions.
         return pact instanceof V4Pact
-            ? messages.stream().map(io.pact.janus.facade.core.model.V4Interaction.AsynchronousMessage::new).toList()
+            ? messages.stream().map(V4Interaction.AsynchronousMessage::new).toList()
             : messages;
       }
       if (type.isAssignableFrom(MessagePact.class)) {
@@ -151,6 +201,14 @@ public class PactConsumerTestExt implements BeforeAllCallback, BeforeTestExecuti
       return new V4Pact(pact.getProvider(), pact.getConsumer(), messages, PactSpecVersion.V4);
     }
     return pact;
+  }
+
+  /** The pact's first interaction of {@code kind}, as pact-jvm injects one. */
+  private static <T> T first(BasePact pact, Class<T> kind) {
+    return pact.getInteractions().stream().filter(kind::isInstance).map(kind::cast).findFirst()
+        .orElseThrow(() -> new UnsupportedOperationException("Could not inject parameter " + kind
+            + " into test method: no interactions of type V4Interaction." + kind.getSimpleName()
+            + " were found in the Pact"));
   }
 
   @Override
@@ -228,10 +286,7 @@ public class PactConsumerTestExt implements BeforeAllCallback, BeforeTestExecuti
     store.put("run", run);
     for (ProviderInfo provider : providers(context)) {
       BasePact pact = pact(provider, context);
-      String host = provider.host() == null ? null : resolve(provider.host());
-      String port = provider.port() == null ? "" : resolve(provider.port());
-      run.sessions.put(provider.name(), new ProviderSession(run.engine, pact, provider.written(), provider.http(),
-          host, port.isEmpty() ? 0 : Integer.parseInt(port)));
+      run.sessions.put(provider.name(), new ProviderSession(run.engine, pact, provider.written(), provider.mock()));
     }
     return run;
   }
@@ -291,7 +346,7 @@ public class PactConsumerTestExt implements BeforeAllCallback, BeforeTestExecuti
       String configuredHost = config != null && !config.hostInterface().isEmpty() ? config.hostInterface() : host;
       String configuredPort = config != null && !config.port().isEmpty() ? config.port() : port;
       providers.add(new ProviderInfo(name, type, version, configuredHost.isEmpty() ? null : configuredHost,
-          configuredPort.isEmpty() ? null : configuredPort, pactMethods));
+          configuredPort.isEmpty() ? null : configuredPort, config, pactMethods));
     });
     store.put("providers", providers);
     return providers;
@@ -339,7 +394,12 @@ public class PactConsumerTestExt implements BeforeAllCallback, BeforeTestExecuti
       throw new Refused("@MockServerConfig(tls = true): the pact-janus mock serves plain HTTP, so a TLS mock server "
           + "is refused (ADR 0070 decision 6)");
     }
-    if (config.implementation() != MockServerImplementation.Default) {
+    if (config.implementation() == MockServerImplementation.Plugin) {
+      if (config.registryEntry().isEmpty()) {
+        throw new Refused("@MockServerConfig(implementation = Plugin) needs a registryEntry, such as "
+            + "protobuf/transport/grpc, to name the plugin's transport");
+      }
+    } else if (config.implementation() != MockServerImplementation.Default) {
       throw new Refused("@MockServerConfig(implementation = " + config.implementation()
           + "): the engine runs its own mock, so naming one is refused (ADR 0070 decision 6)");
     }
@@ -424,10 +484,16 @@ public class PactConsumerTestExt implements BeforeAllCallback, BeforeTestExecuti
     } else if (parameter != null && parameter.isAssignableFrom(MessagePactBuilder.class)) {
       builder = new MessagePactBuilder(provider.version() == PactSpecVersion.UNSPECIFIED ? PactSpecVersion.V3
           : provider.version()).consumer(annotation.consumer()).hasPactWith(providerToUse);
+    } else if (parameter != null && parameter.isAssignableFrom(PactBuilder.class)) {
+      PactBuilder pactBuilder = new PactBuilder(annotation.consumer(), providerToUse, PactSpecVersion.V4);
+      if (provider.version() != PactSpecVersion.UNSPECIFIED) {
+        pactBuilder.pactSpecVersion(provider.version());
+      }
+      builder = pactBuilder;
     } else {
       throw new Refused("Method " + method.getName() + " takes " + (parameter == null ? "no builder" : parameter.getName())
-          + ": the facade builds pacts with PactDslWithProvider and MessagePactBuilder, and pact-jvm's V4 "
-          + "PactBuilder is staged plan S2.5d");
+          + ": the facade builds pacts with PactBuilder, PactDslWithProvider and MessagePactBuilder, and "
+          + "SynchronousMessagePactBuilder is staged plan S2.5d");
     }
     BasePact pact;
     try {

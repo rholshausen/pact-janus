@@ -653,8 +653,8 @@ Schema: [`schemas/v1/consumer-session.schema.json`](schemas/v1/consumer-session.
   | `message_given` | `description` |
   | `message_with_contents` | `content_type?` (default `text/plain`), `body` or `contents` (base64) |
   | `message_with_metadata_v2` | `name`, `value` |
-  | `using_plugin` | `plugin`, `version` |
-  | `interaction_contents` | `part`, `content_type`, `contents` |
+  | `using_plugin` | `plugin`, `version?` (default the newest installed) |
+  | `interaction_contents` | `part`, `content_type`, `contents`, `library?` (`pact-jvm`), `content_type_header?` (default `true`) |
   | `create_mock_server_for_transport` | `transport` |
 
   The steps build an HTTP interaction unless the first is one of the three that begin a message
@@ -685,8 +685,26 @@ Schema: [`schemas/v1/consumer-session.schema.json`](schemas/v1/consumer-session.
   served. The written octets are recorded, and served if it cannot be filled
   ([ADR 0116](../../decisions/0116-a-plugin-owns-what-its-bridge-claims-and-a-mock-has-it-fill-its-own-bodies.md)).
   A plugin's field-level generator there is `interaction-invalid`. What the plugin says is wrong is
-  `interaction-invalid`, pointing at the step. A plugin with no bridge, or a second version of one the
-  session has loaded, is `component-unavailable`, whose `details.why` is `no-bridge` or `version`.
+  `interaction-invalid`, pointing at the step. A plugin with no bridge is `component-unavailable`, whose
+  `details.why` is `no-bridge`. So is a version of a plugin the session has loaded that is neither the one
+  first asked for nor the one that was loaded, with `version`. The contract names the version that was
+  loaded, whether or not a step named one.
+
+  With `library: pact-jvm`, the contents are set up as pact-jvm's `PactBuilder` sets them up
+  ([ADR 0118](../../decisions/0118-set-up-a-plugins-contents-as-the-library-that-asked-does-and-name-a-plugin-without-its-version.md)):
+  - An HTTP interaction keeps each part's plugin configuration under that part's name. Every part of a
+    message has the configuration given for all of them, merged into itself once for each part after the
+    first. Objects are merged and lists are joined.
+  - The pact configuration is the answer's and each part's, and is kept only if a part has configuration.
+  - An HTTP body's `Content-Type`, when the part has none, is the type the plugin answered with, its
+    parameters by name and each after `; `.
+  - An asynchronous message keeps its metadata rules.
+  - A type no plugin claims is the contents' `body`, as JSON or text with the type of pact-jvm's core
+    content matcher for it, and no header. With no such matcher, it is all the contents, as JSON. A
+    synchronous message ignores both.
+
+  Any other `library` is `interaction-invalid`. With either set-up, no header is added when
+  `content_type_header` is `false`.
 
   `create_mock_server_for_transport` does what that FFI call does to an interaction: gives it the
   transport if it has none ([ADR 0117](../../decisions/0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md)).

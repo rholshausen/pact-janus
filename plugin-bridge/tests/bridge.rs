@@ -375,11 +375,34 @@ fn a_plugin_that_cannot_be_loaded_is_unavailable_with_its_cause() {
 
 #[test]
 fn arguments_that_name_no_usable_plugin_are_answered_at_the_handshake() {
-  for args in [&["lines"][..], &["My_Plugin", "1.0.0"][..]] {
+  for args in [
+    &[][..],
+    &["My_Plugin", "1.0.0"][..],
+    &["lines", "0.1.0", "more"][..],
+  ] {
     let mut bridge = Bridge::start(args);
     let response = bridge.call("component/hello", json!({ "component-protocol-versions": [1] }));
     assert_eq!(response["error"]["code"], "unavailable", "{args:?}: {response}");
   }
+}
+
+/// ADR 0118 decision 7: with no version, the plugin is the newest installed, which the handshake names.
+#[test]
+fn a_plugin_named_with_no_version_is_the_newest_installed() {
+  let plugins = tempfile::tempdir().unwrap();
+  let newer = plugins.path().join("lines-0.2.0");
+  let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/plugins/lines-0.1.0");
+  copy_dir(&fixture, &newer);
+  let manifest = newer.join("pact-plugin.json");
+  let text = std::fs::read_to_string(&manifest).unwrap();
+  std::fs::write(&manifest, text.replace("0.1.0", "0.2.0")).unwrap();
+  let mut bridge = Bridge::start_in(plugins.path(), &["lines"]);
+  let hello = bridge.call("component/hello", json!({ "component-protocol-versions": [1] }));
+  assert_eq!(
+    hello["ok"]["component"],
+    json!({ "name": "pact-plugin-lines", "version": "0.2.0" }),
+    "{hello}"
+  );
 }
 
 #[test]

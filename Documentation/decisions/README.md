@@ -86,7 +86,7 @@ superseding ADR instead.
 | [0067](0067-record-a-message-as-an-emissive-interaction-and-hand-it-to-the-test-when-nothing-delivers-it.md) | Record a message as an emissive interaction, and hand it to the test when nothing delivers it | accepted |
 | [0068](0068-build-a-message-with-its-own-builder-and-hand-the-closure-the-message-in-place-of-a-mock.md) | Build a message with its own builder, and hand the closure the message in place of a mock | accepted |
 | [0069](0069-keep-an-arming-until-its-variant-is-reported-and-give-an-arrival-to-the-arming-it-matches-best.md) | Keep an arming until its variant is reported, and give an arrival to the arming it matches best | accepted (amended by 0117 for a kind that hosts its own mock) |
-| [0070](0070-port-pact-jvms-java-dsl-into-the-facade-and-submit-what-it-builds-as-ffi-calls.md) | Port pact-jvm's Java DSL into the facade, and submit what it builds as `pact_ffi` calls | accepted |
+| [0070](0070-port-pact-jvms-java-dsl-into-the-facade-and-submit-what-it-builds-as-ffi-calls.md) | Port pact-jvm's Java DSL into the facade, and submit what it builds as `pact_ffi` calls | accepted (decisions 2, 5 and 6 amended by 0118) |
 | [0071](0071-compare-a-content-type-as-a-media-type-with-the-http-components-http-media-type.md) | Compare a `Content-Type` as a media type, with the HTTP component's `http:media-type` | accepted |
 | [0072](0072-read-a-numbers-kind-from-how-it-is-written.md) | Read a number's kind from how it is written | accepted |
 | [0073](0073-name-a-rule-nobody-implements-as-the-pact-components-operator-and-fail-by-it.md) | Name a rule nobody implements as the `pact` component's operator, and fail by it | accepted |
@@ -133,7 +133,8 @@ superseding ADR instead.
 | [0114](0114-a-transport-may-prepare-the-request-hooks-see-and-a-send-may-answer-with-output.md) | A transport may prepare the request hooks see, and a send may answer with output | accepted |
 | [0115](0115-a-contract-records-a-plugin-interaction-as-its-bridges-operators-and-names-its-plugins.md) | A contract records a plugin interaction as its bridge's operators, and names its plugins | accepted (decision 6 amended by 0116) |
 | [0116](0116-a-plugin-owns-what-its-bridge-claims-and-a-mock-has-it-fill-its-own-bodies.md) | A plugin owns what its bridge claims, and a mock has it fill its own bodies | accepted |
-| [0117](0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md) | A plugin transport's mock is started with what it serves, and judged once, as it stops | accepted |
+| [0117](0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md) | A plugin transport's mock is started with what it serves, and judged once, as it stops | accepted (decision 5 amended by 0118) |
+| [0118](0118-set-up-a-plugins-contents-as-the-library-that-asked-does-and-name-a-plugin-without-its-version.md) | Set up a plugin's contents as the library that asked does, and name a plugin without its version | accepted |
 
 ## Decision backlog
 

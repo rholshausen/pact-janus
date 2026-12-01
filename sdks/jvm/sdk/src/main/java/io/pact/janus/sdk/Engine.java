@@ -34,6 +34,14 @@ public final class Engine implements AutoCloseable {
     return new Engine(client);
   }
 
+  /**
+   * Adds the {@code plugin-bridge} of a consumer session's config, as {@link Verifier} adds a run's, when it
+   * has none and {@code JANUS_PLUGIN_BRIDGE} names a bridge (ADR 0118 decision 10).
+   */
+  public static void addPluginBridge(Map<String, Object> config) {
+    Verifier.addPluginBridge(config, null, System.getenv());
+  }
+
   /** Sends {@code op} and reads its {@code ok} document as {@code resultType}. */
   public <T> T call(String op, Object body, Class<T> resultType) {
     return client.call(op, body, resultType);

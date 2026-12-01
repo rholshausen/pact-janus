@@ -32,6 +32,7 @@
 
 pub mod form;
 pub mod integration;
+mod pact_jvm;
 pub mod plugin;
 pub mod xml;
 
@@ -162,6 +163,15 @@ impl Building {
     }
   }
 
+  /// Each plugin's configuration for it.
+  fn plugin_config(&mut self) -> &mut HashMap<String, HashMap<String, Value>> {
+    match self {
+      Building::Http(http) => &mut http.plugin_config,
+      Building::Asynchronous(message) => &mut message.plugin_config,
+      Building::Synchronous(message) => &mut message.plugin_config,
+    }
+  }
+
   /// The transport it names, which a step has checked is a plugin's.
   fn transport(&mut self) -> &mut Option<String> {
     match self {
@@ -251,12 +261,8 @@ fn build(pact: &Value, plugins: &Plugins<'_>) -> Result<(Building, V4Pact), Vec<
         "a call that begins an interaction is the first step, and only the first",
       )),
       Ok(Step::UsingPlugin(name)) => found.extend(plugin::using(&mut used, &name, plugins).err()),
-      Ok(Step::InteractionContents {
-        part,
-        content_type,
-        contents,
-      }) => {
-        found.extend(plugin::contents(&mut built, &mut used, plugins, part, &content_type, &contents).err())
+      Ok(Step::InteractionContents(asked)) => {
+        found.extend(plugin::contents(&mut built, &mut used, plugins, &asked).err())
       }
       Ok(Step::CreateMockServerForTransport(transport)) => {
         found.extend(plugin::transport(&mut built, &used, plugins, &transport).err())
@@ -511,11 +517,7 @@ enum Step {
   /// `pactffi_using_plugin` ([`plugin::using`]). Its version is the session's to load.
   UsingPlugin(String),
   /// `pactffi_interaction_contents` ([`plugin::contents`]).
-  InteractionContents {
-    part: Part,
-    content_type: String,
-    contents: String,
-  },
+  InteractionContents(Box<plugin::Asked>),
   /// `pactffi_create_mock_server_for_transport`, for what it does to the interaction
   /// ([`plugin::transport`]). `start-transport` starts the mock.
   CreateMockServerForTransport(String),
@@ -713,14 +715,27 @@ impl Step {
         value: args.text("value")?,
       },
       "using_plugin" => {
-        args.string("version")?;
+        args.optional_string("version")?;
         Step::UsingPlugin(args.string("plugin")?)
       }
-      "interaction_contents" => Step::InteractionContents {
+      "interaction_contents" => Step::InteractionContents(Box::new(plugin::Asked {
         part: args.part()?,
         content_type: args.string("content_type")?,
         contents: args.text("contents")?,
-      },
+        library: match args.optional_string("library")?.as_deref() {
+          None => plugin::Library::Ffi,
+          Some("pact-jvm") => plugin::Library::PactJvm,
+          Some(other) => {
+            return Err(problem(
+              &format!("{at}/library"),
+              &format!(
+                "'{other}' is not a library whose set-up this engine makes: 'pact-jvm' is the only one"
+              ),
+            ));
+          }
+        },
+        header: args.optional_bool("content_type_header")?.unwrap_or(true),
+      })),
       "create_mock_server_for_transport" => Step::CreateMockServerForTransport(args.string("transport")?),
       other => {
         return Err(problem(
@@ -750,7 +765,7 @@ impl Step {
       Step::MessageWithContents { .. } => "message_with_contents",
       Step::MessageWithMetadata { .. } => "message_with_metadata_v2",
       Step::UsingPlugin(_) => "using_plugin",
-      Step::InteractionContents { .. } => "interaction_contents",
+      Step::InteractionContents(_) => "interaction_contents",
       Step::CreateMockServerForTransport(_) => "create_mock_server_for_transport",
     }
   }
@@ -760,7 +775,7 @@ impl Step {
       (
         Step::Begin(..)
         | Step::UsingPlugin(_)
-        | Step::InteractionContents { .. }
+        | Step::InteractionContents(_)
         | Step::CreateMockServerForTransport(_),
         _,
       ) => {
@@ -983,7 +998,7 @@ impl Step {
       },
       Step::Begin(..)
       | Step::UsingPlugin(_)
-      | Step::InteractionContents { .. }
+      | Step::InteractionContents(_)
       | Step::CreateMockServerForTransport(_)
       | Step::Description(_)
       | Step::Given(..)

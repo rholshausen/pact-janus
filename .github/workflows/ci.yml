@@ -330,6 +330,20 @@ jobs:
         env:
           JANUS_PLUGINS_REQUIRED: "1"
           PACT_DO_NOT_TRACK: "true"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: pact-plugins' JVM examples, recorded and verified
+        # S5.2f4 (ADR 0118): pact-plugins' CSV and gRPC consumer tests on pact-jvm's facade, their imports
+        # changed, with the engine, the bridge and the pinned plugins. Each contract is compared with janus
+        # upgrade of the pact pact-jvm wrote, and the examples' are verified. Every other job compiles these
+        # tests and skips them, so JANUS_PLUGINS_REQUIRED makes one fail here where it would skip.
+        working-directory: sdks/jvm
+        run: JANUS_ENGINE="$GITHUB_WORKSPACE/target/debug/janus-engine" ./gradlew :plugin-tests:check
+        env:
+          JANUS_PLUGINS_REQUIRED: "1"
       - name: Publish to the broker, and verify from it
         # `janus publish` a pact and a Janus contract, then `janus verify --broker-url` over what the
         # broker serves back (S1.3); and both behind basic auth and a bearer token, at trace, failing

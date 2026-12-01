@@ -33,7 +33,7 @@ use pact_plugin_driver::verification::{
   InteractionVerificationData, InteractionVerificationDetails, InteractionVerificationResult,
 };
 use serde_json::{Map, Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::net::{SocketAddr, ToSocketAddrs};
 
 /// The part a plugin transport's exchange starts with, and the one its reply is (spec §5.7).
@@ -248,6 +248,18 @@ pub fn listen(options: Option<&Value>) -> Result<SocketAddr, ComponentError> {
     .ok_or_else(|| {
       ComponentError::invalid_config(format!("'host' {host} is not an address this machine has"))
     })
+}
+
+/// The test context a mock is started with: its `transport-config` option, an object, under the name both
+/// pact-plugin-driver and pact-plugins' JVM driver give a plugin one (ADR 0118 decision 8).
+pub fn mock_context(options: Option<&Value>) -> Result<HashMap<String, Value>, ComponentError> {
+  match options.and_then(|options| options.get("transport-config")) {
+    None | Some(Value::Null) => Ok(HashMap::new()),
+    Some(config @ Value::Object(_)) => Ok(HashMap::from([("transport_config".to_string(), config.clone())])),
+    Some(_) => Err(ComponentError::invalid_config(
+      "'transport-config' must be an object",
+    )),
+  }
 }
 
 /// What a mock found, as a [`verdict`]: each mismatch located `at` the plugin's path, and each error. No
@@ -546,6 +558,24 @@ mod tests {
         "{refused}"
       );
     }
+  }
+
+  #[test]
+  fn a_mocks_transport_config_is_in_its_test_context() {
+    let options = json!({ "host": "127.0.0.1", "transport-config": { "some": "thing" } });
+    assert_eq!(
+      json!(mock_context(Some(&options)).unwrap()),
+      json!({ "transport_config": { "some": "thing" } })
+    );
+    for none in [
+      None,
+      Some(json!({ "port": 1 })),
+      Some(json!({ "transport-config": null })),
+    ] {
+      assert!(mock_context(none.as_ref()).unwrap().is_empty());
+    }
+    let refused = mock_context(Some(&json!({ "transport-config": "thing" })));
+    assert_eq!(refused.unwrap_err().code, "invalid-config");
   }
 
   #[test]

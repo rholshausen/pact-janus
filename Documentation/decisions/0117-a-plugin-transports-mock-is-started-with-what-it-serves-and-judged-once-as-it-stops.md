@@ -1,6 +1,7 @@
 # 0117 — A plugin transport's mock is started with what it serves, and judged once, as it stops
 
-- **Status**: accepted
+- **Status**: accepted; a mock's options (decision 5) gain `transport-config` in
+  [ADR 0118](0118-set-up-a-plugins-contents-as-the-library-that-asked-does-and-name-a-plugin-without-its-version.md)
 - **Date**: 2026-12-01
 - **Plan tasks**: S5.2f3 (a plugin transport's mock); S5.2f4, which starts one from pact-jvm's DSL
 - **Amends**: [ADR 0069](0069-keep-an-arming-until-its-variant-is-reported-and-give-an-arrival-to-the-arming-it-matches-best.md),

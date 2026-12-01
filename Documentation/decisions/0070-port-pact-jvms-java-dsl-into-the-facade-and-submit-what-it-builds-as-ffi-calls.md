@@ -1,6 +1,7 @@
 # 0070 — Port pact-jvm's Java DSL into the facade, and submit what it builds as `pact_ffi` calls
 
-- **Status**: accepted
+- **Status**: accepted; for plugins, decisions 2, 5 and 6 are amended by
+  [ADR 0118](0118-set-up-a-plugins-contents-as-the-library-that-asked-does-and-name-a-plugin-without-its-version.md)
 - **Date**: 2026-11-05
 - **Plan tasks**: S2.5b; S2.5d builds on it
 - **Evidence**: pact-jvm at `1928f2247` (4.7.8): its consumer DSL (`consumer/src/main/kotlin/au/com/dius/pact/consumer/dsl/`,

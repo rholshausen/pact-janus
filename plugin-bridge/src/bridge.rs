@@ -52,7 +52,8 @@ use tokio::runtime::Runtime;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Wanted {
   pub name: String,
-  pub version: String,
+  /// `None` is the newest installed (ADR 0118 decision 7).
+  pub version: Option<String>,
 }
 
 pub struct Bridge {
@@ -175,20 +176,24 @@ impl Bridge {
     let wanted = self.wanted.clone().map_err(ComponentError::unavailable)?;
     let dependency = PluginDependency {
       name: wanted.name.clone(),
-      version: Some(wanted.version.clone()),
+      version: wanted.version.clone(),
       dependency_type: Default::default(),
     };
     let plugin = self
       .runtime
       .block_on(plugin_manager::load_plugin(&dependency))
       .map_err(|err| {
-        ComponentError::unavailable(format!(
-          "the pact plugin '{}' version {} could not be loaded",
-          wanted.name, wanted.version
-        ))
-        .with("plugin", wanted.name.as_str())
-        .with("version", wanted.version.as_str())
-        .caused_by(&err)
+        let error = match &wanted.version {
+          Some(version) => ComponentError::unavailable(format!(
+            "the pact plugin '{}' version {version} could not be loaded",
+            wanted.name
+          ))
+          .with("version", version.as_str()),
+          None => {
+            ComponentError::unavailable(format!("the pact plugin '{}' could not be loaded", wanted.name))
+          }
+        };
+        error.with("plugin", wanted.name.as_str()).caused_by(&err)
       })?;
     let manifest = plugin.manifest;
     let entries: Vec<CatalogueEntry> = catalogue_manager::all_entries()
@@ -258,11 +263,13 @@ impl Bridge {
   }
 
   /// Starts the plugin's mock for what a serve instance serves (ADR 0117 decision 5), as `pact_ffi`'s mock
-  /// server manager starts one: the whole pact, no TLS and no test context. It is the plugin process that
-  /// configured the interactions, since a plugin may serve what it remembers of them.
+  /// server manager starts one: the whole pact and no TLS, with any `transport-config` as the test context's,
+  /// as pact-jvm starts one (ADR 0118 decision 8). It is the plugin process that configured the
+  /// interactions, since a plugin may serve what it remembers of them.
   fn serve(&self, loaded: &Loaded, id: &str, kind: &str, body: &Value) -> Result<Value, ComponentError> {
     let pact = transport::mock_pact(body.get("exchanges"))?;
     let address = transport::listen(body.get("options"))?;
+    let context = transport::mock_context(body.get("options"))?;
     let entry = transport_entry(loaded, kind)
       .ok_or_else(|| ComponentError::internal(format!("the transport '{kind}' left the catalogue")))?;
     let config = MockServerConfig {
@@ -276,7 +283,7 @@ impl Bridge {
       entry,
       pact.boxed(),
       config,
-      HashMap::new(),
+      context,
     ));
     match started {
       Ok(mock) => {

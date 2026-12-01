@@ -1846,8 +1846,9 @@ The RFC's second migration step: SDKs ship MkII as a new major version.
   - **S2.5d The rest of pact-jvm's consumer DSLs** — **M**, split from S2.5b, and **not** a stage 2
     exit condition. It covers the Groovy `PactBuilder` and `PactMessageBuilder` (`consumer/groovy`),
     which pact-jvm's Spock users write, and its Spock extension (`consumer/spock`). It also covers
-    the Kotlin DSL (`consumer/kotlin`) and pact-jvm's V4 `PactBuilder` (`expectsToReceiveHttpInteraction`,
-    its HTTP and synchronous message builders, and `MultipartBuilder`), and the `consumer/junit5`
+    the Kotlin DSL (`consumer/kotlin`) and the rest of pact-jvm's V4 `PactBuilder`, whose plugin calls
+    S5.2f4 ported (`expectsToReceiveHttpInteraction`, its HTTP and synchronous message builders, an
+    injected `V4Interaction.SynchronousHttp` with its contents, and `MultipartBuilder`), and the `consumer/junit5`
     tests written in Groovy or Kotlin. Each goes on S2.5b's facade, translating to the same
     `add-pact-interaction` calls. If it lands after S2.9, it lands in pact-jvm's repository.
     *Exit:* the rest of pact-jvm's `consumer/junit5` tests, and its Groovy and Spock consumer tests, run
@@ -3257,6 +3258,39 @@ The component model, opened to the ecosystem.
       does not and ADR 0117's mock has no option for, so this item adds it.
       *Exit:* a content test and a gRPC test written for pact-jvm pass on the facade with only their imports
       changed, and their contracts verify through the bridge.
+      *Done 2026-12-01* ([ADR 0118](decisions/0118-set-up-a-plugins-contents-as-the-library-that-asked-does-and-name-a-plugin-without-its-version.md)):
+      - pact-plugins' CSV and gRPC consumer tests pass on the facade with only their imports changed.
+        Their contracts verify through the bridge, against a CSV provider and the area calculator, and fail
+        when either answers wrongly.
+      - pact-jvm 4.7.7 was run first, on those tests and on probes. It does not set up a plugin's answer
+        as `pact_ffi` does, and one difference decides verdicts: pact-jvm keeps an HTTP interaction's
+        plugin configuration by part, and the FFI compares both bodies with the last. The engine now does
+        pact-jvm's set-up when a step asks for it (`library: pact-jvm`,
+        `engine/kernel/src/legacy/builder/pact_jvm.rs`). That includes repeating the lists in a message's
+        configuration, which pact-jvm does by merging a shared map into itself.
+      - Each of the six contracts is what `janus upgrade` writes from the pact pact-jvm wrote, leaving out
+        what only the library decides and no plugin reads: a transport pact's key, test name, markup and
+        library version. Each of six faults, five in pact-jvm's set-up and one in what the facade asks
+        for, fails a test. Only that comparison notices two of them.
+      - pact-jvm passed a MATT test with a mismatch, and wrote its pact, which confirms what ADR 0117
+        expected. The facade fails that test.
+      - `using_plugin`'s version is optional, and so is the bridge's, because most of pact-plugins' JVM
+        tests leave it out. A pact or contract always names one, so what `janus verify` loads has not
+        changed. A plugin's mock takes `transport-config`. The bridge's test checks that it is put in the
+        test context, but none of the pinned plugins reads it.
+      - Found on the way: `janus verify` failed a provider that today's verifier passes, in every release
+        so far. A v4 body's type had its charset put in lower case as the pact was read, and was then
+        compared as written, so `text/plain; charset=UTF-8` did not match itself when the interaction had
+        no `Content-Type` header. `janus upgrade` wrote the same check. Both now compare a charset in any
+        case. `bodies/content-type-charset-case` is S1.1's fixture, where `version=A` still does not match
+        `version=a`, as today. A test from S1.25 expected the failure. It compared only the engine's two
+        ways of checking a pact with each other, and both were wrong. It now expects what today's verifier
+        does with the same types, which the fixture also holds.
+      - `sdks/jvm/plugin-tests` holds the tests, in a project that no release carries, so gRPC and
+        protobuf are no dependency of the facade's. The SDK's build compiles them, and CI's
+        `verifier-diff` job runs them.
+      - Not done: an HTTP interaction's contents are not given to its test, and `PactBuilder`'s
+        `expectsToReceive…Interaction` builders are S2.5d's.
   - **S5.2g Matcher-only plugins, and version 2's field operations** — **S**. A plugin that contributes
     only a matcher (pact-plugins' `creditcard`), and `MatchField` and `GenerateField`, which a plugin of
     interface version 2 answers.
@@ -3746,7 +3780,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S2.5 | The compatibility facade is an unbudgeted hand-written layer | thinness audit |
 | S1.38 | A v1–v4 `decimal` or `integer` rule decides by a number's value, not by how it is written | found by S2.5b |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
-| S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs and its V4 `PactBuilder` have no facade | split from S2.5b |
+| S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |
 | S2.18 | A failed alternative of an `OR` that passed is counted as a mismatch, so `janus verify` fails what today passes | found by S2.17 |
 | S2.6 | The conformance suite does not cover test-framework integrations, the facade or per-language refusals | conformance report §7.2 |
@@ -3772,7 +3806,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S4.11 | A check tries every provider-shape entry for every interaction (done: ADR 0096) | ADR 0095; found measuring S4.5 |
 | S5.3 | `encode` sees the shape; decode errors and degradations reach the user (done: ADR 0101) | findings 12–14 |
 | S5.1 | Recording the components that took part (done: S5.1a, ADR 0097); registry credentials (done: S1.27, ADR 0052); `wkg` artifacts (done: S5.1b, ADR 0098); signing (done: S5.1c, ADR 0099); generally available, with a guide (done: S5.1d, ADR 0104) | findings 15–17 |
-| S5.2 | Interactions that need a pact plugin are refused (ADR 0045); split into S5.2a–h by ADR 0106 (the subprocess loader done: S5.2b, ADR 0108; the bridge and its handshake done: S5.2c, ADR 0109; a v1–v4 pact's plugin content verified: S5.2d, ADR 0110; plugin transports verified: S5.2e, ADR 0111, and their request filters and output: S5.2i, ADR 0114; the bridge released with the engine and declared by both SDKs' verifiers: S5.2h, ADR 0112; field-level rules and generators: S5.2g, ADR 0113) | S1.8 |
+| S5.2 | Interactions that need a pact plugin are refused (ADR 0045); split into S5.2a–h by ADR 0106 (the subprocess loader done: S5.2b, ADR 0108; the bridge and its handshake done: S5.2c, ADR 0109; a v1–v4 pact's plugin content verified: S5.2d, ADR 0110; plugin transports verified: S5.2e, ADR 0111, and their request filters and output: S5.2i, ADR 0114; the bridge released with the engine and declared by both SDKs' verifiers: S5.2h, ADR 0112; field-level rules and generators: S5.2g, ADR 0113; the consumer side, with a contract form, both facades and a plugin's own mock: S5.2f, ADR 0115 to ADR 0118, so all of S5.2 is done) | S1.8 |
 | S5.5 | Out-of-process containment and command form (moved to S5.2b by ADR 0106; done: ADR 0108); the subprocess binding has no author guide and is not generally available | findings 18, 20 |
 | S5.6 | A multipart part's body reaches only the built-in content components (done: ADR 0103) | ADR 0040 decision 3 |
 | S5.8 | A component's substitutions do not reach content embedded in a slot | ADR 0103 |

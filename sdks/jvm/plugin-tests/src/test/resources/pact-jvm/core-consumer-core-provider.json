@@ -1,0 +1,136 @@
+{
+  "consumer": {
+    "name": "core-consumer"
+  },
+  "interactions": [
+    {
+      "description": "a JSON request, and contents with no type",
+      "key": "bbcc9c18",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "a": 2,
+            "b": 1
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "method": "POST",
+        "path": "/core"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "a": true,
+            "z": "document"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a body with its own rules",
+      "key": "49a7fa60",
+      "pending": false,
+      "request": {
+        "method": "GET",
+        "path": "/rules"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "age": 3,
+            "name": "Ann"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.age": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "text",
+      "key": "25513e1",
+      "pending": false,
+      "request": {
+        "method": "GET",
+        "path": "/text"
+      },
+      "response": {
+        "body": {
+          "content": "some text",
+          "contentType": "text/plain",
+          "contentTypeHint": "DEFAULT",
+          "encoded": false
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "typed text",
+      "key": "67784173",
+      "pending": false,
+      "request": {
+        "method": "GET",
+        "path": "/typed"
+      },
+      "response": {
+        "body": {
+          "content": "typed",
+          "contentType": "text/plain",
+          "contentTypeHint": "DEFAULT",
+          "encoded": false
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    },
+    "plugins": [
+      {
+        "name": "csv",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "provider": {
+    "name": "core-provider"
+  }
+}
