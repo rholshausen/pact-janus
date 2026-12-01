@@ -1,3 +1,33 @@
+## 0.2.7 (2026-12-01)
+
+### Features
+
+#### pact-jvm's plugin DSL runs on the facade
+
+`janus-facade` has the part of pact-jvm's V4 `PactBuilder` that plugin tests use: `usingPlugin`,
+`expectsToReceive(description, type)`, `with` and `toPact` (ADR 0118). It used to be refused.
+`@MockServerConfig(implementation = Plugin, registryEntry = "protobuf/transport/grpc")` runs a test against
+the plugin's own mock, and a test can be given its `V4Interaction.SynchronousMessages` or
+`V4Interaction.AsynchronousMessage`. Name the `janus-plugin-bridge` program with `JANUS_PLUGIN_BRIDGE`.
+This needs an engine and a bridge that support `library: pact-jvm`.
+
+### Fixes
+
+#### The generated bindings carry a session's `plugin-bridge`
+
+A consumer session's config gains `plugin-bridge`, and a pact step's known calls gain `using_plugin` and
+`interaction_contents` (ADR 0115). The bindings gain them. Nothing the SDK does changes.
+
+#### The generated bindings carry a contract's pact plugins
+
+A contract gains `plugin-configurations` and its interactions gain `plugins`, and `upgrade/pact`'s options
+gain `plugin-bridge` (ADR 0115). The bindings gain the optional members. Nothing an SDK does changes.
+
+#### The generated bindings carry `create_mock_server_for_transport`
+
+A pact step's known calls gain `create_mock_server_for_transport` (ADR 0117). The bindings gain it.
+Nothing the SDK does changes.
+
 ## 0.2.6 (2026-11-27)
 
 The SDK runs janus-engine 0.8.1, where it ran 0.8.0: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.8.1) says what changed.

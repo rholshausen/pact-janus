@@ -1,3 +1,121 @@
+## 0.8.2 (2026-12-01)
+
+### Features
+
+#### A consumer session records what a pact plugin configures
+
+`consumer-session/add-pact-interaction` takes two more calls, `using_plugin` and `interaction_contents`,
+and `consumer-session/create` takes `config.plugin-bridge` (ADR 0115). The plugin configures the
+interaction, a mock compares its request body, and the contract names the plugin. When the plugin
+generates a response body or a message, it is filled each time it is served.
+
+`janus-plugin-bridge` contributes `<component>:configure-contents` for a content matcher, which the
+matcher's catalogue entry names as `configure`. Use the bridge from this release.
+
+#### `janus upgrade` converts an interaction that needs a pact plugin, and `janus verify` verifies the contract
+
+A contract now has a form for an interaction that a pact plugin configured (ADR 0115). A body the plugin
+compares is its bridge's `compare-contents` operator, and a field-level rule is its `match-field`. An
+exchange over the plugin's transport (`grpc`) is recorded as its bridge drives it. Each interaction lists
+its plugins and their versions in `plugins`. A plugin's configuration, such as the protobuf plugin's
+descriptors, is stored once, by its digest, in the contract's new `plugin-configurations`. A
+configuration that is missing or does not match its digest is `contract-invalid`.
+
+`upgrade/pact` takes `options.plugin-bridge`, as `verification/verify` does, and `janus upgrade` finds
+the bridge as `janus verify` does. Without a bridge, the interaction is still left out, and its
+`interaction-dropped` finding now says why. A generator the plugin provides is dropped, with a
+`generator-dropped` finding. When `verification/verify` and `verification/explain` are given
+`options.plugin-bridge`, they also start a bridge for each plugin a contract names. Use the
+`janus-plugin-bridge` from this release.
+
+Credentials in a recorded exchange's metadata (`authorization`, `proxy-authorization` and `cookie`) are
+redacted.
+
+#### A pact plugin's field-level matching rule and generator are verified through janus-plugin-bridge
+
+A v1–v4 interaction with a matching rule or request generator that a pact plugin provides at the field
+level, such as pact-plugins' `creditcard` rule on `$.card.number`, is no longer refused (ADR 0113). For a
+plugin of interface version 2, the bridge contributes `<component>:match-field` for each `matcher`
+catalogue entry and `<component>:generate-field` for each `generator` entry, and names each as the entry's
+`action` under the `pact-plugin` capability. The engine compiles a rule that a bridge provides to
+`match-field` on the value at the rule's path. The action has two arguments: the pact's example, and the
+rule's `name`, `values`, `mismatch-type` and slot `root`. The engine fills a plugin request generator
+through `generate-field` before the request is sent. The plugin's mismatch is reported in its own words at
+the value's path, as today's verifier reports it.
+
+`details.why: rules` now refuses only an interaction whose rule or generator none of its plugins'
+bridges provides, and names those rules and generators.
+
+#### `interaction_contents` can set up a plugin's contents as pact-jvm does
+
+In `consumer-session/add-pact-interaction`, `interaction_contents` takes `library: pact-jvm`, which sets
+up what the plugin answers as pact-jvm does (ADR 0118). Each body of an HTTP interaction is then compared
+with its own plugin configuration. It also takes `content_type_header`.
+
+`using_plugin`'s `version` is now optional, and so is the second argument of `janus-plugin-bridge`. With
+none, the newest installed plugin is loaded, and the contract records its version. A plugin's mock takes a
+`transport-config` option. Use the bridge from this release.
+
+#### A consumer session runs a pact plugin's own mock
+
+`consumer-session/start-transport` starts a pact plugin's mock, such as the protobuf plugin's gRPC one,
+through `janus-plugin-bridge` (ADR 0117). It is started with every variant of its kind armed at that
+point, so call `serve-variant` for each one first. The plugin matches and answers its callers itself. The
+first `report-variant` for a variant it serves stops the mock, and what the plugin found is the result of
+every variant it served. `add-pact-interaction` takes one more call, `create_mock_server_for_transport`,
+which gives an interaction its plugin's transport. Use the bridge from this release.
+
+In the component interface, a transport kind may declare `hosts`. `transport/start` then carries
+`exchanges`, and `transport/stop` answers `reply`.
+
+#### A plugin pact could get the wrong verdict, and now gets the one today's verifier gives
+
+**`janus verify` could give the wrong verdict on a pact that uses a plugin, including a false pass.** It
+used a plugin only for an interaction whose `pluginConfiguration` named one, or that had a rule only a
+plugin provides. Some plugins, such as MATT, return no configuration. The interaction's body was then
+compared without the plugin, with no warning. Now a plugin the pact names also owns any body whose type
+its content matcher claims, and any interaction whose `transport` is its own, as for today's verifier
+(ADR 0116). `janus explain` and `janus upgrade` do the same. Verify these pacts again, and upgrade them
+again if you have upgraded them.
+
+When a plugin the pact names has no bridge, an interaction that does not say it needs a plugin is now
+verified only if its body is absent, JSON, XML, a form, multipart or `text/plain`, and its transport is
+HTTP or a message's. Otherwise it fails as `component-unavailable`, naming the plugin, where it used to
+be compared without it.
+
+#### A request filter can change the request a pact plugin's transport sends, and the plugin's output is in the report
+
+A `before-request` hook on a pact plugin's transport (`grpc`) now sees the request the plugin prepared,
+and can change it (ADR 0114). The request has `metadata`, `binary-metadata` and `body`, with any
+`--header` already in its metadata. To verify a gRPC provider that needs a token, declare
+`parts.request.metadata` in the hook's `changes`. In an SDK, declare `metadata` in the request filter's
+changes. Neither SDK changes. The hook no longer sees `pact`, `key` and `provider-state`, so it can no
+longer change the pact that the provider's answer is compared with.
+
+The plugin's output lines are on the interaction's result as `output`, and in the run's report,
+which `janus verify` and both SDKs print. The engine removes the colours the plugin writes them in.
+
+A transport can declare `prepares`, and then builds its request in a call of its own, `transport/prepare`.
+Its send also carries `prepared-from`, the parts the request was built from. Any transport's send can
+answer with `output`. Use the `janus-plugin-bridge` from this release, not an older one.
+
+Two fixes to redaction:
+
+- A declared component's `credential-members` now apply when the engine has no transport of that kind
+  itself. Before, they were ignored.
+- When one check finds several mismatches, credentials are now replaced in each of them. Credentials are
+  also replaced in the error of a transport that fails an exchange.
+
+### Fixes
+
+#### A body's charset is compared in any case, as today's verifier compares it
+
+A v4 body whose type has a charset (`text/plain; charset=UTF-8`), in an interaction with no
+`Content-Type` header, failed a provider that answered with the same type, unless it wrote the charset
+in lower case. Today's verifier passes it, and so does `janus verify` now. `janus upgrade` writes the
+check so that it accepts either case, so upgrade such a pact again. Any other parameter's value still
+has to be as written.
+
 ## 0.8.1 (2026-11-27)
 
 ### Features

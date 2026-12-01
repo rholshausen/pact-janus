@@ -1,3 +1,31 @@
+## 0.2.7 (2026-12-01)
+
+### Features
+
+#### pact-js's plugin API records through janus-plugin-bridge
+
+`pact-janus/pact` supports pact-js's `usingPlugin` and `pluginContents` on an HTTP interaction, and
+`usingPlugin` and `withPluginContents` on a message (ADR 0115). They used to be refused. Name the
+`janus-plugin-bridge` program with the new `pluginBridge` option or `JANUS_PLUGIN_BRIDGE`. If the plugin
+refuses its contents, the test fails with the plugin's message. The contract names the plugin, and
+verifies through the bridge. This needs an engine that supports
+`config.plugin-bridge`.
+
+#### pact-js's `startTransport` runs on the facade
+
+In `pact-janus/pact`, `startTransport(transport, address)` after `withPluginContents` runs the test
+against the plugin's own mock, such as gRPC (ADR 0117). It used to be refused. The mock serves every
+message added since the last `executeTest`, and anything the plugin finds fails the test. A message's
+`executeTest` now also clears every other interaction added to the same `Pact`, as pact-js's does. This
+needs an engine and a `janus-plugin-bridge` that support it.
+
+### Fixes
+
+#### The generated bindings carry a contract's pact plugins
+
+A contract gains `plugin-configurations` and its interactions gain `plugins`, and `upgrade/pact`'s options
+gain `plugin-bridge` (ADR 0115). The bindings gain the optional members. Nothing an SDK does changes.
+
 ## 0.2.6 (2026-11-27)
 
 The SDK runs janus-engine 0.8.1, where it ran 0.8.0: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.8.1) says what changed.
