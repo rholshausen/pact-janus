@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796088266956,
+  "lastUpdate": 1796088269438,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -77730,6 +77730,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 96.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": false,
+          "id": "b564e94971a9fdda6cb87f6981b267da35eb88c7",
+          "message": "docs: S5.13, S5.14 and S5.15 are the stage 5 work that had no plan item\n\nADR 0104 refuses a declared component's hooks and a WASM transport at load,\nand neither had an item: S5.9 covers only generators and variant dimensions.\nHooks are S5.13, and a transport over the WASM binding is S5.15, a decision\nfirst.\n\nThe contract form of a pact plugin's generators is S5.14. ADRs 0115 and 0116\nleave it to S5.9, which fills one value, and a plugin's content generator\nfills a whole body. The upgrade ledger's two creditcard-request-generator\nentries cite S5.14. Only their reasons change, not a verdict.\n\nThe accepted ADRs are unchanged, and S5.9 says where their work went. The\ncomponent-interfaces spec and the author guide no longer say that a\nsubprocess component is not loaded, and the lifecycle-hooks spec says that a\ndeclared component's hooks are not built.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-01T12:14:50+11:00",
+          "tree_id": "6a63038a1db9299c7b9e066683304685703934a0",
+          "url": "https://github.com/rholshausen/pact-janus/commit/b564e94971a9fdda6cb87f6981b267da35eb88c7"
+        },
+        "date": 1796088268949,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 27608,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 20067,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 43.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 30.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 101.8,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 69.6,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
