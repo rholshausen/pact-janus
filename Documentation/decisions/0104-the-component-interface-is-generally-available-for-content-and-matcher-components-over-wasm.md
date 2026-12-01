@@ -1,6 +1,7 @@
 # 0104 — The component interface is generally available for content and matcher components over WASM
 
-- **Status**: accepted
+- **Status**: accepted; for generators and variant dimensions, decisions 1 and 3 are amended by
+  [ADR 0119](0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md)
 - **Date**: 2026-11-22
 - **Plan tasks**: S5.1d; S5.9 (generators and variant dimensions from a declared component), S5.10 (a
   component conformance corpus), S5.5 (out-of-process components)

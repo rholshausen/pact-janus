@@ -40,13 +40,15 @@ fn hello_declares_the_content_type_and_its_degradations() {
   assert_eq!(
     ok["contributes"]["actions"],
     json!([ { "name": "csv:integer" }, { "name": "csv:number" }, { "name": "csv:boolean" },
-            { "name": "csv:equality" }, { "name": "csv:column" } ])
+            { "name": "csv:equality" }, { "name": "csv:column" }, { "name": "csv:flag" } ])
   );
   assert_eq!(
     ok["contributes"]["operators"],
-    json!([ { "name": "csv:column", "comparability": "exact" } ]),
-    "an exact operator, which compare decides"
+    json!([ { "name": "csv:column", "comparability": "exact" },
+            { "name": "csv:flag", "variant-facet": "spelling" } ]),
+    "an exact operator, which compare decides, and one with a variant dimension"
   );
+  assert_eq!(ok["contributes"]["generators"][0]["name"], "csv:reference");
   let content_types = ok["contributes"]["content-types"].as_array().unwrap();
   assert_eq!(content_types[0]["media-type"], "text/csv");
   assert_eq!(
@@ -444,4 +446,20 @@ fn compare_decides_two_columns_by_their_types() {
   assert_eq!(verdict(column("integer"), json!({ "shape": "string" })), "yes");
   assert_eq!(verdict(json!({ "shape": "string" }), column("integer")), "no");
   assert_eq!(verdict(json!({ "shape": "integer" }), column("integer")), "unknown");
+}
+
+#[test]
+fn a_generated_reference_is_fresh_and_begins_with_its_prefix() {
+  let mut component = greeted();
+  let mut reference = || {
+    let answer = call(
+      &mut component,
+      "generator/generate",
+      json!({ "generator": "csv:reference", "config": { "prefix": "ORD-" } }),
+    );
+    answer["ok"]["value"]["content"].as_str().unwrap().to_string()
+  };
+  let (first, second) = (reference(), reference());
+  assert!(first.starts_with("ORD-") && first.len() == 14, "{first}");
+  assert_ne!(first, second);
 }

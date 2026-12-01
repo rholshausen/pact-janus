@@ -10,6 +10,7 @@
 //! recorded document (ADR 0037).
 
 mod canonical;
+pub mod facets;
 pub mod fresh;
 mod model;
 mod parse;

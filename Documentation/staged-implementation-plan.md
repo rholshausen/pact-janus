@@ -3540,6 +3540,24 @@ The component model, opened to the ecosystem.
   Two things other documents give to this item are items of their own since 2026-12-01: a declared
   component's hooks (ADR 0108 decision 7) are S5.13, and the contract form of a pact plugin's generators
   (ADR 0115 decision 6, ADR 0116 decision 5) is S5.14, which builds on this one.
+  *Built 2026-12-01* ([ADR 0119](decisions/0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md)):
+  - Both out-of-process bindings forward `matcher/variant-space` and `generator/generate`, through the one
+    client in `component::wire`. A handshake that could not be asked about what it declares is refused, and
+    so are generators from a component named `pact`.
+  - The scope's contributions answer every generator a contract's shapes name, in a mock's reply, in a
+    message handed to its test and in a verifier's request. A declared one's value is checked against its
+    node, pinned, in the shape's own form or its slot's decoded one. A rejected value is not used. A v1–v4
+    pact's own generators are still the built-in ones.
+  - The specification did not say what a contributed point does. Its `members` narrow the operator's own,
+    and its `value` is produced. `shape/facets.rs` asks once for each node, checks the set (a forest of
+    gates among the rules) and keeps it on the node, where the variant space, compiler and generator read
+    it. Checking a generated value asks nothing more, and core dimensions that share an id are still
+    accepted. `matcher/apply` did not change. A produced value that the narrowed operator does not admit is
+    `component-failed`, and a recorded point no longer declared fails its variant.
+  - `third-party/janus-csv` contributes `csv:reference` and `csv:flag`, and `janus-csv-js` does too, held to
+    the same 14 cases. `csv_component.rs` serves, records and verifies both over the WASM binding.
+  - The exit is not met. The core team wrote both components, so a component written outside it, from the
+    author guide's new §6.4 and §6.5, is still to come.
 - **S5.10 A component conformance corpus** — **M**. Added 2026-11-22 by ADR 0104. Spec §9.4 specifies a
   corpus of `(op, body)` cases with expected results, run through the native and WASM bindings, and
   `conformance-case.schema.json` is its format; no case exists, and nothing runs one. It is what a
@@ -3857,7 +3875,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S5.5 | Out-of-process containment and command form (moved to S5.2b by ADR 0106; done: ADR 0108); the subprocess binding has no author guide and is not generally available | findings 18, 20 |
 | S5.6 | A multipart part's body reaches only the built-in content components (done: ADR 0103) | ADR 0040 decision 3 |
 | S5.8 | A component's substitutions do not reach content embedded in a slot | ADR 0103 |
-| S5.9 | A declared component's generators and variant dimensions are refused at load: nothing calls them | ADR 0104 |
+| S5.9 | A declared component's generators and variant dimensions are refused at load: nothing calls them (built: ADR 0119; its exit waits on a component from outside the core team) | ADR 0104 |
 | S5.10 | No component conformance corpus exists, though spec §9.4 specifies one (done: ADR 0105) | ADR 0104 |
 | S5.11 | An in-tree component has no `component/hello` document, so nothing indexes a built-in as spec §9.1 says | ADR 0105 |
 | S5.12 | No protobuf body has a document, so a Janus contract cannot shape one and `janus derive` reads no `.proto` | ADR 0106; ADR 0088 decision 8 |

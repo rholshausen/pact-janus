@@ -9,11 +9,14 @@
 //
 // It implements the `content` interface (`decode`, `encode`, `compile`; it declines `detect`), and the
 // `matcher` interface's `apply`, for the actions its handshake substitutes for the value operators whose
-// meaning CSV changes, and `compare`, for its one operator, `csv:column`, which it declares `exact`.
+// meaning CSV changes; `compare`, for `csv:column`, which it declares `exact`; `variant-space`, for
+// `csv:flag`, whose two spellings are points of a dimension; and `generator/generate`, for `csv:reference`.
 //
 // CSV is lossy, and this component says so (spec §6.4). Every field decodes as a string. A document with
 // a header row decodes to an array of objects, one member per column in header order; a body declared
 // `header=absent` decodes to an array of arrays.
+
+import { randomInt } from "node:crypto";
 
 import { failure, isObject, serve } from "./pipe.mjs";
 
@@ -22,7 +25,11 @@ const VERSION = "1.0.0";
 const MEDIA_TYPE = "text/csv";
 const PROTOCOL_VERSION = 1;
 const OPERATOR = "csv:column";
-const ACTIONS = ["csv:integer", "csv:number", "csv:boolean", "csv:equality", OPERATOR];
+const FLAG = "csv:flag";
+const FACET = "spelling";
+const SPELLINGS = { word: ["true", "false"], digit: ["1", "0"] };
+const REFERENCE = "csv:reference";
+const ACTIONS = ["csv:integer", "csv:number", "csv:boolean", "csv:equality", OPERATOR, FLAG];
 
 let greeted = false;
 
@@ -43,6 +50,10 @@ serve((op, body) => {
       return apply(body);
     case "matcher/compare":
       return compare(body);
+    case "matcher/variant-space":
+      return variantSpace(body);
+    case "generator/generate":
+      return generate(body);
     default:
       throw failure("operation-unsupported", "protocol", `the csv component does not implement '${op}'`, { op });
   }
@@ -62,7 +73,11 @@ function hello(body) {
     interfaces: ["content", "matcher"],
     contributes: {
       actions: ACTIONS.map((name) => ({ name })),
-      operators: [{ name: OPERATOR, comparability: "exact" }],
+      operators: [
+        { name: OPERATOR, comparability: "exact" },
+        { name: FLAG, "variant-facet": FACET },
+      ],
+      generators: [{ name: REFERENCE, produces: "a reference no earlier value used" }],
       "content-types": [
         {
           "media-type": MEDIA_TYPE,
@@ -393,6 +408,16 @@ function applyOne(action, value, args) {
       }
       return applyOne(column.action, value, []);
     }
+    case FLAG: {
+      const spelling = args[0]?.spelling;
+      if (spelling !== undefined && !Object.hasOwn(SPELLINGS, spelling)) {
+        return { status: "error", message: `a csv:flag's spelling is word or digit, not '${spelling}'` };
+      }
+      const admitted = spelling === undefined ? [...SPELLINGS.word, ...SPELLINGS.digit] : SPELLINGS[spelling];
+      holds = admitted.includes(text);
+      what = `one of ${admitted.join(", ")}`;
+      break;
+    }
     case "csv:equality": {
       const example = asField(args[0]);
       if (example === undefined) return { status: "error", message: `a CSV field cannot hold ${JSON.stringify(args[0] ?? null)}` };
@@ -427,6 +452,35 @@ const Column = {
     return narrow.name === wide.name || wide.name === "text" || (narrow.name === "integer" && wide.name === "number");
   },
 };
+
+/** `matcher/variant-space` (spec §7.4): a point for each spelling, unless the shape has chosen one. */
+function variantSpace(body) {
+  const { operator, node, path } = body;
+  if (operator !== FLAG) {
+    throw failure("unknown-operator", "document", `the csv component has no dimensions for '${operator}'`, { operator });
+  }
+  if (typeof path !== "string") throw failure("malformed-frame", "protocol", "matcher/variant-space needs a 'path'");
+  if (node?.spelling !== undefined) return { dimensions: [] };
+  const point = (name) => ({ name, members: { spelling: name }, value: SPELLINGS[name][0] });
+  return {
+    dimensions: [
+      { id: `${path}#${FACET}`, path, facet: FACET, operator: FLAG, points: [point("digit"), point("word")], default: "word" },
+    ],
+  };
+}
+
+/** `generator/generate` (spec §7.3): a fresh reference, after `config.prefix`. */
+function generate(body) {
+  const { generator, config } = body;
+  if (generator !== REFERENCE) {
+    throw failure("unknown-generator", "document", `the csv component has no generator '${generator}'`, { generator });
+  }
+  const prefix = config?.prefix ?? "";
+  if (typeof prefix !== "string") {
+    throw failure("invalid-config", "document", "a csv:reference's prefix is text", { generator });
+  }
+  return { value: { content: prefix + String(randomInt(10_000_000_000)).padStart(10, "0") } };
+}
 
 /** `matcher/compare` (spec §7.5): whether every field the provider's shape admits, the consumer's does. */
 function compare(body) {

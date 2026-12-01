@@ -120,7 +120,7 @@ superseding ADR instead.
 | [0101](0101-a-slot-that-cannot-be-decoded-fails-at-the-slot-a-decodes-losses-are-warnings-and-encode-is-given-the-shape.md) | A slot that cannot be decoded fails at the slot, a decode's losses are warnings, and encode is given the shape | accepted |
 | [0102](0102-a-check-loads-the-components-a-project-declares-and-compares-their-operators-as-their-handshakes-declare.md) | A check loads the components a project declares, and compares their operators as their handshakes declare | accepted |
 | [0103](0103-a-content-component-asks-for-embedded-content-in-its-answer-and-the-registry-decodes-it.md) | A content component asks for embedded content in its answer, and the registry decodes it | accepted |
-| [0104](0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md) | The component interface is generally available for content and matcher components over WASM | accepted |
+| [0104](0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md) | The component interface is generally available for content and matcher components over WASM | accepted (decisions 1 and 3 amended by 0119) |
 | [0105](0105-run-each-components-conformance-cases-through-every-binding-it-is-reached-by.md) | Run each component's conformance cases through every binding it is reached by | accepted |
 | [0106](0106-bridge-pact-plugins-through-a-child-process-that-speaks-the-subprocess-binding.md) | Bridge pact-plugins through a child process that speaks the subprocess binding | accepted (who declares a bridge, decision 5, refined by 0110) |
 | [0107](0107-apply-the-rules-below-an-eachvalue-matcher-as-the-verifier-pinned-at-1-5-0-does.md) | Apply the rules below an `eachValue` matcher, as the verifier pinned at 1.5.0 does | accepted |
@@ -135,6 +135,7 @@ superseding ADR instead.
 | [0116](0116-a-plugin-owns-what-its-bridge-claims-and-a-mock-has-it-fill-its-own-bodies.md) | A plugin owns what its bridge claims, and a mock has it fill its own bodies | accepted |
 | [0117](0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md) | A plugin transport's mock is started with what it serves, and judged once, as it stops | accepted (decision 5 amended by 0118) |
 | [0118](0118-set-up-a-plugins-contents-as-the-library-that-asked-does-and-name-a-plugin-without-its-version.md) | Set up a plugin's contents as the library that asked does, and name a plugin without its version | accepted |
+| [0119](0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md) | A contributed point narrows its operator's members, and a declared generator's value is checked against its shape | accepted |
 
 ## Decision backlog
 

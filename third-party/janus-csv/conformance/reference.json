@@ -1,0 +1,46 @@
+{
+  "name": "csv/reference",
+  "component": "csv",
+  "interface": "matcher",
+  "calls": [
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "csv:reference",
+        "config": {
+          "prefix": "ORD-"
+        }
+      },
+      "expect": {
+        "ok": {
+          "value": {}
+        }
+      }
+    },
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "csv:reference",
+        "config": {
+          "prefix": 7
+        }
+      },
+      "expect": {
+        "error": {
+          "code": "invalid-config"
+        }
+      }
+    },
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "csv:refrence"
+      },
+      "expect": {
+        "error": {
+          "code": "unknown-generator"
+        }
+      }
+    }
+  ]
+}

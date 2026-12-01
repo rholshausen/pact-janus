@@ -18,6 +18,7 @@
 use crate::component::{Generate, GeneratorComponent};
 use crate::error::{Problem, push_pointer_segment};
 use crate::plan::member_path;
+use crate::shape::path;
 use serde_json::{Map, Value, json};
 
 /// The member that holds a node's generator.
@@ -30,7 +31,13 @@ pub struct Fresh<'a> {
   pub generators: &'a dyn GeneratorComponent,
   pub side: &'a str,
   pub provider_state: &'a Map<String, Value>,
+  /// Why a generated value cannot be used, if it cannot (ADR 0119 decision 2).
+  pub check: &'a Check<'a>,
 }
+
+/// Given a generator's name, its node, the node's dimension path and the value it produced: `Err` with
+/// why the node's shape rejects the value.
+pub type Check<'a> = dyn Fn(&str, &Value, &str, &Value) -> Result<(), String> + 'a;
 
 /// A generator that produced no value, so the recorded one stayed (ADR 0034 decision 5).
 #[derive(Debug, Clone, PartialEq)]
@@ -52,8 +59,21 @@ pub fn has_generators(shape: &Value) -> bool {
 }
 
 /// Fill every position of `value` that `shape` gives a generator, reporting each that failed.
-/// `at` is the value's plan path, for the report.
+/// `at` is the slot's plan path (`$.response.body`), for the report; without its `$.`, it is the root
+/// of the slot's dimension paths.
 pub fn fill(shape: &Value, value: &mut Value, at: &str, fresh: &Fresh<'_>, failures: &mut Vec<Failure>) {
+  let dimension = at.strip_prefix("$.").unwrap_or(at);
+  fill_at(shape, value, at, dimension, fresh, failures);
+}
+
+fn fill_at(
+  shape: &Value,
+  value: &mut Value,
+  at: &str,
+  dimension: &str,
+  fresh: &Fresh<'_>,
+  failures: &mut Vec<Failure>,
+) {
   let Value::Object(node) = shape else {
     return;
   };
@@ -68,12 +88,16 @@ pub fn fill(shape: &Value, value: &mut Value, at: &str, fresh: &Fresh<'_>, failu
         "provider-state": fresh.provider_state,
       })),
     });
-    match asked {
-      Ok(result) => *value = result.value,
-      Err(error) => failures.push(Failure {
+    let produced = asked.map_err(|error| error.message).and_then(|result| {
+      (fresh.check)(name, shape, dimension, &result.value)?;
+      Ok(result.value)
+    });
+    match produced {
+      Ok(produced) => *value = produced,
+      Err(message) => failures.push(Failure {
         target: at.to_string(),
         generator: name.to_string(),
-        message: error.message,
+        message,
       }),
     }
     return;
@@ -86,7 +110,8 @@ pub fn fill(shape: &Value, value: &mut Value, at: &str, fresh: &Fresh<'_>, failu
       };
       for (name, member) in shapes {
         if let Some(value) = members.get_mut(name) {
-          fill(member, value, &member_path(at, name), fresh, failures);
+          let dimension = path::member(dimension, name);
+          fill_at(member, value, &member_path(at, name), &dimension, fresh, failures);
         }
       }
     }
@@ -97,31 +122,49 @@ pub fn fill(shape: &Value, value: &mut Value, at: &str, fresh: &Fresh<'_>, failu
         .cloned()
         .unwrap_or_default();
       for (index, (entry, item)) in entries.iter().zip(items.iter_mut()).enumerate() {
-        fill(entry, item, &format!("{at}[{index}]"), fresh, failures);
+        let dimension = path::array_index(dimension, index);
+        fill_at(
+          entry,
+          item,
+          &format!("{at}[{index}]"),
+          &dimension,
+          fresh,
+          failures,
+        );
       }
     }
     ("each-like", Value::Array(items)) => {
       if let Some(template) = node.get("items") {
         for (index, item) in items.iter_mut().enumerate() {
-          fill(template, item, &format!("{at}[{index}]"), fresh, failures);
+          let dimension = path::each_like_item(dimension);
+          fill_at(
+            template,
+            item,
+            &format!("{at}[{index}]"),
+            &dimension,
+            fresh,
+            failures,
+          );
         }
       }
     }
     ("each-entry", Value::Object(members)) => {
       if let Some(values) = node.get("values") {
         for (name, value) in members.iter_mut() {
-          fill(values, value, &member_path(at, name), fresh, failures);
+          let dimension = path::each_entry_value(dimension);
+          fill_at(values, value, &member_path(at, name), &dimension, fresh, failures);
         }
       }
     }
     ("optional" | "nullable", value) if !value.is_null() => {
       if let Some(of) = node.get("of") {
-        fill(of, value, at, fresh, failures);
+        fill_at(of, value, at, dimension, fresh, failures);
       }
     }
     ("one-of", value @ Value::Object(_)) => {
-      if let Some(alternative) = bound_alternative(node, value) {
-        fill(alternative, value, at, fresh, failures);
+      if let Some((name, alternative)) = bound_alternative(node, value) {
+        let dimension = path::alternative(dimension, name);
+        fill_at(alternative, value, at, &dimension, fresh, failures);
       }
     }
     _ => {}
@@ -131,14 +174,15 @@ pub fn fill(shape: &Value, value: &mut Value, at: &str, fresh: &Fresh<'_>, failu
 /// The `one-of` alternative `value` is, by the literal its discriminator member binds (shape spec
 /// §5.4): each alternative is an `object`, perhaps wrapped in `nullable`, whose discriminator member
 /// is that literal's node. `None` when no alternative binds the value's.
-fn bound_alternative<'a>(node: &'a Map<String, Value>, value: &Value) -> Option<&'a Value> {
+fn bound_alternative<'a>(node: &'a Map<String, Value>, value: &Value) -> Option<(&'a str, &'a Value)> {
   let discriminator = node.get("discriminator").and_then(Value::as_str)?;
   let bound = value.get(discriminator)?;
   node
     .get("alternatives")
     .and_then(Value::as_object)?
-    .values()
-    .find(|alternative| {
+    .iter()
+    .map(|(name, alternative)| (name.as_str(), alternative))
+    .find(|(_, alternative)| {
       let object = match alternative.get("shape").and_then(Value::as_str) {
         Some("nullable") => alternative.get("of"),
         _ => Some(*alternative),
@@ -279,6 +323,7 @@ mod tests {
     let state = Map::new();
     let fresh = Fresh {
       generators: &Naming,
+      check: &|_, _, _, _| Ok(()),
       side: "consumer",
       provider_state: &state,
     };
@@ -320,6 +365,7 @@ mod tests {
     let state = Map::new();
     let fresh = Fresh {
       generators: &Naming,
+      check: &|_, _, _, _| Ok(()),
       side: "consumer",
       provider_state: &state,
     };

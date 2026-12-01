@@ -60,9 +60,12 @@ pub enum ShapeKind {
   Core(CoreShape),
   /// A component-contributed operator, namespaced `<component>:<name>` (spec §3.5). `raw` holds
   /// every member other than `shape`, `example`, `encoded` and `generator`, unexamined.
+  /// `dimensions` is what its component contributes for this node, empty until
+  /// [`super::facets::resolve`] asks (ADR 0119).
   Component {
     operator: String,
     raw: BTreeMap<String, Value>,
+    dimensions: Vec<super::variant_space::Dimension>,
   },
 }
 

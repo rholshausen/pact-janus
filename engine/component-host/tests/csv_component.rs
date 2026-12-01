@@ -881,3 +881,76 @@ fn a_verification_reads_a_csv_part_as_rows_through_the_csv_component() {
     "the column, inside the part's rows: {events:#?}"
   );
 }
+
+// ---------------------------------------------------------------------------------------------
+// S5.9 (ADR 0119): the component's generator and its operator's variant dimension.
+// ---------------------------------------------------------------------------------------------
+
+/// S5.9's exit, over the WASM binding. Each reply has a fresh `csv:reference`, and the contract records
+/// the example and names the generator. `csv:flag`'s two spellings are variants, and a provider is held
+/// to the spelling each one recorded.
+#[test]
+fn the_components_generator_and_dimension_are_served_recorded_and_verified() {
+  let mut engine = engine();
+  let mut interaction = orders_csv_interaction();
+  interaction["parts"]["response"]["body"]["items"]["members"] = json!({
+    "id": { "shape": "regex", "pattern": "^ORD-[0-9]+$", "example": "ORD-66",
+            "generator": { "name": "csv:reference", "config": { "prefix": "ORD-" } } },
+    "paid": { "shape": "csv:flag", "example": "true" } });
+  let (bodies, contract) = served(&mut engine, interaction);
+
+  let rows: Vec<(&str, Vec<&str>)> = bodies
+    .iter()
+    .map(|(id, body)| (id.as_str(), body.lines().nth(1).unwrap().split(',').collect()))
+    .collect();
+  let spelt: Vec<(&str, &str)> = rows.iter().map(|(id, row)| (*id, row[1])).collect();
+  assert_eq!(
+    spelt,
+    [("base", "true"), ("response.body[*].paid#spelling=digit", "1")]
+  );
+  let references: Vec<&str> = rows.iter().map(|(_, row)| row[0]).collect();
+  assert!(
+    references
+      .iter()
+      .all(|id| id.starts_with("ORD-") && *id != "ORD-66")
+      && references[0] != references[1],
+    "each reply has its own: {references:?}"
+  );
+
+  let recorded = &contract["interactions"][0];
+  assert_eq!(
+    recorded["parts"]["response"]["body"]["items"]["members"]["id"]["generator"]["name"],
+    "csv:reference"
+  );
+  for (variant, paid) in recorded["selection"]["variants"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .zip(["true", "1"])
+  {
+    assert_eq!(
+      variant["parts"]["response"]["body"]["content"],
+      json!([ { "id": "ORD-66", "paid": paid } ]),
+      "the example, and the point's value"
+    );
+  }
+
+  let words = fixed_provider("text/csv", "id,paid\r\nORD-7,false\r\n");
+  let (summary, events) = verify_events(&mut engine, &contract, &words);
+  assert_eq!(summary["status"], "failed", "{summary}");
+  let results: Vec<(&str, &str)> = of_kind(&events, "verification/interaction-result")
+    .iter()
+    .map(|result| {
+      let text = |name: &str| result[name].as_str().unwrap_or_default();
+      (text("variant"), text("status"))
+    })
+    .collect();
+  assert_eq!(
+    results,
+    [
+      ("base", "verified"),
+      ("response.body[*].paid#spelling=digit", "failed")
+    ],
+    "this provider never spells a flag with a digit"
+  );
+}

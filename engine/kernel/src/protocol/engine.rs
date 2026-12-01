@@ -600,6 +600,9 @@ impl Engine {
       Ok(handle) => return ResponseFrame::ok(id, json!({ "handle": handle })),
       Err(AddInteractionError::Invalid(err)) => EngineError::interaction_invalid(&err.problems),
       Err(AddInteractionError::Unavailable(unavailable)) => EngineError::component_unresolved(&unavailable),
+      Err(AddInteractionError::Component { component, error }) => {
+        EngineError::component_failed(&component, &error)
+      }
     };
     // A contract without this interaction would not be the suite's (ADR 0064 decision 4).
     session.record_refusal(&req.interaction, &error.code, &error.message);
@@ -646,6 +649,9 @@ impl Engine {
         Err(AddInteractionError::Unavailable(unavailable)) => {
           (built.spec, EngineError::component_unresolved(&unavailable))
         }
+        Err(AddInteractionError::Component { component, error }) => {
+          (built.spec, EngineError::component_failed(&component, &error))
+        }
       },
     };
     // A contract without this interaction would not be the suite's (ADR 0064 decision 4).
@@ -665,6 +671,9 @@ impl Engine {
       Ok(result) => ResponseFrame::ok(id, result),
       Err(VariantsError::HandleNotFound) => {
         ResponseFrame::err(id, EngineError::handle_not_found(&req.handle))
+      }
+      Err(VariantsError::Component { component, error }) => {
+        ResponseFrame::err(id, EngineError::component_failed(&component, &error))
       }
       Err(VariantsError::Variant(VariantError::InvalidPolicy(problems))) => {
         ResponseFrame::err(id, EngineError::invalid_policy(&problems))
@@ -1744,6 +1753,7 @@ fn explain_error(err: ExplainError) -> EngineError {
       why,
       message,
     } => EngineError::pact_plugin_refused(&plugins, why, message),
+    ExplainError::Component { component, error } => EngineError::component_failed(&component, &error),
     ExplainError::Unavailable(unavailable) => EngineError::component_unresolved(&unavailable),
     ExplainError::Values(message) => EngineError::malformed_frame(format!("verification/explain: {message}")),
   }

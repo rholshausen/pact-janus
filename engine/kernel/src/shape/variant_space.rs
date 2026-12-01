@@ -23,8 +23,8 @@ pub struct VariantSpace {
 pub struct Dimension {
   pub id: String,
   pub path: String,
-  pub facet: &'static str,
-  pub operator: &'static str,
+  pub facet: String,
+  pub operator: String,
   pub points: Vec<Point>,
   pub default: String,
   pub gated_by: Vec<Gate>,
@@ -38,6 +38,8 @@ pub struct Point {
   pub value: Option<Value>,
   /// The cardinality this point selects, for `cardinality` facets (spec §6.6).
   pub size: Option<u64>,
+  /// What this point lays over a component operator's members (ADR 0119); empty for a core operator's.
+  pub members: serde_json::Map<String, Value>,
 }
 
 impl Point {
@@ -46,6 +48,7 @@ impl Point {
       name: name.to_string(),
       value: None,
       size: None,
+      members: serde_json::Map::new(),
     }
   }
 }
@@ -169,14 +172,15 @@ fn cardinality_dimension(
   out.push(Dimension {
     id: id.clone(),
     path: at.to_string(),
-    facet: "cardinality",
-    operator,
+    facet: "cardinality".to_string(),
+    operator: operator.to_string(),
     points: points
       .iter()
       .map(|p| Point {
         name: p.name.clone(),
         value: None,
         size: Some(p.size),
+        members: serde_json::Map::new(),
       })
       .collect(),
     default,
@@ -193,12 +197,17 @@ fn cardinality_dimension(
 }
 
 fn walk(shape: &ShapeNode, at: &str, gates: &[Gate], out: &mut Vec<Dimension>) {
-  let ShapeKind::Core(core) = &shape.kind else {
-    // A component operator's `admits` — and therefore its dimension, if any — is opaque to the
-    // kernel, which "MUST NOT guess" (shape spec §3.5). A component that wants variant coverage
-    // declares its own dimension through the component interface (design 2.6), not through this
-    // walk.
-    return;
+  let core = match &shape.kind {
+    ShapeKind::Core(core) => core,
+    // What its component contributes (ADR 0119), inside the gates that enclose the node. The kernel
+    // "MUST NOT guess" at an operator's own dimensions (shape spec §3.5).
+    ShapeKind::Component { dimensions, .. } => {
+      out.extend(dimensions.iter().cloned().map(|mut dimension| {
+        dimension.gated_by.splice(0..0, gates.iter().cloned());
+        dimension
+      }));
+      return;
+    }
   };
   match core {
     CoreShape::Optional { of } => {
@@ -206,8 +215,8 @@ fn walk(shape: &ShapeNode, at: &str, gates: &[Gate], out: &mut Vec<Dimension>) {
       out.push(Dimension {
         id: id.clone(),
         path: at.to_string(),
-        facet: "presence",
-        operator: "optional",
+        facet: "presence".to_string(),
+        operator: "optional".to_string(),
         points: vec![Point::named("present"), Point::named("absent")],
         default: "present".to_string(),
         gated_by: gates.to_vec(),
@@ -224,8 +233,8 @@ fn walk(shape: &ShapeNode, at: &str, gates: &[Gate], out: &mut Vec<Dimension>) {
       out.push(Dimension {
         id: id.clone(),
         path: at.to_string(),
-        facet: "nullability",
-        operator: "nullable",
+        facet: "nullability".to_string(),
+        operator: "nullable".to_string(),
         points: vec![Point::named("non-null"), Point::named("null")],
         default: "non-null".to_string(),
         gated_by: gates.to_vec(),
@@ -250,14 +259,15 @@ fn walk(shape: &ShapeNode, at: &str, gates: &[Gate], out: &mut Vec<Dimension>) {
       out.push(Dimension {
         id: path::dimension_id(at, "value"),
         path: at.to_string(),
-        facet: "value",
-        operator: "any-of",
+        facet: "value".to_string(),
+        operator: "any-of".to_string(),
         points: options
           .iter()
           .map(|v| Point {
             name: canonical_point_name(v),
             value: Some(v.clone()),
             size: None,
+            members: serde_json::Map::new(),
           })
           .collect(),
         default,
@@ -285,8 +295,8 @@ fn walk(shape: &ShapeNode, at: &str, gates: &[Gate], out: &mut Vec<Dimension>) {
       out.push(Dimension {
         id: id.clone(),
         path: at.to_string(),
-        facet: "alternative",
-        operator: "one-of",
+        facet: "alternative".to_string(),
+        operator: "one-of".to_string(),
         points: alternatives.keys().map(|name| Point::named(name)).collect(),
         default: default_name,
         gated_by: gates.to_vec(),

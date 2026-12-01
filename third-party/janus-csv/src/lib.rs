@@ -4,7 +4,9 @@
 //! `wit/component.wit`) and nothing else. It implements the `content` interface: `decode`, `encode`,
 //! `compile` and `detect` (which it declines); and the `matcher` interface's `apply`, for the actions
 //! its handshake substitutes for the value operators whose meaning CSV changes ([`actions`]), and for
-//! its one operator, `csv:column`, which it declares `exact` and decides with `compare`.
+//! its operators: `csv:column`, which it declares `exact` and decides with `compare`, and `csv:flag`,
+//! whose two spellings are points of a variant dimension ([`flag`]). It generates one kind of fresh
+//! value, `csv:reference` ([`reference`]).
 //!
 //! CSV is lossy, and this component says so instead of pretending (spec §6.4). Every field decodes as a
 //! string: CSV has no numeric type, no boolean and no null, so `12.50`, `true` and an empty field are
@@ -17,6 +19,8 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use serde_json::{Map, Value, json};
 
 mod actions;
+mod flag;
+mod reference;
 
 pub const NAME: &str = "csv";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -98,6 +102,8 @@ impl Component {
       "content/compile" => compile(body),
       "matcher/apply" => apply(body),
       "matcher/compare" => compare(body),
+      "matcher/variant-space" => flag::variant_space(body),
+      "generator/generate" => reference::generate(body),
       _ => Err(error(
         "operation-unsupported",
         "protocol",
@@ -128,7 +134,10 @@ impl Component {
       "interfaces": ["content", "matcher"],
       "contributes": {
         "actions": actions::ACTIONS.iter().map(|name| json!({ "name": name })).collect::<Vec<_>>(),
-        "operators": [ { "name": actions::OPERATOR, "comparability": "exact" } ],
+        "operators": [
+          { "name": actions::OPERATOR, "comparability": "exact" },
+          { "name": flag::OPERATOR, "variant-facet": flag::FACET } ],
+        "generators": [ { "name": reference::GENERATOR, "produces": "a reference no earlier value used" } ],
         "content-types": [ {
           "media-type": MEDIA_TYPE,
           "substitutions": actions::substitutions(),

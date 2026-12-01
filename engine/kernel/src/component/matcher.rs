@@ -2,10 +2,11 @@
 //! `matcher/apply`, which runs one of a component's own namespaced actions when a plan reaches it, and
 //! `matcher/compare`, which the subsumption walk asks about an operator the component declared
 //! comparable (spec §7.5, ADR 0087), and `matcher/prefix`, which narrows the entries a check tries
-//! (spec §7.6, ADR 0096). `compile`, `variant-space` and `generator/generate` have no caller
-//! yet: a contributed operator compiles to the action of the same name, which `apply` runs.
+//! (spec §7.6, ADR 0096). `matcher/variant-space` says which dimensions an operator adds to the
+//! variant space, and `generator/generate` produces a fresh value (spec §7.3, §7.4, ADR 0119). A
+//! contributed operator compiles to the action of the same name, which `apply` runs.
 
-use super::ComponentError;
+use super::{ComponentError, Generate, GenerateResult};
 use serde_json::Value;
 use std::sync::Arc;
 
@@ -50,6 +51,34 @@ pub trait MatcherComponent: Send + Sync {
     let _ = req;
     Err(ComponentError::operation_unsupported("matcher/prefix"))
   }
+
+  /// `matcher/variant-space` (spec §7.4, ADR 0119): the dimensions one node of an operator that
+  /// declares a `variant-facet` adds. The same node and path are always answered alike.
+  fn variant_space(&self, req: VariantSpaceOf) -> Result<VariantSpaceResult, ComponentError> {
+    let _ = req;
+    Err(ComponentError::operation_unsupported("matcher/variant-space"))
+  }
+
+  /// `generator/generate` (spec §7.3, ADR 0119): a fresh value from one of this component's generators.
+  fn generate(&self, req: Generate) -> Result<GenerateResult, ComponentError> {
+    let _ = req;
+    Err(ComponentError::operation_unsupported("generator/generate"))
+  }
+}
+
+/// `matcher/variant-space`'s request: the operator, its shape document, and the node's dimension path.
+#[derive(Debug, Clone)]
+pub struct VariantSpaceOf {
+  pub operator: String,
+  pub node: Value,
+  pub path: String,
+}
+
+/// `matcher/variant-space`'s result: dimensions as variant-space documents, which the engine checks
+/// before it uses one.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct VariantSpaceResult {
+  pub dimensions: Vec<Value>,
 }
 
 /// `matcher/prefix`'s request (`schemas/v1/matcher.schema.json`): the operator and its shape

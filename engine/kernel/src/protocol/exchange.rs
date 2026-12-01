@@ -59,6 +59,10 @@ pub(crate) struct ArmedExchange {
   pub fresh: Arc<BTreeMap<String, crate::contract::ShapePart>>,
   /// The variant's resolved provider-state parameters, which a reply's generators read.
   pub provider_state: Arc<serde_json::Map<String, Value>>,
+  /// The variant's assignment, which a generated value is checked under (ADR 0119 decision 2).
+  pub assignment: Arc<crate::plan::Assignment>,
+  /// The nodes whose components contributed dimensions, which that check reads.
+  pub contributed: Arc<Vec<crate::shape::facets::Contributed>>,
   /// The members whose values a mismatch never repeats, and the strings under them in the
   /// interaction's own examples (ADR 0074 decision 7).
   pub redacted: Arc<Vec<crate::redaction::Member>>,
@@ -497,7 +501,13 @@ fn fresh_reply(armed: &ArmedExchange, answering: &str) -> Arc<Payload> {
     &armed.response_parts,
     &armed.fresh,
     &[answering],
-    &armed.provider_state,
+    &Filling {
+      contributions: &armed.contributions,
+      assignment: &armed.assignment,
+      contributed: &armed.contributed,
+      content_types: &armed.content_types,
+      provider_state: &armed.provider_state,
+    },
     &armed.handle,
     &armed.variant_id,
   );
@@ -550,17 +560,26 @@ pub(crate) fn fill_body(
   payload
 }
 
+/// What a variant's generators are asked with, and their values checked against.
+pub(crate) struct Filling<'a> {
+  pub contributions: &'a Contributions,
+  pub assignment: &'a crate::plan::Assignment,
+  pub contributed: &'a [crate::shape::facets::Contributed],
+  pub content_types: &'a ContentTypes,
+  pub provider_state: &'a serde_json::Map<String, Value>,
+}
+
 /// Every part of an armed payload with its generators' fresh values filled, as a reply's are: what
 /// an emissive interaction hands its test (ADR 0067 decision 5).
 pub(crate) fn fresh_payload(
   payload: &Arc<Payload>,
   fresh: &BTreeMap<String, crate::contract::ShapePart>,
-  provider_state: &serde_json::Map<String, Value>,
+  filling: &Filling<'_>,
   handle: &str,
   variant: &str,
 ) -> Arc<Payload> {
   let parts: Vec<&str> = fresh.keys().map(String::as_str).collect();
-  fill_fresh(payload, fresh, &parts, provider_state, handle, variant)
+  fill_fresh(payload, fresh, &parts, filling, handle, variant)
 }
 
 /// `payload` with every position the named parts' shapes give a generator filled with a fresh value
@@ -570,7 +589,7 @@ fn fill_fresh(
   payload: &Arc<Payload>,
   fresh: &BTreeMap<String, crate::contract::ShapePart>,
   parts: &[&str],
-  provider_state: &serde_json::Map<String, Value>,
+  filling: &Filling<'_>,
   handle: &str,
   variant: &str,
 ) -> Arc<Payload> {
@@ -581,10 +600,22 @@ fn fill_fresh(
     return Arc::clone(payload);
   }
   let mut filled = Payload::clone(payload);
+  let check = |generator: &str, node: &Value, at: &str, value: &Value| {
+    filling.contributions.check_generated(
+      generator,
+      node,
+      at,
+      value,
+      filling.assignment,
+      filling.contributed,
+      filling.content_types,
+    )
+  };
   let generators = crate::shape::fresh::Fresh {
-    generators: &crate::component::PactGenerators,
+    generators: filling.contributions,
     side: "consumer",
-    provider_state,
+    provider_state: filling.provider_state,
+    check: &check,
   };
   let mut failures = Vec::new();
   for part in parts {

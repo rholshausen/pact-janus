@@ -11,6 +11,7 @@
 
 use super::content::ContentComponent;
 use super::error::ComponentError;
+use super::generator::PactGenerators;
 use super::matcher::{Comparability, MatcherComponent};
 use super::transport::TransportComponent;
 use crate::common::Requirement;
@@ -231,6 +232,11 @@ pub struct Resolved {
   /// subsumption walk may do with it. An operator declaring none, or one this engine does not know,
   /// is opaque, and is not here.
   pub comparabilities: BTreeMap<String, Comparability>,
+  /// The generators its handshake contributes, which a shape's `generator` names (ADR 0119).
+  pub generators: Vec<String>,
+  /// The facet of each operator whose handshake entry declares a `variant-facet`: the operators
+  /// `matcher/variant-space` is asked about (spec §7.4, ADR 0119).
+  pub facets: BTreeMap<String, String>,
   /// Where its bytes came from, as a contract and a verification summary record it (ADR 0097).
   pub source: RecordedSource,
   /// Its handshake's `capabilities`, as it gave them (spec §3.2): an open vocabulary the kernel reads
@@ -428,29 +434,6 @@ fn check_handshake(declaration: &ComponentDeclaration, loaded: Loaded) -> Result
       )));
     }
   }
-  if let Some(contributes) = hello.get("contributes") {
-    let generators = contributes
-      .get("generators")
-      .and_then(Value::as_array)
-      .is_some_and(|generators| !generators.is_empty());
-    if generators {
-      return Err(invalid(format!(
-        "component '{declared}' contributes generators, which no engine calls on a declared component yet (staged plan S5.9; ADR 0104)"
-      )));
-    }
-    let facet = contributes
-      .get("operators")
-      .and_then(Value::as_array)
-      .into_iter()
-      .flatten()
-      .find(|operator| operator.get("variant-facet").is_some());
-    if let Some(operator) = facet {
-      let operator = operator.get("name").and_then(Value::as_str).unwrap_or_default();
-      return Err(invalid(format!(
-        "component '{declared}' declares a variant facet for '{operator}', which no engine asks a declared component for yet (staged plan S5.9; ADR 0104)"
-      )));
-    }
-  }
 
   let content = if interfaces.iter().any(|i| i == "content") {
     loaded.content
@@ -490,6 +473,8 @@ fn check_handshake(declaration: &ComponentDeclaration, loaded: Loaded) -> Result
   };
   let substitutions = substitutions(declared, hello, &actions, matcher.is_some()).map_err(invalid)?;
   let comparabilities = comparabilities(declared, hello, &actions, matcher.is_some()).map_err(invalid)?;
+  let generators = generators(declared, hello, matcher.is_some()).map_err(invalid)?;
+  let facets = facets(declared, hello, &actions, matcher.is_some()).map_err(invalid)?;
   let fetched = loaded.fetched;
   Ok(Resolved {
     name: declared.clone(),
@@ -502,6 +487,8 @@ fn check_handshake(declaration: &ComponentDeclaration, loaded: Loaded) -> Result
     actions,
     substitutions,
     comparabilities,
+    generators,
+    facets,
     capabilities: hello.get("capabilities").cloned().unwrap_or_else(|| json!({})),
     source: RecordedSource {
       kind: declaration.source.kind.clone(),
@@ -510,6 +497,73 @@ fn check_handshake(declaration: &ComponentDeclaration, loaded: Loaded) -> Result
       digest: fetched.map(|f| f.digest),
     },
   })
+}
+
+/// The generators a handshake contributes (spec §7.3, ADR 0119 decision 1). `generator/generate` is the
+/// matcher interface's, so a component without it could never be asked; and `pact`'s generators are the
+/// engine's own, so a component of that name contributing some would be ambiguous.
+fn generators(declared: &str, hello: &Value, matcher: bool) -> Result<Vec<String>, String> {
+  let names: Vec<String> = hello
+    .pointer("/contributes/generators")
+    .and_then(Value::as_array)
+    .into_iter()
+    .flatten()
+    .filter_map(|entry| entry.get("name").and_then(Value::as_str))
+    .map(str::to_string)
+    .collect();
+  let Some(first) = names.first() else {
+    return Ok(names);
+  };
+  if !matcher {
+    return Err(format!(
+      "component '{declared}' contributes the generator '{first}', and does not implement 'matcher', which 'generator/generate' belongs to"
+    ));
+  }
+  if declared == PactGenerators::NAME {
+    return Err(format!(
+      "component '{declared}' contributes the generator '{first}', and '{declared}' is the namespace of the engine's own generators"
+    ));
+  }
+  Ok(names)
+}
+
+/// Each `operators` entry's `variant-facet` (spec §7.4, ADR 0119 decision 3). A selected point narrows
+/// the operator's own action, so the component must contribute one of its name and implement `matcher`.
+fn facets(
+  declared: &str,
+  hello: &Value,
+  actions: &[String],
+  matcher: bool,
+) -> Result<BTreeMap<String, String>, String> {
+  let mut facets = BTreeMap::new();
+  for entry in hello
+    .pointer("/contributes/operators")
+    .and_then(Value::as_array)
+    .into_iter()
+    .flatten()
+  {
+    let Some(facet) = entry.get("variant-facet") else {
+      continue;
+    };
+    let operator = entry.get("name").and_then(Value::as_str).unwrap_or_default();
+    let Some(facet) = facet.as_str().filter(|facet| !facet.is_empty()) else {
+      return Err(format!(
+        "component '{declared}' declares a variant facet for '{operator}' that is not a name: {facet}"
+      ));
+    };
+    if !matcher {
+      return Err(format!(
+        "component '{declared}' declares a variant facet for '{operator}', and does not implement 'matcher', whose 'variant-space' would answer it"
+      ));
+    }
+    if !actions.iter().any(|action| action == operator) {
+      return Err(format!(
+        "component '{declared}' declares a variant facet for '{operator}', and contributes no action '{operator}' to match its points with"
+      ));
+    }
+    facets.insert(operator.to_string(), facet.to_string());
+  }
+  Ok(facets)
 }
 
 /// Each `operators` entry's `comparability` (spec §7.5, ADR 0102). An `exact` or `conservative`
@@ -768,8 +822,9 @@ mod tests {
   #[rstest::rstest]
   #[case::hook(json!(["content", "hook"]), json!({}), "implements 'hook'")]
   #[case::transport(json!(["transport"]), json!({ "transports": [ { "kind": "line" } ] }), "implements 'transport'")]
-  #[case::generators(json!(["matcher"]), json!({ "generators": [ { "name": "csv:row" } ] }), "contributes generators")]
-  #[case::variant_facet(json!(["matcher"]), json!({ "operators": [ { "name": "csv:column", "variant-facet": "width" } ] }), "variant facet for 'csv:column'")]
+  #[case::generators(json!(["content"]), json!({ "generators": [ { "name": "csv:row" } ] }), "contributes the generator 'csv:row', and does not implement 'matcher'")]
+  #[case::facet_without_matcher(json!(["content"]), json!({ "operators": [ { "name": "csv:column", "variant-facet": "width" } ] }), "variant facet for 'csv:column', and does not implement 'matcher'")]
+  #[case::facet_without_action(json!(["matcher"]), json!({ "operators": [ { "name": "csv:column", "variant-facet": "width" } ] }), "contributes no action 'csv:column'")]
   fn what_a_handshake_declares_and_no_binding_can_call_is_refused(
     #[case] interfaces: Value,
     #[case] contributes: Value,
@@ -778,6 +833,26 @@ mod tests {
     let refused = handshake_with(interfaces, contributes).err().expect("refused");
     assert_eq!(refused.details["reason"], "component-invalid");
     assert!(refused.message.contains(says), "{}", refused.message);
+  }
+
+  /// ADR 0119: a matcher's generators and its operators' facets are read from the handshake.
+  #[test]
+  fn generators_and_variant_facets_are_read_from_the_handshake() {
+    let resolved = handshake_with(
+      json!(["matcher"]),
+      json!({ "actions": [ { "name": "csv:column" } ],
+              "operators": [ { "name": "csv:column", "variant-facet": "width" }, { "name": "csv:cell" } ],
+              "generators": [ { "name": "csv:row" } ] }),
+    )
+    .expect("loads");
+    assert_eq!(resolved.generators, vec!["csv:row".to_string()]);
+    assert_eq!(
+      resolved.facets,
+      BTreeMap::from([("csv:column".to_string(), "width".to_string())])
+    );
+    let reserved = json!({ "contributes": { "generators": [ { "name": "pact:Uuid" } ] } });
+    let refused = generators("pact", &reserved, true).expect_err("refused");
+    assert!(refused.contains("the engine's own generators"), "{refused}");
   }
 
   #[test]

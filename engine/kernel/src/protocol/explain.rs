@@ -29,6 +29,7 @@ use crate::legacy::compile::compile_interaction;
 use crate::legacy::pact as legacy_pact;
 use crate::plan::{self, Assignment, CapturedValues, Executed, Plan, RuntimeValue};
 use crate::redaction::{self, Member, Redaction, Secrets};
+use crate::shape::facets::{self, FacetError};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -98,6 +99,11 @@ pub enum ExplainError {
   /// A component the interaction needs, or one that refuses a slot's shape, that the scope cannot
   /// provide: `verify` would refuse it before anything ran.
   Unavailable(Unavailable),
+  /// A component could not say which dimensions its operator contributes (ADR 0119).
+  Component {
+    component: String,
+    error: Box<crate::component::ComponentError>,
+  },
   /// A value `encoded` tags as a representation this engine does not read, or that is not one.
   Values(String),
 }
@@ -107,9 +113,10 @@ pub fn compile(subject: &Subject, scope: &Scope) -> Result<Plan, ExplainError> {
   match subject.kind.as_str() {
     "spec" => {
       let document = subject.spec.as_ref().ok_or(ExplainError::Missing("spec"))?;
-      let spec = interaction_spec::parse(document).map_err(|err| ExplainError::Invalid(err.problems))?;
+      let mut spec = interaction_spec::parse(document).map_err(|err| ExplainError::Invalid(err.problems))?;
       let parts = super::session::raw_parts(document);
       checked(scope, &spec, &parts)?;
+      facets::resolve(&mut spec, scope.contributions().as_ref())?;
       Ok(scope.contributions().compile(&spec, &Assignment::new(), None))
     }
     "contract-interaction" => {
@@ -169,9 +176,11 @@ fn janus(document: &Value, index: usize, variant: Option<&str>, scope: &Scope) -
   if let Some(content_types) = &interaction.content_types {
     map.insert("content-types".to_string(), serde_json::json!(content_types));
   }
-  let spec = interaction_spec::parse(&spec_document).map_err(|err| ExplainError::Invalid(err.problems))?;
+  let mut spec =
+    interaction_spec::parse(&spec_document).map_err(|err| ExplainError::Invalid(err.problems))?;
   checked(scope, &spec, &interaction.parts)?;
   let contributions = scope.contributions();
+  facets::resolve(&mut spec, contributions.as_ref())?;
 
   let Some(wanted) = variant else {
     return Ok(contributions.compile(&spec, &Assignment::new(), None));
@@ -199,7 +208,26 @@ fn janus(document: &Value, index: usize, variant: Option<&str>, scope: &Scope) -
       assignment.insert(dimension.to_string(), point.to_string());
     }
   }
+  let space = crate::plan::variant_space(&spec);
+  if let Some((dimension, point)) = facets::undeclared(&space, &facets::operator_paths(&spec), &assignment) {
+    return Err(ExplainError::DocumentInvalid(vec![Problem {
+      pointer: format!("/interactions/{index}/selection/variants"),
+      message: super::verification::undeclared_point(dimension, point),
+    }]));
+  }
   Ok(contributions.compile(&spec, &assignment, Some(&recorded.id)))
+}
+
+impl From<FacetError> for ExplainError {
+  fn from(err: FacetError) -> Self {
+    match err {
+      FacetError::Invalid(problems) => ExplainError::Invalid(problems),
+      FacetError::Component { operator, error } => ExplainError::Component {
+        component: super::session::namespace(&operator),
+        error,
+      },
+    }
+  }
 }
 
 /// The secrets an explanation never repeats (ADR 0074 decision 7): the strings under a redacted member

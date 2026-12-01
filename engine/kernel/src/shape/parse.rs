@@ -173,6 +173,7 @@ fn parse_node(
       kind: ShapeKind::Component {
         operator: operator.to_string(),
         raw,
+        dimensions: Vec::new(),
       },
     });
   }

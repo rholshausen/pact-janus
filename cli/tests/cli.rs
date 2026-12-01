@@ -2728,7 +2728,7 @@ fn component_check_runs_a_components_conformance_cases_through_the_wasm_binding(
   assert_data_eq!(
     stdout(&output),
     str![[r#"
-csv 1.0.0 (content, matcher): 12 case(s) through the wasm binding
+csv 1.0.0 (content, matcher): 14 case(s) through the wasm binding
 ✓ csv/another-content-type
 ✓ csv/column
 ✓ csv/compile
@@ -2738,10 +2738,12 @@ csv 1.0.0 (content, matcher): 12 case(s) through the wasm binding
 ✓ csv/detect
 ✓ csv/encode-no-rows-from-the-shape
 ✓ csv/encode
+✓ csv/flag
 ✓ csv/handshake
+✓ csv/reference
 ✓ csv/substituted-actions
 ✓ csv/unknown-action
-12 passed, 0 failed
+14 passed, 0 failed
 
 "#]]
   );
@@ -2862,7 +2864,7 @@ fn component_check_runs_a_declared_subprocess_components_cases_through_the_subpr
   assert_data_eq!(
     stdout(&output),
     str![[r#"
-csv 1.0.0 (content, matcher): 12 case(s) through the subprocess binding
+csv 1.0.0 (content, matcher): 14 case(s) through the subprocess binding
 ✓ csv/another-content-type
 ✓ csv/column
 ✓ csv/compile
@@ -2872,10 +2874,12 @@ csv 1.0.0 (content, matcher): 12 case(s) through the subprocess binding
 ✓ csv/detect
 ✓ csv/encode-no-rows-from-the-shape
 ✓ csv/encode
+✓ csv/flag
 ✓ csv/handshake
+✓ csv/reference
 ✓ csv/substituted-actions
 ✓ csv/unknown-action
-12 passed, 0 failed
+14 passed, 0 failed
 
 "#]]
   );

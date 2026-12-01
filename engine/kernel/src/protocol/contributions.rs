@@ -13,8 +13,9 @@
 
 use crate::common::ContentTypes;
 use crate::component::{
-  Apply, Compile, ContentComponent, ContentSubstitutions, InTreeMatcher, MatcherComponent, Resolved,
-  Unavailable, media_type_matches,
+  Apply, Compile, ComponentError, ContentComponent, ContentSubstitutions, Generate, GenerateResult,
+  GeneratorComponent, InTreeMatcher, MatcherComponent, PactGenerators, Resolved, Unavailable,
+  media_type_matches,
 };
 use crate::contract::ShapePart;
 use crate::interaction_spec::InteractionSpec;
@@ -35,6 +36,10 @@ struct Contributor {
   /// What a declared component's handshake says of each operator's comparability (spec §7.5);
   /// `None` for an in-tree matcher, which answers in code.
   comparabilities: Option<BTreeMap<String, crate::component::Comparability>>,
+  /// The generators a declared component's handshake contributes (ADR 0119).
+  generators: Vec<String>,
+  /// The facet of each operator whose handshake entry declares one (ADR 0119).
+  facets: BTreeMap<String, String>,
   /// A declared component's handshake `capabilities`, unread here (ADR 0110 decision 4); `Null` for an
   /// in-tree matcher.
   capabilities: Value,
@@ -56,6 +61,8 @@ impl Contributions {
       actions: component.actions.clone(),
       substitutions: component.substitutions.clone(),
       comparabilities: Some(component.comparabilities.clone()),
+      generators: component.generators.clone(),
+      facets: component.facets.clone(),
       capabilities: component.capabilities.clone(),
     });
     let in_tree = in_tree.iter().map(|component| Contributor {
@@ -65,6 +72,8 @@ impl Contributions {
       actions: component.actions.clone(),
       substitutions: Vec::new(),
       comparabilities: None,
+      generators: Vec::new(),
+      facets: BTreeMap::new(),
       capabilities: Value::Null,
     });
     Contributions {
@@ -82,6 +91,8 @@ impl Contributions {
       actions: component.actions.clone(),
       substitutions: Vec::new(),
       comparabilities: Some(component.comparabilities.clone()),
+      generators: component.generators.clone(),
+      facets: component.facets.clone(),
       capabilities: component.capabilities.clone(),
     });
     Contributions {
@@ -239,6 +250,97 @@ impl crate::subsumption::OperatorComparer for CheckComponents<'_> {
 
   fn content(&self) -> Option<&dyn ContentComponent> {
     Some(self.content)
+  }
+}
+
+/// `generator/generate` (spec §7.3, ADR 0119 decision 1): `pact`'s generators are the engine's own, and
+/// any other is the declared component's whose handshake contributes it.
+impl GeneratorComponent for Contributions {
+  fn generate(&self, req: Generate) -> Result<GenerateResult, ComponentError> {
+    if is_builtin(&req.generator) {
+      return PactGenerators.generate(req);
+    }
+    self
+      .contributors
+      .iter()
+      .find(|contributor| contributor.generators.contains(&req.generator))
+      .and_then(|contributor| contributor.matcher.as_ref())
+      .ok_or_else(|| ComponentError::unknown_generator(&req.generator))?
+      .generate(req)
+  }
+}
+
+/// `matcher/variant-space` (spec §7.4, ADR 0119 decision 3), for the operators whose handshake declares a
+/// facet.
+impl crate::shape::facets::FacetSource for Contributions {
+  fn facet(&self, operator: &str) -> Option<&str> {
+    let facet = self.contributor_of(operator)?.facets.get(operator)?;
+    Some(facet.as_str())
+  }
+
+  fn dimensions(&self, operator: &str, node: &Value, path: &str) -> Result<Vec<Value>, ComponentError> {
+    let matcher = self
+      .matcher_for(operator)
+      .ok_or_else(|| ComponentError::operation_unsupported("matcher/variant-space"))?;
+    let answer = matcher.variant_space(crate::component::VariantSpaceOf {
+      operator: operator.to_string(),
+      node: node.clone(),
+      path: path.to_string(),
+    })?;
+    Ok(answer.dimensions)
+  }
+}
+
+/// Whether the engine's own `pact` component answers for `generator`.
+fn is_builtin(generator: &str) -> bool {
+  generator
+    .split_once(':')
+    .is_some_and(|(namespace, _)| namespace == PactGenerators::NAME)
+}
+
+impl Contributions {
+  /// Whether a value `generator` produced for `node`, at the dimension path `at`, is one its shape
+  /// admits under `assignment` (ADR 0119 decision 2). It is in a document its slot has not been encoded
+  /// from, so it may be in the shape's own form or in the one the slot's content decodes to: either
+  /// reading's plan may admit it. The engine's own generators are not checked. `contributed` is what
+  /// `facets::resolve` found for the interaction, so no component is asked for its dimensions again.
+  #[allow(clippy::too_many_arguments)]
+  pub fn check_generated(
+    &self,
+    generator: &str,
+    node: &Value,
+    at: &str,
+    value: &Value,
+    assignment: &Assignment,
+    contributed: &[crate::shape::facets::Contributed],
+    content_types: &ContentTypes,
+  ) -> Result<(), String> {
+    if is_builtin(generator) {
+      return Ok(());
+    }
+    let mut shape =
+      crate::shape::parse(node, "").map_err(|_| "its node's shape cannot be read".to_string())?;
+    crate::shape::facets::restore(&mut shape, at, contributed);
+    let substitutions = self.substitutions(Some(content_types));
+    let substitution = substitutions
+      .iter()
+      .find(|((part, slot), _)| {
+        let root = crate::shape::path::root(part, slot);
+        crate::shape::facets::within(&root, at)
+      })
+      .map(|(_, substitution)| substitution);
+    let resolver = plan::CapturedValues::new().capture("$.value", RuntimeValue::from_json(value));
+    let admits = |substitution: Option<&Substitution>| {
+      let compiled = plan::compile_value(&shape, at, assignment, substitution);
+      let executed = plan::execute_with(&compiled, &resolver, None, Some(self));
+      plan::outcome(&executed).0 == plan::Status::Matched
+    };
+    if admits(None) || (substitution.is_some() && admits(substitution)) {
+      return Ok(());
+    }
+    Err(format!(
+      "component error: '{generator}' generated {value}, which its own shape does not admit"
+    ))
   }
 }
 

@@ -14,7 +14,7 @@
 use crate::interaction_spec::InteractionSpec;
 use crate::plan::Assignment;
 use crate::shape::variant_space::{canonical_point_name, cardinality_points};
-use crate::shape::{CoreShape, Example, ShapeKind, ShapeNode, path};
+use crate::shape::{CoreShape, Example, ShapeKind, ShapeNode, facets, path};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use serde_json::Value;
@@ -70,11 +70,16 @@ pub fn value(shape: &ShapeNode, at: &str, assignment: &Assignment) -> Option<Val
 
 /// [`value`], keeping octets: what a slot's shape produces.
 fn generated(shape: &ShapeNode, at: &str, assignment: &Assignment) -> Option<Generated> {
-  let ShapeKind::Core(core) = &shape.kind else {
-    // A component operator's interior is opaque to the kernel (shape spec §3.5); its own
-    // component (design 2.6) is what would generate a value for it. The best this walk can do
-    // without guessing is fall back to the node's own declared example, if it named one.
-    return shape.example.as_ref().map(example);
+  let core = match &shape.kind {
+    ShapeKind::Core(core) => core,
+    // What a component operator produces is its component's to say (shape spec §3.5): the selected
+    // point's value (ADR 0119 decision 5), else the node's own example.
+    ShapeKind::Component { raw, dimensions, .. } => {
+      return match facets::narrowed(raw, dimensions, assignment).1 {
+        Some(value) => Some(Generated::Document(value)),
+        None => shape.example.as_ref().map(example),
+      };
+    }
   };
   let document = |value: Value| Some(Generated::Document(value));
   match core {

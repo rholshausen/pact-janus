@@ -1569,10 +1569,12 @@ fn same_admits(p: &ShapeNode, c: &ShapeNode) -> bool {
       ShapeKind::Component {
         operator: p_operator,
         raw: p_raw,
+        ..
       },
       ShapeKind::Component {
         operator: c_operator,
         raw: c_raw,
+        ..
       },
     ) => p_operator == c_operator && p_raw == c_raw,
     (ShapeKind::Core(p_core), ShapeKind::Core(c_core)) => match (p_core, c_core) {

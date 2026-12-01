@@ -64,6 +64,7 @@ use crate::legacy::pact::{
 };
 use crate::legacy::plugins::{self as legacy_plugins, Bridged, Bridges, PluginTransport, Refused};
 use crate::plan::{self, ActionApplier, Assignment, Status, execute_with, outcome};
+use crate::shape::facets::{self, Contributed, FacetError};
 use crate::shape::fresh;
 use crate::variant::params;
 use serde::Deserialize;
@@ -1314,6 +1315,7 @@ fn run(
             targets: &mut targets,
             content: content.as_deref(),
             actions: contributions.as_ref(),
+            contributions: contributions.as_ref(),
             filter: &filter,
             executed_plans,
             stream: &stream,
@@ -1774,6 +1776,8 @@ struct RunContext<'a> {
   /// Runs the component actions a plan names: a component operator's, a content component's
   /// substitution (ADR 0100), an embedding's own matcher's (ADR 0057).
   actions: &'a dyn ActionApplier,
+  /// Provides a contract's generators, and checks what a declared one produces (ADR 0119).
+  contributions: &'a Contributions,
   filter: &'a Filter,
   executed_plans: Reporting,
   stream: &'a Stream,
@@ -1882,6 +1886,8 @@ struct Ready {
   /// spec §3.4, ADR 0048): the recorded request is filled with fresh values there once the states
   /// are set up, as a pact's is generated. Empty when nothing is generated.
   fresh: BTreeMap<String, contract::ShapePart>,
+  /// The nodes whose components contributed dimensions, which checking a fresh value reads (ADR 0119).
+  contributed: Arc<Vec<Contributed>>,
   /// A v1–v4 pact's replay, whose `contentType` matcher sniffs a body's octets whatever its label, as
   /// today's verifier does; a contract's reads the declared or labelled type first (ADR 0049).
   legacy: bool,
@@ -1940,10 +1946,25 @@ fn prepare_janus(
     .unwrap_or(DEFAULT_TRANSPORT_KIND)
     .to_string();
 
-  // A shape the engine cannot parse is the contract's problem, not the provider's.
-  let spec = match interaction_spec(interaction) {
-    Ok(spec) => spec,
-    Err(problems) => {
+  // A shape the engine cannot parse is the contract's problem, not the provider's. Nor is a dimension its
+  // component cannot give (ADR 0119), which is asked for before anything reads the variant space.
+  let invalid = |problems: Vec<Problem>| json!({ "code": "contract-invalid", "problems": problems });
+  let spec = interaction_spec(interaction)
+    .map_err(invalid)
+    .and_then(|mut spec| match facets::resolve(&mut spec, contributions) {
+      Ok(contributed) => Ok((spec, Arc::new(contributed))),
+      Err(FacetError::Invalid(problems)) => Err(invalid(problems)),
+      Err(FacetError::Component { operator, error }) => Err(
+        serde_json::to_value(EngineError::component_failed(
+          &super::session::namespace(&operator),
+          &error,
+        ))
+        .unwrap_or(Value::Null),
+      ),
+    });
+  let (spec, contributed) = match spec {
+    Ok(resolved) => resolved,
+    Err(error) => {
       return Prepared {
         at_provider: false,
         reference,
@@ -1954,7 +1975,7 @@ fn prepare_janus(
           .iter()
           .map(|variant| Replay::Broken {
             variant: variant.id.clone(),
-            error: json!({ "code": "contract-invalid", "problems": problems }),
+            error: error.clone(),
           })
           .collect(),
       };
@@ -1965,6 +1986,7 @@ fn prepare_janus(
   // contract, because §6.4's agreement claim is only worth anything if both ends derive it the
   // same way from the same input.
   let space = plan::variant_space(&spec);
+  let operators = facets::operator_paths(&spec);
 
   // An emissive interaction is a message the provider emits (ADR 0067 decision 4): no transport
   // drives it, its `produce-message` hooks produce it, and the plan's message subtree scores it.
@@ -1978,7 +2000,20 @@ fn prepare_janus(
     .variants
     .iter()
     .map(|variant| {
-      let assignment = assignment_of(variant);
+      let assignment = assignment_of(&variant.assignment);
+      // Compiled unpinned, it would verify less than the contract records (ADR 0119 decision 7).
+      if let Some((dimension, point)) = facets::undeclared(&space, &operators, &assignment) {
+        return Replay::Broken {
+          variant: variant.id.clone(),
+          error: json!({
+            "code": "contract-invalid",
+            "problems": [{
+              "pointer": format!("/interactions/{index}/selection/variants"),
+              "message": undeclared_point(dimension, point),
+            }],
+          }),
+        };
+      }
       let states = params::resolve_states(interaction.states.as_ref(), &space, &assignment);
       let mut warnings = Vec::new();
       if let Some(disagreement) = state_disagreement(states.as_ref(), variant) {
@@ -2036,6 +2071,7 @@ fn prepare_janus(
         request,
         generate_from: None,
         fresh: fresh_parts(&interaction.parts),
+        contributed: Arc::clone(&contributed),
         legacy: false,
         warnings,
         redacted: redacted.clone(),
@@ -2229,6 +2265,7 @@ fn prepare_legacy_http(
         ))
       }),
       fresh: BTreeMap::new(),
+      contributed: Arc::default(),
       legacy: true,
       warnings: Vec::new(),
       redacted,
@@ -2353,6 +2390,7 @@ fn prepare_legacy_message(
       request: Parts::new(),
       generate_from: None,
       fresh: BTreeMap::new(),
+      contributed: Arc::default(),
       legacy: true,
       warnings: Vec::new(),
       // A message's kind declares no credentials unless a transport of that kind does.
@@ -2404,6 +2442,7 @@ fn prepare_plugin_transport(
       request: transport.request(),
       generate_from: None,
       fresh: BTreeMap::new(),
+      contributed: Arc::default(),
       state_values: Some((
         legacy_plugins::TRANSPORT_REQUEST.to_string(),
         legacy_plugins::TRANSPORT_PROVIDER_STATE.to_string(),
@@ -3031,10 +3070,23 @@ fn provider_state(exchange: &Exchange<'_>, scratch: &ExchangeScratch) -> Map<Str
 /// and encoded back by the same one.
 fn fresh_request(exchange: &Exchange<'_>, scratch: &ExchangeScratch, ctx: &RunContext<'_>) -> Parts {
   let provider_state = provider_state(exchange, scratch);
+  let assignment = assignment_of(exchange.ready.assignment.as_array().map_or(&[], Vec::as_slice));
+  let check = |generator: &str, node: &Value, at: &str, value: &Value| {
+    ctx.contributions.check_generated(
+      generator,
+      node,
+      at,
+      value,
+      &assignment,
+      &exchange.ready.contributed,
+      &exchange.ready.content_types,
+    )
+  };
   let fresh = fresh::Fresh {
-    generators: &PactGenerators,
+    generators: ctx.contributions,
     side: "provider",
     provider_state: &provider_state,
+    check: &check,
   };
   let mut request = exchange.ready.request.clone();
   let mut failures = Vec::new();
@@ -3508,6 +3560,13 @@ fn interaction_ref(
   })
 }
 
+/// Why a variant with a point its component no longer declares is not run (ADR 0119 decision 7).
+pub(super) fn undeclared_point(dimension: &str, point: &str) -> String {
+  format!(
+    "this variant records the point '{point}' of '{dimension}', which the component loaded does not declare"
+  )
+}
+
 /// The recorded interaction as the document the plan compiler already understands. A contract
 /// interaction *is* an interaction specification plus evidence (`interaction_spec::model`'s own
 /// header says so), so this rebuilds the specification rather than teaching the compiler a second
@@ -3549,15 +3608,15 @@ fn encode_declared(
 /// pinning map. An entry the engine cannot read is skipped rather than fatal: the compiler treats
 /// an unknown dimension as unpinned (`plan::compile`'s own documented leniency), so a contract
 /// written by a newer engine degrades to a wider match instead of refusing to verify at all.
-fn assignment_of(variant: &contract::RecordedVariant) -> Assignment {
+fn assignment_of(recorded: &[Value]) -> Assignment {
   let mut assignment = Assignment::new();
-  for entry in &variant.assignment {
+  for entry in recorded {
     let dimension = entry.get("dimension").and_then(Value::as_str);
     let point = entry.get("point").and_then(Value::as_str);
     if let (Some(dimension), Some(point)) = (dimension, point) {
       assignment.insert(dimension.to_string(), point.to_string());
     } else {
-      tracing::warn!(variant = %variant.id, entry = %entry, "unreadable assignment entry; that dimension stays unpinned");
+      tracing::warn!(entry = %entry, "unreadable assignment entry; that dimension stays unpinned");
     }
   }
   assignment

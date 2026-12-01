@@ -23,6 +23,10 @@
               {
                 "name": "csv:column",
                 "comparability": "exact"
+              },
+              {
+                "name": "csv:flag",
+                "variant-facet": "spelling"
               }
             ],
             "content-types": [
@@ -35,6 +39,11 @@
                   "boolean": "csv:boolean",
                   "equality": "csv:equality"
                 }
+              }
+            ],
+            "generators": [
+              {
+                "name": "csv:reference"
               }
             ]
           }

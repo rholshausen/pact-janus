@@ -14,11 +14,18 @@
 
 use serde_json::{Value, json};
 
-/// The actions this component contributes, as its handshake declares them. `csv:column` is also an
-/// operator ([`OPERATOR`]), and runs as its own action.
-pub const ACTIONS: &[&str] = &["csv:integer", "csv:number", "csv:boolean", "csv:equality", OPERATOR];
+/// The actions this component contributes, as its handshake declares them. `csv:column` ([`OPERATOR`]) and
+/// `csv:flag` are also operators, and run as their own actions.
+pub const ACTIONS: &[&str] = &[
+  "csv:integer",
+  "csv:number",
+  "csv:boolean",
+  "csv:equality",
+  OPERATOR,
+  crate::flag::OPERATOR,
+];
 
-/// The one operator this component contributes: `{ "shape": "csv:column", "type": "integer" }`, a
+/// An operator this component contributes: `{ "shape": "csv:column", "type": "integer" }`, a
 /// field that spells a value of `type` — `text` (the default), `integer`, `number` or `boolean`. It
 /// says in one operator what the substitutions say operator by operator, and its handshake declares it
 /// `exact`, so a subsumption check decides two of them ([`compare`]).
@@ -150,6 +157,7 @@ pub fn apply(action: &str, value: &Value, arguments: &[Value]) -> Value {
         Some(action) => return apply(action, value, &[]),
       }
     }
+    crate::flag::OPERATOR => return crate::flag::apply(value, arguments.first().unwrap_or(&Value::Null)),
     "csv:equality" => {
       // The example as the text a CSV field would hold: `1` is `"1"` here.
       let Some(example) = arguments.first().and_then(as_field) else {

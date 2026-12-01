@@ -681,7 +681,17 @@ fn boundary_partial(space: &VariantSpace, minimal: bool) -> Assignment {
     if !is_active(&result, dim) {
       continue;
     }
-    let point = match dim.facet {
+    let point = match dim.facet.as_str() {
+      // A component's points are in order, minimal to maximal (component-interfaces spec §7.4). First,
+      // because it names its own facet, which may be one of the names below.
+      _ if dim.operator.contains(':') => {
+        let extreme = if minimal {
+          dim.points.first()
+        } else {
+          dim.points.last()
+        };
+        extreme.map_or(dim.default.as_str(), |point| point.name.as_str())
+      }
       "presence" => {
         if minimal {
           "absent"
@@ -716,7 +726,7 @@ fn boundary_partial(space: &VariantSpace, minimal: bool) -> Assignment {
         );
         extreme.unwrap_or(dim.default.as_str())
       }
-      // "value" (any-of) and any other facet: no option is smaller than another (spec §3.1);
+      // "value" (any-of): no option is smaller than another (spec §3.1);
       // take the default, same as `complete({})`.
       _ => dim.default.as_str(),
     };

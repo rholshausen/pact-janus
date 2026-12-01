@@ -159,9 +159,15 @@ export interface Point {
    */
   name: string;
   /**
-   * The literal this point selects, for 'value' facets.
+   * The literal this point selects, for 'value' facets. For a component operator's point, what the node produces when it is selected (component-interfaces spec §7.4).
    */
   value?: unknown;
+  /**
+   * For a component operator's point: members laid over the operator's own while the point is selected, which narrow what it admits (component-interfaces spec §7.4, ADR 0119).
+   */
+  members?: {
+    [k: string]: unknown;
+  };
   /**
    * The cardinality this point selects, for 'cardinality' facets.
    */

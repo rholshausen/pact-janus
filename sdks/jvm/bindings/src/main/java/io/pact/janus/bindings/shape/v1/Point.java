@@ -27,6 +27,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 @JsonPropertyOrder({
     "name",
     "value",
+    "members",
     "size"
 })
 public class Point {
@@ -38,14 +39,21 @@ public class Point {
      */
     @JsonProperty("name")
     @JsonPropertyDescription("Stable within the dimension: 'present'/'absent', 'null'/'non-null', an alternative name, a canonical literal rendering, or 'min'/'min+1'/'max'.")
-    private String name;
+    private java.lang.String name;
     /**
-     * The literal this point selects, for 'value' facets.
+     * The literal this point selects, for 'value' facets. For a component operator's point, what the node produces when it is selected (component-interfaces spec §7.4).
      * 
      */
     @JsonProperty("value")
-    @JsonPropertyDescription("The literal this point selects, for 'value' facets.")
-    private Object value;
+    @JsonPropertyDescription("The literal this point selects, for 'value' facets. For a component operator's point, what the node produces when it is selected (component-interfaces spec \u00a77.4).")
+    private java.lang.Object value;
+    /**
+     * For a component operator's point: members laid over the operator's own while the point is selected, which narrow what it admits (component-interfaces spec §7.4, ADR 0119).
+     * 
+     */
+    @JsonProperty("members")
+    @JsonPropertyDescription("For a component operator's point: members laid over the operator's own while the point is selected, which narrow what it admits (component-interfaces spec \u00a77.4, ADR 0119).")
+    private Map<String, Object> members;
     /**
      * The cardinality this point selects, for 'cardinality' facets.
      * 
@@ -54,7 +62,7 @@ public class Point {
     @JsonPropertyDescription("The cardinality this point selects, for 'cardinality' facets.")
     private Long size;
     @JsonIgnore
-    private Map<String, Object> additionalProperties = new LinkedHashMap<String, Object>();
+    private Map<java.lang.String, java.lang.Object> additionalProperties = new LinkedHashMap<java.lang.String, java.lang.Object>();
 
     /**
      * Stable within the dimension: 'present'/'absent', 'null'/'non-null', an alternative name, a canonical literal rendering, or 'min'/'min+1'/'max'.
@@ -62,7 +70,7 @@ public class Point {
      * 
      */
     @JsonProperty("name")
-    public String getName() {
+    public java.lang.String getName() {
         return name;
     }
 
@@ -72,26 +80,44 @@ public class Point {
      * 
      */
     @JsonProperty("name")
-    public void setName(String name) {
+    public void setName(java.lang.String name) {
         this.name = name;
     }
 
     /**
-     * The literal this point selects, for 'value' facets.
+     * The literal this point selects, for 'value' facets. For a component operator's point, what the node produces when it is selected (component-interfaces spec §7.4).
      * 
      */
     @JsonProperty("value")
-    public Object getValue() {
+    public java.lang.Object getValue() {
         return value;
     }
 
     /**
-     * The literal this point selects, for 'value' facets.
+     * The literal this point selects, for 'value' facets. For a component operator's point, what the node produces when it is selected (component-interfaces spec §7.4).
      * 
      */
     @JsonProperty("value")
-    public void setValue(Object value) {
+    public void setValue(java.lang.Object value) {
         this.value = value;
+    }
+
+    /**
+     * For a component operator's point: members laid over the operator's own while the point is selected, which narrow what it admits (component-interfaces spec §7.4, ADR 0119).
+     * 
+     */
+    @JsonProperty("members")
+    public Map<String, Object> getMembers() {
+        return members;
+    }
+
+    /**
+     * For a component operator's point: members laid over the operator's own while the point is selected, which narrow what it admits (component-interfaces spec §7.4, ADR 0119).
+     * 
+     */
+    @JsonProperty("members")
+    public void setMembers(Map<String, Object> members) {
+        this.members = members;
     }
 
     /**
@@ -113,17 +139,17 @@ public class Point {
     }
 
     @JsonAnyGetter
-    public Map<String, Object> getAdditionalProperties() {
+    public Map<java.lang.String, java.lang.Object> getAdditionalProperties() {
         return this.additionalProperties;
     }
 
     @JsonAnySetter
-    public void setAdditionalProperty(String name, Object value) {
+    public void setAdditionalProperty(java.lang.String name, java.lang.Object value) {
         this.additionalProperties.put(name, value);
     }
 
     @Override
-    public String toString() {
+    public java.lang.String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(Point.class.getName()).append('@').append(Integer.toHexString(System.identityHashCode(this))).append('[');
         sb.append("name");
@@ -133,6 +159,10 @@ public class Point {
         sb.append("value");
         sb.append('=');
         sb.append(((this.value == null)?"<null>":this.value));
+        sb.append(',');
+        sb.append("members");
+        sb.append('=');
+        sb.append(((this.members == null)?"<null>":this.members));
         sb.append(',');
         sb.append("size");
         sb.append('=');
@@ -157,11 +187,12 @@ public class Point {
         result = ((result* 31)+((this.additionalProperties == null)? 0 :this.additionalProperties.hashCode()));
         result = ((result* 31)+((this.size == null)? 0 :this.size.hashCode()));
         result = ((result* 31)+((this.value == null)? 0 :this.value.hashCode()));
+        result = ((result* 31)+((this.members == null)? 0 :this.members.hashCode()));
         return result;
     }
 
     @Override
-    public boolean equals(Object other) {
+    public boolean equals(java.lang.Object other) {
         if (other == this) {
             return true;
         }
@@ -169,7 +200,7 @@ public class Point {
             return false;
         }
         Point rhs = ((Point) other);
-        return (((((this.name == rhs.name)||((this.name!= null)&&this.name.equals(rhs.name)))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.size == rhs.size)||((this.size!= null)&&this.size.equals(rhs.size))))&&((this.value == rhs.value)||((this.value!= null)&&this.value.equals(rhs.value))));
+        return ((((((this.name == rhs.name)||((this.name!= null)&&this.name.equals(rhs.name)))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.size == rhs.size)||((this.size!= null)&&this.size.equals(rhs.size))))&&((this.value == rhs.value)||((this.value!= null)&&this.value.equals(rhs.value))))&&((this.members == rhs.members)||((this.members!= null)&&this.members.equals(rhs.members))));
     }
 
 }

@@ -20,6 +20,7 @@ use crate::legacy::pact::PactPlugin;
 use crate::legacy::plugins::{self as legacy_plugins, Bridges, Fill};
 use crate::plan::{self, Assignment, Plan};
 use crate::redaction::{self, Redaction};
+use crate::shape::facets::{self, Contributed, FacetError};
 use crate::variant::generate::Generated;
 use crate::variant::{Selected, SelectionReport, VariantError, generate, params, select};
 use serde_json::Value;
@@ -49,6 +50,8 @@ pub(crate) struct Arming {
   request_plan: Option<Arc<Plan>>,
   /// The variant's resolved provider-state parameters, which a reply's generators read.
   provider_state: Arc<serde_json::Map<String, Value>>,
+  /// The variant's assignment, which a generated value is checked under (ADR 0119 decision 2).
+  assignment: Arc<Assignment>,
 }
 
 /// One interaction as validated and compiled by `add-interaction`. Spec §8.2: "the engine
@@ -58,6 +61,8 @@ pub(crate) struct Arming {
 /// without re-deriving session state layout.
 pub(crate) struct InteractionEntry {
   pub spec: InteractionSpec,
+  /// The nodes whose components contributed dimensions (ADR 0119).
+  contributed: Arc<Vec<Contributed>>,
   #[allow(dead_code)]
   pub plan: Plan,
   /// The interaction's `parts` exactly as submitted (shape-language spec §3.6, contract-file spec
@@ -226,6 +231,11 @@ struct HostedMock {
 pub enum VariantsError {
   HandleNotFound,
   Variant(VariantError),
+  /// A contributed point's value is not one its operator admits (ADR 0119 decision 5).
+  Component {
+    component: String,
+    error: Box<ComponentError>,
+  },
 }
 
 /// `consumer-session/start-transport` (spec §8.2): the component refused to start, or it started and
@@ -305,6 +315,31 @@ pub(crate) struct ConsumerSession {
 pub enum AddInteractionError {
   Invalid(InteractionSpecError),
   Unavailable(Unavailable),
+  /// A component could not say which dimensions its operator contributes (ADR 0119).
+  Component {
+    component: String,
+    error: Box<ComponentError>,
+  },
+}
+
+impl From<FacetError> for AddInteractionError {
+  fn from(err: FacetError) -> Self {
+    match err {
+      FacetError::Invalid(problems) => InteractionSpecError { problems }.into(),
+      FacetError::Component { operator, error } => AddInteractionError::Component {
+        component: namespace(&operator),
+        error,
+      },
+    }
+  }
+}
+
+/// The component an operator belongs to.
+pub(crate) fn namespace(operator: &str) -> String {
+  operator
+    .split_once(':')
+    .map_or(operator, |(component, _)| component)
+    .to_string()
 }
 
 impl From<InteractionSpecError> for AddInteractionError {
@@ -458,6 +493,7 @@ impl ConsumerSession {
     // So is every generator its shapes name (ADR 0085): one no component provides, or configured as
     // its component cannot use, would otherwise serve the recorded value on every exchange, saying
     // so only in a log.
+    let contributions = self.scope.contributions();
     let mut problems = Vec::new();
     for (part, slots) in &raw_parts {
       for (slot, shape) in slots {
@@ -465,12 +501,14 @@ impl ConsumerSession {
         crate::error::push_pointer_segment(&mut pointer, "parts");
         crate::error::push_pointer_segment(&mut pointer, part);
         crate::error::push_pointer_segment(&mut pointer, slot);
-        crate::shape::fresh::check(shape, &pointer, &crate::component::PactGenerators, &mut problems);
+        crate::shape::fresh::check(shape, &pointer, contributions.as_ref(), &mut problems);
       }
     }
     if !problems.is_empty() {
       return Err(InteractionSpecError { problems }.into());
     }
+    // Its component operators' dimensions, before anything reads its variant space (ADR 0119).
+    let contributed = facets::resolve(&mut spec, contributions.as_ref())?;
     // Variant-bound state bindings are validated here and nowhere later (variant-semantics spec
     // §6.5): the reference resolves against this interaction's variant space, which does not exist
     // until the shapes parse, and the author is looking at the DSL that produced it right now.
@@ -493,7 +531,6 @@ impl ConsumerSession {
         Err(problems) => return Err(InteractionSpecError { problems }.into()),
       }
     }
-    let contributions = self.scope.contributions();
     let compiled = contributions.compile(&spec, &Assignment::new(), None);
     let handle = format!("i-{}", self.next_handle);
     self.next_handle += 1;
@@ -508,6 +545,7 @@ impl ConsumerSession {
       handle.clone(),
       InteractionEntry {
         spec,
+        contributed: Arc::new(contributed),
         plan: compiled,
         raw_parts,
         selection: None,
@@ -753,6 +791,8 @@ impl ConsumerSession {
       content_shapes: Arc::clone(&entry.content_shapes),
       fresh: Arc::clone(&entry.fresh),
       provider_state: Arc::clone(&arming.provider_state),
+      assignment: Arc::clone(&arming.assignment),
+      contributed: Arc::clone(&entry.contributed),
       redacted: Arc::new(redacted),
       secrets: Arc::new(secrets),
       contributions: self.scope.contributions(),
@@ -825,6 +865,17 @@ impl ConsumerSession {
       select(&space, &policy).map_err(VariantsError::Variant)?
     };
 
+    let contributions = self.scope.contributions();
+    for variant in &selected.variants {
+      let refused = facets::unproducible(&entry.contributed, &variant.assignment, contributions.as_ref());
+      if let Some((operator, message)) = refused {
+        return Err(VariantsError::Component {
+          component: namespace(&operator),
+          error: Box::new(ComponentError::synthesised("component-malformed", message)),
+        });
+      }
+    }
+
     let variants: Vec<Value> = selected.variants.iter().map(|v| v.to_json(&space)).collect();
     let result = serde_json::json!({ "variants": variants, "report": selected.report.to_json() });
 
@@ -887,6 +938,7 @@ impl ConsumerSession {
           .is_some()
           .then(|| Arc::new(contributions.compile(&entry.spec, &assignment, Some(variant_id)))),
         provider_state: Arc::new(provider_state(&entry.spec, &assignment)),
+        assignment: Arc::new(assignment),
       };
       entry.armings.insert(variant_id.to_string(), arming);
     }
@@ -909,7 +961,13 @@ impl ConsumerSession {
       let delivered = exchange::fresh_payload(
         &arming.parts,
         &entry.fresh,
-        &arming.provider_state,
+        &exchange::Filling {
+          contributions: &contributions,
+          assignment: &arming.assignment,
+          contributed: &entry.contributed,
+          content_types: &entry.content_types,
+          provider_state: &arming.provider_state,
+        },
         handle,
         variant_id,
       );

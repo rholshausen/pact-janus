@@ -15,7 +15,8 @@
 use super::{
   Apply, ApplyResult, Compare, CompareResult, Compile, CompileResult, ComponentError, ContentComponent,
   Decode, DecodeResult, Detect, DetectResult, Embedded, EmbeddedDecode, EmbeddedEncode, Encode, EncodeResult,
-  Label, LabelResult, MatcherComponent, Prefix, PrefixResult, SlotValue, media_type_matches,
+  Generate, GenerateResult, Label, LabelResult, MatcherComponent, Prefix, PrefixResult, SlotValue,
+  VariantSpaceOf, VariantSpaceResult, media_type_matches,
 };
 use crate::plan::RuntimeValue;
 use base64::Engine as _;
@@ -179,6 +180,38 @@ impl<P: Pipe> MatcherComponent for PipeClient<P> {
     Ok(PrefixResult {
       prefix: optional_string(&result, "prefix"),
     })
+  }
+
+  fn variant_space(&self, req: VariantSpaceOf) -> Result<VariantSpaceResult, ComponentError> {
+    let result = self.pipe.call(
+      "matcher/variant-space",
+      json!({ "operator": req.operator, "node": req.node, "path": req.path }),
+    )?;
+    let dimensions = result
+      .get("dimensions")
+      .and_then(Value::as_array)
+      .cloned()
+      .ok_or_else(|| {
+        ComponentError::synthesised("component-malformed", "variant-space returned no dimensions")
+      })?;
+    Ok(VariantSpaceResult { dimensions })
+  }
+
+  fn generate(&self, req: Generate) -> Result<GenerateResult, ComponentError> {
+    let mut body = json!({ "generator": req.generator });
+    if let Some(config) = req.config {
+      body["config"] = config;
+    }
+    if let Some(context) = req.context {
+      body["context"] = context;
+    }
+    let result = self.pipe.call("generator/generate", body)?;
+    // A `MatchValue`. Octets inside a document are their base64 text, as an example's are.
+    let value = result
+      .pointer("/value/content")
+      .cloned()
+      .ok_or_else(|| ComponentError::synthesised("component-malformed", "generate returned no value"))?;
+    Ok(GenerateResult { value })
   }
 }
 
@@ -650,8 +683,25 @@ pub fn serve(
           None => json!({}),
         })
       }
+      "variant-space" => {
+        let result = matcher.variant_space(VariantSpaceOf {
+          operator: string(body, "operator", op)?,
+          node: required(body, "node", op)?.clone(),
+          path: string(body, "path", op)?,
+        })?;
+        Ok(json!({ "dimensions": result.dimensions }))
+      }
       _ => Err(unsupported()),
     };
+  }
+  // An operation area of its own, on the matcher interface (spec §7).
+  if op == "generator/generate" {
+    let result = matcher.ok_or_else(unsupported)?.generate(Generate {
+      generator: string(body, "generator", op)?,
+      config: body.get("config").cloned(),
+      context: body.get("context").cloned(),
+    })?;
+    return Ok(json!({ "value": { "content": result.value } }));
   }
   Err(unsupported())
 }

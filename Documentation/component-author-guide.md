@@ -400,6 +400,69 @@ the check only knows what you tell it ([spec §7.5](specs/component-interfaces/s
 it is safe to deploy something that breaks. `prefix` is optional and only speeds the check up
 ([spec §7.6](specs/component-interfaces/spec.md#76-declaring-a-prefix)).
 
+### 6.4 Generators
+
+A generator makes a value that must be fresh each time, such as an id no earlier run used. Declare it in
+your handshake, and implement `matcher`, the interface it belongs to:
+
+```json
+"generators": [ { "name": "csv:reference" } ]
+```
+
+A shape names it with the configuration you define, as
+`"generator": { "name": "csv:reference", "config": { "prefix": "ORD-" } }`. The engine sends
+`generator/generate` for each value it fills, and once, as a check, when the interaction is added:
+
+```json
+{ "generator": "csv:reference", "config": { "prefix": "ORD-" },
+  "context": { "example": "ORD-66", "side": "consumer", "provider-state": {} } }
+```
+
+Answer `{ "value": { "content": "ORD-4821730956" } }`, or one of these errors: `unknown-generator`,
+`invalid-config` or `generate-failed`. The first two refuse the interaction when it is added. The contract
+records the example, never your value. A value the node's shape does not admit is not used, and is reported
+as your component's error ([spec §7.3](specs/component-interfaces/spec.md#73-generating)).
+
+### 6.5 Variant dimensions
+
+When your operator admits values of different kinds, and a consumer should show that it handles each one,
+contribute a variant dimension. Declare its facet, and contribute an action of the operator's name:
+
+```json
+"operators": [ { "name": "csv:flag", "variant-facet": "spelling" } ]
+```
+
+For each node that uses the operator, the engine sends `matcher/variant-space`:
+
+```json
+{ "operator": "csv:flag", "node": { "shape": "csv:flag" }, "path": "response.body[*].paid" }
+```
+
+Answer with the dimensions, or `{ "dimensions": [] }` when this node has none:
+
+```json
+{ "dimensions": [ {
+    "id": "response.body[*].paid#spelling", "path": "response.body[*].paid",
+    "facet": "spelling", "operator": "csv:flag", "default": "word",
+    "points": [ { "name": "digit", "members": { "spelling": "digit" }, "value": "1" },
+                { "name": "word", "members": { "spelling": "word" }, "value": "true" } ] } ] }
+```
+
+- Build each id as `<path>#<facet>`, from the `path` you were sent.
+- A point's `members` go over the node's own, and your action is applied with the result. So your action
+  must already understand each narrower form. It is never told about variants.
+- A point's `value` is what a mock serves, and your narrowed action must admit it.
+- List points from minimal to maximal.
+- Answer from the request alone, and answer the same request the same way every time. A verifier asks
+  again, perhaps months later, and a recorded point you no longer declare fails its variant. Never rename
+  or remove a point within a major version, and never add a facet to an operator you have published: add a
+  new operator.
+
+The rules for several dimensions and their gates are in
+[spec §7.4](specs/component-interfaces/spec.md#74-contributing-variant-dimensions). The CSV component's
+`src/flag.rs` and `src/reference.rs` are both of these, and `conformance/flag.json` and
+`conformance/reference.json` their cases.
+
 ## 7. Errors
 
 An error is a `ComponentError` ([spec §11](specs/component-interfaces/spec.md#11-errors),
@@ -699,9 +762,6 @@ These are in the specification, and no engine calls them on a declared component
 declares one fails to load, with a message naming it
 ([ADR 0104](decisions/0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md)):
 
-- **Generators** (`contributes.generators`, `generator/generate`): fresh values a mock or verifier fills in
-  (staged plan S5.9).
-- **Variant dimensions** (an operator's `variant-facet`, `matcher/variant-space`) (S5.9).
 - **Hooks** (the `hook` interface) (S5.13).
 - **Transports** (the `transport` interface) in a WebAssembly component (S5.15). An engine does load an
   out-of-process component's transport, but that binding is not generally available until S5.5.

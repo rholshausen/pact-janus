@@ -653,6 +653,7 @@ dimension is not a variant at all.
 | `any-of` | `value` | one per option, named by its canonical rendering | the `example`, else the first option | no |
 | `one-of` | `alternative` | one per alternative, named by the alternative | `default`, else lexicographically first | yes, per alternative |
 | `each-like`, `each-entry` | `cardinality` | `min`; `min+1` when `max > min`; `max` when `max` is finite and distinct from both | `min`, or `min+1` when `min` is 0 | only when `min` is 0, on every point but `min` (§6.3, §6.5) |
+| a component operator that declares a facet | its own | as its component answers, minimal to maximal | as its component answers | only its own dimensions, as its component answers |
 | everything else | — | — | — | — |
 
 Point names for `any-of` are the canonical rendering of the option: a string option is its own text, a

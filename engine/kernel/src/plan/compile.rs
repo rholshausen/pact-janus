@@ -23,7 +23,7 @@ use super::model::{Literal, Node};
 use super::value::member_path;
 use crate::interaction_spec::InteractionSpec;
 use crate::shape::variant_space::{VariantSpace, canonical_point_name, cardinality_region, compute_many};
-use crate::shape::{CoreShape, Example, ShapeKind, ShapeNode, members_by_name, path};
+use crate::shape::{CoreShape, Example, ShapeKind, ShapeNode, facets, members_by_name, path};
 use indexmap::IndexMap;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -132,6 +132,28 @@ pub fn compile_substituted(
     grammar: super::model::GRAMMAR_VERSION,
     root: Node::container(Some(spec.description.clone()), part_nodes),
     variant: variant_id.map(str::to_string),
+  }
+}
+
+/// A plan that checks one value, captured as `$.value`, against `shape` as it is compiled at the
+/// dimension path `at` under `assignment`: what a generated value is checked with (ADR 0119 decision 2).
+pub fn compile_value(
+  shape: &ShapeNode,
+  at: &str,
+  assignment: &Assignment,
+  substitution: Option<&Substitution>,
+) -> super::model::Plan {
+  let ctx = Ctx {
+    cursor: Cursor::Absolute("$.value".to_string()),
+    labelled: at.to_string(),
+    at: at.to_string(),
+    assignment,
+    substitution,
+  };
+  super::model::Plan {
+    grammar: super::model::GRAMMAR_VERSION,
+    root: Node::container(Some("value".to_string()), compile_shape(shape, &ctx)),
+    variant: None,
   }
 }
 
@@ -276,7 +298,14 @@ impl<'a> Ctx<'a> {
 
 fn compile_shape(shape: &ShapeNode, ctx: &Ctx) -> Vec<Node> {
   match &shape.kind {
-    ShapeKind::Component { operator, raw } => vec![compile_component(operator, raw, ctx)],
+    ShapeKind::Component {
+      operator,
+      raw,
+      dimensions,
+    } => {
+      let (members, _) = facets::narrowed(raw, dimensions, ctx.assignment);
+      vec![compile_component(operator, &members, ctx)]
+    }
     ShapeKind::Core(core) => compile_core(core, shape.example.as_ref(), ctx),
   }
 }
@@ -651,7 +680,8 @@ fn one_of_error_branch<'a>(
 }
 
 /// A component operator (shape spec §3.5): namespaced action, resolved value plus the operator's
-/// raw configuration passed through unexamined — the kernel "treats them opaquely and MUST NOT
+/// raw configuration passed through unexamined, narrowed by the points its own dimensions are pinned
+/// to (ADR 0119 decision 4) — the kernel "treats them opaquely and MUST NOT
 /// guess" what a component's members mean.
 fn compile_component(operator: &str, raw: &BTreeMap<String, Value>, ctx: &Ctx) -> Node {
   let config = Value::Object(raw.iter().map(|(k, v)| (k.clone(), v.clone())).collect());

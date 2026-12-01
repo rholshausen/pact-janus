@@ -1,0 +1,147 @@
+{
+  "name": "csv/flag",
+  "component": "csv",
+  "interface": "matcher",
+  "calls": [
+    {
+      "op": "matcher/apply",
+      "body": {
+        "action": "csv:flag",
+        "values": [
+          {
+            "content": "true"
+          },
+          {
+            "content": "0"
+          },
+          {
+            "content": "yes"
+          }
+        ],
+        "config": {
+          "arguments": [
+            {}
+          ]
+        }
+      },
+      "expect": {
+        "ok": {
+          "results": [
+            {
+              "status": "ok"
+            },
+            {
+              "status": "ok"
+            },
+            {
+              "status": "error"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "matcher/apply",
+      "body": {
+        "action": "csv:flag",
+        "values": [
+          {
+            "content": "true"
+          },
+          {
+            "content": "0"
+          }
+        ],
+        "config": {
+          "arguments": [
+            {
+              "spelling": "digit"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": {
+          "results": [
+            {
+              "status": "error"
+            },
+            {
+              "status": "ok"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "matcher/variant-space",
+      "body": {
+        "operator": "csv:flag",
+        "node": {
+          "shape": "csv:flag"
+        },
+        "path": "response.body[*].paid"
+      },
+      "expect": {
+        "ok": {
+          "dimensions": [
+            {
+              "id": "response.body[*].paid#spelling",
+              "path": "response.body[*].paid",
+              "facet": "spelling",
+              "operator": "csv:flag",
+              "default": "word",
+              "points": [
+                {
+                  "name": "digit",
+                  "members": {
+                    "spelling": "digit"
+                  },
+                  "value": "1"
+                },
+                {
+                  "name": "word",
+                  "members": {
+                    "spelling": "word"
+                  },
+                  "value": "true"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "matcher/variant-space",
+      "body": {
+        "operator": "csv:flag",
+        "node": {
+          "shape": "csv:flag",
+          "spelling": "word"
+        },
+        "path": "response.body[*].paid"
+      },
+      "expect": {
+        "ok": {
+          "dimensions": []
+        }
+      }
+    },
+    {
+      "op": "matcher/variant-space",
+      "body": {
+        "operator": "csv:column",
+        "node": {
+          "shape": "csv:column"
+        },
+        "path": "response.body[*].id"
+      },
+      "expect": {
+        "error": {
+          "code": "unknown-operator"
+        }
+      }
+    }
+  ]
+}

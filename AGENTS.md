@@ -326,8 +326,8 @@ Three sources are the source of truth and take precedence over this file when th
 > a `text/csv` part; an embedded document is encoded with the part of the shape at its `at`.
 > S5.1d (ADR 0104): the component interface is generally available for content and matcher components
 > over WASM, and `Documentation/component-author-guide.md` is where an author starts. A handshake that
-> declares what no binding calls (a hook, a WASM transport, generators, a variant facet) fails to load
-> as `component-invalid`: generators and variant facets are S5.9, hooks S5.13 and a WASM transport S5.15.
+> declares what no binding calls (a hook, a WASM transport) fails to load
+> as `component-invalid`: hooks are S5.13 and a WASM transport S5.15.
 > A pact plugin's generators have no contract form until S5.14. The corpus spec §9.4 describes is S5.10.
 > `third-party/janus-ndjson` was written by an author who read only the guide; `ndjson_component.rs`
 > publishes it with `wkg`, signs it, declares it and finds it recorded. S5.10 (ADR 0105): the engine's
@@ -422,6 +422,13 @@ Three sources are the source of truth and take precedence over this file when th
 > `legacy/builder/pact_jvm.rs`, and the FFI's set-up is `legacy/builder/plugin.rs`. A test may name a plugin
 > with no version, and the bridge then loads the newest. `sdks/jvm/plugin-tests` runs pact-plugins' CSV and
 > gRPC tests, and compares each contract with `janus upgrade` of pact-jvm 4.7.7's pact.
+> S5.9 (ADR 0119) is built, and its exit waits on a component written outside the core team. A
+> declared component's generators and variant dimensions load over both out-of-process bindings. The scope's
+> `Contributions` answers a contract's generators (a pact's stay `PactGenerators`) and checks a declared
+> one's value against its node, in the shape's form or the slot's decoded one. A contributed point's
+> `members` narrow its operator's own and its `value` is produced. `shape/facets.rs` puts checked dimensions
+> on the node: run `facets::resolve` on a parsed spec before anything reads its variant space or compiles
+> it. A recorded point no longer declared fails its variant. Never add a facet to a published operator.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

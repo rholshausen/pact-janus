@@ -550,7 +550,7 @@ are two plans.
 | `one-of` | nested `flow:if` on `check:equals` of the discriminator, one branch per alternative, `flow:error` on no match naming the value read |
 | `any-of` | `match:any-of` with the options as `value` children |
 | `contains` | `expect:array`, then `match:contains` — opaque, per shape spec §4.1 |
-| a component operator | the action of the same name, with two children: the resolved value and the operator's members as an object `value` (shape spec §3.5) |
+| a component operator | the action of the same name, with two children: the resolved value and the operator's members as an object `value` (shape spec §3.5). Pinned to points its component contributes, the members are narrowed by each point's own (component-interfaces spec §7.4) |
 
 Every structural operator leads with the kind it admits (shape spec §4.3: "`object` admits objects",
 "`each-like` admits arrays whose length is in `[min, max]`"). Emitting it is not belt-and-braces: the

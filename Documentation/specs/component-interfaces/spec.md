@@ -87,11 +87,12 @@ a hook point (2.7 also has `exec` and HTTP endpoints); it is the one that goes t
 
 **What is generally available.** A third party may depend on this specification for **content and
 matcher components loaded through the WASM binding** ([ADR 0104](../../decisions/0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md)): the WIT world, the schemas
-for `component/*`, `content/*` and `matcher/{apply,compare,prefix}` and their semantics here, the
+for `component/*`, `content/*`, `matcher/{apply,compare,prefix,variant-space}` and
+`generator/generate`, and their semantics here, the
 declaration, the artifact layouts, signing, and the record of what was loaded, all evolving only
-additively (§12). Some of what follows is specified and not yet called on a declared component:
-generators (§7.3) and variant dimensions (§7.4), which are staged plan S5.9, hooks (§8, S5.13) and a
-WASM transport (S5.15). A handshake declaring one of those fails to load (§3.2). The subprocess binding
+additively (§12). Generators (§7.3) and variant dimensions (§7.4) joined it with
+[ADR 0119](../../decisions/0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md). Some of what follows is specified and not yet called on a declared
+component: hooks (§8, S5.13) and a WASM transport (S5.15). A handshake declaring one of those fails to load (§3.2). The subprocess binding
 (§9.3) is loaded, and is not generally available until staged plan S5.5. The
 [component author guide](../../component-author-guide.md) is where an author starts.
 
@@ -253,9 +254,10 @@ agree with it (ADR 0012) — an artifact's metadata may hint at contributions fo
 engine indexes what the running component declared and nothing else.
 
 So what a handshake declares, the engine must be able to call. A declared component that implements an
-interface its loader bound nothing for (`hook`, or `transport` through the WASM binding), contributes
-`generators`, or declares an operator's `variant-facet`, fails to load as `component-invalid`, naming
-what it declared ([ADR 0104](../../decisions/0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md)). It is refused rather than loaded with part of it silently
+interface its loader bound nothing for (`hook`, or `transport` through the WASM binding) fails to load
+as `component-invalid`, naming what it declared. So does one that contributes `generators`, or declares an
+operator's `variant-facet`, without what the engine needs to ask about it (§7.3, §7.4;
+[ADR 0104](../../decisions/0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md)). It is refused rather than loaded with part of it silently
 unused.
 
 ### 3.3 Contributions
@@ -989,13 +991,20 @@ A `value` of octets is tagged `base64`, as a plan value is.
 ### 7.3 Generating
 
 `generator/generate` produces a value where one must be fresh rather than replayed (shape spec §3.4).
-The engine's built-in `pact` generator component answers it (below). No engine asks a declared component
-for one yet, and a handshake contributing `generators` fails to load (§3.2; staged plan S5.9).
+The engine's built-in `pact` generator component answers it (below), and so does a declared component,
+for the generators its handshake contributes ([ADR 0119](../../decisions/0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md)). A shape names one by its
+namespaced name. A handshake that contributes generators without implementing `matcher` fails to load as
+`component-invalid`, and so does one from a component named `pact`, which is the built-in's namespace.
 
 **A generator's output MUST be admitted by the shape it generates for.** The engine SHOULD check this
 and MUST report a violation as a component error, never as a test failure: a generator producing a value
 its own shape rejects is a broken component, and reporting it as a failed interaction sends the user to
-debug the wrong thing.
+debug the wrong thing. This engine checks each declared generator's value against its node, pinned to the
+variant. It does not check the built-in ones, which v1–v4 pacts pair with rules of any kind. A value is
+filled in before its slot is encoded, so it may be in the shape's own form (`7`) or the form the slot's
+content decodes to (`"7"` in CSV): either is accepted. One that neither reading admits is not used. The
+recorded value stays, and it is reported as any generator that failed is: a verification warns
+`generator-failed`, and a mock logs it.
 
 `context` carries what the generator is allowed to know — the variant assignment, values already
 produced in this interaction — and its members are an open vocabulary. A generator that needs ambient
@@ -1019,16 +1028,46 @@ applies its request generators through it, and `janus upgrade` names it on the s
 ### 7.4 Contributing variant dimensions
 
 `matcher/variant-space` lets a component operator contribute dimensions to the variant space (shape spec
-§6.6, variant semantics §2.1). No engine asks a declared component for them yet, and a handshake
-declaring an operator's `variant-facet` fails to load (§3.2; staged plan S5.9). The returned dimensions are that schema's documents, with two obligations
-this interface adds:
+§6.6, variant semantics §2.1). An engine asks only about an operator whose handshake entry declares a
+`variant-facet`, once for each node that uses it, when an interaction is added and again when a contract
+is verified or explained. The same `operator`, `node` and `path` MUST always be answered alike. `node` is
+the shape node, and `path` its dimension path (shape spec §6.2). A handshake that declares a facet without
+implementing `matcher`, or without contributing an action of the operator's name, fails to load as
+`component-invalid` ([ADR 0119](../../decisions/0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md)).
+
+The returned dimensions are shape spec §6.6's documents. Two members of a point say what it means:
+
+- **`members`** is an object laid over the operator's own members while the point is selected, which
+  narrows what the operator admits. The engine compiles the operator's action with the narrowed members as
+  its one argument (§7.2), so `matcher/apply` needs to know nothing of variants.
+- **`value`** is what the node produces while the point is selected. Without one, it is the node's example.
+
+When several dimensions are active, they apply in the order they were returned: a later point's `members`
+are laid over an earlier one's, and the last `value` is produced. When variants are selected, the engine
+checks each value they produce against the operator narrowed by the same points. One it does not admit is
+`component-failed`.
+
+An engine MUST reject an answer that breaks any of these as `interaction-invalid`, naming the operator:
+
+- **The facet is the declared one,** and each dimension's id is `<path>#<facet>`, unique in the interaction.
+- **Its `path` is the node's, or one below it.**
+- **It has two or more uniquely named points,** and its `default` is one of them.
+
+Two more obligations are this interface's:
 
 - **Point order is minimal-to-maximal.** Variant semantics §3.1 records a component facet's extremes as
   "as the component declares"; this is that declaration, and it needs no extra member — the first point
   is the minimal, the last is the maximal, and the boundary variants take them.
 - **Gates must form a forest.** Variant semantics §2.1 notes that no core shape can produce a cycle but a
-  component operator could. An engine MUST reject a contributed dimension set whose gates are not a
-  forest as `interaction-invalid`, naming the operator.
+  component operator could. A gate names a point of a dimension earlier in the same answer. The last
+  dimension a set of gates names is the parent, and any other is one of the parent's ancestors. An engine
+  MUST reject a contributed dimension set whose gates are not a forest as `interaction-invalid`, naming
+  the operator. The component is not told which gates enclose its node, and the engine adds those.
+
+A contract records the shape as written, with each variant's assignment and values. A verifier asks the
+component again, and a recorded point that it no longer declares fails its variant as `contract-invalid`,
+because compiling it unpinned would check less than the contract records. So what a point means, like what
+an operator means, does not change within a major version (§12.2).
 
 An operator that contributes no dimension returns an empty list; that is the common case and the default.
 
@@ -1577,8 +1616,8 @@ How a case is read ([ADR 0105](../../decisions/0105-run-each-components-conforma
 The built-in components' cases are `corpora/components/<component>/`, run through the native binding and
 a **serialising in-process** one: the component behind real frame bytes, reached by the WASM binding's own
 client (`serialising`). `janus component check <component.wasm> <cases>...` runs a component's cases
-through the WASM binding, the one a run loads it with. `generator/generate` and `matcher/variant-space`
-have no cases yet, because no binding forwards them (staged plan S5.9). An in-tree component has no
+through the WASM binding, the one a run loads it with. A case of `generator/generate` can assert its
+errors and that it answers a `value`, but not which value, since each is fresh. An in-tree component has no
 `component/hello` document yet (§9.1, staged plan S5.11), so no case asserts a built-in's handshake.
 
 ## 10. Resolution, distribution and trust

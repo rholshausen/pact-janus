@@ -40,7 +40,7 @@ pub use loader::{
 };
 pub use matcher::{
   Apply, ApplyResult, Comparability, Compare, CompareResult, InTreeMatcher, MatcherComponent, Prefix,
-  PrefixResult,
+  PrefixResult, VariantSpaceOf, VariantSpaceResult,
 };
 pub use parts::{Part, Parts, SlotValue};
 pub use registry::{ContentRegistry, EMBEDDING_DEPTH, media_type_matches};

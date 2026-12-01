@@ -192,23 +192,24 @@ value is wrong" (a result) and "I could not do my job" (an error), and only the 
 
 ## 6. A contributed variant dimension
 
-Not callable yet: no engine asks a declared component for its dimensions, and a handshake declaring a
-`variant-facet` fails to load (spec §3.2, staged plan S5.9). When it is, `csv:header-style` would declare
-the facet `header-style`, and the operator would widen the variant space rather than just assert against
-it:
+`csv:flag` is a yes or no, which one CSV spells `true` and `false` and another `1` and `0`. Its handshake
+entry declares the facet `spelling`, so the operator widens the variant space rather than just asserting
+against it. Asked about a node at `response.body[*].paid`, it answers:
 
 ```json variant-space-result
 { "dimensions": [
-    { "id": "$.response.body#header-style",
-      "path": "$.response.body",
-      "facet": "header-style",
-      "operator": "csv:header-style",
-      "points": [ { "name": "absent" }, { "name": "present" } ],
-      "default": "present" } ] }
+    { "id": "response.body[*].paid#spelling",
+      "path": "response.body[*].paid",
+      "facet": "spelling",
+      "operator": "csv:flag",
+      "points": [ { "name": "digit", "members": { "spelling": "digit" }, "value": "1" },
+                  { "name": "word", "members": { "spelling": "word" }, "value": "true" } ],
+      "default": "word" } ] }
 ```
 
-Point order is the declaration (§7.4): `absent` first makes it the minimal point and `present` the
-maximal, so the boundary variants pick them up with no extra member and no special case in the sampler.
+With `digit` selected, the node produces `"1"`, and `csv:flag` is applied with `{ "spelling": "digit" }`,
+which does not admit `"true"`. Point order is the declaration (§7.4): `digit` first makes it the minimal
+point and `word` the maximal, so the boundary variants pick them up with no extra member and no special case in the sampler.
 Variant semantics §3.1 asks a component facet to declare its extremes; an ordered list is that
 declaration.
 

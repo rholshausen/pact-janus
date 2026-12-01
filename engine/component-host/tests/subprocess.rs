@@ -86,7 +86,7 @@ fn a_component_written_in_javascript_passes_the_csv_components_own_cases() {
     .map(|entry| entry.unwrap().path())
     .collect();
   cases.sort();
-  assert_eq!(cases.len(), 12, "the CSV component's cases");
+  assert_eq!(cases.len(), 14, "the CSV component's cases");
   for path in cases {
     let case = Case::read(&std::fs::read_to_string(&path).unwrap()).unwrap();
     let report = conformance::run(&case, std::slice::from_ref(&binding));

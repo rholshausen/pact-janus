@@ -191,7 +191,7 @@ facet:
 | `cardinality` | smallest … largest size | the elements |
 | `alternative` | fewest … most dimensions in the alternative | every alternative not taken |
 | `value` | — takes its default | nothing; no option is smaller than another |
-| a component facet | as the component declares | — |
+| a component facet | its first point … its last | as the component declares |
 
 The unifying idea is **collapse**: at its minimal point a dimension produces the least structure it
 can, at its maximal point the most. For `presence` and `nullability` that is literally the gate —
