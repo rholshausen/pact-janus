@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796255483096,
+  "lastUpdate": 1796255485299,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -79866,6 +79866,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 93.8,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "bc594e977edd7b1f7e66fe8ab76cb0211cdae8e0",
+          "message": "feat: S5.14, a pact plugin's generators are generators its bridge contributes, recorded in a contract (ADR 0120)\n\nThe bridge contributes generate-field and generate-content as generators and\nanswers generator/generate, taking generate-field's test mode from context.side.\njanus upgrade and a consumer session write a field-level generator on its value\nand a content generator on the body's compare-contents node; a verifier and a\nmock fill both. A generator on a slot carried as octets fills it whole, and ADR\n0116's Fill is withdrawn. A verifier fills only the request, and a plugin\ngenerator in any part makes an interaction need its plugin.\n\ncreditcard-request-generator leaves the upgrade ledger; the new\nplugins/lines-request-generator fixture uses the Lua lines plugin's content\ngenerator, which CI copies beside the pinned plugins.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-03T10:38:40+11:00",
+          "tree_id": "aef287512fd5a66d4a0b3f6ae5561faa5dbbaf47",
+          "url": "https://github.com/rholshausen/pact-janus/commit/bc594e977edd7b1f7e66fe8ab76cb0211cdae8e0"
+        },
+        "date": 1796255484724,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 53394,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 44460,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 70.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 51.6,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 173.9,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 125.4,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
