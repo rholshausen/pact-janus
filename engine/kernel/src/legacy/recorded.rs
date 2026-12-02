@@ -275,23 +275,35 @@ fn redact_pact(pact: &mut Value, members: &[Member], redacted: &mut Vec<String>)
 }
 
 /// Every object in `interaction` that holds `plugin`'s pact configuration, and the member it is under: a
-/// `compare-contents` operator's `plugin-configuration` (`pact`), and the plugin's entry in the metadata
-/// of the pact a plugin transport's recorded request carries (`configuration`).
+/// `compare-contents` operator's `plugin-configuration` (`pact`), and its content generator's (ADR 0120
+/// decision 4), and the plugin's entry in the metadata of the pact a plugin transport's recorded request
+/// carries (`configuration`).
 fn each_configuration(
   interaction: &mut Interaction,
   plugin: &str,
   visit: &mut dyn FnMut(&mut Map<String, Value>, &str),
 ) {
   let operator = format!("{}:compare-contents", component_name(plugin));
+  let generator = format!("{}:generate-content", component_name(plugin));
   for shape in interaction
     .parts
     .values_mut()
     .flat_map(|slots| slots.values_mut())
   {
-    if shape.get("shape").and_then(Value::as_str) == Some(operator.as_str())
-      && let Some(holder) = shape
-        .get_mut("plugin-configuration")
-        .and_then(Value::as_object_mut)
+    if shape.get("shape").and_then(Value::as_str) != Some(operator.as_str()) {
+      continue;
+    }
+    if let Some(holder) = shape
+      .get_mut("plugin-configuration")
+      .and_then(Value::as_object_mut)
+    {
+      visit(holder, "pact");
+    }
+    if let Some(holder) = shape
+      .get_mut(crate::shape::fresh::GENERATOR)
+      .filter(|node| node.get("name").and_then(Value::as_str) == Some(generator.as_str()))
+      .and_then(|node| node.pointer_mut("/config/plugin-configuration"))
+      .and_then(Value::as_object_mut)
     {
       visit(holder, "pact");
     }
@@ -334,7 +346,12 @@ mod tests {
         "shape": "pact-plugin-protobuf:compare-contents",
         "content-type": "application/protobuf",
         "plugin-configuration": { "interaction": { "message": "Order" }, "pact": configuration },
-        "example": "AAE=", "encoded": "base64"
+        "example": "AAE=", "encoded": "base64",
+        "generator": { "name": "pact-plugin-protobuf:generate-content", "config": {
+          "content-type": "application/protobuf",
+          "generators": { "$.id": { "type": "RandomInt" } },
+          "plugin-configuration": { "interaction": { "message": "Order" }, "pact": configuration }
+        } }
       } } },
       "selection": { "variants": [ {
         "id": "base", "origin": "base", "assignment": [],
@@ -386,7 +403,7 @@ mod tests {
   }
 
   /// ADR 0115 decision 3: two interactions' configuration is written once, and reading the file puts
-  /// it back everywhere it was.
+  /// it back everywhere it was, a content generator's included (ADR 0120 decision 4).
   #[test]
   fn a_configuration_is_stored_once_and_restored_where_it_was() {
     let configuration = json!({ "9f2c": { "protoDescriptors": "a-long-descriptor-set" } });

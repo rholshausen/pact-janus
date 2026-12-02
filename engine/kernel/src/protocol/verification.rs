@@ -2855,7 +2855,7 @@ fn drive_exchange(
 ) -> Result<Driven, Stopped> {
   let names = target.component.exchange_parts();
   let mut request = match &exchange.ready.generate_from {
-    None if !exchange.ready.fresh.is_empty() => fresh_request(exchange, scratch, ctx),
+    None if !exchange.ready.fresh.is_empty() => fresh_request(exchange, &names.initiating, scratch, ctx),
     None => exchange.ready.request.clone(),
     Some(request) => generated_request(exchange, request, scratch, ctx),
   };
@@ -3067,11 +3067,17 @@ fn provider_state(exchange: &Exchange<'_>, scratch: &ExchangeScratch) -> Map<Str
 /// value, on the provider's side (ADR 0048), the states having answered: the request a
 /// `before-request` hook sees and the provider gets. Each slot is filled as the document its shape is
 /// about: a slot carried as octets is decoded by its declared type, or the type it is labelled with,
-/// and encoded back by the same one.
-fn fresh_request(exchange: &Exchange<'_>, scratch: &ExchangeScratch, ctx: &RunContext<'_>) -> Parts {
+/// and encoded back by the same one. Only `initiating`, the part that is sent, is filled: what the
+/// provider answers is matched, never generated.
+fn fresh_request(
+  exchange: &Exchange<'_>,
+  initiating: &str,
+  scratch: &ExchangeScratch,
+  ctx: &RunContext<'_>,
+) -> Parts {
   let provider_state = provider_state(exchange, scratch);
   let assignment = assignment_of(exchange.ready.assignment.as_array().map_or(&[], Vec::as_slice));
-  let check = |generator: &str, node: &Value, at: &str, value: &Value| {
+  let check = |generator: &str, node: &Value, at: &str, value: &plan::RuntimeValue| {
     ctx.contributions.check_generated(
       generator,
       node,
@@ -3091,7 +3097,12 @@ fn fresh_request(exchange: &Exchange<'_>, scratch: &ExchangeScratch, ctx: &RunCo
   let mut request = exchange.ready.request.clone();
   let mut failures = Vec::new();
   for (part_name, slots) in request.iter_mut() {
-    let Some(shapes) = exchange.ready.fresh.get(part_name) else {
+    let Some(shapes) = exchange
+      .ready
+      .fresh
+      .get(part_name)
+      .filter(|_| part_name == initiating)
+    else {
       continue;
     };
     for (slot_name, slot) in slots.iter_mut() {
@@ -3108,7 +3119,8 @@ fn fresh_request(exchange: &Exchange<'_>, scratch: &ExchangeScratch, ctx: &RunCo
 }
 
 /// One slot, filled where its shape gives a generator ([`fresh_request`]). A slot carried as octets
-/// that cannot be read as a document, or written back, is sent as recorded, and says so.
+/// that cannot be read as a document is filled whole when its root names a generator (ADR 0120 decision
+/// 3), and is otherwise sent as recorded, and says so, as one that cannot be written back is.
 fn fill_slot(
   slot: &mut crate::component::SlotValue,
   shape: &Value,
@@ -3137,11 +3149,21 @@ fn fill_slot(
         .to_string(),
     );
   };
+  // A slot its shape keeps as octets is filled whole, whether or not a component could decode it (ADR
+  // 0120 decision 3), as is one no component can.
+  if fresh::fills_octets(shape) {
+    fill_octets(slot, shape, at, fresh, failures);
+    return;
+  }
   let document = super::wire::decode_slot(slot, Some(&content_type), content);
   if matches!(
     document,
     plan::RuntimeValue::Absent | plan::RuntimeValue::Bytes(_)
   ) {
+    if shape.get(fresh::GENERATOR).is_some() {
+      fill_octets(slot, shape, at, fresh, failures);
+      return;
+    }
     return unread(
       failures,
       format!(
@@ -3165,6 +3187,30 @@ fn fill_slot(
     encoded.content_type = slot.content_type.clone();
   }
   *slot = encoded;
+}
+
+/// A slot carried as octets, refilled whole by the generator its root names (ADR 0120 decision 3).
+fn fill_octets(
+  slot: &mut crate::component::SlotValue,
+  shape: &Value,
+  at: &str,
+  fresh: &fresh::Fresh<'_>,
+  failures: &mut Vec<fresh::Failure>,
+) {
+  use base64::Engine as _;
+  use base64::engine::general_purpose::STANDARD as BASE64;
+  let recorded = match (&slot.content, slot.encoded.as_deref()) {
+    (Value::String(text), Some("base64")) => match BASE64.decode(text) {
+      Ok(octets) => octets,
+      Err(_) => return,
+    },
+    (Value::String(text), _) => text.as_bytes().to_vec(),
+    _ => return,
+  };
+  if let Some(filled) = fresh::fill_octets(shape, &recorded, at, fresh, failures) {
+    slot.content = Value::String(BASE64.encode(filled));
+    slot.encoded = Some("base64".to_string());
+  }
 }
 
 /// The name of the state `occurrence` is about, when no `state-setup` hook admits it (ADR 0058).

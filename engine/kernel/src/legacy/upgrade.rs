@@ -2384,6 +2384,27 @@ impl Conversion {
     decl: &mut Declarations,
   ) {
     let mut placed_in_body = false;
+    // A plugin's body is filled whole by its content generator, whatever its generators are called, which
+    // the contract names on the body's operator (ADR 0120 decision 2).
+    let content_generator = (body == Some(BodyKindShaped::Plugin))
+      .then(|| {
+        let context = self.plugins.as_ref()?;
+        plugins::recorded_content_generator(
+          &context.needs,
+          &context.bridges,
+          &context.pact_plugins,
+          &legacy_pact::part_content_type(http).to_string(),
+          generators,
+        )
+      })
+      .flatten();
+    let filled_whole = match (content_generator, part.get_mut("body")) {
+      (Some(node), Some(Value::Object(shape))) => {
+        shape.insert(crate::shape::fresh::GENERATOR.to_string(), node);
+        true
+      }
+      _ => false,
+    };
     let mut every: Vec<(String, String, &DocPath, &Generator)> = generators
       .categories
       .iter()
@@ -2406,8 +2427,24 @@ impl Conversion {
         ),
         _ => format!("{source}/generators/{category}"),
       };
+      if filled_whole && category == "body" {
+        continue;
+      }
       let name = generator.name();
-      if !PactGenerators::GENERATORS.contains(&name.as_str()) {
+      // A plugin's field-level generator is the one its bridge contributes (ADR 0120 decision 1), handed
+      // the path a pact writes, as today's verifier hands it: none for the request path or the status.
+      let plugin_generator = match generator {
+        Generator::Plugin { name, values } => self.plugins.as_ref().and_then(|context| {
+          let at = if matches!(category.as_str(), "path" | "status") {
+            ""
+          } else {
+            path.as_str()
+          };
+          plugins::recorded_field_generator(&context.bridges, &context.needs.plugins, name, values, at)
+        }),
+        _ => None,
+      };
+      if plugin_generator.is_none() && !PactGenerators::GENERATORS.contains(&name.as_str()) {
         let why = if matches!(generator, Generator::MockServerURL(..)) {
           "a MockServerURL generator writes the consumer's mock server URL, which no generator component \
            provides yet; the recorded value is kept"
@@ -2474,8 +2511,8 @@ impl Conversion {
                 "generator-dropped",
                 "lossy",
                 pointer,
-                "the body is a pact plugin's, whose content generator fills it, and a declared \
-                 component's generators have no contract form yet; the recorded value is kept"
+                "the body is a pact plugin's, which only its content generator fills, and no loaded \
+                 bridge contributes one for its type; the recorded value is kept"
                   .to_string(),
               ));
               continue;
@@ -2504,7 +2541,7 @@ impl Conversion {
           continue;
         }
       };
-      let node = generator_node(generator);
+      let node = plugin_generator.unwrap_or_else(|| generator_node(generator));
       let mut placed = 0;
       if let Some(slot_shape) = part.get_mut(slot) {
         for target in &targets {

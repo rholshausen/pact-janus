@@ -23,8 +23,7 @@ use crate::common::ContentTypes;
 use crate::component::{
   ContentComponent, ContentSlots, Dispose, Inbound, Part, Parts, PollInbound, Reply, TransportComponent,
 };
-use crate::legacy::plugins::{FILLED_SLOT, Fill};
-use crate::plan::{ActionApplier, NodeResult, Plan, RuntimeValue, Status, execute_with, outcome};
+use crate::plan::{Plan, Status, execute_with, outcome};
 use crate::variant::generate::Generated;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -70,8 +69,6 @@ pub(crate) struct ArmedExchange {
   /// What runs the plan's component actions: the session's when the variant was armed, which may have
   /// been loaded since the transport started (ADR 0115 decision 9).
   pub contributions: Arc<Contributions>,
-  /// The body a component's action fills each time it is served, when one does (ADR 0116 decision 4).
-  pub fill: Option<Arc<Fill>>,
 }
 
 /// Shared between `serve_variant` (arms) and this module's background loop (matches, replies,
@@ -497,7 +494,7 @@ pub(crate) fn judged(
 /// produces nothing leaves the armed value, and says so in the log. A reply with no generators is the
 /// armed one, shared rather than copied.
 fn fresh_reply(armed: &ArmedExchange, answering: &str) -> Arc<Payload> {
-  let fresh = fill_fresh(
+  fill_fresh(
     &armed.response_parts,
     &armed.fresh,
     &[answering],
@@ -510,54 +507,7 @@ fn fresh_reply(armed: &ArmedExchange, answering: &str) -> Arc<Payload> {
     },
     &armed.handle,
     &armed.variant_id,
-  );
-  fill_body(
-    fresh,
-    armed.fill.as_deref(),
-    armed.contributions.as_ref(),
-    &armed.handle,
-    &armed.variant_id,
   )
-}
-
-/// `payload` with the body `fill` names replaced by what its action makes of it (ADR 0116 decision 4). An
-/// action that makes no body leaves the one that was written, and the log says so.
-pub(crate) fn fill_body(
-  payload: Arc<Payload>,
-  fill: Option<&Fill>,
-  actions: &dyn ActionApplier,
-  handle: &str,
-  variant: &str,
-) -> Arc<Payload> {
-  let Some(fill) = fill else {
-    return payload;
-  };
-  let Some(Generated::Octets(written)) = payload.get(&fill.part).and_then(|slots| slots.get(FILLED_SLOT))
-  else {
-    return payload;
-  };
-  let applied = actions.apply(
-    &fill.action,
-    &[
-      RuntimeValue::Bytes(written.clone()),
-      RuntimeValue::from_json(&fill.argument),
-    ],
-    Some(&format!("$.{}.{FILLED_SLOT}", fill.part)),
-  );
-  let message = match applied {
-    Some(NodeResult::Value(RuntimeValue::Bytes(body))) => {
-      let mut filled = Payload::clone(&payload);
-      if let Some(slots) = filled.get_mut(&fill.part) {
-        slots.insert(FILLED_SLOT.to_string(), Generated::Octets(body));
-      }
-      return Arc::new(filled);
-    }
-    Some(NodeResult::Error { message, .. }) => message,
-    Some(_) => "it answered with something that is not a body".to_string(),
-    None => "no component in this session contributes it".to_string(),
-  };
-  tracing::warn!(handle, variant, action = %fill.action, %message, "the body was not filled; the one that was written was served");
-  payload
 }
 
 /// What a variant's generators are asked with, and their values checked against.
@@ -600,7 +550,7 @@ fn fill_fresh(
     return Arc::clone(payload);
   }
   let mut filled = Payload::clone(payload);
-  let check = |generator: &str, node: &Value, at: &str, value: &Value| {
+  let check = |generator: &str, node: &Value, at: &str, value: &crate::plan::RuntimeValue| {
     filling.contributions.check_generated(
       generator,
       node,
@@ -623,15 +573,23 @@ fn fill_fresh(
       continue;
     };
     for (slot_name, value) in slots.iter_mut() {
-      // Octets have no generator to fill: a generator's value is a document (S2.15).
-      if let (Some(shape), Generated::Document(value)) = (shapes.get(slot_name), value) {
-        crate::shape::fresh::fill(
-          shape,
-          value,
-          &format!("$.{part}.{slot_name}"),
-          &generators,
-          &mut failures,
-        );
+      let Some(shape) = shapes.get(slot_name) else {
+        continue;
+      };
+      let at = format!("$.{part}.{slot_name}");
+      match value {
+        Generated::Document(value) => {
+          crate::shape::fresh::fill(shape, value, &at, &generators, &mut failures);
+        }
+        // Octets have no document below their root, whose generator fills them whole (ADR 0120
+        // decision 3).
+        Generated::Octets(octets) => {
+          if let Some(filled) =
+            crate::shape::fresh::fill_octets(shape, octets, &at, &generators, &mut failures)
+          {
+            *octets = filled;
+          }
+        }
       }
     }
   }

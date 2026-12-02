@@ -14,8 +14,8 @@
 //!
 //! For `generate-field` the value under test is the example the generated value replaces, and the one
 //! argument names the `generator` (its `type` and `values`), the `path` it fills, and the `test-context`,
-//! the exchange's provider-state values. The test mode is the provider's: a verifier fills the request it
-//! sends. Both requests are built as pact-plugin-driver's `FieldMatcher` and `FieldGenerator` build them
+//! the exchange's provider-state values. The test mode is the provider's, as a verifier fills the request
+//! it sends, unless the argument's `side` is `consumer`, a mock filling its reply (ADR 0120 decision 1). Both requests are built as pact-plugin-driver's `FieldMatcher` and `FieldGenerator` build them
 //! for today's verifier, and both answers read as `pact_matching` reads them.
 
 use crate::catalogue::Plugin;
@@ -181,6 +181,8 @@ pub struct GenerateArguments {
   values: Map<String, Value>,
   path: String,
   test_context: Map<String, Value>,
+  /// The consumer's when a mock fills the value, else the provider's (ADR 0120 decision 1).
+  consumer: bool,
 }
 
 impl GenerateArguments {
@@ -212,11 +214,12 @@ impl GenerateArguments {
         .unwrap_or("$")
         .to_string(),
       test_context: object(argument, "test-context", "generate-field")?,
+      consumer: argument.get("side").and_then(Value::as_str) == Some("consumer"),
     })
   }
 
   /// The plugin's `GenerateField` request, built as the driver's `FieldGenerator::generate_field` builds
-  /// it, in the provider's test mode.
+  /// it, in the provider's test mode unless the argument's `side` is the consumer's.
   pub fn request(&self, key: &str, value: &Value) -> Result<proto_v2::GenerateFieldRequest, ComponentError> {
     Ok(proto_v2::GenerateFieldRequest {
       key: key.to_string(),
@@ -228,7 +231,11 @@ impl GenerateArguments {
       example_value: Some(field_value(value, "the example")?.to_proto()),
       plugin_configuration: None,
       test_context: Some(structure(self.test_context.clone())),
-      test_mode: TestMode::Provider as i32,
+      test_mode: if self.consumer {
+        TestMode::Consumer as i32
+      } else {
+        TestMode::Provider as i32
+      },
     })
   }
 }
@@ -472,6 +479,14 @@ mod tests {
     assert_eq!(request.path, "$.card.number");
     assert_eq!(request.test_mode, TestMode::Provider as i32);
     assert!(request.test_context.unwrap().fields.contains_key("id"));
+    let consumer = GenerateArguments::read(Some(&json!({ "arguments": [{
+      "generator": { "type": "creditcard", "values": {} },
+      "side": "consumer"
+    }] })))
+    .unwrap()
+    .request("creditcard", &json!({ "content": "4111111111111111" }))
+    .unwrap();
+    assert_eq!(consumer.test_mode, TestMode::Consumer as i32);
 
     let generated = generate_result(
       "creditcard",

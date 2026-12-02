@@ -21,10 +21,26 @@ pub struct Generate {
 }
 
 /// The generated value. The native binding carries the document-model value itself; the schema's
-/// `MatchValue` wrapping is the pipe's business.
+/// `MatchValue` wrapping is the pipe's business, but for its `encoded`, which says when the value is
+/// octets (`base64`) or text (`text`) rather than a document: what fills a slot carried as octets
+/// (ADR 0120 decision 3).
 #[derive(Debug, Clone, PartialEq)]
 pub struct GenerateResult {
   pub value: Value,
+  /// `None` for a document value, as a `MatchValue` that says `json` or nothing.
+  pub encoded: Option<String>,
+}
+
+impl GenerateResult {
+  /// A document value.
+  pub fn document(value: Value) -> GenerateResult {
+    GenerateResult { value, encoded: None }
+  }
+
+  /// Whether the value is octets or text, which fills a slot carried as octets.
+  pub fn is_octets(&self) -> bool {
+    matches!(self.encoded.as_deref(), Some("base64" | "text"))
+  }
 }
 
 /// Native binding (spec §9.1), `Send + Sync` because a verification run owns a thread.
@@ -97,7 +113,7 @@ impl GeneratorComponent for PactGenerators {
       _ => GeneratorTestMode::Provider,
     };
     if !generator.corresponds_to_mode(&side) {
-      return Ok(GenerateResult { value: example });
+      return Ok(GenerateResult::document(example));
     }
     let provider_state: HashMap<&str, Value> = context
       .get("provider-state")
@@ -108,7 +124,7 @@ impl GeneratorComponent for PactGenerators {
     let matcher: Box<dyn VariantMatcher + Send + Sync> = NoopVariantMatcher.boxed();
     generator
       .generate_value(&example, &provider_state, &matcher)
-      .map(|value| GenerateResult { value })
+      .map(GenerateResult::document)
       .map_err(|err| ComponentError::generate_failed(&req.generator, err.to_string()))
   }
 }

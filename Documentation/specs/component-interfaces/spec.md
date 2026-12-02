@@ -1000,11 +1000,18 @@ namespaced name. A handshake that contributes generators without implementing `m
 and MUST report a violation as a component error, never as a test failure: a generator producing a value
 its own shape rejects is a broken component, and reporting it as a failed interaction sends the user to
 debug the wrong thing. This engine checks each declared generator's value against its node, pinned to the
-variant. It does not check the built-in ones, which v1–v4 pacts pair with rules of any kind. A value is
+variant. It does not check the built-in ones, which v1–v4 pacts pair with rules of any kind, nor a pact
+plugin's bridge's (§9.3.1), whose generators come from the same pacts ([ADR 0120](../../decisions/0120-a-plugins-generators-are-generators-its-bridge-contributes-on-the-shape-they-fill.md)). A value is
 filled in before its slot is encoded, so it may be in the shape's own form (`7`) or the form the slot's
 content decodes to (`"7"` in CSV): either is accepted. One that neither reading admits is not used. The
 recorded value stays, and it is reported as any generator that failed is: a verification warns
 `generator-failed`, and a mock logs it.
+
+**A generator on a slot carried as octets fills the whole slot**, which is not decoded first (ADR 0120
+decision 3). Only the slot's root node can name one, because there is no document below it. The engine
+asks with the slot's octets as `example`, a `MatchValue` encoded `base64`. An answer encoded `base64` or
+`text` replaces the slot's octets, and the slot keeps its content type. An answer of any other kind is not
+used, and is reported as a failure.
 
 `context` carries what the generator is allowed to know — the variant assignment, values already
 produced in this interaction — and its members are an open vocabulary. A generator that needs ambient
@@ -1334,7 +1341,9 @@ contributes only what it answers: the actions `<component>:compare-contents` and
 `<component>:configure-contents` when the plugin registers a content matcher, `<component>:generate-content` for a content generator, for each transport a kind of
 the entry's key, driven, with `<component>:verdict`, and `<component>:match-field` and
 `<component>:generate-field` for a plugin of interface version 2 that registers a field-level `matcher` or
-`generator` (below). Every catalogue entry is described under the
+`generator` (below). `generate-content` and `generate-field` are also contributed as **generators** of the
+same names, which a contract's shapes name and `generator/generate` answers ([ADR 0120](../../decisions/0120-a-plugins-generators-are-generators-its-bridge-contributes-on-the-shape-they-fill.md)).
+Every catalogue entry is described under the
 **`pact-plugin` capability**, which is how the engine learns which bodies a plugin compares, from the
 plugin:
 
@@ -1344,13 +1353,16 @@ plugin:
   "component": { "name": "pact-plugin-csv", "version": "0.1.0" },
   "interfaces": ["matcher"],
   "contributes": { "actions": [ { "name": "pact-plugin-csv:compare-contents" },
-                                { "name": "pact-plugin-csv:configure-contents" } ] },
+                                { "name": "pact-plugin-csv:configure-contents" },
+                                { "name": "pact-plugin-csv:generate-content" } ],
+                   "generators": [ { "name": "pact-plugin-csv:generate-content" } ] },
   "capabilities": {
     "pact-plugin": {
       "name": "csv", "version": "0.1.0", "interface-version": 2,
       "bridge": { "name": "janus-plugin-bridge", "version": "0.1.0" },
       "catalogue": [
         { "type": "content-generator", "key": "csv", "content-types": ["text/csv", "application/csv"],
+          "action": "pact-plugin-csv:generate-content", "generator": "pact-plugin-csv:generate-content",
           "values": { "content-types": "text/csv;application/csv" } },
         { "type": "content-matcher", "key": "csv", "content-types": ["text/csv", "application/csv"],
           "action": "pact-plugin-csv:compare-contents",
@@ -1364,7 +1376,8 @@ plugin:
 
 A catalogue entry's `type` is the driver's name for it (`content-matcher`, `content-generator`,
 `transport`, `matcher`, `interaction`, `generator`), its `values` are the plugin's own, `action` names what
-an entry is reached through when the bridge serves it, and a transport it drives names its `kind`; the
+an entry is reached through when the bridge serves it, `generator` the generator a contract names for a
+`content-generator` or `generator` entry, and a transport it drives names its `kind`; the
 others are described and not contributed: an `interaction` entry, whose kind the engine's v1–v4 reader
 knows, and a version 1 plugin's `matcher`, which no driver ever called. Each of `content-types` is a
 **pattern**, claimed as pact-plugin-driver claims it: a regular expression, anchored at both ends, over a
@@ -1444,6 +1457,11 @@ argument names its `content-type`, its `generators` in the v4 pact form, the plu
 `plugin-configuration` (`interaction`, the interaction's whole configuration for the plugin, and `pact`)
 and the `test-context` the generators read. Its result is the generated body, a `value` of octets, or an
 `error` when the plugin could not generate one.
+
+As the generator `<component>:generate-content`, the same body is the request's `context.example`, a
+`MatchValue` of octets (§7.3), and its `config` is the action's argument without `test-context`, which is
+the request's `context.provider-state`. The answer is the generated body, encoded `base64`. The plugin is
+asked as the driver asks it, with no test mode on either side.
 
 A plugin's **transport** is a transport kind the bridge drives
 ([ADR 0111](../../decisions/0111-a-plugin-transports-exchange-is-one-send-and-its-verdict-a-reply-the-bridges-action-reads.md)),
@@ -1559,6 +1577,10 @@ argument names the `generator` (its `type` and `values`), the `path` it fills as
 `test-context`, the exchange's provider-state values; the plugin is asked in the provider's test mode. Its
 result is the generated value as a `value`, octets taken as their text, or an `error` when the plugin could
 not generate one. A name no entry of the plugin's has is the value's `error`, in today's verifier's words.
+As the generator `<component>:generate-field`, its `config` is `generator` and `path`, the example is the
+request's `context.example`, the test context its `context.provider-state`, and the test mode its
+`context.side`: the provider's for `provider`, the consumer's for `consumer`, so a mock can fill one (ADR
+0120 decision 1).
 
 A run uses a bridge for a v1–v4 interaction that needs its plugin (ADR 0110). The legacy compiler
 compiles a body the verifier compares, whose type a `content-matcher` entry claims, to that entry's

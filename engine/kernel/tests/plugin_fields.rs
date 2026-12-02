@@ -1,7 +1,8 @@
 //! Staged plan S5.2g (ADR 0113): a matching rule or request generator a pact plugin provides at the field
 //! level, a matcher-only plugin's (pact-plugins' `creditcard`), is its bridge's `match-field` or
 //! `generate-field` action on the one value it names, and an interaction whose plugin rule no bridge
-//! provides is refused by the rule's name.
+//! provides is refused by the rule's name. A contract names the generator, which the bridge contributes as
+//! a generator of the same name, and a verifier and a mock both fill it (S5.14, ADR 0120 decision 1).
 //!
 //! The bridge is a stub: a component named `pact-plugin-creditcard` whose handshake describes a `matcher`
 //! and a `generator` entry under the `pact-plugin` capability, as `janus-plugin-bridge` does for a plugin of
@@ -9,8 +10,8 @@
 //! plugin, and S1.1's harness holds the whole path to today's verifier (`corpora/verifier/plugins/creditcard*`).
 
 use pact_janus_kernel::component::{
-  Apply, ApplyResult, ComponentDeclaration, ComponentError, ComponentLoader, Loaded, MatcherComponent,
-  TransportComponent,
+  Apply, ApplyResult, ComponentDeclaration, ComponentError, ComponentLoader, Generate, GenerateResult,
+  Loaded, MatcherComponent, TransportComponent,
 };
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
@@ -36,6 +37,7 @@ fn send(engine: &mut Engine, op: &str, body: Value) -> Value {
 #[derive(Default)]
 struct StubBridge {
   applied: Mutex<Vec<Apply>>,
+  generated: Mutex<Vec<Generate>>,
 }
 
 impl MatcherComponent for StubBridge {
@@ -53,6 +55,16 @@ impl MatcherComponent for StubBridge {
       })
       .collect();
     Ok(ApplyResult { results })
+  }
+
+  /// `generate-field` as the generator a contract names: a new Mastercard number each time it is asked.
+  fn generate(&self, req: Generate) -> Result<GenerateResult, ComponentError> {
+    let mut generated = self.generated.lock().unwrap();
+    generated.push(req);
+    Ok(GenerateResult::document(json!(format!(
+      "55555555{:08}",
+      generated.len()
+    ))))
   }
 }
 
@@ -76,12 +88,12 @@ impl ComponentLoader for StubLoader {
         "contributes": { "actions": [
           { "name": "pact-plugin-creditcard:match-field" },
           { "name": "pact-plugin-creditcard:generate-field" }
-        ] },
+        ], "generators": [ { "name": "pact-plugin-creditcard:generate-field" } ] },
         "capabilities": { "pact-plugin": {
           "name": "creditcard", "version": "0.0.0", "interface-version": 2,
           "catalogue": [
             { "type": "generator", "key": "creditcard", "action": "pact-plugin-creditcard:generate-field",
-              "values": { "config-key": "brand" } },
+              "generator": "pact-plugin-creditcard:generate-field", "values": { "config-key": "brand" } },
             { "type": "matcher", "key": "creditcard", "action": "pact-plugin-creditcard:match-field",
               "values": { "config-key": "brand" } }
           ]
@@ -318,4 +330,119 @@ fn a_plugin_rule_no_bridge_provides_is_refused_by_its_name() {
     0,
     "nothing is sent for a refused interaction"
   );
+}
+
+/// ADR 0120 decisions 1 and 6: `upgrade` names the bridge's generator on the value, with the pact's own
+/// form of it, and a verifier fills it on the provider's side.
+#[test]
+fn a_contract_names_the_plugins_generator_and_a_verifier_fills_it() {
+  let bridge = Arc::new(StubBridge::default());
+  let mut engine = engine(&bridge);
+  let generators = json!({ "body": { "$.number": { "type": "creditcard", "brand": "mastercard" } } });
+  let upgraded = send(
+    &mut engine,
+    "upgrade/pact",
+    json!({ "pact": pact("creditcard", generators),
+            "options": { "plugin-bridge": { "source": { "kind": "stub" } } } }),
+  );
+  let contract = upgraded["ok"]["contract"].clone();
+  let interaction = &contract["interactions"][0];
+  assert_eq!(
+    interaction["parts"]["request"]["body"]["members"]["number"]["generator"],
+    json!({ "name": "pact-plugin-creditcard:generate-field", "config": {
+      "generator": { "type": "creditcard", "values": { "brand": "mastercard" } },
+      "path": "$.number"
+    } }),
+    "{upgraded}"
+  );
+  let dropped = upgraded["ok"]["findings"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .any(|finding| finding["code"] == "generator-dropped");
+  assert!(!dropped, "{upgraded}");
+
+  let (base_url, received) = provider(card("4012888888881881"));
+  let results = verify(&mut engine, contract, &base_url);
+  assert_eq!(results[0]["status"], "verified", "{}", results[0]);
+  let sent: Vec<Received> = received.try_iter().collect();
+  let body: Value = serde_json::from_str(&sent[0].body).expect("a JSON body");
+  assert_eq!(body, json!({ "number": "5555555500000001" }));
+  let generated = bridge.generated.lock().unwrap();
+  let context = generated[0].context.as_ref().unwrap();
+  assert_eq!(context["example"], "4111111111111111");
+  assert_eq!(context["side"], "provider");
+}
+
+/// ADR 0120 decision 1: a mock fills a plugin's field-level generator in each reply, on the consumer's
+/// side, and the contract records the example and names the generator.
+#[test]
+fn a_mock_serves_a_plugins_field_generator_fresh_in_each_reply() {
+  let bridge = Arc::new(StubBridge::default());
+  let mut engine = engine(&bridge);
+  let created = send(
+    &mut engine,
+    "consumer-session/create",
+    json!({ "config": { "consumer": { "name": "web" }, "provider": { "name": "cards" },
+                        "plugin-bridge": { "source": { "kind": "stub" } } } }),
+  );
+  let session = created["ok"]["session"].clone();
+  let started = send(
+    &mut engine,
+    "consumer-session/start-transport",
+    json!({ "session": session, "transport": "http" }),
+  );
+  let mock = started["ok"]["endpoint"]["base-url"]
+    .as_str()
+    .unwrap()
+    .to_string();
+  let body = json!({ "number": { "pact:matcher:type": "type", "value": "4111111111111111",
+                                 "pact:generator:type": "creditcard", "brand": "visa" } });
+  let added = send(
+    &mut engine,
+    "consumer-session/add-pact-interaction",
+    json!({ "session": session, "pact": { "steps": [
+      { "call": "upon_receiving", "description": "a request for a card" },
+      { "call": "using_plugin", "plugin": "creditcard", "version": "0.0.0" },
+      { "call": "with_request", "method": "GET", "path": "/card" },
+      { "call": "response_status_v2", "status": "200" },
+      { "call": "with_body", "part": "response", "content_type": "application/json", "body": body.to_string() }
+    ] } }),
+  );
+  let handle = added["ok"]["handle"].clone();
+  assert!(handle.is_string(), "{added}");
+  let named = json!({ "session": session, "handle": handle });
+  send(&mut engine, "consumer-session/variants", named.clone());
+  let mut variant = named.clone();
+  variant["variant"] = json!("base");
+  send(&mut engine, "consumer-session/serve-variant", variant.clone());
+
+  let get = || -> Value {
+    let mut answer = ureq::get(&format!("{mock}/card")).call().unwrap();
+    serde_json::from_str(&answer.body_mut().read_to_string().unwrap()).unwrap()
+  };
+  let (first, second) = (get(), get());
+  assert_ne!(first["number"], "4111111111111111", "{first}");
+  assert_ne!(first["number"], second["number"], "a fresh value in each reply");
+  let generated = bridge.generated.lock().unwrap();
+  let served = generated.last().unwrap().context.as_ref().unwrap();
+  assert_eq!(served["side"], "consumer");
+  drop(generated);
+
+  variant["status"] = json!("passed");
+  send(&mut engine, "consumer-session/report-variant", variant);
+  let finalised = send(
+    &mut engine,
+    "consumer-session/finalise",
+    json!({ "session": session }),
+  );
+  let interaction = &finalised["ok"]["contract"]["interactions"][0];
+  assert_eq!(
+    interaction["parts"]["response"]["body"]["members"]["number"]["generator"]["name"],
+    "pact-plugin-creditcard:generate-field",
+    "{finalised}"
+  );
+  let recorded = &interaction["selection"]["variants"][0]["parts"]["response"]["body"]["content"];
+  let recorded: Value = serde_json::from_str(recorded.as_str().unwrap()).unwrap();
+  assert_eq!(recorded["number"], "4111111111111111", "{finalised}");
 }

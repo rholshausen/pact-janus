@@ -3634,6 +3634,23 @@ The component model, opened to the ecosystem.
   upgraded contract, so its two entries leave the upgrade ledger. A new fixture, whose provider accepts
   only a body a content generator has just filled, does too. A consumer session serves a field-level
   generator's value fresh in each reply, and its contract records the example and names the generator.
+  *Done 2026-12-03* ([ADR 0120](decisions/0120-a-plugins-generators-are-generators-its-bridge-contributes-on-the-shape-they-fill.md)):
+  - The bridge contributes `generate-field` and `generate-content` as generators of the same names, and
+    names each on its catalogue entry. It answers `generator/generate`, reading `generate-field`'s test
+    mode from `context.side`.
+  - A field-level generator is the generator on its value. A content generator is the generator on the
+    body's `compare-contents` node, its pact half of the plugin configuration stored by digest as the
+    operator's is. `janus upgrade` and a consumer session write both, and a bridge's values are not
+    checked against their node.
+  - A generator on a slot carried as octets fills the slot whole: `GenerateResult` keeps the answer's
+    encoding, and `fresh::fill_octets` is the one path a verifier and a mock use. ADR 0116's `Fill` is
+    gone, and a mock fills a plugin's body from its shape.
+  - A verifier fills only the request. An interaction with a plugin's generator in any part needs the
+    plugin, and a body generator under a content generator is no longer refused as a field-level one.
+  - `creditcard-request-generator` left the upgrade ledger. `plugins/lines-request-generator` uses the Lua
+    fixture plugin's `Uppercase` content generator, because the CSV plugin 0.1.0 leaves a body unchanged,
+    and CI copies that plugin beside the pinned ones. `plugin_fields.rs` has a mock serve a credit-card
+    number fresh in each reply and record the example.
 - **S5.15 A transport over the WASM binding** — decision, then **M** if it is built. Added 2026-12-01,
   from ADR 0104 decision 3, which refuses one and gave it no item. The specification has every operation
   on every binding (§9), but the WASM loader binds no transport. A transport wants sockets and a
@@ -3880,7 +3897,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S5.11 | An in-tree component has no `component/hello` document, so nothing indexes a built-in as spec §9.1 says | ADR 0105 |
 | S5.12 | No protobuf body has a document, so a Janus contract cannot shape one and `janus derive` reads no `.proto` | ADR 0106; ADR 0088 decision 8 |
 | S5.13 | A declared component's hooks are refused at load, and the changes a hook component's handshake declares are not read | ADR 0104; ADR 0108 decision 7 |
-| S5.14 | A pact plugin's generators, field-level or whole-body, have no contract form: `janus upgrade` drops them, and a mock cannot fill a field-level one | ADR 0115 decision 6; ADR 0116 decision 5 |
+| S5.14 | A pact plugin's generators, field-level or whole-body, have no contract form: `janus upgrade` drops them, and a mock cannot fill a field-level one (done: ADR 0120) | ADR 0115 decision 6; ADR 0116 decision 5 |
 | S5.15 | A transport over the WASM binding is specified and refused at load | ADR 0104 |
 | S5.4 | Fragments: the variant, decoding in the plan, action configuration (done: ADR 0100) | findings 21, 22, 24; gate F |
 | S5.7 | A declared component's operators are opaque to `janus check`, which loads none (done: ADR 0102) | ADR 0087 |

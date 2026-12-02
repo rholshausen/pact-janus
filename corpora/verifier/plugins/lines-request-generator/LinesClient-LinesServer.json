@@ -1,0 +1,54 @@
+{
+  "consumer": {
+    "name": "LinesClient"
+  },
+  "provider": {
+    "name": "LinesServer"
+  },
+  "interactions": [
+    {
+      "type": "Synchronous/HTTP",
+      "key": "3c7e91a0",
+      "description": "a request to store some lines",
+      "pending": false,
+      "request": {
+        "method": "POST",
+        "path": "/lines",
+        "headers": {
+          "Content-Type": [
+            "text/x-lines"
+          ]
+        },
+        "body": {
+          "content": "first\nsecond\n",
+          "contentType": "text/x-lines",
+          "contentTypeHint": "TEXT",
+          "encoded": false
+        },
+        "generators": {
+          "body": {
+            "$[1]": {
+              "type": "Uppercase"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 201
+      },
+      "transport": "http"
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    },
+    "plugins": [
+      {
+        "configuration": {},
+        "name": "lines",
+        "version": "0.1.0"
+      }
+    ]
+  }
+}

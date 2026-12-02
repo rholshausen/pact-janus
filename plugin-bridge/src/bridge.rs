@@ -14,6 +14,9 @@
 //! - `matcher/apply` of `<component>:match-field` applies an interface version 2 plugin's field-level
 //!   matching rule to one value, and of `<component>:generate-field` asks its field-level generator for one
 //!   ([`crate::field`], ADR 0113).
+//! - `generator/generate` of `<component>:generate-content` or `<component>:generate-field` is the same
+//!   action asked as a generator a contract's shape names (ADR 0120): its `config` is the action's
+//!   argument but for what the request's `context` gives, the provider-state values and the side asking.
 //! - `transport/start`, `transport/prepare`, `transport/send` and `transport/stop` drive the plugin's
 //!   transport (ADR 0111, ADR 0114): the plugin prepares the request, which the engine's hooks may change,
 //!   and the send has it verify the interaction. The reply is its verdict, which `matcher/apply` of
@@ -135,6 +138,7 @@ impl Bridge {
     match op {
       "component/shutdown" => Ok(json!({})),
       "matcher/apply" => self.apply(loaded, body),
+      "generator/generate" => self.generate(loaded, body),
       "transport/start" => self.start(loaded, body),
       "transport/stop" => self.stop(loaded, body),
       "transport/prepare" => self.prepare(loaded, body),
@@ -547,6 +551,87 @@ impl Bridge {
       results.push(result);
     }
     Ok(json!({ "results": results }))
+  }
+
+  /// `generator/generate` (component-interfaces spec §7.3, ADR 0120): one of the plugin's generators, asked
+  /// as its action is. The example is the value under test: a body's octets, which the engine sends as a
+  /// `MatchValue` (ADR 0120 decision 3), or a field's value, which it sends as itself. The action's argument
+  /// is the generator's `config` with the exchange's provider-state values as its `test-context`, and for a
+  /// field the side asking, which sets the plugin's test mode.
+  fn generate(&self, loaded: &Loaded, body: &Value) -> Result<Value, ComponentError> {
+    let plugin = &loaded.plugin;
+    let generator = body.get("generator").and_then(Value::as_str).unwrap_or_default();
+    let has = |kind: CatalogueEntryType| loaded.entries.iter().any(|entry| entry.entry_type == kind);
+    let content = generator == plugin.generate_content() && has(CatalogueEntryType::CONTENT_GENERATOR);
+    let field =
+      plugin.field_level() && generator == plugin.generate_field() && has(CatalogueEntryType::GENERATOR);
+    if !content && !field {
+      return Err(
+        ComponentError::document(
+          "unknown-generator",
+          format!(
+            "the bridge for the pact plugin '{}' contributes no generator '{generator}'",
+            plugin.name
+          ),
+        )
+        .with("generator", generator),
+      );
+    }
+    let context = body.get("context");
+    let example = context
+      .and_then(|context| context.get("example"))
+      .cloned()
+      .unwrap_or(Value::Null);
+    let mut argument = match body.get("config") {
+      None | Some(Value::Null) => serde_json::Map::new(),
+      Some(Value::Object(config)) => config.clone(),
+      Some(_) => {
+        return Err(ComponentError::invalid_config(
+          "a generator's config must be an object",
+        ));
+      }
+    };
+    if let Some(state) = context.and_then(|context| context.get("provider-state")) {
+      argument.insert("test-context".to_string(), state.clone());
+    }
+    let value = if content {
+      example
+    } else {
+      if let Some(side) = context.and_then(|context| context.get("side")) {
+        argument.insert("side".to_string(), side.clone());
+      }
+      json!({ "content": example })
+    };
+    let applied = self.apply(
+      loaded,
+      &json!({
+        "action": generator,
+        "values": [value],
+        "config": { "arguments": [Value::Object(argument)] },
+      }),
+    )?;
+    let result = applied.pointer("/results/0").cloned().unwrap_or(Value::Null);
+    match result.get("status").and_then(Value::as_str) {
+      Some("value") => {
+        let produced = &result["value"];
+        let mut value = json!({ "content": produced.get("value").cloned().unwrap_or(Value::Null) });
+        if let Some(encoded) = produced.get("encoded") {
+          value["encoded"] = encoded.clone();
+        }
+        Ok(json!({ "value": value }))
+      }
+      _ => Err(
+        ComponentError::document(
+          "generate-failed",
+          result
+            .get("message")
+            .and_then(Value::as_str)
+            .unwrap_or("the plugin generated nothing")
+            .to_string(),
+        )
+        .with("generator", generator),
+      ),
+    }
   }
 
   /// `match-field` or `generate-field` (ADR 0113): each value through the plugin's `MatchField` or

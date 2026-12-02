@@ -80,6 +80,7 @@ jobs:
       - name: Pinned pact plugins, the bridge and the area calculator
         run: |
           echo "PACT_PLUGIN_DIR=$(.github/scripts/pact-plugins.sh "$RUNNER_TEMP/pact-plugins")" >> "$GITHUB_ENV"
+          cp -r plugin-bridge/tests/fixtures/plugins/lines-0.1.0 "$RUNNER_TEMP/pact-plugins/"
           (cd plugin-bridge && cargo build --locked && cargo build --locked --example area_calculator)
           echo "JANUS_PLUGIN_BRIDGE=$PWD/plugin-bridge/target/debug/janus-plugin-bridge" >> "$GITHUB_ENV"
           echo "JANUS_AREA_CALCULATOR=$PWD/plugin-bridge/target/debug/examples/area_calculator" >> "$GITHUB_ENV"

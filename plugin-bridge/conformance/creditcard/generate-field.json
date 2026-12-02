@@ -104,6 +104,94 @@
           ]
         }
       }
+    },
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "pact-plugin-creditcard:generate-field",
+        "config": {
+          "generator": {
+            "type": "creditcard",
+            "values": {
+              "brand": "mastercard"
+            }
+          },
+          "path": "$.card.number"
+        },
+        "context": {
+          "example": "4111111111111111",
+          "side": "provider",
+          "provider-state": {}
+        }
+      },
+      "expect": {
+        "ok": {
+          "value": {}
+        }
+      }
+    },
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "pact-plugin-creditcard:generate-field",
+        "config": {
+          "generator": {
+            "type": "creditcard",
+            "values": {
+              "brand": "mastercard"
+            }
+          },
+          "path": "$.card.number"
+        },
+        "context": {
+          "example": "4111111111111111",
+          "side": "consumer",
+          "provider-state": {}
+        }
+      },
+      "expect": {
+        "ok": {
+          "value": {}
+        }
+      }
+    },
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "pact-plugin-creditcard:generate-field",
+        "config": {
+          "generator": {
+            "type": "creditcard",
+            "values": {
+              "brand": "nope"
+            }
+          },
+          "path": "$.card.number"
+        },
+        "context": {
+          "example": "4111111111111111",
+          "side": "provider"
+        }
+      },
+      "expect": {
+        "error": {
+          "code": "generate-failed"
+        }
+      }
+    },
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "pact-plugin-creditcard:generate-content",
+        "context": {
+          "example": "x"
+        }
+      },
+      "expect": {
+        "error": {
+          "code": "unknown-generator"
+        }
+      }
     }
   ]
 }

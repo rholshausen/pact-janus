@@ -36,8 +36,7 @@ mod pact_jvm;
 pub mod plugin;
 pub mod xml;
 
-use super::pact::{self as legacy_pact, PactInteraction, PactPlugin};
-use super::plugins::{self as legacy_plugins, Fill};
+use super::pact::{self as legacy_pact, PactPlugin};
 use super::recorded;
 use super::upgrade::{self, Finding, Options};
 use crate::component::Parts;
@@ -92,8 +91,6 @@ pub struct Built {
   /// The pact plugins it needs, each with its pact configuration, which `spec` holds whole: what its
   /// contract names and stores (ADR 0115).
   pub plugins: Vec<PactPlugin>,
-  /// How a plugin fills the body it owns each time it is served, when it does (ADR 0116 decision 4).
-  pub fill: Option<Fill>,
   /// For a message over a plugin's transport, which is recorded as an exchange: the message itself, as
   /// its parts, which its test is given to read (ADR 0117 decision 7).
   pub given: Option<Parts>,
@@ -309,16 +306,6 @@ fn convert(mut built: Building, used: &V4Pact, plugins: &Plugins<'_>) -> Result<
     ..Options::default()
   };
   let mut upgraded = upgrade::pact_with(source, &document, &options).map_err(unreadable)?;
-  let fill = served_fill(source, &document, plugins).map_err(unreadable)?;
-  let fill = fill.map_err(|refused| vec![problem("/pact", &refused)])?;
-  if fill.is_some() {
-    // The session has the plugin apply these, and a contract has no use for them (ADR 0116 decision 4).
-    upgraded.findings.retain(|finding| {
-      !(finding.code == "generator-dropped"
-        && finding.path.contains("/generators/body")
-        && !finding.path.contains("/request/"))
-    });
-  }
   // A session runs the interaction, so its plugins' configuration is whole, as a verifier reads one, and
   // is stored by its digest as the contract is written.
   let configurations = upgraded
@@ -385,30 +372,8 @@ fn convert(mut built: Building, used: &V4Pact, plugins: &Plugins<'_>) -> Result<
     example,
     written,
     plugins,
-    fill,
     given,
     findings,
-  })
-}
-
-/// How the one interaction in `document` has the body it serves filled by a plugin, or why it cannot be
-/// served ([`legacy_plugins::fill`]).
-#[allow(clippy::type_complexity)]
-fn served_fill(
-  source: &str,
-  document: &Value,
-  plugins: &Plugins<'_>,
-) -> Result<Result<Option<Fill>, String>, crate::contract::ContractError> {
-  let pact = legacy_pact::read(source, document)?;
-  let interactions = legacy_pact::interactions(pact.as_ref());
-  let settled = interactions
-    .first()
-    .map(|interaction| legacy_plugins::settle(interaction, plugins.bridges));
-  Ok(match settled {
-    Some(PactInteraction::NeedsPlugins(needs)) => {
-      legacy_plugins::fill(&needs, plugins.bridges, &legacy_pact::pact_plugins(pact.as_ref()))
-    }
-    _ => Ok(None),
   })
 }
 

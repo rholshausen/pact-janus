@@ -5,7 +5,9 @@
 //! only what it can be called for: a content matcher becomes the actions `<component>:compare-contents` and `:configure-contents`, a
 //! content generator `<component>:generate-content`, a transport a kind the bridge drives, whose
 //! verdict `<component>:verdict` reads (ADR 0111), and an interface version 2 plugin's field-level
-//! matchers and generators `<component>:match-field` and `<component>:generate-field` (ADR 0113). Every catalogue entry, bridged or not, is described under
+//! matchers and generators `<component>:match-field` and `<component>:generate-field` (ADR 0113). The two
+//! generating actions are also generators of the same names, which a contract's shape names (ADR 0120).
+//! Every catalogue entry, bridged or not, is described under
 //! the handshake's `pact-plugin` capability, with the content types a content matcher claims, so the
 //! engine learns which bodies the plugin compares from the plugin, and nothing about the plugin itself.
 
@@ -168,6 +170,7 @@ pub fn handshake(plugin: &Plugin, entries: &[Entry]) -> Value {
       }
       if entry.kind == "content-generator" {
         described.insert("action".to_string(), json!(generate_content));
+        described.insert("generator".to_string(), json!(generate_content));
       }
       if entry.kind == "transport" && usable_kind(&entry.key) {
         described.insert("kind".to_string(), json!(entry.key));
@@ -178,11 +181,21 @@ pub fn handshake(plugin: &Plugin, entries: &[Entry]) -> Value {
       }
       if entry.kind == "generator" && generates_fields {
         described.insert("action".to_string(), json!(generate_field));
+        described.insert("generator".to_string(), json!(generate_field));
       }
       described.insert("values".to_string(), json!(entry.values));
       Value::Object(described)
     })
     .collect();
+  // Each is also a generator, which a contract's shape names (ADR 0120 decisions 1 and 2).
+  let generators: Vec<Value> = [
+    (generates_contents, &generate_content),
+    (generates_fields, &generate_field),
+  ]
+  .into_iter()
+  .filter(|(served, _)| *served)
+  .map(|(_, generator)| json!({ "name": generator }))
+  .collect();
   let actions: Vec<Value> = [
     (matches_contents, compare_contents),
     (matches_contents, configure_contents),
@@ -197,6 +210,9 @@ pub fn handshake(plugin: &Plugin, entries: &[Entry]) -> Value {
   .collect();
   let mut interfaces = vec!["matcher"];
   let mut contributes = json!({ "actions": actions });
+  if !generators.is_empty() {
+    contributes["generators"] = Value::Array(generators);
+  }
   if !kinds.is_empty() {
     interfaces.push("transport");
     contributes["transports"] = kinds
@@ -292,6 +308,7 @@ mod tests {
           { "name": "pact-plugin-protobuf:generate-content" },
           { "name": "pact-plugin-protobuf:verdict" }
         ],
+        "generators": [{ "name": "pact-plugin-protobuf:generate-content" }],
         "transports": [{
           "kind": "grpc",
           "roles": ["drive", "serve"],
@@ -315,6 +332,7 @@ mod tests {
           "key": "protobuf",
           "content-types": ["application/protobuf", "application/grpc"],
           "action": "pact-plugin-protobuf:generate-content",
+          "generator": "pact-plugin-protobuf:generate-content",
           "values": { "content-types": "application/protobuf;application/grpc" }
         },
         {
@@ -368,13 +386,13 @@ mod tests {
       json!({ "actions": [
         { "name": "pact-plugin-creditcard:match-field" },
         { "name": "pact-plugin-creditcard:generate-field" }
-      ] })
+      ], "generators": [{ "name": "pact-plugin-creditcard:generate-field" }] })
     );
     assert_eq!(
       hello["capabilities"]["pact-plugin"]["catalogue"],
       json!([
         { "type": "generator", "key": "creditcard", "action": "pact-plugin-creditcard:generate-field",
-          "values": { "config-key": "brand" } },
+          "generator": "pact-plugin-creditcard:generate-field", "values": { "config-key": "brand" } },
         { "type": "matcher", "key": "creditcard", "action": "pact-plugin-creditcard:match-field",
           "values": { "config-key": "brand" } }
       ])

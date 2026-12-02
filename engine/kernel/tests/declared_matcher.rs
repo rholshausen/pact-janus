@@ -51,12 +51,10 @@ impl MatcherComponent for Boxes {
 
   fn generate(&self, req: Generate) -> Result<GenerateResult, ComponentError> {
     match req.generator.as_str() {
-      "box:next" => Ok(GenerateResult {
-        value: json!(100 + self.next.fetch_add(1, Ordering::SeqCst)),
-      }),
-      "box:wrong" => Ok(GenerateResult {
-        value: json!("not a number"),
-      }),
+      "box:next" => Ok(GenerateResult::document(json!(
+        100 + self.next.fetch_add(1, Ordering::SeqCst)
+      ))),
+      "box:wrong" => Ok(GenerateResult::document(json!("not a number"))),
       other => Err(ComponentError::unknown_generator(other)),
     }
   }

@@ -17,7 +17,7 @@ use crate::contract::{self, Contract, Party};
 use crate::error::Problem;
 use crate::interaction_spec::{self, InteractionSpec, InteractionSpecError};
 use crate::legacy::pact::PactPlugin;
-use crate::legacy::plugins::{self as legacy_plugins, Bridges, Fill};
+use crate::legacy::plugins::{self as legacy_plugins, Bridges};
 use crate::plan::{self, Assignment, Plan};
 use crate::redaction::{self, Redaction};
 use crate::shape::facets::{self, Contributed, FacetError};
@@ -109,8 +109,6 @@ struct Converted {
   recorded: BTreeMap<String, contract::ValuePart>,
   /// The pact plugins it was configured with, which its contract names (ADR 0115).
   plugins: Vec<PactPlugin>,
-  /// How a plugin fills the body it owns each time it is served (ADR 0116 decision 4).
-  fill: Option<Arc<Fill>>,
   /// The message a test of a plugin transport's mock is given to read (ADR 0117 decision 7).
   given: Option<Parts>,
 }
@@ -585,11 +583,14 @@ impl ConsumerSession {
       let mut served = generate::interaction(&entry.spec, &Assignment::new());
       for (part, slots) in example {
         for (slot, value) in slots {
+          // A body its shape keeps as octets is filled whole from what was written (ADR 0120 decision 3).
           let generated_here = entry
             .raw_parts
             .get(part)
             .and_then(|shapes| shapes.get(slot))
-            .is_some_and(crate::shape::fresh::has_generators);
+            .is_some_and(|shape| {
+              crate::shape::fresh::has_generators(shape) && !crate::shape::fresh::fills_octets(shape)
+            });
           let recorded = (!generated_here && slot == "body")
             .then(|| written.get(part).cloned())
             .flatten()
@@ -609,7 +610,6 @@ impl ConsumerSession {
         served: Arc::new(served),
         recorded: example.clone(),
         plugins: built.plugins.clone(),
-        fill: built.fill.clone().map(Arc::new),
         given: built.given.clone(),
       });
     }
@@ -796,10 +796,6 @@ impl ConsumerSession {
       redacted: Arc::new(redacted),
       secrets: Arc::new(secrets),
       contributions: self.scope.contributions(),
-      fill: entry
-        .converted
-        .as_ref()
-        .and_then(|converted| converted.fill.clone()),
     })
   }
 
@@ -968,16 +964,6 @@ impl ConsumerSession {
           content_types: &entry.content_types,
           provider_state: &arming.provider_state,
         },
-        handle,
-        variant_id,
-      );
-      let delivered = exchange::fill_body(
-        delivered,
-        entry
-          .converted
-          .as_ref()
-          .and_then(|converted| converted.fill.as_deref()),
-        contributions.as_ref(),
         handle,
         variant_id,
       );

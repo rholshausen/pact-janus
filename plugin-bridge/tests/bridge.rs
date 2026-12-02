@@ -200,8 +200,10 @@ fn the_handshake_is_the_plugins_catalogue_translated() {
         "actions": [
           { "name": "pact-plugin-lines:compare-contents" },
           { "name": "pact-plugin-lines:configure-contents" },
+          { "name": "pact-plugin-lines:generate-content" },
           { "name": "pact-plugin-lines:verdict" }
         ],
+        "generators": [{ "name": "pact-plugin-lines:generate-content" }],
         "transports": [{
           "kind": "lines",
           "roles": ["drive", "serve"],
@@ -219,6 +221,14 @@ fn the_handshake_is_the_plugins_catalogue_translated() {
           "version": "0.1.0",
           "interface-version": 1,
           "catalogue": [
+            {
+              "type": "content-generator",
+              "key": "lines",
+              "content-types": ["text/x-lines", "application/x-lines\\+text"],
+              "action": "pact-plugin-lines:generate-content",
+              "generator": "pact-plugin-lines:generate-content",
+              "values": { "content-types": "text/x-lines;application/x-lines\\+text" }
+            },
             {
               "type": "content-matcher",
               "key": "lines",
@@ -310,6 +320,52 @@ fn the_pacts_rules_and_the_plugins_configuration_reach_the_plugin() {
     json!({ "status": "ok" }),
     "{configured}"
   );
+}
+
+/// ADR 0120 decisions 2 and 3: a content generator is a generator a contract's shape names, asked with the
+/// body's octets and answering with octets; one that fails is `generate-failed`.
+#[test]
+fn a_content_generator_is_a_generator_that_fills_a_body_with_octets() {
+  use base64::Engine as _;
+  use base64::engine::general_purpose::STANDARD as BASE64;
+  let mut bridge = Bridge::lines();
+  let generate = |bridge: &mut Bridge, generators: Value| {
+    bridge.call(
+      "generator/generate",
+      json!({
+        "generator": "pact-plugin-lines:generate-content",
+        "config": {
+          "content-type": "text/x-lines",
+          "generators": generators,
+          "plugin-configuration": { "interaction": {}, "pact": {} }
+        },
+        "context": {
+          "example": { "content": BASE64.encode("first\nsecond\n"), "encoded": "base64" },
+          "side": "provider",
+          "provider-state": {}
+        }
+      }),
+    )
+  };
+  let filled = generate(&mut bridge, json!({ "$[1]": { "type": "Uppercase" } }));
+  assert_eq!(filled["ok"]["value"]["encoded"], "base64", "{filled}");
+  let octets = BASE64
+    .decode(filled["ok"]["value"]["content"].as_str().unwrap())
+    .unwrap();
+  assert_eq!(String::from_utf8(octets).unwrap(), "first\nSECOND\n");
+
+  let failed = generate(&mut bridge, json!({ "$[1]": { "type": "Reverse" } }));
+  assert_eq!(failed["error"]["code"], "generate-failed", "{failed}");
+  assert_eq!(
+    failed["error"]["details"]["generator"],
+    "pact-plugin-lines:generate-content"
+  );
+
+  let unknown = bridge.call(
+    "generator/generate",
+    json!({ "generator": "pact-plugin-lines:generate-field", "context": { "example": "x" } }),
+  );
+  assert_eq!(unknown["error"]["code"], "unknown-generator");
 }
 
 #[test]

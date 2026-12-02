@@ -75,6 +75,44 @@
           }
         }
       }
+    },
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "pact-plugin-csv:generate-content",
+        "config": {
+          "content-type": "text/csv;charset=utf-8",
+          "generators": {
+            "column:3": {
+              "type": "DateTime",
+              "format": "yyyy-MM-dd"
+            }
+          },
+          "plugin-configuration": {
+            "interaction": {
+              "request": {
+                "csvHeaders": false
+              }
+            },
+            "pact": {}
+          }
+        },
+        "context": {
+          "example": {
+            "content": "TmFtZSwxMDAsMjAwMC0wMS0wMQo=",
+            "encoded": "base64"
+          },
+          "side": "provider",
+          "provider-state": {}
+        }
+      },
+      "expect": {
+        "ok": {
+          "value": {
+            "encoded": "base64"
+          }
+        }
+      }
     }
   ]
 }

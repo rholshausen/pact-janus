@@ -11,13 +11,17 @@
 //! is walked: the generated value replaced it. What a component is, or what its configuration means,
 //! is not known here.
 //!
+//! A slot carried as octets has no document below its root, so only its root's node can name a
+//! generator there, which fills the whole slot with octets ([`fill_octets`], ADR 0120 decision 3): a
+//! pact plugin's content generator is one.
+//!
 //! [`check`] is the other half: when an interaction is added, every generator its shapes name is
 //! asked for once, so a name no component provides, or a configuration it refuses, is the author's
 //! error then, rather than a recorded value served in silence on every exchange (ADR 0085).
 
 use crate::component::{Generate, GeneratorComponent};
 use crate::error::{Problem, push_pointer_segment};
-use crate::plan::member_path;
+use crate::plan::{RuntimeValue, member_path};
 use crate::shape::path;
 use serde_json::{Map, Value, json};
 
@@ -37,7 +41,7 @@ pub struct Fresh<'a> {
 
 /// Given a generator's name, its node, the node's dimension path and the value it produced: `Err` with
 /// why the node's shape rejects the value.
-pub type Check<'a> = dyn Fn(&str, &Value, &str, &Value) -> Result<(), String> + 'a;
+pub type Check<'a> = dyn Fn(&str, &Value, &str, &RuntimeValue) -> Result<(), String> + 'a;
 
 /// A generator that produced no value, so the recorded one stayed (ADR 0034 decision 5).
 #[derive(Debug, Clone, PartialEq)]
@@ -89,7 +93,7 @@ fn fill_at(
       })),
     });
     let produced = asked.map_err(|error| error.message).and_then(|result| {
-      (fresh.check)(name, shape, dimension, &result.value)?;
+      (fresh.check)(name, shape, dimension, &RuntimeValue::from_json(&result.value))?;
       Ok(result.value)
     });
     match produced {
@@ -171,6 +175,71 @@ fn fill_at(
   }
 }
 
+/// Whether `shape` keeps its slot as octets and its root names a generator, which fills the slot whole
+/// ([`fill_octets`]): its example is octets (`encoded` `base64`, or `text`), as a pact plugin's body is
+/// (ADR 0120 decision 3).
+pub fn fills_octets(shape: &Value) -> bool {
+  shape.get(GENERATOR).is_some()
+    && matches!(
+      shape.get("encoded").and_then(Value::as_str),
+      Some("base64" | "text")
+    )
+}
+
+/// A slot carried as `octets` refilled whole, when its root's node names a generator (ADR 0120 decision
+/// 3): the generator is asked with the octets as its `example`, a `MatchValue` encoded `base64`, and its
+/// answer is used only when it is octets or text too. `None` when the root names no generator, or the
+/// generator failed, which is in `failures`: the recorded octets stay.
+pub fn fill_octets(
+  shape: &Value,
+  octets: &[u8],
+  at: &str,
+  fresh: &Fresh<'_>,
+  failures: &mut Vec<Failure>,
+) -> Option<Vec<u8>> {
+  use base64::Engine as _;
+  use base64::engine::general_purpose::STANDARD as BASE64;
+  let generator = shape.get(GENERATOR)?;
+  let name = generator.get("name").and_then(Value::as_str).unwrap_or_default();
+  let dimension = at.strip_prefix("$.").unwrap_or(at);
+  let asked = fresh.generators.generate(Generate {
+    generator: name.to_string(),
+    config: generator.get("config").cloned(),
+    context: Some(json!({
+      "example": { "content": BASE64.encode(octets), "encoded": "base64" },
+      "side": fresh.side,
+      "provider-state": fresh.provider_state,
+    })),
+  });
+  let produced = asked.map_err(|error| error.message).and_then(|result| {
+    let produced = match (result.encoded.as_deref(), &result.value) {
+      (Some("base64"), Value::String(text)) => BASE64
+        .decode(text)
+        .map_err(|err| format!("'{name}' answered with octets that are not base64: {err}"))?,
+      (Some("text"), Value::String(text)) => text.as_bytes().to_vec(),
+      _ => {
+        return Err(format!(
+          "'{name}' answered with a document, and the slot is carried as octets, so only octets or \
+           text can fill it"
+        ));
+      }
+    };
+    (fresh.check)(name, shape, dimension, &RuntimeValue::Bytes(produced.clone()))?;
+    Ok(produced)
+  });
+  match produced {
+    Ok(produced) => Some(produced),
+    Err(message) => {
+      failures.push(Failure {
+        target: at.to_string(),
+        generator: name.to_string(),
+        message,
+      });
+      None
+    }
+  }
+}
+
 /// The `one-of` alternative `value` is, by the literal its discriminator member binds (shape spec
 /// §5.4): each alternative is an `object`, perhaps wrapped in `nullable`, whose discriminator member
 /// is that literal's node. `None` when no alternative binds the value's.
@@ -213,7 +282,14 @@ pub fn check(shape: &Value, pointer: &str, generators: &dyn GeneratorComponent, 
   if let Some(generator) = node.get(GENERATOR) {
     let mut at = pointer.to_string();
     push_pointer_segment(&mut at, GENERATOR);
-    if let Some(message) = refusal(generator, node.get("example"), generators) {
+    // An example of octets is asked with as a slot carried as octets is (ADR 0120 decision 3).
+    let example = match (node.get("example"), node.get("encoded").and_then(Value::as_str)) {
+      (Some(example), Some(encoded @ ("base64" | "text"))) => {
+        Some(json!({ "content": example, "encoded": encoded }))
+      }
+      (example, _) => example.cloned(),
+    };
+    if let Some(message) = refusal(generator, example.as_ref(), generators) {
       problems.push(Problem { pointer: at, message });
     }
   }
@@ -298,12 +374,10 @@ mod tests {
         return Err(ComponentError::generate_failed(&req.generator, "no value"));
       }
       let context = req.context.unwrap_or_default();
-      Ok(GenerateResult {
-        value: json!(format!(
-          "{} from {} on the {} side",
-          req.generator, context["example"], context["side"]
-        )),
-      })
+      Ok(GenerateResult::document(json!(format!(
+        "{} from {} on the {} side",
+        req.generator, context["example"], context["side"]
+      ))))
     }
   }
 

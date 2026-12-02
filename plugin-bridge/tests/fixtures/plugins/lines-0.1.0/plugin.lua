@@ -3,13 +3,16 @@
 --
 -- Its content matcher compares a `text/x-lines` body line by line. A line is equal to the expected one,
 -- or matches the `regex` rule at its path (`$[0]`, `$[1]`, ...), read as a Lua pattern. An interaction configured with
--- `ignore-case` compares lines ignoring case. Its transport entry is declared and never called: it is
--- there to show what the bridge describes and does not contribute.
+-- `ignore-case` compares lines ignoring case. Its content generator fills a body's lines from the
+-- generators at their paths: `Uppercase` writes the line in capitals, so a provider can tell a filled body
+-- from the one the pact records (ADR 0120). Its transport entry is declared and never called: it is there
+-- to show what the bridge describes and does not contribute.
 
 function init(implementation, version)
   local types = { ["content-types"] = "text/x-lines;application/x-lines\\+text" }
   return {
     { entryType = "CONTENT_MATCHER", key = "lines", values = types },
+    { entryType = "CONTENT_GENERATOR", key = "lines", values = types },
     { entryType = "TRANSPORT", key = "lines", values = {} },
   }
 end
@@ -67,6 +70,25 @@ function match_contents(request)
     end
   end
   return { mismatches = mismatches }
+end
+
+function generate_content(contents, generators, test_mode)
+  local lines = split(contents and contents.contents)
+  for path, generator in pairs(generators or {}) do
+    local index = tonumber(path:match("^%$%[(%d+)%]$"))
+    if index == nil or lines[index + 1] == nil then
+      error("the lines plugin generates no line at '" .. path .. "'")
+    end
+    if generator.type ~= "Uppercase" then
+      error("the lines plugin has no generator '" .. tostring(generator.type) .. "'")
+    end
+    lines[index + 1] = lines[index + 1]:upper()
+  end
+  local text = table.concat(lines, "\n")
+  if #lines > 0 then
+    text = text .. "\n"
+  end
+  return { content_type = contents.content_type, contents = text }
 end
 
 function configure_interaction(content_type, config)

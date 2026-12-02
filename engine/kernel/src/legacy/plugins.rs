@@ -21,7 +21,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use pact_models::bodies::OptionalBody;
 use pact_models::content_types::ContentType;
-use pact_models::generators::{Generator, GeneratorCategory};
+use pact_models::generators::{Generator, GeneratorCategory, Generators};
 use pact_models::matchingrules::{Category, MatchingRule, MatchingRules};
 use pact_models::v4::message_parts::MessageContents;
 use serde_json::{Map, Value, json};
@@ -56,6 +56,13 @@ struct Served {
   field_matchers: Vec<(String, String)>,
   /// Each field-level generator, likewise.
   field_generators: Vec<(String, String)>,
+  /// Each content generator a contract's shape can name, by the generator its catalogue entry names: the
+  /// content types it claims, and the generator (ADR 0120 decision 2). Empty from a bridge too old to
+  /// contribute generators.
+  contributed_content_generators: Vec<(Vec<String>, String)>,
+  /// Each field-level generator a contract's shape can name: its catalogue key, and the generator (ADR
+  /// 0120 decision 1).
+  contributed_field_generators: Vec<(String, String)>,
 }
 
 /// The parts and slots of a plugin transport's exchange, as the bridge drives one (ADR 0111 decision 2).
@@ -63,6 +70,13 @@ pub const TRANSPORT_REQUEST: &str = "request";
 pub const TRANSPORT_RESPONSE: &str = "response";
 pub const TRANSPORT_VERDICT: &str = "verdict";
 pub const TRANSPORT_PROVIDER_STATE: &str = "provider-state";
+
+/// Whether a component's handshake `capabilities` describe a pact plugin, which makes it a bridge: what
+/// it generates is not checked against its node, as the built-in `pact` generators' values are not,
+/// because a v1–v4 pact may pair a generator with a rule its values do not meet (ADR 0120 decision 5).
+pub fn is_bridge(capabilities: &Value) -> bool {
+  capabilities.get(CAPABILITY).is_some()
+}
 
 impl Bridges {
   /// The bridges among a run's components: each component's name and handshake capabilities. A component
@@ -103,6 +117,16 @@ impl Bridges {
         let action = entry.get("action").and_then(Value::as_str)?;
         Some((key.to_string(), action.to_string()))
       };
+      let contributed = |entry: &Value| entry.get("generator").and_then(Value::as_str).map(str::to_string);
+      let contributed_content_generators = of_type("content-generator")
+        .filter_map(|entry| Some((served_by(entry)?.0, contributed(entry)?)))
+        .collect();
+      let contributed_field_generators = of_type("generator")
+        .filter_map(|entry| {
+          let key = entry.get("key").and_then(Value::as_str)?;
+          Some((key.to_string(), contributed(entry)?))
+        })
+        .collect();
       let field_matchers = of_type("matcher").filter_map(keyed).collect();
       let field_generators = of_type("generator").filter_map(keyed).collect();
       let matchers = of_type("content-matcher").filter_map(served_by).collect();
@@ -141,6 +165,8 @@ impl Bridges {
           transports,
           field_matchers,
           field_generators,
+          contributed_content_generators,
+          contributed_field_generators,
         },
       );
     }
@@ -209,6 +235,24 @@ impl Bridges {
         .iter()
         .filter(move |(key, _)| names(name, plugin, kind, key))
         .map(|(_, action)| action.as_str())
+    });
+    let first = found.next()?;
+    found.next().is_none().then_some(first)
+  }
+
+  /// The generator a contract's shape names for the field-level generator `name` (ADR 0120 decision 1):
+  /// the one of `plugins`' bridges that registers it and contributes it as a generator, when exactly one
+  /// does.
+  fn contributed_field_generator<'a>(&'a self, plugins: &[String], name: &str) -> Option<&'a str> {
+    let mut found = plugins.iter().flat_map(|plugin| {
+      self
+        .served
+        .get(plugin)
+        .map(|served| served.contributed_field_generators.as_slice())
+        .unwrap_or_default()
+        .iter()
+        .filter(move |(key, _)| names(name, plugin, "generator", key))
+        .map(|(_, generator)| generator.as_str())
     });
     let first = found.next()?;
     found.next().is_none().then_some(first)
@@ -554,14 +598,22 @@ pub fn bridged(
         bridges,
         &mut unserved,
       );
-      http.field_generators = field_generators(&http.request, &needs.plugins, bridges, &mut unserved);
-      if !unserved.is_empty() {
-        return Err(Refused::Rules(unserved));
-      }
       http.request_generator = request_generator(&http.request, &needs.plugins, bridges, |plugin| {
         // The driver hands a content generator the interaction's whole configuration for the plugin.
         configured(plugin, None)
       });
+      // A body a content generator fills is filled whole, whatever its generators are called (ADR 0116
+      // decision 1), so none of them is a field-level generator.
+      http.field_generators = field_generators(
+        &http.request,
+        http.request_generator.is_some(),
+        &needs.plugins,
+        bridges,
+        &mut unserved,
+      );
+      if !unserved.is_empty() {
+        return Err(Refused::Rules(unserved));
+      }
       Ok(Bridged::Interaction(PactInteraction::Http(http)))
     }
     Some(PactInteraction::Message(message)) => {
@@ -696,9 +748,11 @@ fn resolve_rules(
 }
 
 /// Each request generator a plugin provides, by name, resolved to the bridge's `generate-field` action
-/// (ADR 0113 decision 3). A name no bridge serves is added to `unserved`.
+/// (ADR 0113 decision 3). A name no bridge serves is added to `unserved`. The body's are left alone when
+/// a content generator fills the body (`filled_whole`).
 fn field_generators(
   request: &pact_models::v4::http_parts::HttpRequest,
+  filled_whole: bool,
   plugins: &[String],
   bridges: &Bridges,
   unserved: &mut Vec<String>,
@@ -710,6 +764,9 @@ fn field_generators(
     GeneratorCategory::QUERY,
     GeneratorCategory::BODY,
   ] {
+    if filled_whole && category == GeneratorCategory::BODY {
+      continue;
+    }
     let Some(generators) = request.generators.categories.get(&category) else {
       continue;
     };
@@ -812,82 +869,57 @@ fn configuration(needs: &PluginInteraction, pact: &[PactPlugin], plugin: &str, p
   json!({ "interaction": interaction, "pact": pact })
 }
 
-/// A body a session has a component's action fill each time it serves it (ADR 0116 decision 4): which
-/// part's, the action, applied to the body as written, and its argument.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Fill {
-  pub part: String,
-  pub action: String,
-  pub argument: Value,
+/// A plugin's field-level generator as a contract's shape names it (ADR 0120 decision 1): the generator
+/// its bridge contributes, configured with the pact's own form of it, its `type` and `values`, and the
+/// `path` a pact writes, which the plugin is handed as today's verifier hands it. `None` when none of
+/// `plugins`' bridges contributes it as a generator.
+pub fn recorded_field_generator(
+  bridges: &Bridges,
+  plugins: &[String],
+  name: &str,
+  values: &Value,
+  path: &str,
+) -> Option<Value> {
+  let generator = bridges.contributed_field_generator(plugins, name)?;
+  Some(json!({
+    "name": generator,
+    "config": {
+      "generator": { "type": name, "values": values },
+      "path": path,
+    },
+  }))
 }
 
-/// The slot a [`Fill`] fills.
-pub const FILLED_SLOT: &str = "body";
-
-/// How the body that `needs` serves, its response's or its message's, is filled by the plugin that owns
-/// it, when it has generators and the plugin's bridge can apply them. `Err` names a field-level generator
-/// a plugin provides, which nothing fills when serving (ADR 0116 decision 5).
-pub fn fill(
+/// A plugin body's generators as the content generator a contract's shape names on the body (ADR 0120
+/// decision 2): the generator its bridge contributes for the body's type, configured with what its
+/// `generate-content` action is given but the test context, which a run supplies. The plugin
+/// configuration is the interaction's whole one, as the driver hands a content generator, with the pact's
+/// half, which [`super::recorded`] takes out as the interaction is written. `None` when the body has no
+/// generators, or no bridge contributes a content generator claiming its type.
+pub fn recorded_content_generator(
   needs: &PluginInteraction,
   bridges: &Bridges,
   pact_plugins: &[PactPlugin],
-) -> Result<Option<Fill>, String> {
-  let (part, body, content_type, generators) = match needs.inner.as_deref() {
-    Some(PactInteraction::Http(http)) => (
-      TRANSPORT_RESPONSE,
-      &http.response.body,
-      Some(super::pact::part_content_type(&http.response)),
-      &http.response.generators,
-    ),
-    Some(PactInteraction::Message(message)) => match &message.expected {
-      Some(expected) => (
-        super::pact::MESSAGE_PART,
-        &expected.contents,
-        expected.message_content_type(),
-        &expected.generators,
-      ),
-      None => return Ok(None),
+  content_type: &str,
+  generators: &Generators,
+) -> Option<Value> {
+  let generators = super::pact::body_generators(generators)?;
+  let (plugin, generator) = needs.plugins.iter().find_map(|plugin| {
+    let served = bridges.served.get(plugin)?;
+    served
+      .contributed_content_generators
+      .iter()
+      .find(|(patterns, _)| patterns.iter().any(|pattern| claims(pattern, content_type)))
+      .map(|(_, generator)| (plugin.as_str(), generator.as_str()))
+  })?;
+  Some(json!({
+    "name": generator,
+    "config": {
+      "content-type": content_type,
+      "generators": generators,
+      "plugin-configuration": configuration(needs, pact_plugins, plugin, None),
     },
-    _ => return Ok(None),
-  };
-  let content_type = content_type.map(|content_type| content_type.to_string());
-  let owned = body.is_present()
-    && content_type
-      .as_ref()
-      .is_some_and(|content_type| bridges.matcher(&needs.plugins, content_type).is_some());
-  for (category, generators) in &generators.categories {
-    // A plugin's own body is filled whole, whatever its generators are called.
-    if owned && *category == GeneratorCategory::BODY {
-      continue;
-    }
-    for generator in generators.values() {
-      if let Generator::Plugin { name, .. } = generator {
-        return Err(format!(
-          "the {part} has the generator '{name}', which a pact plugin provides at the field level, and \
-           nothing can fill it where the interaction is served (ADR 0116 decision 5)"
-        ));
-      }
-    }
-  }
-  let (true, Some(content_type), Some(generators)) =
-    (owned, content_type, super::pact::body_generators(generators))
-  else {
-    return Ok(None);
-  };
-  Ok(
-    bridges
-      .generator(&needs.plugins, &content_type)
-      .map(|(plugin, action)| Fill {
-        part: part.to_string(),
-        action: action.to_string(),
-        argument: json!({
-          "content-type": content_type,
-          "generators": generators,
-          "plugin-configuration": configuration(needs, pact_plugins, plugin, None),
-          "test-context": {},
-        }),
-      }),
-  )
+  }))
 }
 
 /// The component a plugin's bridge is declared as (ADR 0106 decision 3).

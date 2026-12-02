@@ -136,6 +136,7 @@ superseding ADR instead.
 | [0117](0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md) | A plugin transport's mock is started with what it serves, and judged once, as it stops | accepted (decision 5 amended by 0118) |
 | [0118](0118-set-up-a-plugins-contents-as-the-library-that-asked-does-and-name-a-plugin-without-its-version.md) | Set up a plugin's contents as the library that asked does, and name a plugin without its version | accepted |
 | [0119](0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md) | A contributed point narrows its operator's members, and a declared generator's value is checked against its shape | accepted |
+| [0120](0120-a-plugins-generators-are-generators-its-bridge-contributes-on-the-shape-they-fill.md) | A plugin's generators are generators its bridge contributes, on the shape they fill | accepted |
 
 ## Decision backlog
 

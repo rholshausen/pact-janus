@@ -27,6 +27,11 @@
               {
                 "name": "pact-plugin-creditcard:generate-field"
               }
+            ],
+            "generators": [
+              {
+                "name": "pact-plugin-creditcard:generate-field"
+              }
             ]
           },
           "capabilities": {
@@ -42,6 +47,7 @@
                   "type": "generator",
                   "key": "creditcard",
                   "action": "pact-plugin-creditcard:generate-field",
+                  "generator": "pact-plugin-creditcard:generate-field",
                   "values": {
                     "config-key": "brand"
                   }

@@ -9,8 +9,8 @@
 
 use pact_janus_component_http::status;
 use pact_janus_kernel::component::{
-  Apply, ApplyResult, ComponentDeclaration, ComponentError, ComponentLoader, Loaded, MatcherComponent,
-  TransportComponent,
+  Apply, ApplyResult, ComponentDeclaration, ComponentError, ComponentLoader, Generate, GenerateResult,
+  Loaded, MatcherComponent, TransportComponent,
 };
 use pact_janus_kernel::protocol::{Engine, Threads};
 use pretty_assertions::assert_eq;
@@ -34,6 +34,7 @@ fn ok(engine: &mut Engine, op: &str, body: Value) -> Value {
 struct Stub {
   declared: Mutex<Vec<Vec<String>>>,
   applied: Mutex<Vec<Apply>>,
+  generated: Mutex<Vec<Generate>>,
   filled: AtomicUsize,
   fill_fails: AtomicBool,
 }
@@ -124,6 +125,27 @@ impl MatcherComponent for StubBridge {
       results: vec![result],
     })
   }
+
+  /// The content generator, as a generator a contract's shape names (ADR 0120 decision 2): asked with the
+  /// body's octets, it answers with octets.
+  fn generate(&self, req: Generate) -> Result<GenerateResult, ComponentError> {
+    self.0.generated.lock().unwrap().push(req.clone());
+    if self.0.fill_fails.load(Ordering::SeqCst) {
+      return Err(ComponentError::generate_failed(
+        &req.generator,
+        "nothing to generate",
+      ));
+    }
+    let context = req.context.unwrap_or_default();
+    let count = self.0.filled.fetch_add(1, Ordering::SeqCst) + 1;
+    Ok(GenerateResult {
+      value: json!(base64(&format!(
+        "{} filled {count}",
+        text_of(&context["example"])
+      ))),
+      encoded: Some("base64".to_string()),
+    })
+  }
 }
 
 struct StubLoader(Arc<Stub>);
@@ -153,11 +175,13 @@ impl ComponentLoader for StubLoader {
       json!({ "type": "content-matcher", "key": name, "content-types": types, "values": {},
               "action": action("compare-contents"), "configure": action("configure-contents") }),
     ];
+    let mut generators = Vec::new();
     if name == "toy" {
       actions.push(json!({ "name": action("generate-content") }));
+      generators.push(json!({ "name": action("generate-content") }));
       catalogue.push(
         json!({ "type": "content-generator", "key": name, "content-types": types, "values": {},
-                "action": action("generate-content") }),
+                "action": action("generate-content"), "generator": action("generate-content") }),
       );
     }
     Ok(Loaded {
@@ -165,7 +189,7 @@ impl ComponentLoader for StubLoader {
         "component-protocol-version": 1,
         "component": { "name": component, "version": version },
         "interfaces": ["matcher"],
-        "contributes": { "actions": actions },
+        "contributes": { "actions": actions, "generators": generators },
         "capabilities": { "pact-plugin": {
           "name": name, "version": version, "interface-version": 1, "catalogue": catalogue } }
       }),
@@ -338,8 +362,9 @@ fn a_request_the_plugin_refuses_fails_the_variant() {
   assert!(finalised["contract"].is_null(), "{finalised}");
 }
 
-/// ADR 0116 decision 4: a body the plugin generates is filled for every reply, from the octets it was
-/// written as, which are what the contract records. What the request's loses is reported.
+/// ADR 0120 decisions 2 and 7: a body the plugin generates is filled for every reply by the content
+/// generator its shape names, from the octets it was written as, which are what the contract records.
+/// The request's is recorded too, for a verifier to fill, and nothing is dropped.
 #[test]
 fn a_plugin_fills_its_response_body_each_time_it_is_served() {
   let stub = Arc::new(Stub::default());
@@ -354,28 +379,44 @@ fn a_plugin_fills_its_response_body_each_time_it_is_served() {
     .filter(|finding| finding["code"] == "generator-dropped")
     .map(|finding| finding["path"].as_str().unwrap())
     .collect();
-  assert_eq!(dropped, ["/request/generators/body/$.a"]);
+  assert_eq!(dropped, Vec::<&str>::new());
   let handle = added["ok"]["handle"].clone();
   arm(&mut engine, &session, &handle);
+  // Adding the interaction asked each generator once, as it asks every generator a shape names (ADR
+  // 0085), so the replies' count from there.
+  let asked = stub.filled.load(Ordering::SeqCst);
   let url = format!("{mock}/ask");
-  assert_eq!(post(&url, "toy", "ask"), (200, "answer filled 1".to_string()));
-  assert_eq!(post(&url, "toy", "ask"), (200, "answer filled 2".to_string()));
+  let filled = |n: usize| (200, format!("answer filled {}", asked + n));
+  assert_eq!(post(&url, "toy", "ask"), filled(1));
+  assert_eq!(post(&url, "toy", "ask"), filled(2));
   // One that cannot be filled is served as it was written, as today's mock serves it.
   stub.fill_fails.store(true, Ordering::SeqCst);
   assert_eq!(post(&url, "toy", "ask"), (200, "answer".to_string()));
 
-  let applied = stub.applied.lock().unwrap();
-  let generated = applied
+  let generated = stub.generated.lock().unwrap();
+  let asked = generated
     .iter()
-    .find(|apply| apply.action.ends_with(":generate-content"))
+    .find(|generate| generate.generator == "pact-plugin-toy:generate-content")
     .unwrap();
-  let argument = &generated.config.as_ref().unwrap()["arguments"][0];
-  assert_eq!(argument["generators"]["$.a"]["type"], "RandomInt");
-  drop(applied);
+  let config = asked.config.as_ref().unwrap();
+  assert_eq!(config["generators"]["$.a"]["type"], "RandomInt");
+  assert_eq!(asked.context.as_ref().unwrap()["side"], "consumer");
+  drop(generated);
 
   let finalised = finalise(&mut engine, &session, &[&handle]);
-  let recorded = &finalised["contract"]["interactions"][0]["selection"]["variants"][0]["parts"];
+  let interaction = &finalised["contract"]["interactions"][0];
+  let recorded = &interaction["selection"]["variants"][0]["parts"];
   assert_eq!(text_of(&recorded["response"]["body"]), "answer");
+  for part in ["request", "response"] {
+    let generator = &interaction["parts"][part]["body"]["generator"];
+    assert_eq!(generator["name"], "pact-plugin-toy:generate-content", "{part}");
+    // The pact's half of the configuration is stored once, by its digest (ADR 0120 decision 4).
+    assert_eq!(
+      generator["config"]["plugin-configuration"].get("pact"),
+      None,
+      "{part}"
+    );
+  }
 }
 
 /// ADR 0115 decisions 3 and 4: an interaction's configuration is what the plugin gave for it alone,
@@ -425,20 +466,30 @@ fn a_mock_hands_the_plugin_its_configuration() {
   arm(&mut engine, &session, &added["ok"]["handle"]);
   assert_eq!(post(&format!("{mock}/ask"), "toy", "ask").0, 200);
   let applied = stub.applied.lock().unwrap();
-  for action in ["compare-contents", "generate-content"] {
-    let asked = applied
-      .iter()
-      .find(|apply| apply.action == format!("pact-plugin-toy:{action}"))
-      .unwrap_or_else(|| panic!("no {action}"));
-    let argument = &asked.config.as_ref().unwrap()["arguments"][0];
+  let compared = applied
+    .iter()
+    .find(|apply| apply.action == "pact-plugin-toy:compare-contents")
+    .expect("no compare-contents");
+  let generated = stub.generated.lock().unwrap();
+  let filled = generated
+    .iter()
+    .find(|generate| generate.generator == "pact-plugin-toy:generate-content")
+    .expect("no generate-content");
+  for (asked, configured) in [
+    (
+      "compare-contents",
+      &compared.config.as_ref().unwrap()["arguments"][0],
+    ),
+    ("generate-content", filled.config.as_ref().unwrap()),
+  ] {
     // The interaction's is the last the plugin gave for it, as the FFI keeps it.
     assert_eq!(
-      argument["plugin-configuration"],
+      configured["plugin-configuration"],
       json!({
         "interaction": { "for": "answer" },
         "pact": { "ask": "a-descriptor", "answer": "a-descriptor" }
       }),
-      "{action}"
+      "{asked}"
     );
   }
 }
@@ -472,11 +523,21 @@ fn a_plugins_messages_are_handed_to_the_test() {
     synchronous["ok"]["handle"].clone(),
     asynchronous["ok"]["handle"].clone(),
   );
+  // Every part handed to the test is filled, as any generator's is (ADR 0120 decision 7).
   let parts = arm(&mut engine, &session, &call)["parts"].clone();
-  assert_eq!(text_of(&parts["request"]["body"]), "ping");
-  assert_eq!(text_of(&parts["message"]["body"]), "pong filled 1");
+  assert!(
+    text_of(&parts["request"]["body"]).starts_with("ping filled "),
+    "{parts}"
+  );
+  assert!(
+    text_of(&parts["message"]["body"]).starts_with("pong filled "),
+    "{parts}"
+  );
   let parts = arm(&mut engine, &session, &event)["parts"].clone();
-  assert_eq!(text_of(&parts["message"]["body"]), "happened filled 2");
+  assert!(
+    text_of(&parts["message"]["body"]).starts_with("happened filled "),
+    "{parts}"
+  );
   assert_eq!(parts["message"]["metadata"]["content"], json!({ "of": "event" }));
 
   let contract = finalise(&mut engine, &session, &[&call, &event])["contract"].clone();

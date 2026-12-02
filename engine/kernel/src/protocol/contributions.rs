@@ -300,7 +300,8 @@ fn is_builtin(generator: &str) -> bool {
 
 impl Contributions {
   /// Whether a value `generator` produced for `node`, at the dimension path `at`, is one its shape
-  /// admits under `assignment` (ADR 0119 decision 2). It is in a document its slot has not been encoded
+  /// admits under `assignment` (ADR 0119 decision 2). Neither the engine's own generators nor a pact
+  /// plugin bridge's are checked (ADR 0120 decision 5). It is in a document its slot has not been encoded
   /// from, so it may be in the shape's own form or in the one the slot's content decodes to: either
   /// reading's plan may admit it. The engine's own generators are not checked. `contributed` is what
   /// `facets::resolve` found for the interaction, so no component is asked for its dimensions again.
@@ -310,12 +311,12 @@ impl Contributions {
     generator: &str,
     node: &Value,
     at: &str,
-    value: &Value,
+    value: &RuntimeValue,
     assignment: &Assignment,
     contributed: &[crate::shape::facets::Contributed],
     content_types: &ContentTypes,
   ) -> Result<(), String> {
-    if is_builtin(generator) {
+    if is_builtin(generator) || self.is_bridges(generator) {
       return Ok(());
     }
     let mut shape =
@@ -329,7 +330,7 @@ impl Contributions {
         crate::shape::facets::within(&root, at)
       })
       .map(|(_, substitution)| substitution);
-    let resolver = plan::CapturedValues::new().capture("$.value", RuntimeValue::from_json(value));
+    let resolver = plan::CapturedValues::new().capture("$.value", value.clone());
     let admits = |substitution: Option<&Substitution>| {
       let compiled = plan::compile_value(&shape, at, assignment, substitution);
       let executed = plan::execute_with(&compiled, &resolver, None, Some(self));
@@ -339,8 +340,19 @@ impl Contributions {
       return Ok(());
     }
     Err(format!(
-      "component error: '{generator}' generated {value}, which its own shape does not admit"
+      "component error: '{generator}' generated {}, which its own shape does not admit",
+      value.to_json()
     ))
+  }
+
+  /// Whether `generator` is a pact plugin bridge's, whose values are not checked, as `pact`'s are not
+  /// (ADR 0120 decision 5): the legacy layer reads which components are bridges.
+  fn is_bridges(&self, generator: &str) -> bool {
+    self
+      .contributors
+      .iter()
+      .find(|contributor| contributor.generators.iter().any(|name| name == generator))
+      .is_some_and(|contributor| crate::legacy::plugins::is_bridge(&contributor.capabilities))
   }
 }
 

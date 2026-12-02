@@ -429,31 +429,30 @@ fn plugins_needed(
 }
 
 /// Whether one of an interaction's rules is a plugin's, one `pact_models` reads as `MatchingRule::Plugin`,
-/// or one of its request generators is, a `Generator::Plugin` (ADR 0113).
+/// or one of its generators is, a `Generator::Plugin`: a request's, which a provider-side run applies (ADR
+/// 0113), or any other part's, which a contract records and a mock fills (ADR 0120 decision 6).
 fn has_plugin_rules(
   interaction: &(dyn pact_models::interaction::Interaction + Send + Sync + RefUnwindSafe),
 ) -> bool {
   interaction.as_v4_http().is_some_and(|http| {
     has_plugin_rule(&http.request.matching_rules)
       || has_plugin_rule(&http.response.matching_rules)
-      || has_plugin_generator(&http.request)
-  }) || interaction
-    .as_v4_async_message()
-    .is_some_and(|message| has_plugin_rule(&message.contents.matching_rules))
-    || interaction.as_v4_sync_message().is_some_and(|message| {
-      has_plugin_rule(&message.request.matching_rules)
-        || message
-          .response
-          .iter()
-          .any(|response| has_plugin_rule(&response.matching_rules))
-    })
+      || has_plugin_generator(&http.request.generators)
+      || has_plugin_generator(&http.response.generators)
+  }) || interaction.as_v4_async_message().is_some_and(|message| {
+    has_plugin_rule(&message.contents.matching_rules) || has_plugin_generator(&message.contents.generators)
+  }) || interaction.as_v4_sync_message().is_some_and(|message| {
+    has_plugin_rule(&message.request.matching_rules)
+      || has_plugin_generator(&message.request.generators)
+      || message.response.iter().any(|response| {
+        has_plugin_rule(&response.matching_rules) || has_plugin_generator(&response.generators)
+      })
+  })
 }
 
-/// Whether one of a request's generators is a plugin's: one `pact_models` reads as `Generator::Plugin`,
-/// which a provider-side run applies (ADR 0113 decision 3).
-fn has_plugin_generator(request: &HttpRequest) -> bool {
-  request
-    .generators
+/// Whether one of `generators` is a plugin's: one `pact_models` reads as `Generator::Plugin`.
+fn has_plugin_generator(generators: &pact_models::generators::Generators) -> bool {
+  generators
     .categories
     .values()
     .flat_map(|generators| generators.values())

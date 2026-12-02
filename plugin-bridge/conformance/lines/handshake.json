@@ -29,7 +29,15 @@
                 "name": "pact-plugin-lines:configure-contents"
               },
               {
+                "name": "pact-plugin-lines:generate-content"
+              },
+              {
                 "name": "pact-plugin-lines:verdict"
+              }
+            ],
+            "generators": [
+              {
+                "name": "pact-plugin-lines:generate-content"
               }
             ],
             "transports": [
@@ -57,6 +65,16 @@
                 "name": "janus-plugin-bridge"
               },
               "catalogue": [
+                {
+                  "type": "content-generator",
+                  "key": "lines",
+                  "content-types": [
+                    "text/x-lines",
+                    "application/x-lines\\+text"
+                  ],
+                  "action": "pact-plugin-lines:generate-content",
+                  "generator": "pact-plugin-lines:generate-content"
+                },
                 {
                   "type": "content-matcher",
                   "key": "lines",

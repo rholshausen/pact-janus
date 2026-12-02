@@ -596,6 +596,13 @@ An interaction that one of today's pact-plugins configured is recorded through t
   `false` for a request and `true` for anything else.
 - **A field-level rule** is `pact-plugin-<name>:match-field` on the value. Its members are the rule's
   argument, with the recorded value as `expected`.
+- **A field-level generator** is the generator `pact-plugin-<name>:generate-field` on the value, its
+  `config` the pact's own form: `{ "generator": { "type", "values" }, "path" }`
+  ([ADR 0120](../../decisions/0120-a-plugins-generators-are-generators-its-bridge-contributes-on-the-shape-they-fill.md)).
+- **A body the plugin generates** has the generator `pact-plugin-<name>:generate-content` on its
+  `compare-contents` node. Its `config` is the body's `content-type`, its `generators` in the pact's form,
+  keyed by the pact's paths, and `plugin-configuration`, written as the operator's is (below). It fills the
+  body's octets whole (component-interfaces spec §7.3).
 - **An exchange over the plugin's transport** has the bridge's kind (`grpc`) as its `transport.kind`.
   Each variant's `request` part holds `pact`, a v4 pact with this interaction alone, and `key`, the
   interaction's key there. The `response` part's `verdict` has the shape `pact-plugin-<name>:verdict`.
@@ -626,8 +633,8 @@ contract's top-level **`plugin-configurations`**:
   written compactly with every object's members in name order. An interaction names the digest, so a
   change of configuration changes the interaction, as §3.2 requires.
 - **A writer leaves the configuration out of the interaction, and a reader puts it back:** as the
-  operator's `plugin-configuration.pact`, and as the plugin's `configuration` in the metadata of a
-  recorded `pact`. A plugin with none is handed an empty object. A digest with no value, or a value
+  operator's `plugin-configuration.pact`, a content generator's `config.plugin-configuration.pact`, and
+  as the plugin's `configuration` in the metadata of a recorded `pact`. A plugin with none is handed an empty object. A digest with no value, or a value
   that does not match its digest, is `contract-invalid`, with a problem at the `configuration` that
   names it.
 - **Merging** (§2.4) keeps both contracts' entries. An entry no interaction names is not written.
@@ -719,9 +726,11 @@ label, else the metadata's own, else what its octets are detected as (lifecycle-
 **Generators** map onto the shape's `generator` member (shape spec §3.4) at the position today's
 verifier generates into, naming the built-in `pact` component's generator and its configuration: `{
 "name": "pact:RandomInt", "config": { "min": 1, "max": 100 } }` ([ADR 0048](../../decisions/0048-carry-generators-on-shapes-and-fill-fresh-values-where-a-value-is-produced.md)). A verifier fills a
-request's when it sends it, and a mock a response's when it serves it. A generator no component provides
-(`MockServerURL`, a plugin's), one today's verifier does not apply (in a text, binary or multipart body),
-or one whose path names no position of the converted shape produces `generator-dropped`. A dropped
+request's when it sends it, and a mock a response's when it serves it. A plugin's generator names its
+bridge's (§7.1), and an interaction that needs the plugin only for a generator names it in `plugins` and
+`requires` as one with a plugin rule does. A generator no component provides (`MockServerURL`, a plugin's
+that no loaded bridge contributes), one today's verifier does not apply (in a text, binary or multipart
+body), or one whose path names no position of the converted shape produces `generator-dropped`. A dropped
 generator is lossy but not dangerous — it weakens what the contract can *produce*, never what it
 *accepts*.
 
@@ -764,7 +773,7 @@ distinguish), and `note` (neither, and still worth reading).
 | `rule-unmapped` | `lossy` | no shape equivalent, including unresolvable `AND` combinations |
 | `rule-combination-or` | `lossy` | `combine: "OR"` the shape language cannot name |
 | `rule-narrowed` | `judgement` | a rule mapped onto a strictly narrower operator, or what v1–v4 compare loosely became exact: an `Accept` of several elements and no rule, a group of XML children or multipart parts the reply may have more of (ADR 0047). A `note` when a rule, or a header with none, became a component's operator, which the interaction now requires (ADR 0057, ADR 0071, ADR 0082, ADR 0083) |
-| `generator-dropped` | `lossy` | a generator no component provides, one today's verifier does not apply, or one whose path names no position of the converted shape |
+| `generator-dropped` | `lossy` | a generator no component provides (a plugin's no loaded bridge contributes), one today's verifier does not apply, or one whose path names no position of the converted shape |
 | `request-body-opened` | `lossy` | a request body was an object, a form or XML: v1–v4 close it to unnamed members, names, attributes and children, shapes cannot (ADR 0007) |
 | `response-body-opened` | `lossy` | a response form, or an XML element a type rule reaches the children of: v1–v4 close it to names or children the pact does not have, shapes cannot (ADR 0047) |
 | `body-type-on-header` | `judgement` | the pact named no `Content-Type` header, and its check of the reply's type became a pattern on the header, which refuses a label that is not a type or has a wildcard (ADR 0047) |

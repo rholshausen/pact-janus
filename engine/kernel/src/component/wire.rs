@@ -206,12 +206,18 @@ impl<P: Pipe> MatcherComponent for PipeClient<P> {
       body["context"] = context;
     }
     let result = self.pipe.call("generator/generate", body)?;
-    // A `MatchValue`. Octets inside a document are their base64 text, as an example's are.
+    // A `MatchValue`. Octets inside a document are their base64 text, as an example's are; a value that
+    // is octets or text itself says so, as what fills a slot carried as octets does (ADR 0120 decision 3).
     let value = result
       .pointer("/value/content")
       .cloned()
       .ok_or_else(|| ComponentError::synthesised("component-malformed", "generate returned no value"))?;
-    Ok(GenerateResult { value })
+    let encoded = result
+      .pointer("/value/encoded")
+      .and_then(Value::as_str)
+      .filter(|encoded| *encoded != "json")
+      .map(str::to_string);
+    Ok(GenerateResult { value, encoded })
   }
 }
 
@@ -701,7 +707,11 @@ pub fn serve(
       config: body.get("config").cloned(),
       context: body.get("context").cloned(),
     })?;
-    return Ok(json!({ "value": { "content": result.value } }));
+    let mut value = json!({ "content": result.value });
+    if let Some(encoded) = result.encoded {
+      value["encoded"] = json!(encoded);
+    }
+    return Ok(json!({ "value": value }));
   }
   Err(unsupported())
 }

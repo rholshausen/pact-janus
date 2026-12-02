@@ -35,6 +35,11 @@
                 "name": "pact-plugin-protobuf:verdict"
               }
             ],
+            "generators": [
+              {
+                "name": "pact-plugin-protobuf:generate-content"
+              }
+            ],
             "transports": [
               {
                 "kind": "grpc",
@@ -67,7 +72,8 @@
                     "application/protobuf",
                     "application/grpc"
                   ],
-                  "action": "pact-plugin-protobuf:generate-content"
+                  "action": "pact-plugin-protobuf:generate-content",
+                  "generator": "pact-plugin-protobuf:generate-content"
                 },
                 {
                   "type": "content-matcher",

@@ -30,6 +30,11 @@
               {
                 "name": "pact-plugin-csv:generate-content"
               }
+            ],
+            "generators": [
+              {
+                "name": "pact-plugin-csv:generate-content"
+              }
             ]
           },
           "capabilities": {
@@ -48,7 +53,8 @@
                     "text/csv",
                     "application/csv"
                   ],
-                  "action": "pact-plugin-csv:generate-content"
+                  "action": "pact-plugin-csv:generate-content",
+                  "generator": "pact-plugin-csv:generate-content"
                 },
                 {
                   "type": "content-matcher",

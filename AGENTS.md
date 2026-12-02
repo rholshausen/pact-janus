@@ -429,6 +429,11 @@ Three sources are the source of truth and take precedence over this file when th
 > `members` narrow its operator's own and its `value` is produced. `shape/facets.rs` puts checked dimensions
 > on the node: run `facets::resolve` on a parsed spec before anything reads its variant space or compiles
 > it. A recorded point no longer declared fails its variant. Never add a facet to a published operator.
+> S5.14 (ADR 0120): a plugin's generators are generators its bridge contributes, `generate-field` on the
+> value and `generate-content` on the body's `compare-contents` node, which `janus upgrade` and a consumer
+> session write and a verifier and a mock fill. A bridge's values are not checked. A generator on a slot
+> carried as octets fills it whole (`fresh::fill_octets`), and a mock fills a plugin's body from its shape:
+> ADR 0116's `Fill` is gone. A verifier fills only the request.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

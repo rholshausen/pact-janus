@@ -238,20 +238,6 @@
       "pact": "pass",
       "contract": "fail",
       "reason": "ADR 0067: the contract asks for the synchronous message with its recorded request, which carries no matchingRules since a contract has none, and this provider recognises today's request only with the pact's matchingRules, so it answers no message"
-    },
-    {
-      "case": "plugins/creditcard-request-generator",
-      "key": "run",
-      "pact": "pass",
-      "contract": "fail",
-      "reason": "S5.14: the request's card number comes from the plugin's generator, which has no contract form (ADR 0115), so the contract sends the recorded number and this provider recognises only a fresh one. The upgrade reports it as generator-dropped"
-    },
-    {
-      "case": "plugins/creditcard-request-generator",
-      "key": "0/0",
-      "pact": "pass",
-      "contract": "fail",
-      "reason": "S5.14: the request's card number comes from the plugin's generator, which has no contract form (ADR 0115), so the contract sends the recorded number and this provider recognises only a fresh one. The upgrade reports it as generator-dropped"
     }
   ]
 }
