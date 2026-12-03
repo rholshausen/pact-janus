@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796259871422,
+  "lastUpdate": 1796259873844,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -80400,6 +80400,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 125.4,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "030ed99bdde1dcb30afd08c6926700eced9775ab",
+          "message": "feat: S5.13, a declared component can be a hook, run at the points its handshake declares (ADR 0121)\n\nBoth out-of-process bindings forward hook/invoke through component::wire's PipeClient, and\nwire::serve answers it, so the conformance runner and `janus component check` reach a hook. A\n`component` hook finds a component the verification declares, or one the embedding registers with\nthe hook points its handshake would declare; oauth2 is registered in-tree with its two points.\n\nThe engine runs a hook component only at the points its handshake's hook-points declare, refusing\nany other entry before the run as hook-unavailable, and applies a change only if the point, the entry\nand the handshake all allow it, else hook-change-refused. A hook/invoke is bounded by the hook's\ndeadline, not the declaration's, and one past it is timed-out.\n\nthird-party/janus-sign (Rust, WASM) and third-party/janus-sign-js (JavaScript, subprocess) sign each\nrequest with HMAC-SHA256 and pass the same conformance cases; cli/tests/cli.rs verifies with each\nagainst tools/test-servers' SigningProvider, which refuses an unsigned request.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-03T11:55:30+11:00",
+          "tree_id": "e77c7bf0a4bc3acff63b22cd3dea07d4f7b67fbc",
+          "url": "https://github.com/rholshausen/pact-janus/commit/030ed99bdde1dcb30afd08c6926700eced9775ab"
+        },
+        "date": 1796259873251,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 20838,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 20641,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 43.6,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 30.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 103.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 70.1,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
