@@ -57,6 +57,7 @@ fn decode(body: &[u8], content_type: &str) -> RuntimeValue {
       value: octets(body, content_type),
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .expect("decodes")
     .document
@@ -268,6 +269,7 @@ fn a_type_with_no_boundary_does_not_decode(#[case] content_type: &str) {
     value: octets(MIXED.as_bytes(), content_type),
     options: None,
     embedded: None,
+    schemas: Vec::new(),
   });
   assert!(result.is_err(), "{result:?}");
 }
@@ -282,6 +284,7 @@ fn a_declared_type_with_no_boundary_reads_the_labels() {
       value: octets(MIXED.as_bytes(), label),
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
   };
   assert_eq!(
@@ -311,6 +314,7 @@ fn encode(document: &RuntimeValue, content_type: &str) -> SlotValue {
       options: None,
       shape: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .expect("encodes")
     .value
@@ -395,6 +399,7 @@ fn a_document_that_is_not_a_multipart_body_does_not_encode(#[case] document: Val
     options: None,
     shape: None,
     embedded: None,
+    schemas: Vec::new(),
   });
   let error = result.expect_err("refused");
   assert!(error.message.contains(message), "{}", error.message);
@@ -413,6 +418,7 @@ fn a_document_a_contract_recorded_decodes_as_it_is() {
       },
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .expect("decodes");
   assert_eq!(decoded.document, document(recorded));
@@ -426,6 +432,7 @@ fn label(at: &str) -> Option<String> {
       content_type: "multipart/mixed".to_string(),
       value: octets(MIXED.as_bytes(), MIXED_TYPE),
       at: at.to_string(),
+      schemas: Vec::new(),
     })
     .expect("labels")
     .media_type
@@ -453,6 +460,7 @@ fn a_part_with_no_type_labels_nothing() {
       content_type: "multipart/form-data; boundary=XyZ".to_string(),
       value: octets(&body, "multipart/form-data; boundary=XyZ"),
       at: "/note/0/body".to_string(),
+      schemas: Vec::new(),
     })
     .expect("labels");
   assert_eq!(labelled.media_type, None);

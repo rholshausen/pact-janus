@@ -446,6 +446,13 @@ Three sources are the source of truth and take precedence over this file when th
 > built-in every engine registers. A `content-types` entry may be `type/*+suffix`. `engine/hello`'s
 > `components.in-tree` lists each built-in, and `corpora/components/<name>/hello.json` pins each handshake.
 > Never give a built-in a declaration only the native binding can make: grow the handshake instead.
+> S5.12 (ADR 0123): `components/protobuf` is `protobuf`, a declared WASM content component the project
+> releases as `janus-protobuf.wasm`, reading the message a type's `message` parameter names from the `.proto`
+> files under its `fs` grants (a relative grant is the configuration file's, as a `file` source is).
+> `content/compile` may answer `schemas`, which a contract records once each by digest in `content-schemas`
+> and the engine gives every later content call for that interaction's slots, so a verifier reads a
+> provider's octets with the consumer's descriptors and needs no `.proto`. `janus derive <file.proto>
+> --provider <p> --message <m>...` writes a message producer's shape from the component's own mapping.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -518,6 +525,10 @@ third-party/     Components written as a third party would, from the published i
                  cases (S5.2b, ADR 0108); and third-party/janus-sign, a hook component that
                  signs each request, with third-party/janus-sign-js, the same hook in JavaScript,
                  held to janus-sign's conformance cases (S5.13, ADR 0121)
+components/      Components the project ships that are not built in, each a workspace member (ADR 0123):
+                 components/protobuf, the protobuf content component, a cdylib for wasm32-wasip2
+                 released as janus-protobuf.wasm and an rlib `janus derive` links for its mapping;
+                 its conformance/ cases run through `janus component check` on the file that ships
 plugin-bridge/   janus-plugin-bridge (S5.2c, ADR 0106, ADR 0109): one of today's pact-plugins served
                  to the engine as the component pact-plugin-<name> over the subprocess binding. Its own
                  Cargo workspace and lockfile, excluded from ours, so pact-plugin-driver's gRPC, protobuf
@@ -681,9 +692,10 @@ minor version and the other two the patch. The body is the changelog entry, writ
 maintainer deciding whether to move a pin. A release is prepared as a pull request (the
 `Prepare release` workflow, or `knope prepare-release` by hand) and made by merging it: `release.yml`
 builds `janus-engine`, `janus`, `janus-sdk-gates` and `janus-plugin-bridge` for five target triples,
-`janus-engine.wasm` and `janus-spec.tar.gz`, runs each SDK's gates from those files alone, checks that each
-binary is statically linked and runs, verifies a protobuf pact with the release's `janus` and bridge
-(ADR 0112), attests every file, and only then tags `v<version>` and publishes. It rehearses everything but the publishing on any pull request that touches it. An SDK
+`janus-engine.wasm`, `janus-protobuf.wasm` and `janus-spec.tar.gz`, runs each SDK's gates from those files
+alone, checks that each binary is statically linked and runs, verifies a protobuf pact with the release's
+`janus` and bridge (ADR 0112), runs the protobuf component's conformance cases on the file it ships
+(ADR 0123), attests every file, and only then tags `v<version>` and publishes. It rehearses everything but the publishing on any pull request that touches it. An SDK
 whose version (`sdks/typescript/package.json`, `sdks/jvm/gradle.properties`) has no tag is released by
 `release-sdks.yml` the same way (S1.36, ADR 0060): its suite against its pinned engine with no Rust,
 its files (`npm pack`'s tarball; `./gradlew releaseFiles`'s jars, Ivy descriptors and POMs) installed
@@ -776,6 +788,7 @@ janus explain <document.json> [--index N | --description <text>] [--variant <id>
 janus upgrade <pact.json> [--write <file>] [--quiet] [--exclude-pending] [--output text|json]
 janus derive <openapi|asyncapi document> [--provider <name>] [--base-path <p>] [--assume-non-empty]
              [--write <file>] [--quiet] [--output text|json]   # a derived provider shape (S4.2, ADR 0088; S4.8, ADR 0091)
+janus derive <file.proto> --provider <name> --message <name>... [-I|--import-path <dir>]...   # S5.12, ADR 0123
 janus publish <contract-pact-or-shape>... [--consumer-app-version <v>] [--provider-app-version <v>] --broker-base-url <url>
               [--branch <b>] [--tag <t>]... [--build-url <url>]
               [--broker-username <u> --broker-password <p> | --broker-token <t>]   # pact-broker publish's spellings
@@ -925,8 +938,8 @@ anything they print.
 - **A change that ships says so, in a change file.** The version and the changelog come from
   `.changeset/`, not from commit subjects (ADR 0028). The `v<version>` tag and the release's asset
   names (`janus-engine-<triple>`, `janus-<triple>`, `janus-sdk-gates-<triple>`,
-  `janus-plugin-bridge-<triple>`, `janus-engine.wasm`, `janus-spec.tar.gz`, `SHA256SUMS`; ADR 0030,
-  ADR 0112) are what SDKs
+  `janus-plugin-bridge-<triple>`, `janus-engine.wasm`, `janus-protobuf.wasm`, `janus-spec.tar.gz`,
+  `SHA256SUMS`; ADR 0030, ADR 0112, ADR 0123) are what SDKs
   pin against: changing one is a superseding ADR, not an edit to a workflow. No release step may need
   a credential that outlives a workflow run (ADR 0028 decision 8, ADR 0029).
 - **Documents are cited by path, so links are load-bearing too.** Every relative link in the

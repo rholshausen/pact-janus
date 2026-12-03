@@ -1,0 +1,194 @@
+{
+  "$format": "janus-provider-shape/1",
+  "provider": {
+    "name": "shipping"
+  },
+  "provenance": "derived",
+  "interactions": [
+    {
+      "description": "send .janus.test.Shipment",
+      "selector": {
+        "message": {
+          "metadata": {
+            "members": {
+              "contentType": {
+                "example": "application/protobuf; message=.janus.test.Shipment",
+                "shape": "http:media-type",
+                "type": "application/protobuf; message=.janus.test.Shipment"
+              }
+            },
+            "shape": "object"
+          }
+        }
+      },
+      "source": {
+        "proto": "components/protobuf/tests/fixtures/imports/shipment.proto",
+        "message": ".janus.test.Shipment"
+      },
+      "parts": {
+        "message": {
+          "metadata": {
+            "members": {
+              "contentType": {
+                "example": "application/protobuf; message=.janus.test.Shipment",
+                "shape": "http:media-type",
+                "type": "application/protobuf; message=.janus.test.Shipment"
+              }
+            },
+            "shape": "object"
+          },
+          "body": {
+            "members": {
+              "tracking": {
+                "example": "text",
+                "shape": "string"
+              },
+              "order": {
+                "of": {
+                  "members": {
+                    "id": {
+                      "example": "text",
+                      "shape": "string"
+                    },
+                    "total_cents": {
+                      "example": 1,
+                      "shape": "integer"
+                    },
+                    "quantity": {
+                      "example": 1,
+                      "shape": "integer"
+                    },
+                    "weight": {
+                      "example": 1.5,
+                      "shape": "decimal"
+                    },
+                    "discount": {
+                      "example": 1.5,
+                      "shape": "decimal"
+                    },
+                    "gift": {
+                      "example": true,
+                      "shape": "boolean"
+                    },
+                    "signature": {
+                      "example": "",
+                      "shape": "string"
+                    },
+                    "status": {
+                      "example": "PENDING",
+                      "options": [
+                        "PENDING",
+                        "SHIPPED"
+                      ],
+                      "shape": "any-of"
+                    },
+                    "lines": {
+                      "items": {
+                        "members": {
+                          "sku": {
+                            "example": "text",
+                            "shape": "string"
+                          },
+                          "count": {
+                            "example": 1,
+                            "shape": "integer"
+                          }
+                        },
+                        "shape": "object"
+                      },
+                      "min": 0,
+                      "shape": "each-like"
+                    },
+                    "labels": {
+                      "keys": {
+                        "example": "key",
+                        "shape": "string"
+                      },
+                      "min": 0,
+                      "shape": "each-entry",
+                      "values": {
+                        "example": "text",
+                        "shape": "string"
+                      }
+                    },
+                    "customer": {
+                      "of": {
+                        "members": {
+                          "name": {
+                            "example": "text",
+                            "shape": "string"
+                          },
+                          "referrer": {
+                            "of": {
+                              "shape": "any"
+                            },
+                            "shape": "optional"
+                          }
+                        },
+                        "shape": "object"
+                      },
+                      "shape": "optional"
+                    },
+                    "card": {
+                      "of": {
+                        "example": "text",
+                        "shape": "string"
+                      },
+                      "shape": "optional"
+                    },
+                    "invoice": {
+                      "of": {
+                        "example": "text",
+                        "shape": "string"
+                      },
+                      "shape": "optional"
+                    },
+                    "note": {
+                      "of": {
+                        "example": "text",
+                        "shape": "string"
+                      },
+                      "shape": "optional"
+                    },
+                    "placed": {
+                      "of": {
+                        "example": "1970-01-01T00:00:00Z",
+                        "shape": "string"
+                      },
+                      "shape": "optional"
+                    },
+                    "by_number": {
+                      "keys": {
+                        "example": "1",
+                        "pattern": "-?[0-9]+",
+                        "shape": "regex"
+                      },
+                      "min": 0,
+                      "shape": "each-entry",
+                      "values": {
+                        "members": {
+                          "sku": {
+                            "example": "text",
+                            "shape": "string"
+                          },
+                          "count": {
+                            "example": 1,
+                            "shape": "integer"
+                          }
+                        },
+                        "shape": "object"
+                      }
+                    }
+                  },
+                  "shape": "object"
+                },
+                "shape": "optional"
+              }
+            },
+            "shape": "object"
+          }
+        }
+      }
+    }
+  ]
+}

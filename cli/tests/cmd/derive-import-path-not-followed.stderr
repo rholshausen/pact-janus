@@ -1,0 +1,5 @@
+error: '--import-path <DIR>' is read only for a document whose imports janus derive follows, a .proto file; cli/tests/cmd/fixtures/asyncapi/order-provider.asyncapi-3.yaml is not one
+
+Usage: janus derive [OPTIONS] <DOCUMENT>
+
+For more information, try '--help'.

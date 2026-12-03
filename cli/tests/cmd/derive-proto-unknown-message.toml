@@ -1,0 +1,6 @@
+# A message the file does not declare, named as the descriptors have it.
+bin.name = "janus"
+args = ["derive", "components/protobuf/tests/fixtures/orders/orders.proto", "--provider", "orders",
+        "--message", "janus.test.Nothing"]
+fs.cwd = "../../.."
+status.code = 2

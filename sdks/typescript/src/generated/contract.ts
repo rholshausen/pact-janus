@@ -27,6 +27,12 @@ export interface Contract {
   "plugin-configurations"?: {
     [k: string]: unknown;
   };
+  /**
+   * Each content schema an interaction's 'content-schemas' names, by its digest: 'sha256:' and the lower-case hexadecimal SHA-256 of its octets, which the value holds as base64 (spec.md §5.7, ADR 0123). A digest with no value, or a value that does not match it, is contract-invalid. Absent when no interaction names one.
+   */
+  "content-schemas"?: {
+    [k: string]: SlotValue;
+  };
   metadata?: Metadata;
   [k: string]: unknown;
 }
@@ -67,6 +73,10 @@ export interface Interaction {
    * The pact plugins the interaction was configured with (spec.md §7.1, ADR 0115), sorted by name. Absent when there were none.
    */
   plugins?: InteractionPlugin[];
+  /**
+   * The digests of the schemas its slots' content components read them with, which the contract's 'content-schemas' stores (spec.md §5.7, ADR 0123), sorted. Every content request for one of its slots is given them. Absent when there were none.
+   */
+  "content-schemas"?: string[];
   /**
    * The members whose values the writer replaced by a placeholder because they carry credentials (spec.md §5.6, ADR 0074), as paths: a part, a slot, then member names ('request.headers.authorization'). Sorted. Absent when there were none.
    */

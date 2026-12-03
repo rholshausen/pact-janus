@@ -12,7 +12,7 @@ use crate::component::{
   self, BoundHook, Compile, ComponentLoader, ContentComponent, ContentRegistry, InTree, Resolved,
   TransportComponent, Unavailable, check_requirements,
 };
-use crate::contract::{RecordedComponent, ShapePart};
+use crate::contract::{RecordedComponent, ShapePart, SlotValue};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -156,24 +156,29 @@ impl Scope {
   /// is by [`Contributions::check`], so one that claims a whole family of types can refuse a shape
   /// it cannot carry: the built-in `text` component claims `text/*`, and a `text/csv` body of rows
   /// still needs a CSV component (ADR 0036).
+  ///
+  /// What it answers is the schemas each slot's component needs to read it as declared (ADR 0123),
+  /// which an interaction being added records: each once, as base64, in the order of their digests.
   pub fn check<'a>(
     &self,
     requirements: impl IntoIterator<Item = &'a Requirement>,
     content_types: Option<&ContentTypes>,
     parts: &BTreeMap<String, ShapePart>,
-  ) -> Result<(), Unavailable> {
-    self.check_with(requirements, content_types, parts, &[])
+  ) -> Result<Vec<SlotValue>, Unavailable> {
+    self.check_with(requirements, content_types, parts, &[], &[])
   }
 
   /// [`Scope::check`], counting what `more` provides: components a run loaded after its scope was
-  /// resolved ([`Scope::load`]).
+  /// resolved ([`Scope::load`]); each `compile` given the `schemas` the interaction recorded.
   pub fn check_with<'a>(
     &self,
     requirements: impl IntoIterator<Item = &'a Requirement>,
     content_types: Option<&ContentTypes>,
     parts: &BTreeMap<String, ShapePart>,
     more: &[Resolved],
-  ) -> Result<(), Unavailable> {
+    schemas: &[SlotValue],
+  ) -> Result<Vec<SlotValue>, Unavailable> {
+    let mut answered = Vec::new();
     let resolved: Vec<Resolved> = self.resolved.iter().chain(more).cloned().collect();
     check_requirements(requirements, &resolved, &self.in_tree, &self.loaders)?;
     for (part, slots) in content_types.into_iter().flatten() {
@@ -194,11 +199,10 @@ impl Scope {
         let Some(shape) = parts.get(part).and_then(|slots| slots.get(slot)) else {
           continue;
         };
-        content
+        let compiled = content
           .compile(Compile {
-            content_type: media_type.clone(),
-            shape: shape.clone(),
-            path: format!("$.{part}.{slot}"),
+            schemas: schemas.to_vec(),
+            ..Compile::of(media_type.clone(), shape.clone(), format!("$.{part}.{slot}"))
           })
           .map_err(|error| Unavailable {
             message: format!(
@@ -209,8 +213,12 @@ impl Scope {
                              "reason": "compile-failed", "error": error }),
             component,
           })?;
+        answered.extend(compiled.schemas);
       }
     }
-    self.contributions.check(content_types, parts)
+    answered.extend(self.contributions.check(content_types, parts, schemas)?);
+    // In the form, and the order, the contract stores them, so a component is given the same schemas in
+    // the consumer's session as in a verification of the contract it wrote.
+    Ok(crate::contract::schemas::keyed(&answered).into_values().collect())
   }
 }

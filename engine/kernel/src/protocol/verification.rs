@@ -51,7 +51,7 @@ use crate::broker::{
 use crate::common::ContentTypes;
 use crate::component::{
   ContentComponent, ExchangeParts, PactGenerators, Parts, Prepare, Send as SendRequest, Stop,
-  TransportComponent, Unavailable,
+  TransportComponent, Unavailable, WithSchemas,
 };
 use crate::contract::{self, Contract, RecordedComponent};
 use crate::error::Problem;
@@ -637,14 +637,25 @@ impl Source {
     match self {
       Source::Janus(contract) => contract.interactions.iter().try_for_each(|interaction| {
         // A content component that refuses a slot's shape fails the run before it starts, too.
-        scope.check_with(
-          interaction.requires.iter().flatten(),
-          interaction.content_types.as_ref(),
-          &interaction.parts,
-          more,
-        )
+        scope
+          .check_with(
+            interaction.requires.iter().flatten(),
+            interaction.content_types.as_ref(),
+            &interaction.parts,
+            more,
+            &crate::contract::schemas::of(contract, interaction),
+          )
+          .map(|_| ())
       }),
       Source::Legacy(_) => Ok(()),
+    }
+  }
+
+  /// The schemas interaction `index` recorded (ADR 0123): none for a v1–v4 pact.
+  fn schemas(&self, index: usize) -> Vec<crate::contract::SlotValue> {
+    match self {
+      Source::Janus(contract) => crate::contract::schemas::of(contract, &contract.interactions[index]),
+      Source::Legacy(_) => Vec::new(),
     }
   }
 
@@ -744,6 +755,19 @@ fn read_contract(index: usize, doc: &Value) -> Result<Contract, VerifyError> {
       })
       .collect(),
   })?;
+  // ADR 0123: each content schema an interaction names, checked against its digest.
+  let problems = crate::contract::schemas::check(&contract);
+  if !problems.is_empty() {
+    return Err(VerifyError::ContractInvalid {
+      problems: problems
+        .into_iter()
+        .map(|problem| Problem {
+          pointer: format!("{at}{}", problem.pointer),
+          message: problem.message,
+        })
+        .collect(),
+    });
+  }
   Ok(contract)
 }
 
@@ -1309,11 +1333,16 @@ fn run(
           tracing::debug!(interaction = index, "interaction excluded by the run's filter");
           continue;
         }
+        // Its slots are read with the schemas it recorded (ADR 0123).
+        let schemas = source.schemas(index);
+        let scoped = content
+          .as_deref()
+          .map(|content| WithSchemas::new(content, &schemas));
         let flow = verify_prepared(
           source.prepare(index, &contributions, &redaction),
           &mut RunContext {
             targets: &mut targets,
-            content: content.as_deref(),
+            content: scoped.as_ref().map(|scoped| scoped as &dyn ContentComponent),
             actions: contributions.as_ref(),
             contributions: contributions.as_ref(),
             filter: &filter,

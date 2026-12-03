@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package janus.test;
+
+// Imports a file from another directory, found only through an import path (`janus derive -I`).
+import "orders.proto";
+
+message Shipment {
+  string tracking = 1;
+  Order order = 2;
+}

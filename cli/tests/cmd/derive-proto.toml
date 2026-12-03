@@ -1,0 +1,7 @@
+# A message producer's shape from a .proto (staged plan S5.12, ADR 0123): an entry per message
+# --message names, selected by the message type its metadata's contentType names, its body the document
+# the protobuf component decodes the message to. pact-plugins' plugin.proto, as the exit test reads it.
+bin.name = "janus"
+args = ["derive", "components/protobuf/tests/fixtures/plugin/plugin.proto", "--provider", "protobuf-provider",
+        "--message", ".io.pact.plugin.InitPluginRequest", "--message", "io.pact.plugin.Body"]
+fs.cwd = "../../.."

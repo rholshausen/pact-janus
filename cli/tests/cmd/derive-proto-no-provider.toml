@@ -1,0 +1,5 @@
+# A .proto names no provider.
+bin.name = "janus"
+args = ["derive", "components/protobuf/tests/fixtures/orders/orders.proto", "--message", "janus.test.Order"]
+fs.cwd = "../../.."
+status.code = 2

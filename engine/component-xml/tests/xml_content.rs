@@ -269,6 +269,7 @@ fn it_decodes_a_slot_and_encodes_a_document_back() {
       },
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .expect("decodes");
   assert_eq!(
@@ -283,6 +284,7 @@ fn it_decodes_a_slot_and_encodes_a_document_back() {
       options: None,
       shape: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .expect("encodes");
   assert_eq!(encoded.value.content_type.as_deref(), Some("text/xml"));
@@ -306,6 +308,7 @@ fn a_slot_that_does_not_parse_fails_to_decode() {
     },
     options: None,
     embedded: None,
+    schemas: Vec::new(),
   });
   assert!(failed.is_err());
 }

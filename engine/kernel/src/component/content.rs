@@ -26,16 +26,22 @@ pub struct Decode {
   /// On the request repeated after this component asked for embedded content (spec §6.6): the
   /// registry's decode of each slot it asked for. `None` on the first request.
   pub embedded: Option<Embedded<DecodeResult>>,
+  /// What the interaction recorded for reading its slots as it declared them (spec §6.3, ADR 0123):
+  /// the schemas its component's `compile` answered when it was added, such as a protobuf message's
+  /// descriptors. Empty when it recorded none.
+  pub schemas: Vec<SlotValue>,
 }
 
 impl Decode {
-  /// The first request for a slot: `value` under `content_type`, with no options and nothing embedded.
+  /// The first request for a slot: `value` under `content_type`, with no options, nothing embedded and
+  /// no schemas.
   pub fn of(content_type: impl Into<String>, value: SlotValue) -> Self {
     Decode {
       content_type: content_type.into(),
       value,
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     }
   }
 }
@@ -96,11 +102,13 @@ pub struct Encode {
   /// On the request repeated after this component asked for embedded content (spec §6.6): the
   /// registry's encode of each document it asked for. `None` on the first request.
   pub embedded: Option<Embedded<EncodeResult>>,
+  /// The interaction's schemas, as [`Decode::schemas`].
+  pub schemas: Vec<SlotValue>,
 }
 
 impl Encode {
-  /// The first request for a document: `document` as `content_type`, with no options, no shape and
-  /// nothing embedded.
+  /// The first request for a document: `document` as `content_type`, with no options, no shape,
+  /// nothing embedded and no schemas.
   pub fn of(content_type: impl Into<String>, document: RuntimeValue) -> Self {
     Encode {
       content_type: content_type.into(),
@@ -108,6 +116,7 @@ impl Encode {
       options: None,
       shape: None,
       embedded: None,
+      schemas: Vec::new(),
     }
   }
 }
@@ -161,14 +170,34 @@ pub struct Compile {
   pub content_type: String,
   pub shape: Value,
   pub path: String,
+  /// The interaction's schemas, as [`Decode::schemas`]: empty when it is being added, and what it
+  /// recorded then on every later compile.
+  pub schemas: Vec<SlotValue>,
+}
+
+impl Compile {
+  /// `shape` at `path`, under `content_type`, with no schemas.
+  pub fn of(content_type: impl Into<String>, shape: Value, path: impl Into<String>) -> Self {
+    Compile {
+      content_type: content_type.into(),
+      shape,
+      path: path.into(),
+      schemas: Vec::new(),
+    }
+  }
 }
 
 /// `content/compile` answers whether the component can carry the slot's shape under its content
-/// type, and nothing more (spec §6.3): failing is how it refuses one, as `compile-failed`. A component
-/// contributes no plan (ADR 0100); what a value operator means for its type is the `substitutions` its
-/// handshake declares.
+/// type (spec §6.3): failing is how it refuses one, as `compile-failed`. A component contributes no
+/// plan (ADR 0100); what a value operator means for its type is the `substitutions` its handshake
+/// declares.
+///
+/// It may also answer `schemas`: what it needs to read the slot as the interaction declares it, which
+/// the contract records and every later call for the interaction's slots is given (ADR 0123).
 #[derive(Debug, Clone, Default)]
-pub struct CompileResult {}
+pub struct CompileResult {
+  pub schemas: Vec<SlotValue>,
+}
 
 #[derive(Debug, Clone)]
 pub struct Detect {
@@ -190,6 +219,8 @@ pub struct Label {
   pub content_type: String,
   pub value: SlotValue,
   pub at: String,
+  /// The interaction's schemas, as [`Decode::schemas`].
+  pub schemas: Vec<SlotValue>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -214,6 +245,57 @@ pub trait ContentComponent: Send + Sync {
   /// implement it.
   fn label(&self, _req: Label) -> Result<LabelResult, ComponentError> {
     Err(ComponentError::operation_unsupported("content/label"))
+  }
+}
+
+/// A content component as one interaction's slots reach it: every `decode`, `encode`, `compile` and
+/// `label` it is asked is given the schemas the interaction recorded (spec §6.3, ADR 0123), unless the
+/// request already carries some. Detection reads no slot's declaration, so it is passed on as it is.
+pub struct WithSchemas<'a> {
+  pub content: &'a dyn ContentComponent,
+  pub schemas: &'a [SlotValue],
+}
+
+impl<'a> WithSchemas<'a> {
+  /// `content` for an interaction that recorded `schemas`.
+  pub fn new(content: &'a dyn ContentComponent, schemas: &'a [SlotValue]) -> Self {
+    WithSchemas { content, schemas }
+  }
+
+  fn given(&self, schemas: &mut Vec<SlotValue>) {
+    if schemas.is_empty() {
+      schemas.extend(self.schemas.iter().cloned());
+    }
+  }
+}
+
+impl ContentComponent for WithSchemas<'_> {
+  fn handles(&self, content_type: &str) -> bool {
+    self.content.handles(content_type)
+  }
+
+  fn decode(&self, mut req: Decode) -> Result<DecodeResult, ComponentError> {
+    self.given(&mut req.schemas);
+    self.content.decode(req)
+  }
+
+  fn encode(&self, mut req: Encode) -> Result<EncodeResult, ComponentError> {
+    self.given(&mut req.schemas);
+    self.content.encode(req)
+  }
+
+  fn compile(&self, mut req: Compile) -> Result<CompileResult, ComponentError> {
+    self.given(&mut req.schemas);
+    self.content.compile(req)
+  }
+
+  fn detect(&self, req: Detect) -> Result<DetectResult, ComponentError> {
+    self.content.detect(req)
+  }
+
+  fn label(&self, mut req: Label) -> Result<LabelResult, ComponentError> {
+    self.given(&mut req.schemas);
+    self.content.label(req)
   }
 }
 
@@ -290,6 +372,7 @@ impl crate::plan::ContentDetector for ContentDetection<'_> {
           content_type: content_type.to_string(),
           value: raw.clone(),
           at,
+          schemas: Vec::new(),
         })
       {
         return Some(labelled);

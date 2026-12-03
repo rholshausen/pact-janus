@@ -136,7 +136,12 @@ impl ContentRegistry {
     let answers: Embedded<DecodeResult> = asked
       .embedded
       .into_iter()
-      .map(|embedded| (embedded.id.clone(), self.embedded_decode(embedded, depth + 1)))
+      .map(|embedded| {
+        (
+          embedded.id.clone(),
+          self.embedded_decode(embedded, &req.schemas, depth + 1),
+        )
+      })
       .collect();
     let answered = component.decode(Decode {
       embedded: Some(answers),
@@ -150,14 +155,26 @@ impl ContentRegistry {
 
   /// One embedded slot, decoded as a slot is: by the component that handles its type, else as its
   /// octets, which is what content no component claims is (spec §6.1).
-  fn embedded_decode(&self, embedded: EmbeddedDecode, depth: usize) -> Result<DecodeResult, ComponentError> {
+  /// It is given the schemas the slot it sits in was (ADR 0123): they are the interaction's.
+  fn embedded_decode(
+    &self,
+    embedded: EmbeddedDecode,
+    schemas: &[SlotValue],
+    depth: usize,
+  ) -> Result<DecodeResult, ComponentError> {
     if depth > EMBEDDING_DEPTH {
       return Err(too_deep(&embedded.content_type));
     }
     if self.route(&embedded.content_type).is_none() {
       return octets(&embedded.value).map(|bytes| DecodeResult::of(RuntimeValue::Bytes(bytes)));
     }
-    self.decode_at(Decode::of(embedded.content_type, embedded.value), depth)
+    self.decode_at(
+      Decode {
+        schemas: schemas.to_vec(),
+        ..Decode::of(embedded.content_type, embedded.value)
+      },
+      depth,
+    )
   }
 
   /// `req` encoded by the component that handles its type, resolving what it asks for (spec §6.6).
@@ -182,7 +199,7 @@ impl ContentRegistry {
           .and_then(|(shape, at)| shape_at(shape, at));
         (
           embedded.id.clone(),
-          self.embedded_encode(embedded, shape, depth + 1),
+          self.embedded_encode(embedded, shape, &req.schemas, depth + 1),
         )
       })
       .collect();
@@ -207,6 +224,7 @@ impl ContentRegistry {
     &self,
     embedded: EmbeddedEncode,
     shape: Option<Value>,
+    schemas: &[SlotValue],
     depth: usize,
   ) -> Result<EncodeResult, ComponentError> {
     if depth > EMBEDDING_DEPTH {
@@ -224,6 +242,7 @@ impl ContentRegistry {
     self.encode_at(
       Encode {
         shape,
+        schemas: schemas.to_vec(),
         ..Encode::of(embedded.content_type, embedded.document)
       },
       depth,

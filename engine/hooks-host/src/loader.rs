@@ -122,7 +122,7 @@ pub fn resolve(document: &Value, base: &Path, env: &HashMap<String, String>) -> 
 }
 
 /// The project's `components` (component-interfaces spec §10.2), with step 3 applied: a `file`
-/// source's path, and a signature's `trusted-root`, are relative to the configuration file, and the
+/// source's path, a signature's `trusted-root` and an `fs` grant's path are relative to the configuration file, and the
 /// engine — which reads no configuration — is handed them absolute. Each entry is checked against the kernel's own
 /// declaration model, so a malformed one fails here, naming its position, rather than at `verify`.
 fn resolve_components(components: &Value, base: &Path) -> Result<Value, LoadError> {
@@ -172,6 +172,15 @@ fn resolve_components(components: &Value, base: &Path) -> Result<Value, LoadErro
     {
       let full = resolve_path(root, base);
       entry["source"]["signature"]["trusted-root"] = Value::String(full.display().to_string());
+    }
+    // ADR 0123: a directory an `fs` grant opens is a path too, such as the `.proto` files a protobuf
+    // component compiles, so it means the same from wherever a run starts.
+    if let Some(grants) = entry.pointer_mut("/grants/fs").and_then(Value::as_array_mut) {
+      for grant in grants {
+        if let Some(path) = grant.get("path").and_then(Value::as_str) {
+          grant["path"] = Value::String(resolve_path(path, base).display().to_string());
+        }
+      }
     }
     resolved.push(entry);
   }
@@ -568,6 +577,21 @@ hooks:
                                      "cwd": Path::new("/projects/orders").display().to_string() } },
         { "name": "tsv", "source": { "kind": "subprocess", "reference": joined(&joined("/projects/orders", "tools"), "bin/tsv"),
                                      "cwd": joined("/projects/orders", "tools") } } ])
+    );
+  }
+
+  /// ADR 0123: an `fs` grant's directory is resolved as a `file` source's path is.
+  #[test]
+  fn an_fs_grant_resolves_against_the_configuration_file() {
+    let document = json!({
+      "components": [
+        { "name": "protobuf", "source": { "kind": "file", "reference": "janus-protobuf.wasm" },
+          "grants": { "fs": [ { "path": "protos", "access": "read" } ] } } ]
+    });
+    let resolved = resolve(&document, Path::new("/projects/orders"), &env(&[])).expect("resolves");
+    assert_eq!(
+      resolved["components"][0]["grants"],
+      json!({ "fs": [ { "path": joined("/projects/orders", "protos"), "access": "read" } ] })
     );
   }
 

@@ -12,6 +12,7 @@
 
 mod asyncapi;
 mod openapi;
+mod protobuf;
 mod schema;
 
 use crate::Outcome;
@@ -64,8 +65,35 @@ pub fn run(args: &DeriveArgs) -> Result<Outcome, Error> {
     }
   }
 
-  let document = io::read_config(&args.document)?;
   let named = args.document.display();
+  let is_proto = args
+    .document
+    .extension()
+    .is_some_and(|extension| extension == "proto");
+  if !is_proto && !args.message.is_empty() {
+    return Err(error::usage(
+      &["derive"],
+      ErrorKind::ArgumentConflict,
+      format!("'--message <NAME>' is a .proto file's; {named} is not one"),
+    ));
+  }
+  // Only a .proto file's imports are read today: OpenAPI's and AsyncAPI's external references are
+  // reported as `external-reference`, so a directory to find them in would be ignored.
+  if !is_proto && !args.import_path.is_empty() {
+    return Err(error::usage(
+      &["derive"],
+      ErrorKind::ArgumentConflict,
+      format!(
+        "'--import-path <DIR>' is read only for a document whose imports janus derive follows, a \
+         .proto file; {named} is not one"
+      ),
+    ));
+  }
+  if is_proto {
+    return proto(args);
+  }
+
+  let document = io::read_config(&args.document)?;
   let kind = kind_of(&document).map_err(|message| format!("{named}: {message}"))?;
   let provider = match (
     &args.provider,
@@ -108,6 +136,63 @@ pub fn run(args: &DeriveArgs) -> Result<Outcome, Error> {
       "{named} documents {missing}, so there is no shape to write"
     )));
   }
+  emit(args, &provider, &interactions, losses)
+}
+
+/// A message producer's shape from a `.proto` (ADR 0123 decision 5): an entry per message `--message`
+/// names, under the provider `--provider` names, since a `.proto` names neither.
+fn proto(args: &DeriveArgs) -> Result<Outcome, Error> {
+  let named = args.document.display();
+  if args.base_path.is_some() {
+    return Err(error::usage(
+      &["derive"],
+      ErrorKind::ArgumentConflict,
+      format!("'--base-path <PATH>' is an OpenAPI document's; {named} is a .proto file"),
+    ));
+  }
+  if args.message.is_empty() {
+    return Err(error::usage(
+      &["derive"],
+      ErrorKind::MissingRequiredArgument,
+      format!(
+        "{named} says which messages exist, not which ones the application sends; name each with \
+         '--message <NAME>'"
+      ),
+    ));
+  }
+  let Some(provider) = args.provider.clone() else {
+    return Err(error::usage(
+      &["derive"],
+      ErrorKind::MissingRequiredArgument,
+      format!("{named} does not name the provider; name it with '--provider <NAME>'"),
+    ));
+  };
+  if !args.document.is_file() {
+    return Err(Error::Failed(format!("{named}: no such file")));
+  }
+  let options = Options {
+    base_path: None,
+    assume_non_empty: args.assume_non_empty,
+  };
+  let mut losses = Vec::new();
+  let interactions = protobuf::interactions(
+    &args.document,
+    &args.message,
+    &args.import_path,
+    &options,
+    &mut losses,
+  )
+  .map_err(|message| format!("{named}: {message}"))?;
+  emit(args, &provider, &interactions, losses)
+}
+
+/// The shape, and its losses, as `--output` and `--write` ask.
+fn emit(
+  args: &DeriveArgs,
+  provider: &str,
+  interactions: &[Value],
+  mut losses: Vec<Loss>,
+) -> Result<Outcome, Error> {
   losses.sort();
   losses.dedup();
   let interactions: Vec<Value> = interactions.iter().map(canonical).collect();

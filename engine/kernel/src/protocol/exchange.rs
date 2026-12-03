@@ -22,6 +22,7 @@ use super::wire::{encode_slot, find_container, mismatch_json, octets_slot, parts
 use crate::common::ContentTypes;
 use crate::component::{
   ContentComponent, ContentSlots, Dispose, Inbound, Part, Parts, PollInbound, Reply, TransportComponent,
+  WithSchemas,
 };
 use crate::plan::{Plan, Status, execute_with, outcome};
 use crate::variant::generate::Generated;
@@ -52,6 +53,8 @@ pub(crate) struct ArmedExchange {
   /// The shapes of the slots `content_types` declares, which the component encoding the reply is
   /// handed (ADR 0101).
   pub content_shapes: Arc<BTreeMap<String, crate::contract::ShapePart>>,
+  /// The schemas the interaction recorded (ADR 0123), which every content call for its slots is given.
+  pub schemas: Arc<Vec<crate::contract::SlotValue>>,
   /// The interaction's shapes, by part, for the parts whose shapes name a generator (ADR 0048): a
   /// reply is filled with fresh values there each time it is served. The recorded evidence stays
   /// `response_parts`, so a contract recorded twice is the same contract.
@@ -69,6 +72,13 @@ pub(crate) struct ArmedExchange {
   /// What runs the plan's component actions: the session's when the variant was armed, which may have
   /// been loaded since the transport started (ADR 0115 decision 9).
   pub contributions: Arc<Contributions>,
+}
+
+impl ArmedExchange {
+  /// `content` as this arming's interaction's slots reach it: given the schemas it recorded (ADR 0123).
+  pub(crate) fn content<'a>(&'a self, content: Option<&'a dyn ContentComponent>) -> Option<WithSchemas<'a>> {
+    content.map(|content| WithSchemas::new(content, &self.schemas))
+  }
 }
 
 /// Shared between `serve_variant` (arms) and this module's background loop (matches, replies,
@@ -288,6 +298,8 @@ pub(crate) fn handle_arrival(
   let candidates = armings
     .into_iter()
     .map(|armed| {
+      let scoped = armed.content(content);
+      let content = scoped.as_ref().map(|scoped| scoped as &dyn ContentComponent);
       let resolver = parts_resolver(&inbound.parts, &armed.content_types, content);
       // `match:content-type` reads the arrival's own octets and labels (staged plan S1.10, ADR 0049).
       let detection = content.map(|content| crate::component::ContentDetection {
@@ -350,6 +362,8 @@ pub(crate) fn handle_arrival(
     }
   }
 
+  let scoped = armed.content(content);
+  let content = scoped.as_ref().map(|scoped| scoped as &dyn ContentComponent);
   // A match is answered with the variant's reply; a mismatch is rejected, and how a kind says
   // "no" is the transport's business (kernel-boundary review finding 9): HTTP answers a 500 naming
   // every mismatch.
@@ -452,6 +466,8 @@ pub(crate) fn judged(
   answering: &str,
   content: Option<&dyn ContentComponent>,
 ) -> Exercised {
+  let scoped = armed.content(content);
+  let content = scoped.as_ref().map(|scoped| scoped as &dyn ContentComponent);
   let mismatches = match found {
     Ok(found) => {
       let resolver = parts_resolver(found, &armed.content_types, content);

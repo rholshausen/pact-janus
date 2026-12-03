@@ -194,6 +194,10 @@ jobs:
         run: |
           cargo clippy --package pact_janus_engine_wasm --target wasm32-wasip2 -- -D warnings
           cargo clippy --package pact_janus_engine_wasm --features bench --target wasm32-wasip2 -- -D warnings
+      # S5.12 (ADR 0123): the protobuf component is a workspace member whose WASM build is what ships, so
+      # clippy holds that build to the bar too. The CLI's tests built it and ran its conformance cases.
+      - name: WASM protobuf component
+        run: cargo clippy --package pact_janus_component_protobuf --target wasm32-wasip2 -- -D warnings
       # Plan task 8.1: the third-party CSV component is out of tree — its own workspace, depending
       # on nothing here — so the workspace steps above never see it. It is held to the same bar on
       # its own, and built for the target a component ships as; the engine's tests build it again

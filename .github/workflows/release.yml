@@ -3,7 +3,8 @@ name: Release
 # Staged plan S0.4: what a release is, as a build. `janus-engine` — every SDK's primary embedding
 # (ADR 0023) — and the `janus` CLI, statically linked, one of each per target triple; the engine as a
 # WASM component, for offline operations; janus-plugin-bridge, which serves today's pact-plugins to the
-# engine, built from the same commit at the same version (ADR 0112); and a SHA256SUMS over all of it,
+# engine, built from the same commit at the same version (ADR 0112); the protobuf content component a
+# project declares, janus-protobuf.wasm (ADR 0123); and a SHA256SUMS over all of it,
 # with a build provenance attestation an SDK or a person can check a download against (ADR 0029).
 #
 # A release is a version in Cargo.toml that has no tag yet (ADR 0028). The version gets there in a
@@ -33,6 +34,8 @@ on:
       - Cargo.lock
       - rust-toolchain.toml
       - engine/wasm/**
+      # S5.12 (ADR 0123): the protobuf component, built and checked below.
+      - components/**
       - tools/engine-pin/**
       - sdks/engine-release.json
       - sdks/typescript/src/engine/pin.ts
@@ -242,7 +245,8 @@ jobs:
 
   wasm:
     # The engine as a WASM component (engine/wasm, ADR 0023 decision 2): one artifact for every
-    # host, and the bytes that ship are the bytes the tests load.
+    # host, and the bytes that ship are the bytes the tests load. And the protobuf content component
+    # (components/protobuf, ADR 0123), which a project declares by its file and digest.
     needs: plan
     if: needs.plan.outputs.build == 'true'
     runs-on: ubuntu-latest
@@ -263,6 +267,8 @@ jobs:
           cargo build --release --locked --package pact_janus_engine_wasm --target wasm32-wasip2
           mkdir dist
           cp target/wasm32-wasip2/release/pact_janus_engine_wasm.wasm dist/janus-engine.wasm
+          cargo build --release --locked --package pact_janus_component_protobuf --target wasm32-wasip2
+          cp target/wasm32-wasip2/release/pact_janus_component_protobuf.wasm dist/janus-protobuf.wasm
           ls -l dist
       # Under the wasmtime crate and under Ruby's wasmtime gem, as the two Pact Brokers host it
       # (ADR 0092).
@@ -275,6 +281,10 @@ jobs:
         run: |
           JANUS_RUBY="$(command -v ruby)" JANUS_ENGINE_WASM="$PWD/dist/janus-engine.wasm" \
             cargo test --locked --package pact_janus_component_host --test engine_wasm
+      - name: The protobuf component that ships passes its conformance cases
+        run: |
+          cargo run --locked --package pact_janus_cli --bin janus -- \
+            component check dist/janus-protobuf.wasm components/protobuf/conformance
       - uses: actions/upload-artifact@v4
         with:
           name: wasm
@@ -302,11 +312,11 @@ jobs:
       - name: Checksums
         working-directory: release/dist
         run: |
-          # Four binaries for each of five triples, the component and the specification (ADR 0030,
-          # ADR 0112); SHA256SUMS makes 23.
-          if [ "$(ls | wc -l)" -ne 22 ]; then
+          # Four binaries for each of five triples, the two components and the specification (ADR 0030,
+          # ADR 0112, ADR 0123); SHA256SUMS makes 24.
+          if [ "$(ls | wc -l)" -ne 23 ]; then
             ls -l
-            echo "::error::A release is 22 files before SHA256SUMS; this is not."
+            echo "::error::A release is 23 files before SHA256SUMS; this is not."
             exit 1
           fi
           LC_ALL=C sha256sum -- * > ../SHA256SUMS
@@ -325,6 +335,10 @@ jobs:
           ## Verifying pacts that need a pact plugin
 
           A v1–v4 pact that names a pact plugin (protobuf, gRPC, CSV, …) is verified through \`janus-plugin-bridge\`, which loads the plugin as today's verifier does. Download \`janus-plugin-bridge-<triple>\` for your platform into the directory \`janus\` is in, named \`janus-plugin-bridge\` (\`.exe\` on Windows), or set \`JANUS_PLUGIN_BRIDGE\` to it; an SDK's verifier reads \`JANUS_PLUGIN_BRIDGE\` too. Use the bridge from the same release as the engine (ADR 0112).
+
+          ## Reading protobuf in a Janus contract
+
+          \`janus-protobuf.wasm\` is the protobuf content component (ADR 0123). Declare it in a project's \`components\`, as a \`file\` source with the digest \`SHA256SUMS\` gives it, and grant it the directories of your \`.proto\` files (\`grants: { fs: [ { path: protos } ] }\`). A consumer's contract records the descriptors it compiled, so a provider's verifier declares it with no grant.
 
           ## Verifying a download
 

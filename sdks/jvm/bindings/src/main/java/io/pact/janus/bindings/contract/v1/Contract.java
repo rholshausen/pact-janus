@@ -32,6 +32,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
     "provider",
     "interactions",
     "plugin-configurations",
+    "content-schemas",
     "metadata"
 })
 public class Contract {
@@ -86,6 +87,13 @@ public class Contract {
     @JsonProperty("plugin-configurations")
     @JsonPropertyDescription("Each pact plugin configuration an interaction's 'plugins' names, by its digest: 'sha256:' and the SHA-256 of its canonical JSON (spec.md \u00a77.1, ADR 0115). Absent when no interaction names one.")
     private Map<String, Object> pluginConfigurations;
+    /**
+     * Each content schema an interaction's 'content-schemas' names, by its digest: 'sha256:' and the lower-case hexadecimal SHA-256 of its octets, which the value holds as base64 (spec.md §5.7, ADR 0123). A digest with no value, or a value that does not match it, is contract-invalid. Absent when no interaction names one.
+     * 
+     */
+    @JsonProperty("content-schemas")
+    @JsonPropertyDescription("Each content schema an interaction's 'content-schemas' names, by its digest: 'sha256:' and the lower-case hexadecimal SHA-256 of its octets, which the value holds as base64 (spec.md \u00a75.7, ADR 0123). A digest with no value, or a value that does not match it, is contract-invalid. Absent when no interaction names one.")
+    private Map<String, SlotValue> contentSchemas;
     /**
      * Metadata
      * <p>
@@ -223,6 +231,24 @@ public class Contract {
     }
 
     /**
+     * Each content schema an interaction's 'content-schemas' names, by its digest: 'sha256:' and the lower-case hexadecimal SHA-256 of its octets, which the value holds as base64 (spec.md §5.7, ADR 0123). A digest with no value, or a value that does not match it, is contract-invalid. Absent when no interaction names one.
+     * 
+     */
+    @JsonProperty("content-schemas")
+    public Map<String, SlotValue> getContentSchemas() {
+        return contentSchemas;
+    }
+
+    /**
+     * Each content schema an interaction's 'content-schemas' names, by its digest: 'sha256:' and the lower-case hexadecimal SHA-256 of its octets, which the value holds as base64 (spec.md §5.7, ADR 0123). A digest with no value, or a value that does not match it, is contract-invalid. Absent when no interaction names one.
+     * 
+     */
+    @JsonProperty("content-schemas")
+    public void setContentSchemas(Map<String, SlotValue> contentSchemas) {
+        this.contentSchemas = contentSchemas;
+    }
+
+    /**
      * Metadata
      * <p>
      * How the file came to exist, and nothing that changes what a verifier does (spec.md §3.2). Deliberately outside the content-addressed identity, so an unchanged rebuild is not a new contract. MUST NOT carry 'pactSpecification' — a Janus contract conforms to no pact specification version (ADR 0011).
@@ -282,6 +308,10 @@ public class Contract {
         sb.append('=');
         sb.append(((this.pluginConfigurations == null)?"<null>":this.pluginConfigurations));
         sb.append(',');
+        sb.append("contentSchemas");
+        sb.append('=');
+        sb.append(((this.contentSchemas == null)?"<null>":this.contentSchemas));
+        sb.append(',');
         sb.append("metadata");
         sb.append('=');
         sb.append(((this.metadata == null)?"<null>":this.metadata));
@@ -306,6 +336,7 @@ public class Contract {
         result = ((result* 31)+((this.$schema == null)? 0 :this.$schema.hashCode()));
         result = ((result* 31)+((this.provider == null)? 0 :this.provider.hashCode()));
         result = ((result* 31)+((this.$format == null)? 0 :this.$format.hashCode()));
+        result = ((result* 31)+((this.contentSchemas == null)? 0 :this.contentSchemas.hashCode()));
         result = ((result* 31)+((this.additionalProperties == null)? 0 :this.additionalProperties.hashCode()));
         result = ((result* 31)+((this.consumer == null)? 0 :this.consumer.hashCode()));
         result = ((result* 31)+((this.interactions == null)? 0 :this.interactions.hashCode()));
@@ -321,7 +352,7 @@ public class Contract {
             return false;
         }
         Contract rhs = ((Contract) other);
-        return (((((((((this.pluginConfigurations == rhs.pluginConfigurations)||((this.pluginConfigurations!= null)&&this.pluginConfigurations.equals(rhs.pluginConfigurations)))&&((this.metadata == rhs.metadata)||((this.metadata!= null)&&this.metadata.equals(rhs.metadata))))&&((this.$schema == rhs.$schema)||((this.$schema!= null)&&this.$schema.equals(rhs.$schema))))&&((this.provider == rhs.provider)||((this.provider!= null)&&this.provider.equals(rhs.provider))))&&((this.$format == rhs.$format)||((this.$format!= null)&&this.$format.equals(rhs.$format))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.consumer == rhs.consumer)||((this.consumer!= null)&&this.consumer.equals(rhs.consumer))))&&((this.interactions == rhs.interactions)||((this.interactions!= null)&&this.interactions.equals(rhs.interactions))));
+        return ((((((((((this.pluginConfigurations == rhs.pluginConfigurations)||((this.pluginConfigurations!= null)&&this.pluginConfigurations.equals(rhs.pluginConfigurations)))&&((this.metadata == rhs.metadata)||((this.metadata!= null)&&this.metadata.equals(rhs.metadata))))&&((this.$schema == rhs.$schema)||((this.$schema!= null)&&this.$schema.equals(rhs.$schema))))&&((this.provider == rhs.provider)||((this.provider!= null)&&this.provider.equals(rhs.provider))))&&((this.$format == rhs.$format)||((this.$format!= null)&&this.$format.equals(rhs.$format))))&&((this.contentSchemas == rhs.contentSchemas)||((this.contentSchemas!= null)&&this.contentSchemas.equals(rhs.contentSchemas))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.consumer == rhs.consumer)||((this.consumer!= null)&&this.consumer.equals(rhs.consumer))))&&((this.interactions == rhs.interactions)||((this.interactions!= null)&&this.interactions.equals(rhs.interactions))));
     }
 
 }

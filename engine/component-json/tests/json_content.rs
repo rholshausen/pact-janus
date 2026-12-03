@@ -27,6 +27,7 @@ fn decode_parses_a_json_document() {
       value: json_slot(r#"{"id":42,"tags":["a","b"]}"#),
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .expect("well-formed JSON decodes");
   assert_eq!(
@@ -45,6 +46,7 @@ fn decode_reports_malformed_json_as_decode_failed() {
       value: json_slot("{not json"),
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .expect_err("malformed JSON must not decode");
   assert_eq!(err.code, "decode-failed");
@@ -60,6 +62,7 @@ fn decode_rejects_a_content_type_it_does_not_handle() {
       value: json_slot("<a/>"),
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .expect_err("this component only speaks JSON");
   assert_eq!(err.code, "unsupported-content-type");
@@ -76,6 +79,7 @@ fn decode_then_encode_round_trips() {
       options: None,
       shape: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .expect("a RuntimeValue always encodes to JSON");
   let decoded = component
@@ -84,6 +88,7 @@ fn decode_then_encode_round_trips() {
       value: encoded.value,
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .expect("what this component just encoded, it can decode");
   assert_eq!(
@@ -102,6 +107,7 @@ fn encode_produces_base64_octets_with_the_declared_content_type() {
       options: None,
       shape: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .unwrap();
   assert_eq!(encoded.value.encoded.as_deref(), Some("base64"));
@@ -117,6 +123,7 @@ fn compile_refuses_no_shape() {
         content_type: "application/json".to_string(),
         shape: json!({ "shape": "object", "members": {} }),
         path: "$.response.body".to_string(),
+        schemas: Vec::new(),
       })
       .is_ok(),
     "JSON carries any shape (spec §6.3)"

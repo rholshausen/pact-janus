@@ -1,0 +1,33 @@
+[package]
+name = "pact_janus_component_protobuf"
+description = "The protobuf content component (ADR 0123): a declared WASM component that reads a protobuf message by the descriptors its consumer recorded, and the mapping janus derive writes a shape from."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+# A cdylib for wasm32-wasip2, exporting the component pipe world (`janus-protobuf.wasm`), and an rlib
+# that janus derive links, so the shape it derives describes the document this component decodes. It
+# depends on nothing in the workspace: like any component, it speaks frames.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+base64 = "0.23"
+prost = "0.14"
+prost-types = "0.14"
+prost-reflect = { version = "0.16", features = ["serde"] }
+protox = "0.10"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wit-bindgen = "0.63"
+
+[dev-dependencies]
+pretty_assertions = "1"
+
+# Not the workspace's: its `unsafe_code = "deny"` cannot hold over the bindings wit-bindgen
+# generates, which export `extern "C"` functions by name. Nothing hand-written here is unsafe.
+[lints.clippy]
+all = { level = "warn", priority = -1 }

@@ -1,0 +1,7 @@
+# Every mapping the protobuf component's derived shapes make, and the losses each reports (ADR 0123):
+# presence, a oneof, a repeated field and a map, an enum, a well-known type, and a message that contains
+# itself.
+bin.name = "janus"
+args = ["derive", "components/protobuf/tests/fixtures/orders/orders.proto", "--provider", "orders",
+        "--message", "janus.test.Order", "--assume-non-empty"]
+fs.cwd = "../../.."

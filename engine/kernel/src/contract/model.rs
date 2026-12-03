@@ -45,6 +45,11 @@ pub struct Contract {
     default
   )]
   pub plugin_configurations: Option<BTreeMap<String, Value>>,
+  /// Each schema an interaction's `content-schemas` names, by the digest of its octets (contract-file
+  /// spec §5.7, ADR 0123): what a content component needs to read a slot as the consumer declared it,
+  /// such as a protobuf message's descriptors.
+  #[serde(rename = "content-schemas", skip_serializing_if = "Option::is_none", default)]
+  pub content_schemas: Option<BTreeMap<String, SlotValue>>,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub metadata: Option<Metadata>,
 }
@@ -75,6 +80,10 @@ pub struct Interaction {
   /// Declared content types (contract-file spec §5.5, ADR 0020), recorded as the author wrote them.
   #[serde(rename = "content-types", skip_serializing_if = "Option::is_none")]
   pub content_types: Option<ContentTypes>,
+  /// The digests of the schemas its slots are read with (contract-file spec §5.7, ADR 0123), in
+  /// order, each stored once in the contract's `content-schemas`. Absent when there were none.
+  #[serde(rename = "content-schemas", skip_serializing_if = "Option::is_none", default)]
+  pub content_schemas: Option<Vec<String>>,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub requires: Option<Vec<Requirement>>,
   /// The pact plugins it was configured with (contract-file spec §7.1, ADR 0115), in name order.

@@ -66,6 +66,7 @@ fn time(component: &dyn ContentComponent, content_type: &str, text: &str) -> f64
     },
     options: None,
     embedded: None,
+    schemas: Vec::new(),
   };
   component.decode(request()).expect("decodes"); // warm
   let calls = 200;

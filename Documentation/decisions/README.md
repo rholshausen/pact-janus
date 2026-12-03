@@ -139,6 +139,7 @@ superseding ADR instead.
 | [0120](0120-a-plugins-generators-are-generators-its-bridge-contributes-on-the-shape-they-fill.md) | A plugin's generators are generators its bridge contributes, on the shape they fill | accepted |
 | [0121](0121-a-declared-component-runs-hooks-at-the-points-its-handshake-declares-changing-only-what-both-declarations-allow.md) | A declared component runs hooks at the points its handshake declares, changing only what both declarations allow | accepted (decision 3 amended by 0122) |
 | [0122](0122-a-built-in-component-answers-component-hello-and-an-embedding-registers-it-by-its-handshake.md) | A built-in component answers `component/hello`, and an embedding registers it by its handshake | accepted |
+| [0123](0123-a-protobuf-body-is-read-by-a-declared-component-with-the-descriptors-the-consumers-contract-records.md) | A protobuf body is read by a declared component, with the descriptors the consumer's contract records | accepted |
 
 ## Decision backlog
 

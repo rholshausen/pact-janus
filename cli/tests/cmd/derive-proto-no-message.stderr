@@ -1,0 +1,5 @@
+error: components/protobuf/tests/fixtures/orders/orders.proto says which messages exist, not which ones the application sends; name each with '--message <NAME>'
+
+Usage: janus derive [OPTIONS] <DOCUMENT>
+
+For more information, try '--help'.

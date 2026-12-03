@@ -96,9 +96,11 @@ fn sample_contract() -> Contract {
         }],
         report: BTreeMap::new(),
       },
+      content_schemas: None,
     }],
     plugin_configurations: None,
     metadata: None,
+    content_schemas: None,
   }
 }
 

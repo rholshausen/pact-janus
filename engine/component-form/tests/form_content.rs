@@ -27,6 +27,7 @@ fn decode(value: SlotValue) -> Result<Value, String> {
       value,
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .map(|result| result.document.to_json())
     .map_err(|error| error.code)
@@ -40,6 +41,7 @@ fn encode(document: Value) -> Result<String, String> {
       options: None,
       shape: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .map(|result| {
       let bytes = BASE64.decode(result.value.content.as_str().unwrap()).unwrap();

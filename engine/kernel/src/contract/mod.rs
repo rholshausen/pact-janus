@@ -7,6 +7,7 @@ pub mod files;
 mod identify;
 pub mod merge;
 mod model;
+pub mod schemas;
 pub mod text;
 mod write;
 
@@ -26,7 +27,7 @@ pub fn read(bytes: &[u8], mode: IdentifyMode) -> Result<Contract, ContractError>
     return Err(ContractError::NotAContract);
   }
   let mut de = serde_json::Deserializer::from_slice(bytes);
-  serde_path_to_error::deserialize(&mut de).map_err(|err| {
+  let contract: Contract = serde_path_to_error::deserialize(&mut de).map_err(|err| {
     let pointer = crate::error::json_pointer(err.path());
     ContractError::Invalid {
       problems: vec![Problem {
@@ -34,5 +35,11 @@ pub fn read(bytes: &[u8], mode: IdentifyMode) -> Result<Contract, ContractError>
         message: err.inner().to_string(),
       }],
     }
-  })
+  })?;
+  // A schema an interaction names must be there, and be what its digest says (ADR 0123).
+  let problems = schemas::check(&contract);
+  if !problems.is_empty() {
+    return Err(ContractError::Invalid { problems });
+  }
+  Ok(contract)
 }

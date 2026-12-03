@@ -170,7 +170,7 @@ impl ContentComponent for FormContent {
   /// can describe.
   fn compile(&self, req: Compile) -> Result<CompileResult, ComponentError> {
     require_form(&req.content_type)?;
-    Ok(CompileResult {})
+    Ok(CompileResult::default())
   }
 
   /// A form body has no signature to recognise (spec §6.5).

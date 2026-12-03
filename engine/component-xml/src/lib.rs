@@ -424,7 +424,7 @@ impl ContentComponent for XmlContent {
   /// any shape can describe.
   fn compile(&self, req: Compile) -> Result<CompileResult, ComponentError> {
     require_xml(&req.content_type)?;
-    Ok(CompileResult {})
+    Ok(CompileResult::default())
   }
 
   /// Not implemented (spec §6.5): an XML body is recognised by its declared type, as a form is.

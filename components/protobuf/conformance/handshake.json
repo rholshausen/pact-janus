@@ -1,0 +1,48 @@
+{
+  "name": "protobuf/handshake",
+  "component": "protobuf",
+  "calls": [
+    {
+      "op": "component/hello",
+      "body": {
+        "component-protocol-versions": [
+          1
+        ]
+      },
+      "expect": {
+        "ok": {
+          "component-protocol-version": 1,
+          "component": {
+            "name": "protobuf"
+          },
+          "interfaces": [
+            "content"
+          ],
+          "contributes": {
+            "content-types": [
+              {
+                "media-type": "application/protobuf"
+              },
+              {
+                "media-type": "application/x-protobuf"
+              },
+              {
+                "media-type": "application/vnd.google.protobuf"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "op": "content/apply",
+      "body": {},
+      "expect": {
+        "error": {
+          "code": "operation-unsupported",
+          "category": "protocol"
+        }
+      }
+    }
+  ]
+}

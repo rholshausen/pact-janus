@@ -111,6 +111,7 @@ fn load(loader: &WasmLoader, declaration: &ComponentDeclaration) -> Option<Signe
       },
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .unwrap()
     .document

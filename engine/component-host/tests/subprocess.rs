@@ -55,6 +55,7 @@ fn decode(content: &dyn ContentComponent, content_type: &str) -> Result<Value, C
       },
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .map(|result| result.document.to_json())
 }

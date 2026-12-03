@@ -659,7 +659,7 @@ impl ContentComponent for MultipartContent {
   /// documents, all of which any shape can describe.
   fn compile(&self, req: Compile) -> Result<CompileResult, ComponentError> {
     require_multipart(&req.content_type)?;
-    Ok(CompileResult {})
+    Ok(CompileResult::default())
   }
 
   /// A multipart body is recognised by its declared type and boundary, not its octets (spec §6.5).

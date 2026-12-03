@@ -320,7 +320,7 @@ mod tests {
       Err(ComponentError::encode_failed(&req.content_type, "no"))
     }
     fn compile(&self, _req: Compile) -> Result<CompileResult, ComponentError> {
-      Ok(CompileResult {})
+      Ok(CompileResult::default())
     }
     fn detect(&self, _req: Detect) -> Result<DetectResult, ComponentError> {
       Err(ComponentError::operation_unsupported("content/detect"))

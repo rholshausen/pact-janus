@@ -12,7 +12,9 @@ use super::frame::EngineError;
 pub(crate) const FINISHED_EVENT: &str = "consumer-session/finished";
 use super::scope::Scope;
 use crate::common::{ContentTypes, declared_type};
-use crate::component::{ComponentError, Parts, Start, Stop, TransportComponent, Unavailable};
+use crate::component::{
+  ComponentError, ContentComponent, Parts, Start, Stop, TransportComponent, Unavailable, WithSchemas,
+};
 use crate::contract::{self, Contract, Party};
 use crate::error::Problem;
 use crate::interaction_spec::{self, InteractionSpec, InteractionSpecError};
@@ -93,6 +95,9 @@ pub(crate) struct InteractionEntry {
   /// The shapes of the slots `content_types` declares, which the component encoding one is handed
   /// (ADR 0101).
   content_shapes: Arc<BTreeMap<String, contract::ShapePart>>,
+  /// The schemas its slots' components answered `compile` with when it was added (ADR 0123): every
+  /// content call for its slots is given them, and the contract records them.
+  schemas: Arc<Vec<contract::SlotValue>>,
   /// Converted from a v1–v4 interaction (`add-pact-interaction`, ADR 0066): its selection is the
   /// one `upgrade` records, a `base` variant that pins nothing, whatever policy a host asks for, and
   /// that variant is the interaction's own example.
@@ -480,7 +485,7 @@ impl ConsumerSession {
     // arrives, while the author is looking at it — not when its first body does.
     // So is a content component's refusal of a slot's shape (spec §6.3, `compile-failed`).
     let raw_parts = raw_parts(interaction);
-    self
+    let schemas = self
       .scope
       .check(
         spec.requires.iter().flatten(),
@@ -554,6 +559,7 @@ impl ConsumerSession {
         fresh: Arc::new(fresh),
         content_types,
         content_shapes,
+        schemas: Arc::new(schemas),
         converted: None,
       },
     );
@@ -596,9 +602,11 @@ impl ConsumerSession {
             .flatten()
             .map(Generated::Octets);
           let declared = declared_type(Some(&entry.content_types), part, slot);
-          if let Some(generated) =
-            recorded.or_else(|| super::wire::served_slot(value, declared, content.as_deref()))
-          {
+          let scoped = content
+            .as_deref()
+            .map(|content| WithSchemas::new(content, &entry.schemas));
+          let scoped = scoped.as_ref().map(|scoped| scoped as &dyn ContentComponent);
+          if let Some(generated) = recorded.or_else(|| super::wire::served_slot(value, declared, scoped)) {
             served
               .entry(part.clone())
               .or_default()
@@ -710,11 +718,12 @@ impl ConsumerSession {
     let mut exchanges = Vec::with_capacity(serves.len());
     let mut secured = Vec::with_capacity(serves.len());
     for mut armed in serves {
+      let scoped = armed.content(content.as_deref());
       let mut exchange = exchange::wire_parts(
         &armed.response_parts,
         &armed.content_types,
         &armed.content_shapes,
-        content.as_deref(),
+        scoped.as_ref().map(|scoped| scoped as &dyn ContentComponent),
       );
       exchange.retain(|part, _| *part == initiating);
       // What the mock was given is what the plugin may repeat, and it names credentials no shape does.
@@ -789,6 +798,7 @@ impl ConsumerSession {
       response_parts: Arc::clone(&arming.parts),
       content_types: Arc::clone(&entry.content_types),
       content_shapes: Arc::clone(&entry.content_shapes),
+      schemas: Arc::clone(&entry.schemas),
       fresh: Arc::clone(&entry.fresh),
       provider_state: Arc::clone(&arming.provider_state),
       assignment: Arc::clone(&arming.assignment),
@@ -967,11 +977,15 @@ impl ConsumerSession {
         handle,
         variant_id,
       );
+      let content = self.scope.content();
+      let scoped = content
+        .as_deref()
+        .map(|content| WithSchemas::new(content, &entry.schemas));
       let parts = exchange::wire_parts(
         &delivered,
         &entry.content_types,
         &entry.content_shapes,
-        self.scope.content().as_deref(),
+        scoped.as_ref().map(|scoped| scoped as &dyn ContentComponent),
       );
       entry.exercised.insert(
         variant_id.to_string(),
@@ -1169,6 +1183,7 @@ impl ConsumerSession {
     }
     let mut interactions = Vec::with_capacity(self.order.len());
     let mut plugin_configurations = BTreeMap::new();
+    let mut content_schemas = BTreeMap::new();
     for handle in &self.order {
       let entry = &self.interactions[handle];
       let Some(selected) = &entry.selection else {
@@ -1210,6 +1225,7 @@ impl ConsumerSession {
         states: entry.spec.states.clone(),
         parts: entry.raw_parts.clone(),
         content_types: entry.spec.content_types.clone(),
+        content_schemas: None,
         requires: entry.spec.requires.clone(),
         plugins: None,
         redacted: None,
@@ -1219,6 +1235,8 @@ impl ConsumerSession {
           report: report_to_map(&selected.report),
         },
       };
+      // The schemas its slots are read with, each stored once by its digest (ADR 0123).
+      contract::schemas::record(&mut interaction, &entry.schemas, &mut content_schemas);
       // Its plugins, and their configuration stored by its digest (ADR 0115 decision 3).
       if let Some(converted) = &entry.converted {
         crate::legacy::recorded::record(&mut interaction, &converted.plugins, &mut plugin_configurations);
@@ -1243,6 +1261,7 @@ impl ConsumerSession {
       provider: self.provider.clone(),
       interactions,
       plugin_configurations: (!plugin_configurations.is_empty()).then_some(plugin_configurations),
+      content_schemas: (!content_schemas.is_empty()).then_some(content_schemas),
       metadata: metadata(self.scope.recorded()),
     }))
   }

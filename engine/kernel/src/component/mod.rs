@@ -30,7 +30,7 @@ pub mod wire;
 
 pub use content::{
   Compile, CompileResult, ContentComponent, ContentDetection, Decode, DecodeResult, Detect, DetectResult,
-  Embedded, EmbeddedDecode, EmbeddedEncode, Encode, EncodeResult, Label, LabelResult,
+  Embedded, EmbeddedDecode, EmbeddedEncode, Encode, EncodeResult, Label, LabelResult, WithSchemas,
 };
 pub use error::ComponentError;
 pub use generator::{Generate, GenerateResult, GeneratorComponent, PactGenerators};

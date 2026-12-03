@@ -26,6 +26,7 @@ fn decode(content_type: &str, value: SlotValue) -> Result<RuntimeValue, String> 
       value,
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .map(|result| result.document)
     .map_err(|error| error.code)
@@ -103,6 +104,7 @@ fn a_string_encodes_as_utf8_octets_labelled_as_asked_and_decodes_back() {
       options: None,
       shape: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .expect("a string encodes")
     .value;
@@ -125,6 +127,7 @@ fn a_document_that_is_not_a_string_does_not_encode() {
       options: None,
       shape: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .expect_err("an object is not text");
   assert_eq!(error.code, "encode-failed");
@@ -136,6 +139,7 @@ fn compile(shape: Value) -> Result<(), String> {
       content_type: "text/plain".to_string(),
       shape,
       path: "$.response.body".to_string(),
+      schemas: Vec::new(),
     })
     .map(|_| ())
     .map_err(|error| error.code)
@@ -226,6 +230,7 @@ fn a_component_registered_before_it_wins_its_type() {
         value: base64_slot("YWJj", content_type),
         options: None,
         embedded: None,
+        schemas: Vec::new(),
       })
       .map(|result| result.document)
       .ok()

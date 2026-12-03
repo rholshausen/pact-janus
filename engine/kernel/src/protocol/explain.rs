@@ -151,6 +151,10 @@ fn janus(document: &Value, index: usize, variant: Option<&str>, scope: &Scope) -
     serde_json::from_value(document.clone()).map_err(|err| ExplainError::NotReadable(err.to_string()))?;
   // As a run reads one (ADR 0115 decision 3), so the plan shown is the plan it would execute.
   crate::legacy::recorded::restore(&mut contract).map_err(ExplainError::DocumentInvalid)?;
+  let problems = contract::schemas::check(&contract);
+  if !problems.is_empty() {
+    return Err(ExplainError::DocumentInvalid(problems));
+  }
   let interaction = contract
     .interactions
     .get(index)
@@ -178,7 +182,15 @@ fn janus(document: &Value, index: usize, variant: Option<&str>, scope: &Scope) -
   }
   let mut spec =
     interaction_spec::parse(&spec_document).map_err(|err| ExplainError::Invalid(err.problems))?;
-  checked(scope, &spec, &interaction.parts)?;
+  scope
+    .check_with(
+      spec.requires.iter().flatten(),
+      spec.content_types.as_ref(),
+      &interaction.parts,
+      &[],
+      &contract::schemas::of(&contract, interaction),
+    )
+    .map_err(ExplainError::Unavailable)?;
   let contributions = scope.contributions();
   facets::resolve(&mut spec, contributions.as_ref())?;
 
@@ -316,6 +328,7 @@ fn checked(
 ) -> Result<(), ExplainError> {
   scope
     .check(spec.requires.iter().flatten(), spec.content_types.as_ref(), parts)
+    .map(|_| ())
     .map_err(ExplainError::Unavailable)
 }
 

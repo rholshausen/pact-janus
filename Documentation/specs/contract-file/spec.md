@@ -535,6 +535,36 @@ headers and the response's `set-cookie`. A consumer session adds members and kee
   provider that checks credentials in its tests supplies its own, as it does today with a request
   filter.
 
+### 5.7 Content schemas
+
+Some content cannot be read from its octets alone: a protobuf message's field names are in the
+descriptors compiled from a `.proto`, not on the wire. §5.5 says a verifier reads a reply as the consumer
+declared it, and the schema a slot was read with is part of that declaration. So a contract records it
+([ADR 0123](../../decisions/0123-a-protobuf-body-is-read-by-a-declared-component-with-the-descriptors-the-consumers-contract-records.md)).
+A content component answers `compile` with the schemas it read a slot with (component-interfaces spec
+§6.3.1). The interaction names them in **`content-schemas`**, and the contract stores each once in its
+top-level **`content-schemas`**:
+
+```json sketch
+{ "interactions": [
+    { "description": "init plugin message",
+      "content-types": { "message": { "body": "application/protobuf;message=.io.pact.plugin.InitPluginRequest" } },
+      "content-schemas": [ "sha256:9b2e…" ] } ],
+  "content-schemas": { "sha256:9b2e…": { "content": "CuIBChxnb29nbGUv…", "encoded": "base64" } } }
+```
+
+- **A key is its value's digest**: `sha256:` and the lower-case hexadecimal SHA-256 of the octets. A value
+  is the octets as base64, with no `content-type`. An interaction lists its digests sorted, so a change of
+  schema changes the interaction, as §3.2 requires.
+- **A digest with no value, or a value that does not match its digest, is `contract-invalid`**, with a
+  problem at the digest.
+- **Every content request for one of the interaction's slots is given its schemas**, in a mock and in a
+  verifier, so the provider's octets are read with what the consumer compiled, and a verifier needs
+  none of the consumer's files.
+- **Merging** (§2.4) keeps both contracts' entries. An entry no interaction names is not written, and both
+  members are absent when there are none, so a contract with no such content is written exactly as it
+  was before this section existed.
+
 ## 6. Provider states
 
 A state carries its literal parameters in `params` and its variant-bound parameters in a sibling

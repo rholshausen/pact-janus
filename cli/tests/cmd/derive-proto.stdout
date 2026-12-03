@@ -1,0 +1,117 @@
+{
+  "$format": "janus-provider-shape/1",
+  "provider": {
+    "name": "protobuf-provider"
+  },
+  "provenance": "derived",
+  "interactions": [
+    {
+      "description": "send .io.pact.plugin.InitPluginRequest",
+      "selector": {
+        "message": {
+          "metadata": {
+            "members": {
+              "contentType": {
+                "example": "application/protobuf; message=.io.pact.plugin.InitPluginRequest",
+                "shape": "http:media-type",
+                "type": "application/protobuf; message=.io.pact.plugin.InitPluginRequest"
+              }
+            },
+            "shape": "object"
+          }
+        }
+      },
+      "source": {
+        "proto": "components/protobuf/tests/fixtures/plugin/plugin.proto",
+        "message": ".io.pact.plugin.InitPluginRequest"
+      },
+      "parts": {
+        "message": {
+          "metadata": {
+            "members": {
+              "contentType": {
+                "example": "application/protobuf; message=.io.pact.plugin.InitPluginRequest",
+                "shape": "http:media-type",
+                "type": "application/protobuf; message=.io.pact.plugin.InitPluginRequest"
+              }
+            },
+            "shape": "object"
+          },
+          "body": {
+            "members": {
+              "implementation": {
+                "example": "text",
+                "shape": "string"
+              },
+              "version": {
+                "example": "text",
+                "shape": "string"
+              }
+            },
+            "shape": "object"
+          }
+        }
+      }
+    },
+    {
+      "description": "send .io.pact.plugin.Body",
+      "selector": {
+        "message": {
+          "metadata": {
+            "members": {
+              "contentType": {
+                "example": "application/protobuf; message=.io.pact.plugin.Body",
+                "shape": "http:media-type",
+                "type": "application/protobuf; message=.io.pact.plugin.Body"
+              }
+            },
+            "shape": "object"
+          }
+        }
+      },
+      "source": {
+        "proto": "components/protobuf/tests/fixtures/plugin/plugin.proto",
+        "message": ".io.pact.plugin.Body"
+      },
+      "parts": {
+        "message": {
+          "metadata": {
+            "members": {
+              "contentType": {
+                "example": "application/protobuf; message=.io.pact.plugin.Body",
+                "shape": "http:media-type",
+                "type": "application/protobuf; message=.io.pact.plugin.Body"
+              }
+            },
+            "shape": "object"
+          },
+          "body": {
+            "members": {
+              "contentType": {
+                "example": "text",
+                "shape": "string"
+              },
+              "content": {
+                "of": {
+                  "example": "",
+                  "shape": "string"
+                },
+                "shape": "optional"
+              },
+              "contentTypeHint": {
+                "example": "DEFAULT",
+                "options": [
+                  "DEFAULT",
+                  "TEXT",
+                  "BINARY"
+                ],
+                "shape": "any-of"
+              }
+            },
+            "shape": "object"
+          }
+        }
+      }
+    }
+  ]
+}

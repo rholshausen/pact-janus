@@ -12,6 +12,11 @@
         "content-type": { "type": "string" },
         "value": { "$ref": "parts.schema.json#/$defs/SlotValue" },
         "options": { "type": "object" },
+        "schemas": {
+          "type": "array",
+          "description": "The schemas the interaction recorded for this slot, which its content component answered content/compile with when the interaction was added (spec.md §6.3, ADR 0123): base64 octets, in the order of their digests. A component given any reads the slot with them and not with its grants, so a provider's verifier reads with what the consumer declared. Absent or empty when the interaction recorded none, and on a slot no interaction declares.",
+          "items": { "$ref": "parts.schema.json#/$defs/SlotValue" }
+        },
         "embedded": {
           "type": "object",
           "description": "On the request the engine repeats after this component asked for embedded content (spec.md §6.6, ADR 0103): what the session's content registry made of each slot it asked for, by the id it gave each. Absent on the first request.",
@@ -63,6 +68,11 @@
           "default": "json"
         },
         "options": { "type": "object" },
+        "schemas": {
+          "type": "array",
+          "description": "The schemas the interaction recorded for this slot, which its content component answered content/compile with when the interaction was added (spec.md §6.3, ADR 0123): base64 octets, in the order of their digests. A component given any reads the slot with them and not with its grants, so a provider's verifier reads with what the consumer declared. Absent or empty when the interaction recorded none, and on a slot no interaction declares.",
+          "items": { "$ref": "parts.schema.json#/$defs/SlotValue" }
+        },
         "shape": {
           "description": "The shape the document was produced from, as the interaction declares it for the slot, in the form content/compile is given it: present when the engine produced the document from a shape (a mock's reply, a verifier's request), absent otherwise. A component writes from it only what the document cannot say, such as a CSV header for a document with no rows; it never changes what the document is, and decode(encode(d)) must still equal d (spec.md §6.2, ADR 0101)."
         },
@@ -170,6 +180,11 @@
         "path": {
           "type": "string",
           "description": "Where the slot is, as a plan path ('$.response.body'), for the component's messages."
+        },
+        "schemas": {
+          "type": "array",
+          "description": "The schemas the interaction recorded for this slot, which its content component answered content/compile with when the interaction was added (spec.md §6.3, ADR 0123): base64 octets, in the order of their digests. A component given any reads the slot with them and not with its grants, so a provider's verifier reads with what the consumer declared. Absent or empty when the interaction recorded none, and on a slot no interaction declares.",
+          "items": { "$ref": "parts.schema.json#/$defs/SlotValue" }
         }
       }
     },
@@ -178,6 +193,11 @@
       "description": "Success: the component can carry the slot's shape under this content type, and the engine compiles the slot (spec.md §6.3). A component that cannot answers with an error, which the engine reports as compile-failed.",
       "type": "object",
       "properties": {
+        "schemas": {
+          "type": "array",
+          "description": "What this component needs to read the slot as the interaction declares it, such as a protobuf message's descriptors (spec.md §6.3, ADR 0123). The engine records each in the contract, once, by the SHA-256 of its octets, and gives them back as 'schemas' on every later content request for the interaction's slots. A component given 'schemas' answers none. Absent or empty records nothing.",
+          "items": { "$ref": "parts.schema.json#/$defs/SlotValue" }
+        },
         "fragment": {
           "type": "object",
           "deprecated": true,
@@ -217,7 +237,12 @@
       "properties": {
         "content-type": { "type": "string", "description": "The slot's type, as 'decode' is given it." },
         "value": { "$ref": "parts.schema.json#/$defs/SlotValue" },
-        "at": { "type": "string", "description": "A JSON pointer (RFC 6901) to the member, in the document 'decode' makes of 'value'." }
+        "at": { "type": "string", "description": "A JSON pointer (RFC 6901) to the member, in the document 'decode' makes of 'value'." },
+        "schemas": {
+          "type": "array",
+          "description": "The schemas the interaction recorded for this slot, which its content component answered content/compile with when the interaction was added (spec.md §6.3, ADR 0123): base64 octets, in the order of their digests. A component given any reads the slot with them and not with its grants, so a provider's verifier reads with what the consumer declared. Absent or empty when the interaction recorded none, and on a slot no interaction declares.",
+          "items": { "$ref": "parts.schema.json#/$defs/SlotValue" }
+        }
       }
     },
     "LabelResult": {

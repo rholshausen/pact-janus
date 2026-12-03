@@ -2503,7 +2503,7 @@ once there are shapes to publish.
     `regex` of digits and a `boolean` one `'true' | 'false'`, or no recorded or consumer value would be
     admitted.
   - The protobuf half is S5.12's (ADR 0088 decision 8; moved from S5.2 by ADR 0106, since a plugin
-    cannot decode).
+    cannot decode), done with it: `janus derive` reads a `.proto` (ADR 0123).
 - **S4.3 The broker PR series** (broker notes §10, rows 1–8) — **XL**, as S4.3a–f: a resource for
   provider shapes, decisions computed on read, subsumption reasons in `can-i-deploy`, stored policy, and
   rendering from the report's own words. On this side, `janus publish` learns provider shapes (S1.3)
@@ -2801,7 +2801,8 @@ once there are shapes to publish.
     (`const`, or an `enum` of one). A reply's selector is its request's. The address selects only where
     a header fixes it, as pact-js's example's provider documents its `queue`. A message that fixes
     nothing is `selector-empty`, two entries one message could select are each `selector-ambiguous`,
-    and a payload in Avro or protobuf is `schema-format-unread` until S5.12 and S6.9.
+    and a payload in Avro or protobuf is `schema-format-unread`. S5.12 leaves a protobuf payload so,
+    since AsyncAPI has no settled way to name the message (ADR 0123 decision 5); Avro waits on S6.9.
   - `cli/tests/derive.rs` is the exit: an AsyncAPI 3.0 document and a 2.6 one for pact-js's message
     example's provider (`cli/tests/cmd/fixtures/asyncapi/order-provider.asyncapi-*.yaml`) derive
     byte-identical shapes, which `janus check` matches to the example's pact by its queue and which find
@@ -3623,6 +3624,31 @@ The component model, opened to the ecosystem.
   decodes (ADR 0088 decision 8).
   *Exit:* a Janus contract with a protobuf body verifies against the protobuf example's provider, and
   `janus derive` writes the shape that checks it.
+  *Done 2026-12-03* ([ADR 0123](decisions/0123-a-protobuf-body-is-read-by-a-declared-component-with-the-descriptors-the-consumers-contract-records.md)):
+  - `components/protobuf` is the declared WASM component `protobuf`, for `application/protobuf`,
+    `application/x-protobuf` and `application/vnd.google.protobuf`, the message named by the type's
+    `message` parameter. It compiles the `.proto` files under its `fs` grants with `protox`, and decodes
+    to the proto3 JSON mapping with `.proto` names, presence as the wire has it and 64-bit integers as
+    numbers. It is released with the engine as `janus-protobuf.wasm`, and `release.yml` runs its
+    conformance cases (`components/protobuf/conformance/`) on the file that ships.
+  - `content/compile` may answer `schemas`. A contract records them in `content-schemas`, once each by
+    digest (contract-file spec §5.7), and every later content call for the interaction's slots is given
+    them, in the session, a mock and a verification, as the stored base64. So a provider's verifier reads
+    with the consumer's descriptors and needs no `.proto`. A digest with no value, or the wrong one, is
+    `contract-invalid`, and merging keeps the union.
+  - A relative `fs` grant is resolved against the configuration file, as a `file` source is.
+  - `janus derive <file.proto> --provider <name> --message <name>... [--import-path <dir>]...` writes a
+    message entry per named message, selected by its metadata's `contentType`, reporting
+    `cardinality-unstated` (or `-assumed`), `oneof-unexclusive` and `recursion-cut`. Building it changed
+    two of the ADR's details: a nested `bytes` field is base64 text, and the entry declares no content
+    type, which a provider shape has no member for.
+  - `cli/tests/protobuf.rs` is the exit. A consumer session with the WASM component records both of
+    `corpora/verifier/plugins/protobuf-message`'s messages from pact-plugins' `plugin.proto`, and
+    `janus verify --config`, granting nothing, passes against that fixture's provider and fails at both
+    fields against `-mismatch`. `janus derive plugin.proto` writes the shape `janus check` matches both
+    interactions to, with seven findings. `engine/kernel/tests/content_schemas.rs` pins the recording
+    with a stub component.
+  - Publishing the component to an OCI registry, signed, is S5.16.
 - **S5.13 Hooks from a declared component** — **M**. Added 2026-12-01, from ADR 0104 decision 3, which
   refuses them and gave them no item. The hook system runs a `run: { kind: component }` entry, but only
   against a component the embedding registers (`register_hook_component`, the built-in `oauth2`). A
@@ -3702,6 +3728,15 @@ The component model, opened to the ecosystem.
   *Exit:* an ADR. If it binds one, a WASM transport serves a mock and drives a provider, and is refused
   without its `network` grant; if not, the specification says a transport is out of process, and the
   refusal names the subprocess binding.
+- **S5.16 The protobuf component in an OCI registry, signed** — **S**. Added 2026-12-03 by ADR 0123
+  decision 1, which releases `janus-protobuf.wasm` as a file on the engine's release. A project then
+  declares it as a `file` source with a digest, downloading it by hand. Pushing it from `release.yml` to
+  the project's registry with `wkg`, signed keylessly by the workflow (ADR 0098, ADR 0099), lets a project
+  declare it as an `oci` source with a `signature`, as a third party's component is. It needs a registry
+  the project owns, and a release step that publishes there with a credential that ends with the run
+  (ADR 0028 decision 8).
+  *Exit:* a release pushes the component to the registry and signs it, and a declaration naming the
+  reference, its digest and the workflow's identity loads it in a test against the published artifact.
 
 **Done when** a protobuf plugin runs through either the bridge or a native component, and a second
 content component exists written by someone outside the core team.
@@ -3934,10 +3969,11 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S5.9 | A declared component's generators and variant dimensions are refused at load: nothing calls them (built: ADR 0119; its exit waits on a component from outside the core team) | ADR 0104 |
 | S5.10 | No component conformance corpus exists, though spec §9.4 specifies one (done: ADR 0105) | ADR 0104 |
 | S5.11 | An in-tree component has no `component/hello` document, so nothing indexes a built-in as spec §9.1 says (done: ADR 0122) | ADR 0105 |
-| S5.12 | No protobuf body has a document, so a Janus contract cannot shape one and `janus derive` reads no `.proto` | ADR 0106; ADR 0088 decision 8 |
+| S5.12 | No protobuf body has a document, so a Janus contract cannot shape one and `janus derive` reads no `.proto` (done: ADR 0123) | ADR 0106; ADR 0088 decision 8 |
 | S5.13 | A declared component's hooks are refused at load, and the changes a hook component's handshake declares are not read (done: ADR 0121) | ADR 0104; ADR 0108 decision 7 |
 | S5.14 | A pact plugin's generators, field-level or whole-body, have no contract form: `janus upgrade` drops them, and a mock cannot fill a field-level one (done: ADR 0120) | ADR 0115 decision 6; ADR 0116 decision 5 |
 | S5.15 | A transport over the WASM binding is specified and refused at load | ADR 0104 |
+| S5.16 | The protobuf component is a release file, not an OCI artifact a project can declare signed | ADR 0123 decision 1 |
 | S5.4 | Fragments: the variant, decoding in the plan, action configuration (done: ADR 0100) | findings 21, 22, 24; gate F |
 | S5.7 | A declared component's operators are opaque to `janus check`, which loads none (done: ADR 0102) | ADR 0087 |
 | S6.6 | A provider test under Vitest, Jest or Spock is one test for the whole run, where JUnit 5 has one per interaction | asked by a community member, 2026-11-12; moved from S3.7 |

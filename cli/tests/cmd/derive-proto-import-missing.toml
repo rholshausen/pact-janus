@@ -1,0 +1,6 @@
+# Without the import path, the import is not found, and the compiler says which file it looked for.
+bin.name = "janus"
+args = ["derive", "components/protobuf/tests/fixtures/imports/shipment.proto", "--provider", "shipping",
+        "--message", "janus.test.Shipment"]
+fs.cwd = "../../.."
+status.code = 2

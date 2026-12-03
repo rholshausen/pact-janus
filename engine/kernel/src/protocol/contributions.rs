@@ -16,7 +16,7 @@ use crate::component::{
   Apply, Compile, ComponentError, ContentComponent, ContentSubstitutions, Generate, GenerateResult,
   GeneratorComponent, MatcherComponent, PactGenerators, Resolved, Unavailable, media_type_matches,
 };
-use crate::contract::ShapePart;
+use crate::contract::{ShapePart, SlotValue};
 use crate::interaction_spec::InteractionSpec;
 use crate::plan::{
   self, ActionApplier, Assignment, NodeResult, Plan, RuntimeValue, SlotSubstitutions, Substitution,
@@ -118,11 +118,16 @@ impl Contributions {
   /// Checked when an interaction arrives, beside its requirements: each declared slot a declared
   /// component decodes is offered to it with its shape, and a refusal is `component-unavailable`
   /// with `reason: compile-failed`, naming the component (spec §6.3).
+  ///
+  /// Each `compile` is given `schemas`, what the interaction recorded, and what it answers is returned
+  /// for an interaction being added to record (ADR 0123).
   pub fn check(
     &self,
     content_types: Option<&ContentTypes>,
     parts: &BTreeMap<String, ShapePart>,
-  ) -> Result<(), Unavailable> {
+    schemas: &[SlotValue],
+  ) -> Result<Vec<SlotValue>, Unavailable> {
+    let mut answered = Vec::new();
     for (part, slots) in content_types.into_iter().flatten() {
       for (slot, media_type) in slots {
         let Some(contributor) = self.decoder(media_type) else {
@@ -132,11 +137,10 @@ impl Contributions {
           continue;
         };
         let content = contributor.content.as_ref().expect("found by its content");
-        content
+        let compiled = content
           .compile(Compile {
-            content_type: media_type.clone(),
-            shape: shape.clone(),
-            path: format!("$.{part}.{slot}"),
+            schemas: schemas.to_vec(),
+            ..Compile::of(media_type.clone(), shape.clone(), format!("$.{part}.{slot}"))
           })
           .map_err(|error| Unavailable {
             component: contributor.name.clone(),
@@ -147,9 +151,10 @@ impl Contributions {
             details: json!({ "component": contributor.name, "reason": "compile-failed",
                              "slot": format!("{part}.{slot}"), "error": error }),
           })?;
+        answered.extend(compiled.schemas);
       }
     }
-    Ok(())
+    Ok(answered)
   }
 
   /// Each declared slot's substitution (ADR 0100): what its decoding component's first

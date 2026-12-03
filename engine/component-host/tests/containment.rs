@@ -86,6 +86,7 @@ fn decode(
       },
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .map(|result| result.document.to_json())
 }

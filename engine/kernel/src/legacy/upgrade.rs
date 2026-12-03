@@ -293,6 +293,7 @@ pub fn pact_with(source: &str, doc: &Value, options: &Options) -> Result<Upgrade
       },
       interactions,
       plugin_configurations: (!plugin_configurations.is_empty()).then_some(plugin_configurations),
+      content_schemas: None,
       metadata: None,
     },
     findings: conversion.findings,
@@ -442,6 +443,7 @@ impl Conversion {
       states,
       parts,
       content_types: None,
+      content_schemas: None,
       requires: None,
       plugins: None,
       redacted: None,
@@ -509,6 +511,7 @@ impl Conversion {
       // decoded as the pact's verification decodes it, whatever the reply labels it (§5.5). JSON and
       // bytes are what an undeclared slot already means (staged plan S1.25).
       content_types: (!content_types.is_empty()).then_some(content_types),
+      content_schemas: None,
       requires: (!requires.is_empty()).then_some(requires),
       plugins: None,
       redacted: None,
@@ -605,6 +608,7 @@ impl Conversion {
       states,
       parts,
       content_types: (!content_types.is_empty()).then_some(content_types),
+      content_schemas: None,
       requires: (!requires.is_empty()).then_some(requires),
       plugins: None,
       redacted: None,

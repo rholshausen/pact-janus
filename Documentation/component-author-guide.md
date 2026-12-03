@@ -291,9 +291,10 @@ The inverse of decode, used when a mock serves your type or a verifier sends it
   component answers `encode-failed` for a shape that admits no string. The engine refuses the interaction,
   reporting your error under `compile-failed`. The shape is in the shape language's JSON form, its
   operators listed in [shape language spec §4.1](specs/shape-language/spec.md#41-overview):
-  answer `{}` for an operator you do not know, which a component's or a later version's may be. You return nothing else. A component writes no
+  answer `{}` for an operator you do not know, which a component's or a later version's may be. A component writes no
   plan ([spec §6.3](specs/component-interfaces/spec.md#63-saying-what-a-value-operator-means)), and
-  `fragment`, which old documents mention, is ignored.
+  `fragment`, which old documents mention, is ignored. The one other thing you may answer is `schemas`
+  (§5.8).
 - **`content/detect`** answers whether octets with no type look like yours, for the `content-type`
   operator: `{ "media-type": "text/csv", "confidence": 0.6 }`, or `{}`. If you cannot tell, answer
   `operation-unsupported` ([spec §6.5](specs/component-interfaces/spec.md#65-detection)). The engine asks
@@ -336,6 +337,24 @@ for that type ([spec §6.6](specs/component-interfaces/spec.md#66-embedded-conte
 The engine repeats the request with the answers under `embedded`, by id: each a decode result, or
 `{ "error": … }`. Answer that request with your document. Encode works the same way, with a `document`
 and an `at` pointer to where it sits in yours. Most components never need this.
+
+### 5.8 Schemas: what the consumer read a slot with
+
+If your octets cannot be read without a schema, as protobuf's field names live only in the descriptors
+compiled from a `.proto`, the provider's verifier must read them with the consumer's schema, not its own.
+Answer `compile` with what you read the slot with, as slot values:
+
+```json
+{ "schemas": [ { "content": "CuIBChxnb29nbGUv…", "encoded": "base64" } ] }
+```
+
+The engine records each in the contract, once, by the SHA-256 of its octets, and gives them back as
+`schemas` on every later `decode`, `encode`, `compile` and `label` for that interaction's slots, in the
+consumer's tests and in the provider's verification
+([spec §6.3.1](specs/component-interfaces/spec.md#631-recording-what-a-slot-was-read-with)). When a request
+has `schemas`, read with them and not with anything your grants hold, and answer `compile` with no
+`schemas` of your own. Answer the same octets for the same schema every time, since a change of octets
+changes the contract. `components/protobuf` is the worked example.
 
 ## 6. A matcher component
 

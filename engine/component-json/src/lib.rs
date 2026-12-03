@@ -138,7 +138,7 @@ impl ContentComponent for JsonContent {
 
   fn compile(&self, _req: Compile) -> Result<CompileResult, ComponentError> {
     // Spec §6.3: JSON can carry any shape, so there is nothing to refuse.
-    Ok(CompileResult {})
+    Ok(CompileResult::default())
   }
 
   fn detect(&self, req: Detect) -> Result<DetectResult, ComponentError> {

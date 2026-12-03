@@ -1,0 +1,5 @@
+error: '--message <NAME>' is a .proto file's; cli/tests/cmd/fixtures/asyncapi/order-provider.asyncapi-3.yaml is not one
+
+Usage: janus derive [OPTIONS] <DOCUMENT>
+
+For more information, try '--help'.

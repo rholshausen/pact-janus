@@ -116,16 +116,18 @@ impl<P: Pipe> ContentComponent for PipeClient<P> {
 
   fn compile(&self, req: Compile) -> Result<CompileResult, ComponentError> {
     let path = req.path.clone();
-    let result = self.pipe.call(
-      "content/compile",
-      json!({ "content-type": req.content_type, "shape": req.shape, "path": req.path }),
-    )?;
-    // Success is the whole answer (spec §6.3). A fragment, which a component built before ADR 0100
-    // may still return, is not read: say so where someone debugging that component will look.
+    let mut body = json!({ "content-type": req.content_type, "shape": req.shape, "path": req.path });
+    with_schemas(&mut body, &req.schemas)?;
+    let result = self.pipe.call("content/compile", body)?;
+    // Success is the answer (spec §6.3), with what the slot needs read as declared (ADR 0123). A
+    // fragment, which a component built before ADR 0100 may still return, is not read: say so where
+    // someone debugging that component will look.
     if result.get("fragment").is_some() {
       tracing::warn!(component = %self.pipe.name(), %path, "the component returned a plan fragment, which this engine does not read (ADR 0100); declare substitutions instead");
     }
-    Ok(CompileResult::default())
+    Ok(CompileResult {
+      schemas: schemas_of(&result, "content/compile")?,
+    })
   }
 
   fn detect(&self, req: Detect) -> Result<DetectResult, ComponentError> {
@@ -141,10 +143,9 @@ impl<P: Pipe> ContentComponent for PipeClient<P> {
   }
 
   fn label(&self, req: Label) -> Result<LabelResult, ComponentError> {
-    let result = self.pipe.call(
-      "content/label",
-      json!({ "content-type": req.content_type, "value": slot_json(&req.value)?, "at": req.at }),
-    )?;
+    let mut body = json!({ "content-type": req.content_type, "value": slot_json(&req.value)?, "at": req.at });
+    with_schemas(&mut body, &req.schemas)?;
+    let result = self.pipe.call("content/label", body)?;
     Ok(LabelResult {
       media_type: optional_string(&result, "media-type"),
     })
@@ -601,6 +602,7 @@ fn decode_json(req: Decode) -> Result<Value, ComponentError> {
   if let Some(options) = req.options {
     body["options"] = options;
   }
+  with_schemas(&mut body, &req.schemas)?;
   // What the registry made of the content it asked for (spec §6.6, ADR 0103), on the repeated request.
   if let Some(embedded) = req.embedded {
     body["embedded"] = answers_json(embedded, |result| {
@@ -639,6 +641,7 @@ fn encode_json(req: Encode) -> Result<Value, ComponentError> {
   if let Some(shape) = req.shape {
     body["shape"] = shape;
   }
+  with_schemas(&mut body, &req.schemas)?;
   if let Some(embedded) = req.embedded {
     body["embedded"] = answers_json(embedded, |result| {
       Ok(json!({ "value": slot_json(&result.value)? }))
@@ -731,6 +734,7 @@ pub fn serve(served: Served<'_>, op: &str, body: &Value) -> Result<Value, Compon
           value: slot(body, "value", op)?,
           options: body.get("options").cloned(),
           embedded,
+          schemas: schemas_of(body, op)?,
         })?;
         Ok(decode_result_json(result))
       }
@@ -748,16 +752,20 @@ pub fn serve(served: Served<'_>, op: &str, body: &Value) -> Result<Value, Compon
           options: body.get("options").cloned(),
           shape: body.get("shape").cloned(),
           embedded,
+          schemas: schemas_of(body, op)?,
         })?;
         encode_result_json(result)
       }
       "compile" => {
-        content.compile(Compile {
+        let result = content.compile(Compile {
           content_type: string(body, "content-type", op)?,
           shape: required(body, "shape", op)?.clone(),
           path: string(body, "path", op)?,
+          schemas: schemas_of(body, op)?,
         })?;
-        Ok(json!({}))
+        let mut answer = json!({});
+        with_schemas(&mut answer, &result.schemas)?;
+        Ok(answer)
       }
       "detect" => {
         let result = content.detect(Detect {
@@ -778,6 +786,7 @@ pub fn serve(served: Served<'_>, op: &str, body: &Value) -> Result<Value, Compon
           content_type: string(body, "content-type", op)?,
           value: slot(body, "value", op)?,
           at: string(body, "at", op)?,
+          schemas: schemas_of(body, op)?,
         })?;
         Ok(match result.media_type {
           Some(media_type) => json!({ "media-type": media_type }),
@@ -1081,6 +1090,31 @@ fn degradations_of(document: &Value) -> Vec<Value> {
     .unwrap_or_default()
 }
 
+/// `schemas` on a content request or `compile`'s result (spec §6.3, ADR 0123), when there are any.
+fn with_schemas(body: &mut Value, schemas: &[SlotValue]) -> Result<(), ComponentError> {
+  if !schemas.is_empty() {
+    body["schemas"] = Value::Array(schemas.iter().map(slot_json).collect::<Result<_, _>>()?);
+  }
+  Ok(())
+}
+
+/// The `schemas` a content request or `compile`'s result carries: none when it has no member, and
+/// `malformed-frame` when one is not a slot value.
+fn schemas_of(body: &Value, op: &str) -> Result<Vec<SlotValue>, ComponentError> {
+  let Some(schemas) = body.get("schemas") else {
+    return Ok(Vec::new());
+  };
+  schemas
+    .as_array()
+    .ok_or_else(|| malformed(op, "'schemas' must be an array"))?
+    .iter()
+    .map(|schema| {
+      serde_json::from_value::<SlotValue>(schema.clone())
+        .map_err(|_| malformed(op, "each of 'schemas' must be a slot value"))
+    })
+    .collect()
+}
+
 fn slot_json(slot: &SlotValue) -> Result<Value, ComponentError> {
   serde_json::to_value(slot).map_err(|err| ComponentError::internal(err.to_string()))
 }
@@ -1297,7 +1331,7 @@ mod tests {
       }))
     }
     fn compile(&self, _req: Compile) -> Result<CompileResult, ComponentError> {
-      Ok(CompileResult {})
+      Ok(CompileResult::default())
     }
     fn detect(&self, _req: Detect) -> Result<DetectResult, ComponentError> {
       Err(ComponentError::operation_unsupported("content/detect"))

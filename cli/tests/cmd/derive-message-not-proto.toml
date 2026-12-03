@@ -1,0 +1,5 @@
+# --message is a .proto file's.
+bin.name = "janus"
+args = ["derive", "cli/tests/cmd/fixtures/asyncapi/order-provider.asyncapi-3.yaml", "--message", "Order"]
+fs.cwd = "../../.."
+status.code = 2

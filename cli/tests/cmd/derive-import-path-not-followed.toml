@@ -1,0 +1,5 @@
+# --import-path is read only for a document whose imports janus derive follows, a .proto file today.
+bin.name = "janus"
+args = ["derive", "cli/tests/cmd/fixtures/asyncapi/order-provider.asyncapi-3.yaml", "-I", "cli/tests/cmd/fixtures"]
+fs.cwd = "../../.."
+status.code = 2

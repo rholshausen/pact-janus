@@ -673,13 +673,14 @@ Schema: [`schemas/v1/content.schema.json`](schemas/v1/content.schema.json).
 
 | Operation | Body → Result |
 |---|---|
-| `content/decode` | `{ content-type, value, options?, embedded? }` → `{ document, degradations?, embedded? }` |
-| `content/encode` | `{ content-type, document, options?, shape?, embedded? }` → `{ value, embedded? }` |
-| `content/compile` | `{ content-type, shape, path }` → `{}` |
+| `content/decode` | `{ content-type, value, options?, schemas?, embedded? }` → `{ document, degradations?, embedded? }` |
+| `content/encode` | `{ content-type, document, options?, schemas?, shape?, embedded? }` → `{ value, embedded? }` |
+| `content/compile` | `{ content-type, shape, path, schemas? }` → `{ schemas? }` |
 | `content/detect` | `{ value, hint? }` → `{ media-type?, confidence? }` |
-| `content/label` | `{ content-type, value, at }` → `{ media-type? }` |
+| `content/label` | `{ content-type, value, at, schemas? }` → `{ media-type? }` |
 
-`value` in `decode` and `encode` is a `SlotValue` (§4): octets in, octets out.
+`value` in `decode` and `encode` is a `SlotValue` (§4): octets in, octets out. `schemas` is what the
+interaction recorded for its slots (§6.3.1).
 
 ### 6.1 Decoding is the bytes boundary
 
@@ -761,6 +762,30 @@ type names, or chooses one no part holds and labels the slot with it, and gives 
 `Content-Disposition` one of `form-data`. The order between differently named parts is not part of the
 document.
 
+The project also releases a declared component, `protobuf` (`janus-protobuf.wasm`, built from
+`components/protobuf/`), for `application/protobuf`, `application/x-protobuf` and
+`application/vnd.google.protobuf` ([ADR 0123](../../decisions/0123-a-protobuf-body-is-read-by-a-declared-component-with-the-descriptors-the-consumers-contract-records.md)).
+It is not built in: it reads `.proto` files from its `fs` grant (§10.4), each granted directory an import
+root, unless a request carries `schemas` (§6.3.1). The content type's `message` parameter names the message,
+fully qualified, with or without a leading dot (`application/protobuf; message=.acme.Order`); a type with no
+`message` does not decode. Its document is the proto3 JSON mapping, with these differences:
+
+- a member per field, named as the `.proto` names it, in declaration order, not by `json_name`;
+- a field with no presence (a proto3 scalar, enum, `repeated` or `map` field) is always a member, holding
+  its default when the wire omits it, and a field with presence (a message field, an `optional` one, a
+  `oneof` member) is a member only when it is set: the declared degradation `presence-implicit`;
+- a 64-bit integer is a number, and a `float` is written at its own shortest precision. `bytes` is base64
+  text, since only a whole slot crosses the pipe as octets;
+- an enum is its value's name, or its number when unnamed; a `map` is an object keyed by the key's text,
+  in key order; non-finite floats are `"NaN"`, `"Infinity"` and `"-Infinity"`; a well-known type takes
+  its JSON mapping;
+- a field the descriptors do not name is dropped, and the decode reports the degradation `unknown-fields`.
+
+Its `encode` writes a map's entries in key order, and a field with no presence that holds its default not
+at all. Its `compile` refuses an unknown message, and an object member naming no field, at its path; and
+answers, as `schemas`, the descriptor set of the message's file and its imports, without source info, when
+it read them from its grant.
+
 ### 6.2 Encoding is how variants become traffic
 
 `encode` is decode's inverse, and it exists because a consumer test must *produce* bodies: each selected
@@ -812,7 +837,7 @@ and its first `content-types` entry matching that type is the one whose substitu
 
 `compile` is asked for each declared slot's shape when the interaction arrives, and before a
 verification starts, of the component that handles the slot, in-tree or declared. Success is its
-whole answer. It MAY fail when the component cannot carry the shape under this content type at all,
+whole answer, with the schemas it read the slot with (§6.3.1). It MAY fail when the component cannot carry the shape under this content type at all,
 and the engine reports `component-unavailable` with `reason: compile-failed`, carrying the
 component's error. This lets a component that claims a family of types decline the members it cannot
 write: the built-in `text` component claims `text/*` and refuses a shape that admits no string, so a
@@ -825,6 +850,31 @@ variant, checked every variant against the unpinned shape, so a variant could pa
 own plan failed it (Phase 9 finding 21). `compile`'s `fragment` and `grammar-version` are deprecated,
 and an engine ignores them. Decoding is not a plan step either: the component decodes a slot before
 the plan runs, and the plan resolves the document.
+
+#### 6.3.1 Recording what a slot was read with
+
+Some content cannot be read from its octets alone. A protobuf message's field names are in the
+descriptors compiled from a `.proto`, not on the wire, and an Avro record is unreadable without the
+schema it was written with. Whose schema reads a slot is a contract question: a verifier that read a
+provider's octets with the provider's own descriptors would fail a field renamed at its number, which
+breaks nothing, and pass one moved to another number, which breaks the consumer. So the consumer's
+schemas are recorded with its interaction
+([ADR 0123](../../decisions/0123-a-protobuf-body-is-read-by-a-declared-component-with-the-descriptors-the-consumers-contract-records.md)):
+
+- **`compile` MAY answer `schemas`**, an array of `SlotValue`s: what the component needs to read the
+  slot as the interaction declares it. Its first `compile`, at `add-interaction`, is given none.
+- **The engine records them** in the contract (contract-file spec §5.7): each once, by the SHA-256 of
+  its octets, the interaction naming the digests.
+- **Every later content request for one of the interaction's slots carries them** as `schemas`:
+  `decode`, `encode`, `compile` and `label`, in the consumer's session, in a mock's replies and in a
+  verification of the contract, and for content embedded in those slots (§6.6). They are the base64
+  octets, in the order of their digests, the form the contract stores them in, wherever they came from.
+- **A component given `schemas` reads with them** and not with its grants, and its `compile` answers
+  none. So a verifier needs nothing the consumer had: the contract carries it.
+
+A slot no interaction declares, such as an arrival labelled with a type nothing declared, has no
+`compile` and no recorded schemas; a component reads it with its grants. A component that answers no
+`schemas` records nothing, and every contract written before this section reads as it did.
 
 ### 6.4 Declaring degradations
 
@@ -1728,6 +1778,8 @@ A `file` reference is resolved against the configuration file's directory by the
 §7.1), so the engine receives an absolute path. A `subprocess` source's `cwd` is resolved against it
 too, and is that directory when the source names none, so a path among its `args` means the same from
 wherever a run starts ([ADR 0108](../../decisions/0108-a-subprocess-component-is-a-program-and-its-arguments-and-its-process-is-the-unit-of-recreation.md)).
+So is each `fs` grant's `path` (§10.4), such as the directory of `.proto` files a protobuf component
+compiles ([ADR 0123](../../decisions/0123-a-protobuf-body-is-read-by-a-declared-component-with-the-descriptors-the-consumers-contract-records.md)).
 A `digest` on a `file` source is the SHA-256 of the file's bytes and is checked before instantiation
 exactly as an OCI manifest digest is (§10.3). Where this configuration file lives and how it merges with the rest
 of a project's configuration is design 2.7's business — it shares a file with hook configuration — and
@@ -1877,7 +1929,7 @@ Grants are deny-by-default and per component:
 | Grant | Meaning |
 |---|---|
 | `env` | environment variable names the component may read (never a wildcard in v1) |
-| `fs` | directories preopened for it, each with `read` or `read-write` |
+| `fs` | directories preopened for it, each with `read` or `read-write`, each at the path it names, which the handshake's `grants` repeats |
 | `network` | whether outbound sockets are granted at all |
 
 An engine MUST NOT grant what a declaration does not list, MUST fail the load when a component's

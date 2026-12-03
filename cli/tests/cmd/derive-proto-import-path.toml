@@ -1,0 +1,5 @@
+# An import found only through --import-path (-I), before the file's own directory (ADR 0123).
+bin.name = "janus"
+args = ["derive", "components/protobuf/tests/fixtures/imports/shipment.proto", "--provider", "shipping",
+        "--message", "janus.test.Shipment", "-I", "components/protobuf/tests/fixtures/orders"]
+fs.cwd = "../../.."

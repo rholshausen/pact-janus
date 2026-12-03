@@ -1,0 +1,73 @@
+{
+  "name": "protobuf/decode",
+  "component": "protobuf",
+  "interface": "content",
+  "calls": [
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "application/protobuf; message=.janus.test.Order",
+        "value": {
+          "content": "CgNvLTEQ4gk6AwABAkABSgUKAWEQA1IGCgFiEgEyUgYKAWESATFyB2ZyYWdpbGU=",
+          "encoded": "base64"
+        },
+        "schemas": [
+          {
+            "content": "Cv8BCh9nb29nbGUvcHJvdG9idWYvdGltZXN0YW1wLnByb3RvEg9nb29nbGUucHJvdG9idWYiOwoJVGltZXN0YW1wEhgKB3NlY29uZHMYASABKANSB3NlY29uZHMSFAoFbmFub3MYAiABKAVSBW5hbm9zQoUBChNjb20uZ29vZ2xlLnByb3RvYnVmQg5UaW1lc3RhbXBQcm90b1ABWjJnb29nbGUuZ29sYW5nLm9yZy9wcm90b2J1Zi90eXBlcy9rbm93bi90aW1lc3RhbXBwYvgBAaICA0dQQqoCHkdvb2dsZS5Qcm90b2J1Zi5XZWxsS25vd25UeXBlc2IGcHJvdG8zCsQHCgxvcmRlcnMucHJvdG8SCmphbnVzLnRlc3QaH2dvb2dsZS9wcm90b2J1Zi90aW1lc3RhbXAucHJvdG8i/AUKBU9yZGVyEg4KAmlkGAEgASgJUgJpZBIfCgt0b3RhbF9jZW50cxgCIAEoA1IKdG90YWxDZW50cxIaCghxdWFudGl0eRgDIAEoDVIIcXVhbnRpdHkSFgoGd2VpZ2h0GAQgASgBUgZ3ZWlnaHQSGgoIZGlzY291bnQYBSABKAJSCGRpc2NvdW50EhIKBGdpZnQYBiABKAhSBGdpZnQSHAoJc2lnbmF0dXJlGAcgASgMUglzaWduYXR1cmUSMAoGc3RhdHVzGAggASgOMhguamFudXMudGVzdC5PcmRlci5TdGF0dXNSBnN0YXR1cxImCgVsaW5lcxgJIAMoCzIQLmphbnVzLnRlc3QuTGluZVIFbGluZXMSNQoGbGFiZWxzGAogAygLMh0uamFudXMudGVzdC5PcmRlci5MYWJlbHNFbnRyeVIGbGFiZWxzEjAKCGN1c3RvbWVyGAsgASgLMhQuamFudXMudGVzdC5DdXN0b21lclIIY3VzdG9tZXISFAoEY2FyZBgMIAEoCUgAUgRjYXJkEhoKB2ludm9pY2UYDSABKAlIAFIHaW52b2ljZRIXCgRub3RlGA4gASgJSAFSBG5vdGWIAQESMgoGcGxhY2VkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcFIGcGxhY2VkEjwKCWJ5X251bWJlchgQIAMoCzIfLmphbnVzLnRlc3QuT3JkZXIuQnlOdW1iZXJFbnRyeVIIYnlOdW1iZXIaOQoLTGFiZWxzRW50cnkSEAoDa2V5GAEgASgJUgNrZXkSFAoFdmFsdWUYAiABKAlSBXZhbHVlOgI4ARpNCg1CeU51bWJlckVudHJ5EhAKA2tleRgBIAEoBVIDa2V5EiYKBXZhbHVlGAIgASgLMhAuamFudXMudGVzdC5MaW5lUgV2YWx1ZToCOAEiIgoGU3RhdHVzEgsKB1BFTkRJTkcQABILCgdTSElQUEVEEAFCCQoHcGF5bWVudEIHCgVfbm90ZSIuCgRMaW5lEhAKA3NrdRgBIAEoCVIDc2t1EhQKBWNvdW50GAIgASgRUgVjb3VudCJQCghDdXN0b21lchISCgRuYW1lGAEgASgJUgRuYW1lEjAKCHJlZmVycmVyGAIgASgLMhQuamFudXMudGVzdC5DdXN0b21lclIIcmVmZXJyZXJiBnByb3RvMw==",
+            "encoded": "base64"
+          }
+        ]
+      },
+      "expect": {
+        "ok": {
+          "document": {
+            "id": "o-1",
+            "total_cents": 1250,
+            "quantity": 0,
+            "weight": 0.0,
+            "discount": 0.0,
+            "gift": false,
+            "signature": "AAEC",
+            "status": "SHIPPED",
+            "lines": [
+              {
+                "sku": "a",
+                "count": -2
+              }
+            ],
+            "labels": {
+              "a": "1",
+              "b": "2"
+            },
+            "note": "fragile",
+            "by_number": {}
+          }
+        }
+      }
+    },
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "application/x-protobuf; message=janus.test.Line",
+        "value": {
+          "content": "",
+          "encoded": "base64"
+        },
+        "schemas": [
+          {
+            "content": "Cv8BCh9nb29nbGUvcHJvdG9idWYvdGltZXN0YW1wLnByb3RvEg9nb29nbGUucHJvdG9idWYiOwoJVGltZXN0YW1wEhgKB3NlY29uZHMYASABKANSB3NlY29uZHMSFAoFbmFub3MYAiABKAVSBW5hbm9zQoUBChNjb20uZ29vZ2xlLnByb3RvYnVmQg5UaW1lc3RhbXBQcm90b1ABWjJnb29nbGUuZ29sYW5nLm9yZy9wcm90b2J1Zi90eXBlcy9rbm93bi90aW1lc3RhbXBwYvgBAaICA0dQQqoCHkdvb2dsZS5Qcm90b2J1Zi5XZWxsS25vd25UeXBlc2IGcHJvdG8zCsQHCgxvcmRlcnMucHJvdG8SCmphbnVzLnRlc3QaH2dvb2dsZS9wcm90b2J1Zi90aW1lc3RhbXAucHJvdG8i/AUKBU9yZGVyEg4KAmlkGAEgASgJUgJpZBIfCgt0b3RhbF9jZW50cxgCIAEoA1IKdG90YWxDZW50cxIaCghxdWFudGl0eRgDIAEoDVIIcXVhbnRpdHkSFgoGd2VpZ2h0GAQgASgBUgZ3ZWlnaHQSGgoIZGlzY291bnQYBSABKAJSCGRpc2NvdW50EhIKBGdpZnQYBiABKAhSBGdpZnQSHAoJc2lnbmF0dXJlGAcgASgMUglzaWduYXR1cmUSMAoGc3RhdHVzGAggASgOMhguamFudXMudGVzdC5PcmRlci5TdGF0dXNSBnN0YXR1cxImCgVsaW5lcxgJIAMoCzIQLmphbnVzLnRlc3QuTGluZVIFbGluZXMSNQoGbGFiZWxzGAogAygLMh0uamFudXMudGVzdC5PcmRlci5MYWJlbHNFbnRyeVIGbGFiZWxzEjAKCGN1c3RvbWVyGAsgASgLMhQuamFudXMudGVzdC5DdXN0b21lclIIY3VzdG9tZXISFAoEY2FyZBgMIAEoCUgAUgRjYXJkEhoKB2ludm9pY2UYDSABKAlIAFIHaW52b2ljZRIXCgRub3RlGA4gASgJSAFSBG5vdGWIAQESMgoGcGxhY2VkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcFIGcGxhY2VkEjwKCWJ5X251bWJlchgQIAMoCzIfLmphbnVzLnRlc3QuT3JkZXIuQnlOdW1iZXJFbnRyeVIIYnlOdW1iZXIaOQoLTGFiZWxzRW50cnkSEAoDa2V5GAEgASgJUgNrZXkSFAoFdmFsdWUYAiABKAlSBXZhbHVlOgI4ARpNCg1CeU51bWJlckVudHJ5EhAKA2tleRgBIAEoBVIDa2V5EiYKBXZhbHVlGAIgASgLMhAuamFudXMudGVzdC5MaW5lUgV2YWx1ZToCOAEiIgoGU3RhdHVzEgsKB1BFTkRJTkcQABILCgdTSElQUEVEEAFCCQoHcGF5bWVudEIHCgVfbm90ZSIuCgRMaW5lEhAKA3NrdRgBIAEoCVIDc2t1EhQKBWNvdW50GAIgASgRUgVjb3VudCJQCghDdXN0b21lchISCgRuYW1lGAEgASgJUgRuYW1lEjAKCHJlZmVycmVyGAIgASgLMhQuamFudXMudGVzdC5DdXN0b21lclIIcmVmZXJyZXJiBnByb3RvMw==",
+            "encoded": "base64"
+          }
+        ]
+      },
+      "expect": {
+        "ok": {
+          "document": {
+            "sku": "",
+            "count": 0
+          }
+        }
+      }
+    }
+  ]
+}

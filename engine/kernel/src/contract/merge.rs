@@ -75,12 +75,36 @@ pub fn merge(existing: Contract, new: Contract) -> Result<Contract, Conflict> {
     new.plugin_configurations.clone(),
     &interactions,
   );
+  let content_schemas = merge_schemas(
+    existing.content_schemas,
+    new.content_schemas.clone(),
+    &interactions,
+  );
   Ok(Contract {
     interactions,
     plugin_configurations,
+    content_schemas,
     metadata,
     ..new
   })
+}
+
+/// Both contracts' content schemas, less any no interaction names (ADR 0123). A key is its value's
+/// digest, so one key has one value whichever contract it came from.
+fn merge_schemas(
+  existing: Option<BTreeMap<String, super::SlotValue>>,
+  new: Option<BTreeMap<String, super::SlotValue>>,
+  interactions: &[Interaction],
+) -> Option<BTreeMap<String, super::SlotValue>> {
+  let mut merged = existing.unwrap_or_default();
+  merged.extend(new.unwrap_or_default());
+  merged.retain(|digest, _| {
+    interactions
+      .iter()
+      .flat_map(|interaction| interaction.content_schemas.iter().flatten())
+      .any(|named| named == digest)
+  });
+  (!merged.is_empty()).then_some(merged)
 }
 
 /// Both contracts' plugin configurations, less any no interaction names (ADR 0115 decision 3). A key is
@@ -155,6 +179,7 @@ mod tests {
         variants: vec![],
         report: BTreeMap::new(),
       },
+      content_schemas: None,
     }
   }
 
@@ -171,6 +196,7 @@ mod tests {
       interactions,
       plugin_configurations: None,
       metadata: None,
+      content_schemas: None,
     }
   }
 
@@ -307,6 +333,50 @@ mod tests {
         .collect::<Vec<_>>(),
       vec!["sha256:aa", "sha256:bb"]
     );
+    let other = merge(b, a).unwrap();
+    assert_eq!(write_canonical(&one).unwrap(), write_canonical(&other).unwrap());
+  }
+
+  /// ADR 0123 decision 2: content schemas merge as plugin configurations do, keyed by their digest.
+  #[test]
+  fn merging_keeps_each_content_schema_an_interaction_names() {
+    let schema = |text: &str| crate::contract::SlotValue {
+      content: json!(text),
+      encoded: None,
+      content_type: None,
+    };
+    let stored = |texts: &[&str]| {
+      Some(crate::contract::schemas::keyed(
+        &texts.iter().map(|text| schema(text)).collect::<Vec<_>>(),
+      ))
+    };
+    let digest = |text: &str| crate::contract::schemas::digest(&schema(text)).unwrap();
+    let naming = |description: &str, text: &str| Interaction {
+      content_schemas: Some(vec![digest(text)]),
+      ..interaction(description, None, 200)
+    };
+    let a = Contract {
+      content_schemas: stored(&["one", "unnamed"]),
+      ..contract("web", vec![naming("a", "one")])
+    };
+    let b = Contract {
+      content_schemas: stored(&["two"]),
+      ..contract("web", vec![naming("b", "two")])
+    };
+    let one = merge(a.clone(), b.clone()).unwrap();
+    let mut expected = vec![digest("one"), digest("two")];
+    expected.sort();
+    assert_eq!(
+      one
+        .content_schemas
+        .as_ref()
+        .unwrap()
+        .keys()
+        .cloned()
+        .collect::<Vec<_>>(),
+      expected
+    );
+    assert!(crate::contract::schemas::check(&one).is_empty());
     let other = merge(b, a).unwrap();
     assert_eq!(write_canonical(&one).unwrap(), write_canonical(&other).unwrap());
   }

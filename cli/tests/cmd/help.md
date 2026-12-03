@@ -321,19 +321,25 @@ carry
 Usage: janus derive [OPTIONS] <DOCUMENT>
 
 Arguments:
-  <DOCUMENT>  The OpenAPI 3.0 or 3.1 document, or the AsyncAPI 2.x or 3.0 one, as JSON or YAML
+  <DOCUMENT>  The OpenAPI 3.0 or 3.1 document, or the AsyncAPI 2.x or 3.0 one, as JSON or YAML; or a
+              .proto file
 
 Options:
-      --provider <NAME>   The provider the shape is about. Without it, the document's info.title
-      --base-path <PATH>  The path consumers' requests put before each of an OpenAPI document's
-                          paths. Without it, the path of the servers that apply, when they agree
-      --assume-non-empty  Write an array that states no minItems as never empty, instead of as
-                          possibly empty
-      --write <FILE>      Write the shape to this file instead of standard output
-      --quiet             Do not print the losses
-      --output <FORMAT>   text prints the shape, and the losses on standard error; json prints one
-                          document holding both [default: text] [possible values: text, json]
-  -h, --help              Print help
+      --provider <NAME>    The provider the shape is about. Without it, the document's info.title; a
+                           .proto file needs it
+      --message <NAME>     A message the application sends, by its full name, from a .proto file: an
+                           entry for each
+  -I, --import-path <DIR>  A directory the document's imports are found in, before the document's
+                           own directory. Only a .proto file's imports are followed
+      --base-path <PATH>   The path consumers' requests put before each of an OpenAPI document's
+                           paths. Without it, the path of the servers that apply, when they agree
+      --assume-non-empty   Write an array that states no minItems, or a .proto file's repeated field
+                           or map, as never empty, instead of as possibly empty
+      --write <FILE>       Write the shape to this file instead of standard output
+      --quiet              Do not print the losses
+      --output <FORMAT>    text prints the shape, and the losses on standard error; json prints one
+                           document holding both [default: text] [possible values: text, json]
+  -h, --help               Print help
 
 Global options:
   -l, --log-level <LEVEL>  How much to log on standard error. Without it, RUST_LOG is read; the
@@ -349,12 +355,15 @@ From an AsyncAPI 2.x or 3.0 document: one entry per message the application send
 answers a request with, each selected by the values the message, or the request, fixes on a header
 or a payload member. Only a JSON body is derived.
 
+From a .proto file: one entry per message --message names, each selected by the message type its
+metadata's contentType names, its body the document the protobuf component decodes the message to.
+
 The losses, each with a code: additional-properties-dropped, all-of-union, base-path-ambiguous,
 body-not-json, bounds-dropped, cardinality-assumed, cardinality-unstated, closed-object,
 content-type-unstated, default-response, discriminator-unbound, external-reference, format-dropped,
-header-serialised, pattern-unreadable, recursive-schema, reference-unresolved, reply-unresolved,
-response-unreadable, schema-format-unread, schema-too-deep, selector-ambiguous, selector-empty,
-unconstrained-object, undiscriminated-union, untyped-schema.
+header-serialised, oneof-unexclusive, pattern-unreadable, recursion-cut, recursive-schema,
+reference-unresolved, reply-unresolved, response-unreadable, schema-format-unread, schema-too-deep,
+selector-ambiguous, selector-empty, unconstrained-object, undiscriminated-union, untyped-schema.
 
 Exit status: 0 the shape was written, whatever it lost; 2 the document could not be read or is not
 one janus derive reads.

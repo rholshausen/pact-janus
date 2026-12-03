@@ -1,0 +1,5 @@
+error: components/protobuf/tests/fixtures/orders/orders.proto does not name the provider; name it with '--provider <NAME>'
+
+Usage: janus derive [OPTIONS] <DOCUMENT>
+
+For more information, try '--help'.

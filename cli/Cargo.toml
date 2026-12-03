@@ -34,6 +34,9 @@ pact_janus_component_multipart = { path = "../engine/component-multipart" }
 # filesystem for `verifier.janus.yaml`, a process for `exec` hooks, a socket for `http` ones.
 pact_janus_hooks_host = { path = "../engine/hooks-host" }
 pact_janus_component_oauth2 = { path = "../engine/component-oauth2" }
+# `janus derive` from a `.proto` (ADR 0123): the protobuf component's own mapping, so a derived shape
+# describes the document that component decodes. Its library, not the component: no engine loads it.
+pact_janus_component_protobuf = { path = "../components/protobuf" }
 # The WASM loader (plan task 8.1): out-of-tree components a project declares, hosted by the native
 # embeddings — both `janus` and `janus-engine` — and by nothing else (ADR 0013).
 pact_janus_component_host = { path = "../engine/component-host" }

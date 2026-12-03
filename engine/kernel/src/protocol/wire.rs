@@ -181,6 +181,7 @@ fn decode_outcome(
       value: slot.clone(),
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     }) {
       Ok(result) => SlotDecode {
         document: result.document,
@@ -250,6 +251,7 @@ pub(crate) fn recorded_slot(
     value: slot.clone(),
     options: None,
     embedded: None,
+    schemas: Vec::new(),
   }) {
     Ok(result) => (result.document, None),
     Err(error) => (
@@ -342,6 +344,7 @@ pub(crate) fn encode_slot(
       options: None,
       shape: shape.cloned(),
       embedded: None,
+      schemas: Vec::new(),
     }) {
       Ok(result) => result.value,
       Err(error) => {
@@ -361,6 +364,7 @@ pub(crate) fn encode_slot(
       options: None,
       shape: shape.cloned(),
       embedded: None,
+      schemas: Vec::new(),
     }) {
       Ok(result) => result.value,
       Err(_) => plain_slot(value),

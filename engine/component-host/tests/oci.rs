@@ -81,6 +81,7 @@ fn load_and_decode(loader: &WasmLoader, declaration: &ComponentDeclaration) -> V
       },
       options: None,
       embedded: None,
+      schemas: Vec::new(),
     })
     .unwrap()
     .document

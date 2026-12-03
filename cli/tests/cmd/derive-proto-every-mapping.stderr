@@ -1,0 +1,17 @@
+
+LOSSY — the shape admits more than the document says, or claims what it did not
+  recursion-cut at .janus.test.Customer.referrer
+      the message .janus.test.Customer contains itself here, so from here any value is admitted
+      -> in send .janus.test.Order
+  cardinality-assumed at .janus.test.Order.by_number
+      a protobuf map may be empty, and --assume-non-empty writes it as never empty
+      -> in send .janus.test.Order
+  cardinality-assumed at .janus.test.Order.labels
+      a protobuf map may be empty, and --assume-non-empty writes it as never empty
+      -> in send .janus.test.Order
+  cardinality-assumed at .janus.test.Order.lines
+      a protobuf repeated field may be empty, and --assume-non-empty writes it as never empty
+      -> in send .janus.test.Order
+  oneof-unexclusive at .janus.test.Order.payment
+      a shape cannot say that at most one of the fields of oneof 'payment' is set, so each is optional and any number of them are admitted
+      -> in send .janus.test.Order

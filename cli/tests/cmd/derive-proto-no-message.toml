@@ -1,0 +1,5 @@
+# A .proto says which messages exist, not which ones the application sends.
+bin.name = "janus"
+args = ["derive", "components/protobuf/tests/fixtures/orders/orders.proto", "--provider", "orders"]
+fs.cwd = "../../.."
+status.code = 2

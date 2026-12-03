@@ -136,7 +136,7 @@ impl ContentComponent for TextContent {
         ),
       ));
     }
-    Ok(CompileResult {})
+    Ok(CompileResult::default())
   }
 
   /// Any UTF-8 is plausibly text, so recognising it would claim every body: detection is left to

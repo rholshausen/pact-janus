@@ -33,6 +33,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
     "content-types",
     "requires",
     "plugins",
+    "content-schemas",
     "redacted",
     "policy",
     "selection"
@@ -94,6 +95,13 @@ public class Interaction {
     @JsonProperty("plugins")
     @JsonPropertyDescription("The pact plugins the interaction was configured with (spec.md \u00a77.1, ADR 0115), sorted by name. Absent when there were none.")
     private List<InteractionPlugin> plugins;
+    /**
+     * The digests of the schemas its slots' content components read them with, which the contract's 'content-schemas' stores (spec.md §5.7, ADR 0123), sorted. Every content request for one of its slots is given them. Absent when there were none.
+     * 
+     */
+    @JsonProperty("content-schemas")
+    @JsonPropertyDescription("The digests of the schemas its slots' content components read them with, which the contract's 'content-schemas' stores (spec.md \u00a75.7, ADR 0123), sorted. Every content request for one of its slots is given them. Absent when there were none.")
+    private List<java.lang.String> contentSchemas;
     /**
      * The members whose values the writer replaced by a placeholder because they carry credentials (spec.md §5.6, ADR 0074), as paths: a part, a slot, then member names ('request.headers.authorization'). Sorted. Absent when there were none.
      * 
@@ -260,6 +268,24 @@ public class Interaction {
     }
 
     /**
+     * The digests of the schemas its slots' content components read them with, which the contract's 'content-schemas' stores (spec.md §5.7, ADR 0123), sorted. Every content request for one of its slots is given them. Absent when there were none.
+     * 
+     */
+    @JsonProperty("content-schemas")
+    public List<java.lang.String> getContentSchemas() {
+        return contentSchemas;
+    }
+
+    /**
+     * The digests of the schemas its slots' content components read them with, which the contract's 'content-schemas' stores (spec.md §5.7, ADR 0123), sorted. Every content request for one of its slots is given them. Absent when there were none.
+     * 
+     */
+    @JsonProperty("content-schemas")
+    public void setContentSchemas(List<java.lang.String> contentSchemas) {
+        this.contentSchemas = contentSchemas;
+    }
+
+    /**
      * The members whose values the writer replaced by a placeholder because they carry credentials (spec.md §5.6, ADR 0074), as paths: a part, a slot, then member names ('request.headers.authorization'). Sorted. Absent when there were none.
      * 
      */
@@ -361,6 +387,10 @@ public class Interaction {
         sb.append('=');
         sb.append(((this.plugins == null)?"<null>":this.plugins));
         sb.append(',');
+        sb.append("contentSchemas");
+        sb.append('=');
+        sb.append(((this.contentSchemas == null)?"<null>":this.contentSchemas));
+        sb.append(',');
         sb.append("redacted");
         sb.append('=');
         sb.append(((this.redacted == null)?"<null>":this.redacted));
@@ -388,15 +418,16 @@ public class Interaction {
     @Override
     public int hashCode() {
         int result = 1;
-        result = ((result* 31)+((this.selection == null)? 0 :this.selection.hashCode()));
         result = ((result* 31)+((this.redacted == null)? 0 :this.redacted.hashCode()));
         result = ((result* 31)+((this.plugins == null)? 0 :this.plugins.hashCode()));
-        result = ((result* 31)+((this.parts == null)? 0 :this.parts.hashCode()));
         result = ((result* 31)+((this.description == null)? 0 :this.description.hashCode()));
         result = ((result* 31)+((this.transport == null)? 0 :this.transport.hashCode()));
+        result = ((result* 31)+((this.contentSchemas == null)? 0 :this.contentSchemas.hashCode()));
+        result = ((result* 31)+((this.states == null)? 0 :this.states.hashCode()));
+        result = ((result* 31)+((this.selection == null)? 0 :this.selection.hashCode()));
+        result = ((result* 31)+((this.parts == null)? 0 :this.parts.hashCode()));
         result = ((result* 31)+((this.additionalProperties == null)? 0 :this.additionalProperties.hashCode()));
         result = ((result* 31)+((this.contentTypes == null)? 0 :this.contentTypes.hashCode()));
-        result = ((result* 31)+((this.states == null)? 0 :this.states.hashCode()));
         result = ((result* 31)+((this.requires == null)? 0 :this.requires.hashCode()));
         result = ((result* 31)+((this.policy == null)? 0 :this.policy.hashCode()));
         return result;
@@ -411,7 +442,7 @@ public class Interaction {
             return false;
         }
         Interaction rhs = ((Interaction) other);
-        return ((((((((((((this.selection == rhs.selection)||((this.selection!= null)&&this.selection.equals(rhs.selection)))&&((this.redacted == rhs.redacted)||((this.redacted!= null)&&this.redacted.equals(rhs.redacted))))&&((this.plugins == rhs.plugins)||((this.plugins!= null)&&this.plugins.equals(rhs.plugins))))&&((this.parts == rhs.parts)||((this.parts!= null)&&this.parts.equals(rhs.parts))))&&((this.description == rhs.description)||((this.description!= null)&&this.description.equals(rhs.description))))&&((this.transport == rhs.transport)||((this.transport!= null)&&this.transport.equals(rhs.transport))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.contentTypes == rhs.contentTypes)||((this.contentTypes!= null)&&this.contentTypes.equals(rhs.contentTypes))))&&((this.states == rhs.states)||((this.states!= null)&&this.states.equals(rhs.states))))&&((this.requires == rhs.requires)||((this.requires!= null)&&this.requires.equals(rhs.requires))))&&((this.policy == rhs.policy)||((this.policy!= null)&&this.policy.equals(rhs.policy))));
+        return (((((((((((((this.redacted == rhs.redacted)||((this.redacted!= null)&&this.redacted.equals(rhs.redacted)))&&((this.plugins == rhs.plugins)||((this.plugins!= null)&&this.plugins.equals(rhs.plugins))))&&((this.description == rhs.description)||((this.description!= null)&&this.description.equals(rhs.description))))&&((this.transport == rhs.transport)||((this.transport!= null)&&this.transport.equals(rhs.transport))))&&((this.contentSchemas == rhs.contentSchemas)||((this.contentSchemas!= null)&&this.contentSchemas.equals(rhs.contentSchemas))))&&((this.states == rhs.states)||((this.states!= null)&&this.states.equals(rhs.states))))&&((this.selection == rhs.selection)||((this.selection!= null)&&this.selection.equals(rhs.selection))))&&((this.parts == rhs.parts)||((this.parts!= null)&&this.parts.equals(rhs.parts))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.contentTypes == rhs.contentTypes)||((this.contentTypes!= null)&&this.contentTypes.equals(rhs.contentTypes))))&&((this.requires == rhs.requires)||((this.requires!= null)&&this.requires.equals(rhs.requires))))&&((this.policy == rhs.policy)||((this.policy!= null)&&this.policy.equals(rhs.policy))));
     }
 
 }
