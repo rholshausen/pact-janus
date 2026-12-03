@@ -229,27 +229,27 @@ fn decide_conversation(mut send: impl FnMut(Value) -> Value) -> Vec<Value> {
 /// What `janus check` answers: the kernel in this process, with the JSON content component and the
 /// HTTP component, transport and matchers both, as `janus` registers them.
 fn decided_natively() -> Vec<Value> {
-  use pact_janus_component_http::{HttpTransport, status};
-  use pact_janus_kernel::component::TransportComponent;
-  use std::sync::Arc;
-
-  let transports = std::collections::HashMap::from([(
-    "http".to_string(),
-    Arc::new(HttpTransport::new()) as Arc<dyn TransportComponent>,
-  )]);
-  let mut engine = pact_janus_kernel::protocol::Engine::with_components(
-    transports,
-    Some(Arc::new(pact_janus_component_json::JsonContent::new())),
-  );
-  engine.register_matcher(
-    status::NAME,
-    "1.0.0",
-    status::ACTIONS,
-    Arc::new(status::HttpMatcher::new()),
-  );
+  let mut engine = native_engine();
   decide_conversation(|frame| {
     serde_json::from_slice(&engine.dispatch(&serde_json::to_vec(&frame).unwrap())).expect("a frame")
   })
+}
+
+/// The built-ins a conversation's `engine/hello` listed (ADR 0122 decision 5).
+fn in_tree_listed(conversation: &[Value]) -> Value {
+  conversation[0]["ok"]["capabilities"]["components"]["in-tree"].clone()
+}
+
+/// A conversation without the built-ins its `engine/hello` listed: the artifact has no HTTP transport,
+/// and says so there, and answers everything else as the native engine does.
+fn without_in_tree(mut conversation: Vec<Value>) -> Vec<Value> {
+  if let Some(components) = conversation[0]
+    .pointer_mut("/ok/capabilities/components")
+    .and_then(Value::as_object_mut)
+  {
+    components.remove("in-tree");
+  }
+  conversation
 }
 
 fn reason_codes(decided: &Value) -> Vec<&str> {
@@ -274,7 +274,20 @@ fn under_the_wasmtime_crate_it_decides_as_the_native_engine_does() {
     serde_json::from_slice(&response).expect("the answer is a frame")
   });
   let native = decided_natively();
-  assert_eq!(answers, native);
+  assert_eq!(
+    in_tree_listed(&answers),
+    json!([
+      { "name": "form", "version": "1.0.0", "interfaces": ["content"] },
+      { "name": "http", "version": "1.0.0", "interfaces": ["matcher"] },
+      { "name": "json", "version": "1.0.0", "interfaces": ["content"] },
+      { "name": "multipart", "version": "1.0.0", "interfaces": ["content"] },
+      { "name": "pact", "version": "1.0.0", "interfaces": ["matcher"] },
+      { "name": "text", "version": "1.0.0", "interfaces": ["content"] },
+      { "name": "xml", "version": "1.0.0", "interfaces": ["content"] }
+    ]),
+    "the artifact's built-ins, each as its handshake declares it, its HTTP component a matcher alone (ADR 0122)"
+  );
+  assert_eq!(without_in_tree(answers.clone()), without_in_tree(native));
 
   // And the conversation decides what it was written to: the exemption silences its finding until
   // the day after it lapses, with no document changing (broker notes §4).
@@ -448,24 +461,15 @@ fn record_conversation(answers: &[(&str, Value)], mut send: impl FnMut(Value) ->
 /// What `janus-engine` answers: the kernel in this process, with the HTTP component's transport and
 /// matchers and the JSON content component.
 fn native_engine() -> pact_janus_kernel::protocol::Engine {
-  use pact_janus_component_http::{HttpTransport, status};
-  use pact_janus_kernel::component::TransportComponent;
-  use std::sync::Arc;
-
-  let transports = std::collections::HashMap::from([(
-    "http".to_string(),
-    Arc::new(HttpTransport::new()) as Arc<dyn TransportComponent>,
-  )]);
-  let mut engine = pact_janus_kernel::protocol::Engine::with_components(
-    transports,
-    Some(Arc::new(pact_janus_component_json::JsonContent::new())),
-  );
-  engine.register_matcher(
-    status::NAME,
-    "1.0.0",
-    status::ACTIONS,
-    Arc::new(status::HttpMatcher::new()),
-  );
+  let mut engine = pact_janus_kernel::protocol::Engine::new();
+  for component in [
+    pact_janus_component_http::component(),
+    pact_janus_component_json::component(),
+  ] {
+    engine
+      .register_component(component)
+      .expect("a built-in's handshake is valid");
+  }
   engine
 }
 
@@ -487,7 +491,7 @@ fn under_the_wasmtime_crate_it_records_a_provider_shape_as_the_native_engine_doe
   let native = record_conversation(&answers, |frame| {
     serde_json::from_slice(&engine.dispatch(&serde_json::to_vec(&frame).unwrap())).expect("a frame")
   });
-  assert_eq!(recorded, native);
+  assert_eq!(without_in_tree(recorded.clone()), without_in_tree(native));
 
   // And the shape is what S4.1 records: the order and the error document apart, by status, the
   // cookie a credential whose value went nowhere.

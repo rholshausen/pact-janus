@@ -17,7 +17,6 @@ use pact_janus_kernel::component::{
 use pact_janus_kernel::protocol::{Engine, Threads};
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 fn send(engine: &mut Engine, op: &str, body: Value) -> Value {
@@ -172,7 +171,7 @@ impl BrokerClient for OneDocument {
 }
 
 fn engine(bridge: &Arc<StubBridge>) -> Engine {
-  let mut engine = Engine::with_components(HashMap::new(), None);
+  let mut engine = Engine::new();
   engine.register_background(Arc::new(Threads));
   engine.register_component_loader(Arc::new(StubLoader(bridge.clone())));
   send(

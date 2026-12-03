@@ -1,6 +1,7 @@
 # 0119 — A contributed point narrows its operator's members, and a declared generator's value is checked against its shape
 
-- **Status**: accepted; amends [ADR 0104](0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md) decisions 1 and 3
+- **Status**: accepted; amends [ADR 0104](0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md) decisions 1 and 3; decision 1 is amended by [ADR 0122](0122-a-built-in-component-answers-component-hello-and-an-embedding-registers-it-by-its-handshake.md),
+  under which a declared `pact` is a name conflict
 - **Date**: 2026-12-01
 - **Plan tasks**: S5.9 (generators and variant dimensions from a declared component); S5.14, which builds
   on decision 1

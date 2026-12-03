@@ -80,6 +80,40 @@ impl PactGenerators {
   }
 }
 
+impl PactGenerators {
+  /// Its handshake (component-interfaces spec §3.2, ADR 0122 decision 1): a matcher contributing the
+  /// v1–v4 generators and no action.
+  pub fn hello() -> Value {
+    let generators: Vec<Value> = Self::GENERATORS
+      .iter()
+      .map(|name| serde_json::json!({ "name": Self::qualified(name) }))
+      .collect();
+    serde_json::json!({
+      "component-protocol-version": 1,
+      "component": { "name": Self::NAME, "version": "1.0.0" },
+      "interfaces": ["matcher"],
+      "contributes": { "generators": generators },
+      "capabilities": {}
+    })
+  }
+
+  /// It as every engine registers it.
+  pub fn component() -> super::NativeComponent {
+    super::NativeComponent::new(Self::hello()).with_matcher(std::sync::Arc::new(PactGenerators))
+  }
+}
+
+/// The matcher interface, of which it implements only `generator/generate`: it contributes no action.
+impl super::MatcherComponent for PactGenerators {
+  fn apply(&self, req: super::Apply) -> Result<super::ApplyResult, ComponentError> {
+    Err(ComponentError::unknown_action(&req.action))
+  }
+
+  fn generate(&self, req: Generate) -> Result<GenerateResult, ComponentError> {
+    GeneratorComponent::generate(self, req)
+  }
+}
+
 impl GeneratorComponent for PactGenerators {
   fn generate(&self, req: Generate) -> Result<GenerateResult, ComponentError> {
     let name = req

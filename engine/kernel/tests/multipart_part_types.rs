@@ -2,15 +2,9 @@
 //! the part's own `Content-Type`, the label the multipart component decoded it by, as a whole slot's is
 //! matched against its label (ADR 0049). A part with no type of its own is detected from its content.
 
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
-use pact_janus_component_multipart::MultipartContent;
-use pact_janus_component_text::TextContent;
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -22,14 +16,20 @@ fn send(engine: &mut Engine, op: &str, body: Value) -> Value {
 }
 
 fn engine() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
-  engine.register_content(Arc::new(TextContent::new()));
-  engine.register_content(Arc::new(MultipartContent::new()));
-  engine.declare_in_tree("content", "text", "1.0.0");
-  engine.declare_in_tree("content", "multipart", "1.0.0");
+  engine
+    .register_component(pact_janus_component_text::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_multipart::component())
+    .unwrap();
   send(
     &mut engine,
     "engine/hello",

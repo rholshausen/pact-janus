@@ -19,14 +19,12 @@
 //!   test there is the *document*, not the provider.
 
 use pact_janus_hooks_host::{ExecHooks, HttpHooks};
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::hooks::HookInvoker;
 use pact_janus_kernel::protocol::Engine;
 use pact_janus_sample_order_service::{
   Config as ProviderConfig, DEFAULT_CLIENT_ID, DEFAULT_CLIENT_SECRET, Provider, start as start_provider,
 };
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::sync::Arc;
@@ -45,43 +43,32 @@ fn send(engine: &mut Engine, id: &str, op: &str, body: Value) -> Value {
 }
 
 fn engine_with_everything() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert(
-    "http".to_string(),
-    Arc::new(pact_janus_component_http::HttpTransport::new()),
-  );
-  let mut engine = Engine::with_components(
-    transports,
-    Some(Arc::new(pact_janus_component_json::JsonContent::new())),
-  );
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   // XML before text, so `text/xml` reaches it (ADR 0039), as every embedding registers them.
-  engine.register_content(Arc::new(pact_janus_component_xml::XmlContent::new()));
-  engine.register_content(Arc::new(pact_janus_component_text::TextContent::new()));
-  engine.register_content(Arc::new(pact_janus_component_form::FormContent::new()));
-  engine.register_content(Arc::new(pact_janus_component_multipart::MultipartContent::new()));
-  // The HTTP component's matcher, as the native embeddings register it: an upgraded contract's
-  // `Content-Type` is its `http:media-type` (ADR 0071), and a v4 status class its `http:status-class`.
-  {
-    use pact_janus_component_http::status;
-    engine.register_matcher(
-      status::NAME,
-      "1.0.0",
-      status::ACTIONS,
-      Arc::new(status::HttpMatcher::new()),
-    );
-  }
+  engine
+    .register_component(pact_janus_component_xml::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_text::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_form::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_multipart::component())
+    .unwrap();
   engine.register_hook_invoker("exec", Arc::new(ExecHooks::new()) as Arc<dyn HookInvoker>);
   engine.register_hook_invoker("http", Arc::new(HttpHooks::new()) as Arc<dyn HookInvoker>);
-  {
-    use pact_janus_component_oauth2::Oauth2Hook;
-    engine.register_hook_component(
-      Oauth2Hook::NAME,
-      Oauth2Hook::VERSION,
-      Oauth2Hook::hook_points(),
-      Arc::new(Oauth2Hook::new()),
-    );
-  }
+  engine
+    .register_component(pact_janus_component_oauth2::Oauth2Hook::component())
+    .unwrap();
   send(
     &mut engine,
     "r-1",

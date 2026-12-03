@@ -270,11 +270,17 @@ sense of, and the engine ignores members it does not know.
 | Member | Declared by | Each entry carries |
 |---|---|---|
 | `transports` | `transport` | `kind` (the open transport vocabulary: `http`, `message`, …), `roles` (`serve`, `drive`), optional `prepares` (§5.2.1) and `hosts` (§5.3.1) |
-| `content-types` | `content` | `media-type` (a media type or a `type/*` pattern), optional `substitutions` (§6.3) and `degradations` (§6.4) |
+| `content-types` | `content` | `media-type` (a media type, a `type/*` pattern, or a structured syntax suffix pattern, `type/*+suffix`), optional `substitutions` (§6.3) and `degradations` (§6.4) |
 | `actions` | `matcher`, `content` | `name` (namespaced), optional `lazy` (plan grammar §2.4) |
 | `operators` | `matcher`, `content` | `name` (namespaced), `comparability` (§7.5), `variant-facet` (§7.4) |
 | `generators` | `matcher` | `name` (namespaced), optional `produces` |
 | `hook-points` | `hook` | `point` (design 2.7's vocabulary), optional `changes` (§8.2) |
+
+A `media-type` matches a content type by its essence, its parameters ignored and its case not
+significant. `type/*` matches any subtype of `type`, and `*/*` any type. `type/*+suffix` matches a subtype
+of `type` that ends in `+suffix`, the structured syntax suffix of RFC 6839: `application/*+json` matches
+`application/hal+json` and not `application/json`, which an entry names on its own (ADR 0122). A component
+is asked about the content types its entries match and no others, whatever binding reaches it.
 
 Every declared name MUST be namespaced with the component's own name (§2.4). Every entry MAY carry
 additional members; the engine ignores what it does not know, and a component MUST NOT depend on an
@@ -996,7 +1002,8 @@ A `value` of octets is tagged `base64`, as a plan value is.
 The engine's built-in `pact` generator component answers it (below), and so does a declared component,
 for the generators its handshake contributes ([ADR 0119](../../decisions/0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md)). A shape names one by its
 namespaced name. A handshake that contributes generators without implementing `matcher` fails to load as
-`component-invalid`, and so does one from a component named `pact`, which is the built-in's namespace.
+`component-invalid`. `pact` is a built-in's name, so a declared component named `pact` is
+`component-conflict` (§2.4, [ADR 0122](../../decisions/0122-a-built-in-component-answers-component-hello-and-an-embedding-registers-it-by-its-handshake.md)).
 
 **A generator's output MUST be admitted by the shape it generates for.** The engine SHOULD check this
 and MUST report a violation as a component error, never as a test failure: a generator producing a value
@@ -1028,7 +1035,8 @@ Two members are known ([ADR 0034](../../decisions/0034-apply-a-pacts-request-gen
   reply ([ADR 0048](../../decisions/0048-carry-generators-on-shapes-and-fill-fresh-values-where-a-value-is-produced.md)). A generator for one side keeps the `example` when asked on the other, as
   `pact:ProviderState` does on the consumer's.
 
-Every engine has one generator component built in, `pact`, answering for the v1–v4 vocabulary:
+Every engine has one generator component built in, `pact`, a matcher that contributes these generators
+and no action, answering for the v1–v4 vocabulary:
 `pact:RandomInt`, `pact:RandomDecimal`, `pact:RandomHexadecimal`, `pact:RandomString`, `pact:Regex`,
 `pact:Uuid`, `pact:Date`, `pact:Time`, `pact:DateTime`, `pact:RandomBoolean` and `pact:ProviderState`,
 each configured by the members a pact gives that generator (its `type` aside). Verifying a v1–v4 pact
@@ -1101,9 +1109,8 @@ operator is not handed to `compare`: the checker runs the operator's own action 
 spec §8 decides one against a conservative core operator. Anything wider goes to `compare`, for the
 consumer's operator first, then the provider's
 ([ADR 0087](../../decisions/0087-compare-the-built-in-components-operators-by-their-own-matchers-and-a-compare-each-declares.md)).
-The native binding answers the class and `compare` in code (§9.1). For a declared component, whatever
-its binding, the engine reads each operator's class from the handshake, and the binding forwards
-`compare` over the pipe. An operator declared `exact` or `conservative` is decided by running its own
+Whatever binding reaches a component, a built-in included (§9.1), the engine reads each operator's
+class from the handshake, and the binding forwards `compare`: the native binding answers it in code. An operator declared `exact` or `conservative` is decided by running its own
 action, so a handshake that declares one comparable without contributing an action of its name, or
 without implementing `matcher`, fails the load as `component-invalid`. A check loads the components a
 project declares when it is given them, as `subsumption/check`'s `components` and `janus check --config`
@@ -1208,8 +1215,13 @@ projection of the frame surface, and the projection is specified rather than inc
   returning `Result<ResultDocument, ComponentError>`.
 - **The handshake happens too.** An in-tree component declares its contributions the same way, is
   indexed the same way, and is subject to the same namespace check (§2.4). The engine has no privileged
-  path to a built-in's capabilities. *Not built yet:* a native embedding registers a built-in by name and
-  interface alone, with no `component/hello` document (staged plan S5.11).
+  path to a built-in's capabilities. A built-in answers `component/hello` through the native binding
+  with the document a WASM component would answer, in a protocol version the engine offers. An embedding
+  registers it by that answer, which the engine checks as it checks a declared component's, and
+  everything the engine knows of it is read from there: the content types it is asked about, its
+  transport kinds and what they declare, its actions, its operators' comparability, its generators and
+  its hook points ([ADR 0122](../../decisions/0122-a-built-in-component-answers-component-hello-and-an-embedding-registers-it-by-its-handshake.md)). Its version is its own, moving with its document, not with the engine's.
+  `engine/hello` lists the built-ins by their handshakes (protocol spec §5.3).
 - **Errors are values here too.** A built-in that panics is an engine bug, and the dispatch boundary
   converts the panic to a `ComponentError` exactly as the WASM binding converts a trap. The kernel does
   not distinguish where a component error came from.
@@ -1659,8 +1671,10 @@ The built-in components' cases are `corpora/components/<component>/`, run throug
 a **serialising in-process** one: the component behind real frame bytes, reached by the WASM binding's own
 client (`serialising`). `janus component check <component.wasm> <cases>...` runs a component's cases
 through the WASM binding, the one a run loads it with. A case of `generator/generate` can assert its
-errors and that it answers a `value`, but not which value, since each is fresh. An in-tree component has no
-`component/hello` document yet (§9.1, staged plan S5.11), so no case asserts a built-in's handshake.
+errors and that it answers a `value`, but not which value, since each is fresh, unless its configuration
+leaves one value to choose. Each built-in's handshake is a case, `<component>/hello.json`, asserting its
+whole `component/hello` document (§9.1,
+[ADR 0122](../../decisions/0122-a-built-in-component-answers-component-hello-and-an-embedding-registers-it-by-its-handshake.md)).
 
 ## 10. Resolution, distribution and trust
 
@@ -1670,8 +1684,14 @@ Per [ADR 0013](../../decisions/0013-component-hosting-is-an-embedding-capability
 declares which loaders the running embedding has, in the `engine/hello` result (protocol §5.3):
 
 ```json capability
-{ "components": { "loaders": ["in-tree", "wasm", "subprocess"] } }
+{ "components": { "loaders": ["in-tree", "wasm", "subprocess"],
+                  "in-tree": [ { "name": "http", "version": "1.0.0", "interfaces": ["transport", "matcher"] },
+                               { "name": "json", "version": "1.0.0", "interfaces": ["content"] } ] } }
 ```
+
+`in-tree` lists the components compiled into the embedding, each by the name, version and interfaces
+its own handshake declares (§9.1), in name order: what a requirement is satisfied by without a
+declaration, and what no declaration may be named.
 
 The WASM-guest embedding declares `["in-tree"]` — an engine that is itself a WASM component cannot host
 WASM components, because there is no runtime with code generation inside a `wasm32-wasip2` guest. A host

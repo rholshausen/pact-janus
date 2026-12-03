@@ -2,13 +2,9 @@
 //! stream (engine-protocol spec §9.6), as a `consumer-session/exchange` event, while the test is still
 //! running; `finalise` ends the stream. Driven through the protocol against the real HTTP transport.
 
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -21,9 +17,13 @@ fn send(engine: &mut Engine, op: &str, body: Value) -> Value {
 }
 
 fn engine() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   send(
     &mut engine,

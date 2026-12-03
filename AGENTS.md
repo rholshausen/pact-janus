@@ -134,7 +134,7 @@ Three sources are the source of truth and take precedence over this file when th
 > `facade` layer). pact-js's and pact-jvm's provider examples run on them, their pacts S1.1 fixtures
 > under `corpora/verifier/examples/`; `Documentation/provider-test-migration.md` is the migration
 > note. They found S1.35, the v4 `statusCode` matcher, now done (ADR 0057): the built-in HTTP component
-> runs `http:status-class` as a matcher the embedding registers (`Engine::register_matcher`), and the
+> runs `http:status-class` as a matcher the embedding registers (now `Engine::register_component`), and the
 > legacy compiler compiles a pact's rule to it. ADR 0058: a provider state no `state-setup` hook
 > admits is a `state-unhandled` warning, or fails the interaction with `options.unhandled-states:
 > fail` (`janus verify --unhandled-states fail`); the SDKs carry warnings on the result. ADR 0059: the
@@ -435,11 +435,17 @@ Three sources are the source of truth and take precedence over this file when th
 > carried as octets fills it whole (`fresh::fill_octets`), and a mock fills a plugin's body from its shape:
 > ADR 0116's `Fill` is gone. A verifier fills only the request.
 > S5.13 (ADR 0121): a declared component may be a hook. Both out-of-process bindings forward `hook/invoke`,
-> and a `component` hook finds a declared component by name, or one the embedding registers with
-> `register_hook_component(name, version, HookPoints, …)`, in-tree. The engine runs a hook component only
+> and a `component` hook finds a declared component by name, or a built-in (`oauth2`). The engine runs a hook component only
 > at the points its handshake's `hook-points` declare (else `hook-unavailable` before the run), applies a
 > change only if the point, the entry and the handshake all allow it (else `hook-change-refused`), and
 > bounds the call by the hook's deadline. `third-party/janus-sign` and `janus-sign-js` are the worked hook.
+> S5.11 (ADR 0122): a built-in answers `component/hello` too (its crate's `hello()`, served by `wire::serve`),
+> and an embedding registers it with `Engine::register_component(NativeComponent)`, which checks the
+> handshake as a declared component's is checked; the engine reads a built-in's content types, transport
+> kinds, actions, comparabilities, generators and hook points from it and from nothing else. `pact` is a
+> built-in every engine registers. A `content-types` entry may be `type/*+suffix`. `engine/hello`'s
+> `components.in-tree` lists each built-in, and `corpora/components/<name>/hello.json` pins each handshake.
+> Never give a built-in a declaration only the native binding can make: grow the handshake instead.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

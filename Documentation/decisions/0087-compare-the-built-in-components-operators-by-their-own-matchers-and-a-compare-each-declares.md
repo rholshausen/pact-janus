@@ -1,6 +1,7 @@
 # 0087 — Compare the built-in components' operators by their own matchers, and a `compare` each declares
 
-- **Status**: accepted
+- **Status**: accepted; decision 1 is amended by [ADR 0122](0122-a-built-in-component-answers-component-hello-and-an-embedding-registers-it-by-its-handshake.md),
+  which reads a built-in's comparability from its handshake
 - **Date**: 2026-11-12
 - **Plan tasks**: S4.7 (builds component-interfaces spec §7.5's native binding; amends shape spec §8's
   enumerable-provider row)

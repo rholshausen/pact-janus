@@ -320,8 +320,10 @@ fn operator(shape: &Value) -> Option<&str> {
 }
 
 /// Whether `content_type` (a header value: `text/csv; charset=utf-8`) is one `pattern` declares
-/// (a handshake's `media-type`: `text/csv`, `text/*` or `*/*`). Parameters are ignored and case is
-/// not significant (RFC 9110 §8.3.1) — what a content type *is* is its essence.
+/// (a handshake's `media-type`: `text/csv`, `text/*`, `*/*`, or a structured syntax suffix,
+/// `application/*+json`, which matches a subtype ending in `+json`: RFC 6839, ADR 0122 decision 4).
+/// Parameters are ignored and case is not significant (RFC 9110 §8.3.1) — what a content type *is* is
+/// its essence.
 pub fn media_type_matches(pattern: &str, content_type: &str) -> bool {
   let essence = |value: &str| {
     value
@@ -337,7 +339,14 @@ pub fn media_type_matches(pattern: &str, content_type: &str) -> bool {
   else {
     return false;
   };
-  (pattern_type == "*" || pattern_type == main_type) && (pattern_subtype == "*" || pattern_subtype == subtype)
+  let subtype_matches = match pattern_subtype.strip_prefix("*+") {
+    Some(suffix) => subtype
+      .strip_suffix(suffix)
+      .and_then(|stem| stem.strip_suffix('+'))
+      .is_some_and(|stem| !stem.is_empty()),
+    None => pattern_subtype == "*" || pattern_subtype == subtype,
+  };
+  (pattern_type == "*" || pattern_type == main_type) && subtype_matches
 }
 
 #[cfg(test)]
@@ -529,6 +538,26 @@ mod tests {
   ) {
     let shape = json!({ "shape": "object", "members": { "a": { "shape": "optional", "of": { "shape": "each-like", "min": 0, "items": { "shape": "string" } } } } });
     assert_eq!(shape_at(&shape, pointer), expected);
+  }
+
+  #[rstest]
+  #[case("text/csv", "text/csv; charset=utf-8", true)]
+  #[case("text/*", "text/plain", true)]
+  #[case("*/*", "image/png", true)]
+  #[case("text/csv", "text/plain", false)]
+  #[case("application/*+json", "application/hal+json", true)]
+  #[case("application/*+json", "Application/Problem+JSON; charset=utf-8", true)]
+  #[case("application/*+json", "application/json", false)]
+  #[case("application/*+json", "application/+json", false)]
+  #[case("application/*+json", "text/hal+json", false)]
+  #[case("*/*+xml", "image/svg+xml", true)]
+  #[case("text/*+xml", "text/xml", false)]
+  fn a_pattern_is_a_type_a_wildcard_or_a_structured_syntax_suffix(
+    #[case] pattern: &str,
+    #[case] content_type: &str,
+    #[case] matches: bool,
+  ) {
+    assert_eq!(media_type_matches(pattern, content_type), matches);
   }
 
   #[test]

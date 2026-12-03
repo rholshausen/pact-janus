@@ -71,6 +71,40 @@ fn shutdown_is_answered_and_then_the_process_exits_cleanly() {
   drop(stdin);
 }
 
+/// ADR 0122 decision 5: `engine/hello` lists the built-ins, each by what its own handshake declares.
+#[test]
+fn engine_hello_lists_the_built_ins_as_their_handshakes_declare_them() {
+  let mut child = Command::new(env!("CARGO_BIN_EXE_janus-engine"))
+    .env("RUST_LOG", "warn")
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::null())
+    .spawn()
+    .expect("janus-engine starts");
+  let mut stdin = child.stdin.take().expect("stdin");
+  let mut stdout = BufReader::new(child.stdout.take().expect("stdout"));
+  let hello =
+    json!({ "type": "request", "id": "r-1", "op": "engine/hello", "body": { "protocol-versions": [1] } });
+  stdin.write_all(&frame(&hello)).expect("write hello");
+  let hello = read_frame(&mut stdout);
+  assert_eq!(
+    hello["ok"]["capabilities"]["components"]["in-tree"],
+    json!([
+      { "name": "form", "version": "1.0.0", "interfaces": ["content"] },
+      { "name": "http", "version": "1.0.0", "interfaces": ["transport", "matcher"] },
+      { "name": "json", "version": "1.0.0", "interfaces": ["content"] },
+      { "name": "multipart", "version": "1.0.0", "interfaces": ["content"] },
+      { "name": "oauth2", "version": "1.0.0", "interfaces": ["hook"] },
+      { "name": "pact", "version": "1.0.0", "interfaces": ["matcher"] },
+      { "name": "text", "version": "1.0.0", "interfaces": ["content"] },
+      { "name": "xml", "version": "1.0.0", "interfaces": ["content"] }
+    ]),
+    "{hello}"
+  );
+  drop(stdin);
+  wait_for_exit(&mut child, "janus-engine did not exit when its stdin closed");
+}
+
 /// Waits for the engine to exit, failing with `what` if it has not within ten seconds.
 fn wait_for_exit(child: &mut std::process::Child, what: &str) -> std::process::ExitStatus {
   let deadline = Instant::now() + Duration::from_secs(10);

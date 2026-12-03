@@ -10,9 +10,6 @@
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use pact_janus_component_http::{HttpTransport, status};
-use pact_janus_component_json::JsonContent;
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::contract::files::{ContractWriter, Next};
 use pact_janus_kernel::protocol::{Engine, EngineError};
 use pact_janus_sample_order_service::{Config, DEFAULT_TOKEN, start};
@@ -52,15 +49,13 @@ impl ContractWriter for Writer {
 }
 
 fn engine(files: Option<&Arc<Files>>) -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
-  engine.register_matcher(
-    status::NAME,
-    "1.0.0",
-    status::ACTIONS,
-    Arc::new(status::HttpMatcher::new()),
-  );
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   if let Some(files) = files {
     engine.register_contract_writer(Arc::new(Writer(Arc::clone(files))));
   }
@@ -331,13 +326,13 @@ fn a_kind_declared_with_no_transport_records_as_its_transport_would() {
     finalise(engine, &session)
   };
 
-  let mut declared = Engine::with_components(HashMap::new(), Some(Arc::new(JsonContent::new())));
-  declared.register_matcher(
-    status::NAME,
-    "1.0.0",
-    status::ACTIONS,
-    Arc::new(status::HttpMatcher::new()),
-  );
+  let mut declared = Engine::new();
+  declared
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
+  declared
+    .register_component(pact_janus_component_http::matcher_component())
+    .unwrap();
   declared.register_kind(
     pact_janus_component_http::kind::KIND,
     pact_janus_component_http::kind::declarations(),

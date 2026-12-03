@@ -10,7 +10,6 @@ use pact_janus_kernel::component::{
 use pact_janus_kernel::protocol::{Engine, Threads};
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -147,7 +146,8 @@ fn engine(dimensions: fn(&str) -> Value, answer: Value) -> Engine {
 
 fn engine_with(boxes: Arc<Boxes>, answer: Value) -> Engine {
   let provider: Arc<dyn TransportComponent> = Arc::new(Provider(answer));
-  let mut engine = Engine::with_components(HashMap::from([("line".to_string(), provider)]), None);
+  let mut engine = Engine::new();
+  engine.register_component(line(provider)).unwrap();
   engine.register_background(Arc::new(Threads));
   engine.register_component_loader(Arc::new(BoxLoader(boxes)));
   let hello =
@@ -431,4 +431,21 @@ fn a_provider_is_held_to_the_point_a_variant_records(
   let (verdict, seen) = verify(answer, point);
   assert_eq!(verdict, status, "{seen}");
   assert_eq!(seen.contains("does not declare"), point == "tiny", "{seen}");
+}
+
+/// The `line` transport as a built-in, its handshake declaring what `transport` does.
+fn line(transport: Arc<dyn TransportComponent>) -> component::NativeComponent {
+  let entry = component::wire::transport_entry(
+    "line",
+    &["drive"],
+    &transport.content_slots(),
+    &component::KindDeclarations::of(transport.as_ref()),
+  );
+  component::NativeComponent::new(json!({
+    "component-protocol-version": 1,
+    "component": { "name": "line", "version": "1.0.0" },
+    "interfaces": ["transport"],
+    "contributes": { "transports": [entry] }
+  }))
+  .with_transport(transport)
 }

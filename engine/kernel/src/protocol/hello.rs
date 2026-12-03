@@ -68,7 +68,8 @@ pub fn negotiate(hello: &Hello) -> Option<u32> {
 ///
 /// `components` is always declared (component-interfaces spec §10.1, ADR 0013): a host learns which
 /// loaders this embedding has from the handshake, not from a failure at interaction 40. An engine
-/// with no loader registered still says `["in-tree"]`.
+/// with no loader registered still says `["in-tree"]`. Its `in-tree` lists the built-ins, each by the
+/// name, version and interfaces its own handshake declares (ADR 0122 decision 5).
 ///
 /// `broker` is declared only by an engine with a broker client registered (spec §8.7, ADR 0032):
 /// the native embeddings, never the offline WASM artifact.
@@ -90,6 +91,7 @@ pub fn negotiate(hello: &Hello) -> Option<u32> {
 /// the frame stream (ADR 0062): the native embeddings, never the offline WASM artifact.
 pub fn result(
   loaders: &[&str],
+  in_tree: &[crate::component::InTree],
   broker: bool,
   config_loading: bool,
   contract_writing: bool,
@@ -101,7 +103,14 @@ pub fn result(
     "capabilities": {
       "provider-shape-recording": {},
       "subsumption-check": {},
-      "components": { "loaders": loaders },
+      "components": {
+        "loaders": loaders,
+        "in-tree": in_tree.iter().map(|component| json!({
+          "name": component.name,
+          "version": component.version,
+          "interfaces": component.interfaces,
+        })).collect::<Vec<_>>(),
+      },
       "segments": {},
       "contract-text": {},
       "test-verdicts": {},

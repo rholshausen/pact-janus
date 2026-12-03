@@ -7,13 +7,9 @@
 //! Against the real HTTP transport: the race these tests care about, an outcome recorded after
 //! its reply reached the client, only exists on a real wire.
 
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -37,9 +33,13 @@ struct Session {
 
 impl Session {
   fn start(capabilities: Value) -> Session {
-    let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-    transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-    let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+    let mut engine = Engine::new();
+    engine
+      .register_component(pact_janus_component_http::component())
+      .unwrap();
+    engine
+      .register_component(pact_janus_component_json::component())
+      .unwrap();
     engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
     let hello = send(
       &mut engine,

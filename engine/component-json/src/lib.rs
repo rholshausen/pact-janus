@@ -12,8 +12,8 @@ use pact_janus_kernel::component::{
 use pact_janus_kernel::plan::RuntimeValue;
 use serde_json::Value;
 
-/// `application/json` — and, per `ContentType::is_json()`, its `+json` suffix and `-json`-suffixed
-/// subtype relatives (`application/hal+json`, `application/json-rpc`, ...).
+/// `application/json`, any `application` type with the `+json` suffix (`application/hal+json`), and
+/// `application/graphql`, as its handshake declares them (ADR 0122 decision 4).
 pub struct JsonContent;
 
 impl JsonContent {
@@ -26,6 +26,33 @@ impl Default for JsonContent {
   fn default() -> Self {
     Self::new()
   }
+}
+
+/// The component's name, which namespaces what it contributes (component-interfaces spec §2.4).
+pub const NAME: &str = "json";
+
+/// Its handshake (component-interfaces spec §3.2, ADR 0122): the content types it is asked about, which
+/// the engine reads from here and nowhere else.
+pub fn hello() -> serde_json::Value {
+  serde_json::json!({
+    "component-protocol-version": 1,
+    "component": { "name": NAME, "version": "1.0.0" },
+    "interfaces": ["content"],
+    "contributes": {
+      "content-types": [
+        { "media-type": "application/json" },
+        { "media-type": "application/*+json" },
+        { "media-type": "application/graphql" }
+      ]
+    },
+    "capabilities": {}
+  })
+}
+
+/// The JSON component as an embedding registers it (`Engine::register_component`).
+pub fn component() -> pact_janus_kernel::component::NativeComponent {
+  pact_janus_kernel::component::NativeComponent::new(hello())
+    .with_content(std::sync::Arc::new(JsonContent::new()))
 }
 
 /// A `SlotValue`'s tagged `content` as raw text — decoding `base64` (spec §2.4/§2.5) or taking

@@ -3,21 +3,22 @@
 //! own matcher (shape spec §8); anything wider is the component's `matcher/compare`, for an operator
 //! it declared `exact` or `conservative`. An operator no component implements stays opaque.
 
-use pact_janus_component_http::status::{self, HttpMatcher};
-use pact_janus_kernel::component::InTreeMatcher;
 use pact_janus_kernel::protocol::in_tree_actions;
 use pact_janus_kernel::shape::parse;
 use pact_janus_kernel::subsumption::{Verdict, compare_with};
 use rstest::rstest;
 use serde_json::{Value, json};
-use std::sync::Arc;
+
+/// The HTTP component as every engine registers it, by its handshake (ADR 0122): its operators'
+/// comparability is what that handshake declares.
+fn http() -> pact_janus_kernel::component::Resolved {
+  pact_janus_component_http::matcher_component()
+    .resolve()
+    .expect("the HTTP component's handshake is valid")
+}
 
 fn verdict(provider: Value, consumer: Value) -> Verdict {
-  let components = in_tree_actions(&[InTreeMatcher {
-    name: status::NAME.to_string(),
-    actions: status::ACTIONS.iter().map(|action| action.to_string()).collect(),
-    matcher: Arc::new(HttpMatcher::new()),
-  }]);
+  let components = in_tree_actions(&[http()]);
   let p = parse(&provider, "/provider").expect("a provider shape");
   let c = parse(&consumer, "/consumer").expect("a consumer shape");
   compare_with(&p, &c, "response.x", &components).0
@@ -113,11 +114,7 @@ fn without_the_component_its_operators_stay_opaque() {
 
 #[test]
 fn a_decided_no_says_why() {
-  let components = in_tree_actions(&[InTreeMatcher {
-    name: status::NAME.to_string(),
-    actions: status::ACTIONS.iter().map(|action| action.to_string()).collect(),
-    matcher: Arc::new(HttpMatcher::new()),
-  }]);
+  let components = in_tree_actions(&[http()]);
   let p = parse(&class("non-error"), "/p").unwrap();
   let c = parse(&class("success"), "/c").unwrap();
   let (verdict, findings) = compare_with(&p, &c, "response.status", &components);

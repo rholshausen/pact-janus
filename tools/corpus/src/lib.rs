@@ -240,15 +240,13 @@ pub fn run_case(dir: &Path, accept: bool) -> CaseReport {
   }
 }
 
-/// The component actions a case can reach: the built-in HTTP component's `http:status-class`, as the
-/// native engine registers it (ADR 0057).
+/// The component actions a case can reach: the built-in HTTP component's, as the native engine
+/// registers it (ADR 0057), by its handshake (ADR 0122).
 fn component_actions() -> impl plan::ActionApplier {
-  use pact_janus_component_http::status;
-  pact_janus_kernel::protocol::in_tree_actions(&[pact_janus_kernel::component::InTreeMatcher {
-    name: status::NAME.to_string(),
-    actions: status::ACTIONS.iter().map(|action| action.to_string()).collect(),
-    matcher: std::sync::Arc::new(status::HttpMatcher::new()),
-  }])
+  let http = pact_janus_component_http::matcher_component()
+    .resolve()
+    .expect("the HTTP component's handshake is valid");
+  pact_janus_kernel::protocol::in_tree_actions(&[http])
 }
 
 /// A case's `values` as a resolver, each in the representation `encoded` names for its path: JSON by

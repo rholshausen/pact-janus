@@ -5,13 +5,9 @@
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -24,21 +20,14 @@ fn send(engine: &mut Engine, op: &str, body: Value) -> Value {
 }
 
 fn engine() -> (Engine, String) {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
-  // The HTTP component's matcher, as the native embeddings register it: an upgraded `Accept` is its
-  // `http:media-type` (ADR 0083).
-  {
-    use pact_janus_component_http::status;
-    engine.register_matcher(
-      status::NAME,
-      "1.0.0",
-      status::ACTIONS,
-      Arc::new(status::HttpMatcher::new()),
-    );
-  }
   send(
     &mut engine,
     "engine/hello",

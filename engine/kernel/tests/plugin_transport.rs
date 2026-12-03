@@ -14,7 +14,6 @@ use pact_janus_kernel::component::{
 };
 use pact_janus_kernel::protocol::Engine;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 fn send(engine: &mut Engine, op: &str, body: Value) -> Value {
@@ -162,7 +161,7 @@ impl ComponentLoader for StubLoader {
 }
 
 fn engine(bridge: &Arc<StubBridge>) -> Engine {
-  let mut engine = Engine::with_components(HashMap::new(), None);
+  let mut engine = Engine::new();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   engine.register_component_loader(Arc::new(StubLoader {
     bridge: bridge.clone(),

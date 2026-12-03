@@ -11,7 +11,6 @@ use pact_janus_kernel::plan::RuntimeValue;
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 fn send(engine: &mut Engine, op: &str, body: Value) -> Value {
@@ -130,9 +129,19 @@ fn engine(answer: Value, label: &'static str) -> (Engine, Arc<Stub>, Arc<Provide
     label,
     sent: Mutex::new(Vec::new()),
   });
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("line".to_string(), provider.clone());
-  let mut engine = Engine::with_components(transports, Some(stub.clone()));
+  let mut engine = Engine::new();
+  engine.register_component(line(provider.clone())).unwrap();
+  engine
+    .register_component(
+      component::NativeComponent::new(json!({
+        "component-protocol-version": 1,
+        "component": { "name": "x", "version": "1.0.0" },
+        "interfaces": ["content"],
+        "contributes": { "content-types": [ { "media-type": "x/*" } ] }
+      }))
+      .with_content(stub.clone()),
+    )
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   send(
     &mut engine,
@@ -276,4 +285,21 @@ fn a_declared_request_slot_is_encoded_with_its_shape() {
   assert_eq!(encoded[0].content_type, "x/query");
   assert_eq!(encoded[0].shape, Some(request_shape()));
   assert_eq!(provider.sent.lock().unwrap().len(), 1);
+}
+
+/// The `line` transport as a built-in, its handshake declaring what `transport` does.
+fn line(transport: Arc<dyn TransportComponent>) -> component::NativeComponent {
+  let entry = component::wire::transport_entry(
+    "line",
+    &["drive"],
+    &transport.content_slots(),
+    &component::KindDeclarations::of(transport.as_ref()),
+  );
+  component::NativeComponent::new(json!({
+    "component-protocol-version": 1,
+    "component": { "name": "line", "version": "1.0.0" },
+    "interfaces": ["transport"],
+    "contributes": { "transports": [entry] }
+  }))
+  .with_transport(transport)
 }

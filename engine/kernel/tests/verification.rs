@@ -8,12 +8,8 @@
 //! round trip is what "the verifier is the same engine" has to mean to be worth claiming, and it
 //! is also M3's shape without the hooks 5.3 adds.
 
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::protocol::Engine;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
@@ -32,9 +28,13 @@ fn send(engine: &mut Engine, id: &str, op: &str, body: Value) -> Value {
 }
 
 fn engine_with_real_components() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   send(
     &mut engine,

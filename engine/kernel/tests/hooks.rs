@@ -12,7 +12,7 @@
 
 use pact_janus_hooks_host::{ExecHooks, HttpHooks, loader};
 use pact_janus_kernel::component::{
-  ComponentDeclaration, ComponentError, ComponentLoader, HookComponent, Invoke, Loaded, TransportComponent,
+  ComponentDeclaration, ComponentError, ComponentLoader, HookComponent, Invoke, Loaded,
 };
 use pact_janus_kernel::hooks::HookInvoker;
 use pact_janus_kernel::protocol::Engine;
@@ -40,15 +40,13 @@ fn send(engine: &mut Engine, id: &str, op: &str, body: Value) -> Value {
 /// An engine with the real components *and* the two hook implementations a native host can run
 /// (lifecycle-hooks spec §8.5). An engine built without them refuses a configuration naming them.
 fn engine_with_hooks() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert(
-    "http".to_string(),
-    Arc::new(pact_janus_component_http::HttpTransport::new()),
-  );
-  let mut engine = Engine::with_components(
-    transports,
-    Some(Arc::new(pact_janus_component_json::JsonContent::new())),
-  );
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   engine.register_hook_invoker("exec", Arc::new(ExecHooks::new()) as Arc<dyn HookInvoker>);
   engine.register_hook_invoker("http", Arc::new(HttpHooks::new()) as Arc<dyn HookInvoker>);
@@ -59,28 +57,20 @@ fn engine_with_hooks() -> Engine {
 /// The same, plus the built-in oauth2 hook component for `run: { kind: component }`.
 fn engine_with_the_oauth2_component() -> Engine {
   let mut engine = engine_with_hooks();
-  {
-    use pact_janus_component_oauth2::Oauth2Hook;
-    engine.register_hook_component(
-      Oauth2Hook::NAME,
-      Oauth2Hook::VERSION,
-      Oauth2Hook::hook_points(),
-      Arc::new(Oauth2Hook::new()),
-    );
-  }
+  engine
+    .register_component(pact_janus_component_oauth2::Oauth2Hook::component())
+    .unwrap();
   engine
 }
 
 fn engine_without_hooks() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert(
-    "http".to_string(),
-    Arc::new(pact_janus_component_http::HttpTransport::new()),
-  );
-  let mut engine = Engine::with_components(
-    transports,
-    Some(Arc::new(pact_janus_component_json::JsonContent::new())),
-  );
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   hello(&mut engine);
   engine

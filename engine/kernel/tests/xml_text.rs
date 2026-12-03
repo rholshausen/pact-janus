@@ -2,13 +2,8 @@
 //! the whitespace around it, and a request's CDATA section matches a contract's text by its contents
 //! as written, which a request writing the same characters trimmed does not.
 
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
-use pact_janus_component_xml::XmlContent;
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::protocol::{Engine, Threads};
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -21,11 +16,16 @@ fn send(engine: &mut Engine, id: &str, op: &str, body: Value) -> Value {
 }
 
 fn engine() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
-  engine.register_content(Arc::new(XmlContent::new()));
-  engine.declare_in_tree("content", "xml", "1.0.0");
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_xml::component())
+    .unwrap();
   engine.register_background(Arc::new(Threads));
   send(
     &mut engine,

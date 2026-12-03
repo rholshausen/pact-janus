@@ -18,7 +18,6 @@ use pact_janus_kernel::component::{
 };
 use pact_janus_kernel::protocol::Engine;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -147,7 +146,7 @@ fn line_hello() -> Value {
 
 fn engine(transport: &Arc<LineTransport>, hello: Value) -> Engine {
   // No transport of the embedding's own: `line` exists only because the project declared it.
-  let mut engine = Engine::with_components(HashMap::new(), None);
+  let mut engine = Engine::new();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   engine.register_component_loader(Arc::new(StubLoader {
     transport: transport.clone(),

@@ -223,7 +223,7 @@
       "properties": {
         "media-type": {
           "type": "string",
-          "description": "A media type, or a 'type/*' pattern."
+          "description": "A media type, a 'type/*' pattern, or a structured syntax suffix pattern, 'type/*+suffix' (RFC 6839), matching a subtype of 'type' that ends in '+suffix' (spec.md §3.3, ADR 0122). A component is asked about the content types its entries match and no others."
         },
         "degradations": {
           "type": "array",

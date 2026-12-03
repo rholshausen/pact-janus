@@ -2,14 +2,10 @@
 //! (ADR 0002). Every scenario is written once against [`Client`], so what differs between the
 //! embeddings' numbers is the embedding and nothing else.
 
-use pact_janus_component_http::{HttpTransport, status};
-use pact_janus_component_json::JsonContent;
 use pact_janus_hooks_host::{ExecHooks, HttpHooks};
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::hooks::HookInvoker;
 use pact_janus_kernel::protocol::Engine;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
@@ -65,18 +61,18 @@ pub struct Native(Engine);
 
 impl Native {
   pub fn new() -> Self {
-    let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-    transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-    let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+    let mut engine = Engine::new();
     engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
-    engine.declare_in_tree("content", "json", "1.0.0");
-    // An upgraded contract's `Content-Type` is the HTTP component's `http:media-type` (ADR 0071).
-    engine.register_matcher(
-      status::NAME,
-      "1.0.0",
-      status::ACTIONS,
-      Arc::new(status::HttpMatcher::new()),
-    );
+    // The HTTP component is a transport and a matcher: an upgraded contract's `Content-Type` is its
+    // `http:media-type` (ADR 0071). Both are registered by their handshakes (ADR 0122).
+    for component in [
+      pact_janus_component_http::component(),
+      pact_janus_component_json::component(),
+    ] {
+      engine
+        .register_component(component)
+        .unwrap_or_else(|refused| panic!("{}", refused.message));
+    }
     engine.register_hook_invoker("exec", Arc::new(ExecHooks::new()) as Arc<dyn HookInvoker>);
     engine.register_hook_invoker("http", Arc::new(HttpHooks::new()) as Arc<dyn HookInvoker>);
     Native(engine)

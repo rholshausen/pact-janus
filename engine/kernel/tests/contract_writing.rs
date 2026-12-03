@@ -6,9 +6,6 @@
 //!
 //! The file here is a map in memory: the writer's own file and lock are `cli`'s, and tested there.
 
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::contract::files::{ContractWriter, Next};
 use pact_janus_kernel::protocol::{Engine, EngineError};
 use pretty_assertions::assert_eq;
@@ -61,9 +58,13 @@ fn send(engine: &mut Engine, op: &str, body: Value) -> Value {
 }
 
 fn engine(files: Option<&Arc<Files>>) -> (Engine, Value) {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   if let Some(files) = files {
     engine.register_contract_writer(Arc::new(Writer(Arc::clone(files))));

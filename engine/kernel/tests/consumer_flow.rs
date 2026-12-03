@@ -9,12 +9,9 @@
 //! back): a request this trivial doesn't earn a new dependency, and AGENTS.md keeps this
 //! prototype's dependency list part of the thin-SDK story it's telling.
 
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
 use pact_janus_kernel::component::{self, TransportComponent};
 use pact_janus_kernel::protocol::Engine;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -27,9 +24,13 @@ fn send(engine: &mut Engine, id: &str, op: &str, body: Value) -> Value {
 }
 
 fn engine_with_real_components() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   engine
 }
@@ -550,9 +551,13 @@ fn a_matched_request_whose_response_never_reached_the_consumer_is_not_verified()
   let transport = Arc::new(UndeliverableTransport {
     released: std::sync::Mutex::new(false),
   });
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), transport.clone());
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component().with_transport(transport.clone()))
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   hello(&mut engine);
 

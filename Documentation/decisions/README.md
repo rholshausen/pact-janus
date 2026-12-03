@@ -73,7 +73,7 @@ superseding ADR instead.
 | [0054](0054-carry-an-errors-causes-as-a-chain-and-mark-display-text-with-segments.md) | Carry an error's causes as a chain, and mark display text with segments beside it | accepted |
 | [0055](0055-verify-a-provider-in-a-test-through-the-run-with-handlers-as-loopback-hooks.md) | Verify a provider inside a test through the protocol's run, with handlers as loopback hooks and the configuration loaded by the engine's host | accepted |
 | [0056](0056-provider-test-integrations-message-producers-a-junit-extension-and-a-pact-js-shaped-verifier.md) | Provider test integrations: message producers as loopback hooks, a JUnit 5 extension that reports each interaction, and a pact-js-shaped `Verifier` | accepted |
-| [0057](0057-the-http-component-runs-http-status-class-as-an-in-tree-matcher.md) | The HTTP component runs `http:status-class`, as a matcher compiled into the embedding | accepted |
+| [0057](0057-the-http-component-runs-http-status-class-as-an-in-tree-matcher.md) | The HTTP component runs `http:status-class`, as a matcher compiled into the embedding | accepted (decision 2 amended by 0122) |
 | [0058](0058-a-provider-state-no-hook-sets-up-is-a-warning-or-a-failure-by-choice.md) | A provider state no hook sets up is a warning, or a failure when the run asks | accepted; decision 3 in part superseded by 0059 |
 | [0059](0059-the-engine-writes-a-verification-runs-report.md) | The engine writes a verification run's report, and every client prints it | accepted |
 | [0060](0060-release-each-sdk-as-files-on-a-github-release-of-its-own-and-fetch-its-pinned-engine.md) | Release each SDK as files on a GitHub release of its own, and fetch its pinned engine on first use | accepted |
@@ -103,7 +103,7 @@ superseding ADR instead.
 | [0084](0084-tell-what-the-mock-made-of-each-request-while-the-test-runs-and-make-each-variant-a-test-where-the-framework-can.md) | Tell what the mock made of each request while the test runs, and make each variant a test where the framework can | accepted |
 | [0085](0085-name-a-generator-in-the-dsl-on-the-value-it-produces-and-refuse-one-nothing-provides-when-the-interaction-is-added.md) | Name a generator in the DSL on the value it produces, and refuse one nothing provides when the interaction is added | accepted |
 | [0086](0086-record-a-provider-shape-from-the-providers-own-tests-by-the-operation-each-test-names.md) | Record a provider shape from the provider's own tests, by the operation each test names | accepted |
-| [0087](0087-compare-the-built-in-components-operators-by-their-own-matchers-and-a-compare-each-declares.md) | Compare the built-in components' operators by their own matchers, and a `compare` each declares | accepted |
+| [0087](0087-compare-the-built-in-components-operators-by-their-own-matchers-and-a-compare-each-declares.md) | Compare the built-in components' operators by their own matchers, and a `compare` each declares | accepted (decision 1 amended by 0122) |
 | [0088](0088-derive-a-provider-shape-from-openapi-with-janus-derive-and-report-every-mapping-that-loses-something.md) | Derive a provider shape from OpenAPI with `janus derive`, and report every mapping that loses something | accepted |
 | [0089](0089-scope-a-subsumption-policy-and-its-exemptions-by-the-provenance-of-the-shape-a-finding-came-from.md) | Scope a subsumption policy and its exemptions by the provenance of the shape a finding came from | accepted |
 | [0090](0090-name-a-messages-operation-by-the-message-itself-and-record-it-as-produce-message-hooks-produce-it.md) | Name a message's operation by the message itself, and record it as `produce-message` hooks produce it | accepted |
@@ -135,9 +135,10 @@ superseding ADR instead.
 | [0116](0116-a-plugin-owns-what-its-bridge-claims-and-a-mock-has-it-fill-its-own-bodies.md) | A plugin owns what its bridge claims, and a mock has it fill its own bodies | accepted |
 | [0117](0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md) | A plugin transport's mock is started with what it serves, and judged once, as it stops | accepted (decision 5 amended by 0118) |
 | [0118](0118-set-up-a-plugins-contents-as-the-library-that-asked-does-and-name-a-plugin-without-its-version.md) | Set up a plugin's contents as the library that asked does, and name a plugin without its version | accepted |
-| [0119](0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md) | A contributed point narrows its operator's members, and a declared generator's value is checked against its shape | accepted |
+| [0119](0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md) | A contributed point narrows its operator's members, and a declared generator's value is checked against its shape | accepted (decision 1 amended by 0122) |
 | [0120](0120-a-plugins-generators-are-generators-its-bridge-contributes-on-the-shape-they-fill.md) | A plugin's generators are generators its bridge contributes, on the shape they fill | accepted |
-| [0121](0121-a-declared-component-runs-hooks-at-the-points-its-handshake-declares-changing-only-what-both-declarations-allow.md) | A declared component runs hooks at the points its handshake declares, changing only what both declarations allow | accepted |
+| [0121](0121-a-declared-component-runs-hooks-at-the-points-its-handshake-declares-changing-only-what-both-declarations-allow.md) | A declared component runs hooks at the points its handshake declares, changing only what both declarations allow | accepted (decision 3 amended by 0122) |
+| [0122](0122-a-built-in-component-answers-component-hello-and-an-embedding-registers-it-by-its-handshake.md) | A built-in component answers `component/hello`, and an embedding registers it by its handshake | accepted |
 
 ## Decision backlog
 

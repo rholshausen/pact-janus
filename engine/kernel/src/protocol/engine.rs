@@ -27,8 +27,8 @@ use super::subsumption::{
 use super::verification::{self, Run, Target, Verify, VerifyError};
 use crate::broker::BrokerClient;
 use crate::component::{
-  BoundHook, ComponentLoader, ContentComponent, ContentRegistry, HookComponent, HookPoints, InTree,
-  InTreeMatcher, KindDeclarations, MatcherComponent, Start, Stop, TransportComponent,
+  BoundHook, ComponentLoader, ContentRegistry, InTree, KindDeclarations, NativeComponent, PactGenerators,
+  Resolved, Start, Stop, TransportComponent, Unavailable,
 };
 use crate::contract::files::{self, ContractWriter};
 use crate::hooks::ConfigLoader;
@@ -75,11 +75,10 @@ pub struct Engine {
   /// §10.1, ADR 0013). Empty means `["in-tree"]` only: every declared component is
   /// `component-unavailable`, naming the loaders there are.
   loaders: Vec<Arc<dyn ComponentLoader>>,
-  /// The components compiled in, by interface and name: what a requirement can be satisfied by
-  /// without a declaration, and what a declaration may not reuse the name of (spec §2.4).
-  in_tree: Vec<InTree>,
-  /// Matchers compiled into this embedding (ADR 0057), whose actions every scope can run.
-  matchers: Vec<InTreeMatcher>,
+  /// The components compiled in, each resolved from its own handshake (ADR 0122): what a requirement
+  /// can be satisfied by without a declaration, what a declaration may not reuse the name of (spec
+  /// §2.4), and what every scope's plans run the actions and generators of.
+  built_ins: Vec<Resolved>,
   next_transport: u64,
   /// Live event streams by id (spec §9.1), each belonging to the session whose work produces it.
   /// Registered when that work starts and removed when its terminal event is *delivered* —
@@ -93,7 +92,7 @@ pub struct Engine {
   /// and `http` are the embedding's to register, and an engine that was handed neither refuses a
   /// configuration naming them by name.
   hook_invokers: HashMap<String, Arc<dyn HookInvoker>>,
-  /// Hook components this embedding registered, by name (`run: { kind: component }`).
+  /// The built-ins that implement `hook`, by name (`run: { kind: component }`), with their points.
   hook_components: HashMap<String, BoundHook>,
   /// Verification sessions by id (spec §7.3): one entry per run in flight. A run ends itself at
   /// its terminal event, so nothing here is released by a host operation — [`Engine::handle_poll`]
@@ -130,11 +129,6 @@ pub struct Engine {
   background: Option<Arc<dyn Background>>,
 }
 
-/// The version an in-tree component answers requirements with. In-tree components ship with the
-/// engine and have no release line of their own yet, so they all claim the first major a contract
-/// can require (component-interfaces spec §2.3).
-const IN_TREE_VERSION: &str = "1.0.0";
-
 impl Default for Engine {
   fn default() -> Self {
     Self::new()
@@ -170,7 +164,7 @@ impl Engine {
   /// `component-unavailable`. What every test and the protocol skeleton used before plan task 4.5
   /// needed, and still all `consumer-session/*` operations short of a live exchange need.
   pub fn new() -> Self {
-    Engine {
+    let mut engine = Engine {
       hello_done: false,
       segments: false,
       contract_text: false,
@@ -181,8 +175,7 @@ impl Engine {
       kinds: builtin_kinds(),
       content: ContentRegistry::new(),
       loaders: Vec::new(),
-      in_tree: Vec::new(),
-      matchers: Vec::new(),
+      built_ins: Vec::new(),
       next_transport: 0,
       streams: HashMap::new(),
       next_stream: 0,
@@ -198,58 +191,12 @@ impl Engine {
       publications: HashMap::new(),
       next_publication: 0,
       background: None,
-    }
-  }
-
-  /// An engine wired to real components (plan task 4.5) — what an embedding (the CLI's subprocess
-  /// binary, an SDK's native binding) builds so `start-transport` and the live exchange loop it
-  /// drives have something to call. The kernel never depends on `transports`/`content`'s own
-  /// crates (AGENTS.md's B3); this is the injection point that keeps it that way. The loop also
-  /// needs [`Engine::register_background`], which this does not do (ADR 0062).
-  pub fn with_components(
-    transports: HashMap<String, Arc<dyn TransportComponent>>,
-    content: Option<Arc<dyn ContentComponent>>,
-  ) -> Self {
-    let in_tree = transports
-      .keys()
-      .map(|name| InTree {
-        interface: "transport".to_string(),
-        name: name.clone(),
-        version: IN_TREE_VERSION.to_string(),
-      })
-      .collect();
-    let content = content
-      .into_iter()
-      .fold(ContentRegistry::new(), ContentRegistry::with);
-    Engine {
-      hello_done: false,
-      segments: false,
-      contract_text: false,
-      test_verdicts: false,
-      shut_down: false,
-      sessions: SessionStore::default(),
-      transports,
-      kinds: builtin_kinds(),
-      content,
-      loaders: Vec::new(),
-      in_tree,
-      matchers: Vec::new(),
-      next_transport: 0,
-      streams: HashMap::new(),
-      next_stream: 0,
-      hook_invokers: builtin_hook_invokers(),
-      hook_components: HashMap::new(),
-      verifications: HashMap::new(),
-      next_verification: 0,
-      recordings: HashMap::new(),
-      next_recording: 0,
-      broker: None,
-      config_loader: None,
-      contract_writer: None,
-      publications: HashMap::new(),
-      next_publication: 0,
-      background: None,
-    }
+    };
+    // Spec §7.3: every engine has the v1–v4 generators built in, as a component of its own.
+    engine
+      .register_component(PactGenerators::component())
+      .expect("the built-in pact component's handshake is valid");
+    engine
   }
 
   /// Register a way of loading declared components (component-interfaces spec §10.1): the WASM
@@ -259,41 +206,50 @@ impl Engine {
     self.loaders.push(loader);
   }
 
-  /// Add an in-tree content component after those already registered, which are asked first: the
-  /// built-in text component (ADR 0036) comes after JSON. Declare it with [`Self::declare_in_tree`]
-  /// too, so `engine/hello` lists it and a requirement can name it.
-  pub fn register_content(&mut self, component: Arc<dyn ContentComponent>) {
-    self.content = std::mem::take(&mut self.content).with(component);
+  /// Register a component compiled into this embedding (component-interfaces spec §9.1, ADR 0122): ask
+  /// it `component/hello` through the native binding, check its answer as a declared component's is
+  /// checked, and index what it declares. A content component is asked after those registered before
+  /// it, so XML comes before text, which claims all of `text/*`. Its name is in-tree, so a requirement
+  /// naming it is satisfied and a declaration cannot take it.
+  ///
+  /// A refusal is a defect in what the embedding was built with, never a value a host sees: every
+  /// embedding builds its engine in a test.
+  pub fn register_component(&mut self, component: NativeComponent) -> Result<(), Unavailable> {
+    let resolved = component.resolve()?;
+    if self
+      .built_ins
+      .iter()
+      .any(|built_in| built_in.name == resolved.name)
+    {
+      return Err(Unavailable {
+        component: resolved.name.clone(),
+        message: format!(
+          "two components are named '{}'; names are unique within a resolution scope",
+          resolved.name
+        ),
+        details: json!({ "code": "component-conflict", "component": resolved.name }),
+      });
+    }
+    if let Some(content) = &resolved.content {
+      self.content = std::mem::take(&mut self.content).with(Arc::clone(content));
+    }
+    if let Some(transport) = &resolved.transport {
+      for kind in &resolved.transport_kinds {
+        self.transports.insert(kind.clone(), Arc::clone(transport));
+      }
+    }
+    if let Some(hook) = &resolved.hook {
+      self.hook_components.insert(resolved.name.clone(), hook.clone());
+    }
+    self.built_ins.push(resolved);
+    Ok(())
   }
 
-  /// Name a component compiled into this embedding, so a requirement can be satisfied by it and a
-  /// declaration cannot reuse its name (spec §2.3, §2.4). Transports passed to
-  /// [`Engine::with_components`] are named already; a content component carries no name there.
-  pub fn declare_in_tree(&mut self, interface: &str, name: &str, version: &str) {
-    self.in_tree.push(InTree {
-      interface: interface.to_string(),
-      name: name.to_string(),
-      version: version.to_string(),
-    });
-  }
-
-  /// Add a matcher compiled into this embedding (ADR 0057): what runs `actions` when a plan reaches
-  /// one, in every scope, as a declared component's matcher runs its own. It is declared in-tree
-  /// under `name`, so a requirement naming it is satisfied and a declaration cannot take the name.
-  /// The built-in HTTP component registers `http:status-class` this way.
-  pub fn register_matcher(
-    &mut self,
-    name: &str,
-    version: &str,
-    actions: &[&str],
-    matcher: Arc<dyn MatcherComponent>,
-  ) {
-    self.declare_in_tree("matcher", name, version);
-    self.matchers.push(InTreeMatcher {
-      name: name.to_string(),
-      actions: actions.iter().map(|action| action.to_string()).collect(),
-      matcher,
-    });
+  /// The built-ins' identities, as `engine/hello` lists them (ADR 0122 decision 5), in name order.
+  fn in_tree(&self) -> Vec<InTree> {
+    let mut in_tree: Vec<InTree> = self.built_ins.iter().map(InTree::of).collect();
+    in_tree.sort_by(|a, b| a.name.cmp(&b.name));
+    in_tree
   }
 
   /// Hold what a transport of `kind` declares, for an embedding with no transport for it (ADR 0094):
@@ -316,14 +272,8 @@ impl Engine {
 
   /// Load a scope's declared components (spec §10.3 steps 4–5).
   fn scope(&self, declarations: &[Value]) -> Result<Scope, EngineError> {
-    Scope::resolve(
-      declarations,
-      &self.loaders,
-      &self.in_tree,
-      &self.content,
-      &self.matchers,
-    )
-    .map_err(|unavailable| EngineError::component_unresolved(&unavailable))
+    Scope::resolve(declarations, &self.loaders, &self.built_ins, &self.content)
+      .map_err(|unavailable| EngineError::component_unresolved(&unavailable))
   }
 
   /// Register a hook implementation this embedding can run (lifecycle-hooks spec §8.5). `exec` and
@@ -357,23 +307,6 @@ impl Engine {
   /// `broker/publish-contracts` are `component-unavailable` naming `background`.
   pub fn register_background(&mut self, background: Arc<dyn Background>) {
     self.background = Some(background);
-  }
-
-  /// Register a hook component compiled into this embedding, answering `run: { kind: component,
-  /// component: <name> }` at the `points` its handshake would declare (ADR 0121 decision 3): it may run
-  /// and change only what they say, as a declared one may. It is declared in-tree under `name`, so a
-  /// declaration cannot take the name.
-  pub fn register_hook_component(
-    &mut self,
-    name: &str,
-    version: &str,
-    points: HookPoints,
-    component: Arc<dyn HookComponent>,
-  ) {
-    self.declare_in_tree("hook", name, version);
-    self
-      .hook_components
-      .insert(name.to_string(), BoundHook { component, points });
   }
 
   /// One frame in, one frame out (spec §4). Never panics: the dispatch boundary catches panics
@@ -491,6 +424,7 @@ impl Engine {
           id,
           hello::result(
             &loaders,
+            &self.in_tree(),
             self.broker.is_some(),
             self.config_loader.is_some(),
             self.contract_writer.is_some(),
@@ -1318,7 +1252,7 @@ impl Engine {
       Ok(req) => req,
       Err(err) => return ResponseFrame::err(id, err),
     };
-    let actions = in_tree_actions(&self.matchers);
+    let actions = in_tree_actions(&self.built_ins);
     let Some(kind) = self
       .recordings
       .get(&req.session)

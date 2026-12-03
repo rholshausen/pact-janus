@@ -11,8 +11,7 @@
 //! A plan passes them as the action's second argument, which arrives as `config.arguments[0]`.
 
 use pact_janus_kernel::component::{
-  Apply, ApplyResult, Comparability, Compare, CompareResult, ComponentError, MatcherComponent, Prefix,
-  PrefixResult,
+  Apply, ApplyResult, Compare, CompareResult, ComponentError, MatcherComponent, Prefix, PrefixResult,
 };
 use serde_json::{Value, json};
 
@@ -128,10 +127,6 @@ impl MatcherComponent for HttpMatcher {
       STATUS_CLASS => apply(req.config.as_ref(), &req.values),
       other => Err(ComponentError::unknown_action(other)),
     }
-  }
-
-  fn comparability(&self, operator: &str) -> Comparability {
-    crate::compare::comparability(operator)
   }
 
   fn compare(&self, req: Compare) -> Result<CompareResult, ComponentError> {

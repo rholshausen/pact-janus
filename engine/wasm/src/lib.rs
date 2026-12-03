@@ -18,16 +18,9 @@
 //! with `--target wasm32-wasip2`.
 #![cfg(target_arch = "wasm32")]
 
-use pact_janus_component_form::FormContent;
-use pact_janus_component_http::{kind, status};
-use pact_janus_component_json::JsonContent;
-use pact_janus_component_multipart::MultipartContent;
-use pact_janus_component_text::TextContent;
-use pact_janus_component_xml::XmlContent;
+use pact_janus_component_http::kind;
 use pact_janus_kernel::protocol::Engine;
 use std::cell::RefCell;
-use std::collections::HashMap;
-use std::sync::Arc;
 
 #[cfg(not(feature = "bench"))]
 wit_bindgen::generate!({ world: "engine", path: "wit" });
@@ -39,32 +32,30 @@ thread_local! {
 }
 
 fn engine() -> Engine {
-  let mut engine = Engine::with_components(HashMap::new(), Some(Arc::new(JsonContent::new())));
-  engine.declare_in_tree("content", "json", "1.0.0");
-  // The HTTP component's matchers, as `janus-engine` registers them, without the transport it has
-  // no thread to run (ADR 0092): a provider shape is selected by `http:path`, so without them no
-  // shape recorded or derived by operation matches anything, and `subsumption/check` answers
-  // `not-checked` where `janus check` answers with findings.
-  engine.register_matcher(
-    status::NAME,
-    "1.0.0",
-    status::ACTIONS,
-    Arc::new(status::HttpMatcher::new()),
-  );
+  let mut engine = Engine::new();
+  // Each built-in by its own handshake, as `janus-engine` registers them (ADR 0122). The HTTP
+  // component's matcher, without the transport it has no thread to run (ADR 0092): a provider shape is
+  // selected by `http:path`, so without it no shape recorded or derived by operation matches anything,
+  // and `subsumption/check` answers `not-checked` where `janus check` answers with findings. XML before
+  // text, which claims all of `text/*`, so `text/xml` reaches it (ADR 0039); a part's body is decoded
+  // through the registry, declared components first (ADR 0103).
+  for component in [
+    pact_janus_component_http::matcher_component(),
+    pact_janus_component_json::component(),
+    pact_janus_component_xml::component(),
+    pact_janus_component_text::component(),
+    pact_janus_component_form::component(),
+    pact_janus_component_multipart::component(),
+  ] {
+    let name = component.name().to_string();
+    if let Err(refused) = engine.register_component(component) {
+      panic!("the built-in component '{name}' was refused: {}", refused.message);
+    }
+  }
   // What the kind `http` declares, without its transport (ADR 0094): a host records an HTTP
   // provider's answers through it, its `Set-Cookie` recorded only as present, and a consumer
   // session's contract redacts HTTP's credentials, as `janus-engine` does.
   engine.register_kind(kind::KIND, kind::declarations());
-  // XML before text, which claims all of `text/*`, so `text/xml` reaches it (ADR 0039).
-  engine.register_content(Arc::new(XmlContent::new()));
-  engine.declare_in_tree("content", "xml", "1.0.0");
-  engine.register_content(Arc::new(TextContent::new()));
-  engine.declare_in_tree("content", "text", "1.0.0");
-  engine.register_content(Arc::new(FormContent::new()));
-  engine.declare_in_tree("content", "form", "1.0.0");
-  // A part's body is decoded through the registry, declared components first (ADR 0103).
-  engine.register_content(Arc::new(MultipartContent::new()));
-  engine.declare_in_tree("content", "multipart", "1.0.0");
   engine
 }
 

@@ -89,13 +89,10 @@ fn captured(values: &Map<String, Value>, encoded: &Map<String, Value>, legacy: b
 fn status(plan: &plan::Plan, values: &CapturedValues) -> (Status, Vec<String>) {
   // The HTTP component's actions, as every native engine registers them: an upgraded contract's
   // `Content-Type` is its `http:media-type` (ADR 0071), and a v4 status class its `http:status-class`.
-  use pact_janus_component_http::status;
-  let actions =
-    pact_janus_kernel::protocol::in_tree_actions(&[pact_janus_kernel::component::InTreeMatcher {
-      name: status::NAME.to_string(),
-      actions: status::ACTIONS.iter().map(|action| action.to_string()).collect(),
-      matcher: std::sync::Arc::new(status::HttpMatcher::new()),
-    }]);
+  let http = pact_janus_component_http::matcher_component()
+    .resolve()
+    .expect("the HTTP component's handshake is valid");
+  let actions = pact_janus_kernel::protocol::in_tree_actions(&[http]);
   let executed = plan::execute_with(plan, values, None, Some(&actions));
   let (status, mismatches) = plan::outcome(&executed);
   (

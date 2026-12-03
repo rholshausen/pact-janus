@@ -2,13 +2,9 @@
 //! engine with nothing registered says so in its hello and refuses, by name, the operations that
 //! need it. `broker/publish-contracts`, the third, is in `tests/broker.rs`, beside its fake broker.
 
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::protocol::{Engine, Threads};
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::sync::Arc;
 
 fn send(engine: &mut Engine, id: &str, op: &str, body: Value) -> Value {
@@ -19,9 +15,13 @@ fn send(engine: &mut Engine, id: &str, op: &str, body: Value) -> Value {
 
 /// An engine with the real HTTP transport, and threads only when `threads` says so.
 fn engine(threads: bool) -> (Engine, Value) {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   if threads {
     engine.register_background(Arc::new(Threads));
   }

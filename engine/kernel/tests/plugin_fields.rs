@@ -11,12 +11,11 @@
 
 use pact_janus_kernel::component::{
   Apply, ApplyResult, ComponentDeclaration, ComponentError, ComponentLoader, Generate, GenerateResult,
-  Loaded, MatcherComponent, TransportComponent,
+  Loaded, MatcherComponent,
 };
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::sync::mpsc::{self, Receiver};
@@ -109,15 +108,13 @@ impl ComponentLoader for StubLoader {
 }
 
 fn engine(bridge: &Arc<StubBridge>) -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert(
-    "http".to_string(),
-    Arc::new(pact_janus_component_http::HttpTransport::new()),
-  );
-  let mut engine = Engine::with_components(
-    transports,
-    Some(Arc::new(pact_janus_component_json::JsonContent::new())),
-  );
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   engine.register_component_loader(Arc::new(StubLoader {
     bridge: bridge.clone(),

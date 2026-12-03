@@ -6,11 +6,8 @@
 //! is not dispatched yet — no transport is bound to a consumer session (that gap is 4.2's
 //! component crate waiting on its own wiring, tracked for whoever picks it up next).
 
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::protocol::Engine;
 use serde_json::{Value, json};
-use std::collections::HashMap;
-use std::sync::Arc;
 
 /// Send one request frame, return the decoded response frame.
 fn send(engine: &mut Engine, id: &str, op: &str, body: Value) -> Value {
@@ -515,12 +512,11 @@ fn record(engine: &mut Engine, session: &str, description: &str, states: Value, 
 /// An engine that can record: a recording reads what the transport for its kind declares
 /// (ADR 0086 decision 3).
 fn recording_engine() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert(
-    "http".to_string(),
-    Arc::new(pact_janus_component_http::HttpTransport::new()),
-  );
-  Engine::with_components(transports, None)
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
 }
 
 fn recording_session(engine: &mut Engine) -> String {

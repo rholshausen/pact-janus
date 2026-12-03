@@ -15,45 +15,34 @@
 //! stream (ADR 0062). An engine handed none of those refuses
 //! a configuration naming them — by name, before a run starts.
 
-use pact_janus_component_http::status;
 use pact_janus_hooks_host::{ExecHooks, FileLoader, HttpHooks};
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::hooks::HookInvoker;
 use pact_janus_kernel::protocol::{Engine, Threads};
-use std::collections::HashMap;
 use std::sync::Arc;
 
 /// An engine with everything a native host can offer it, before the handshake. A WASM loader that
 /// cannot start leaves the engine with `["in-tree"]`, which `engine/hello` then says — a declared
 /// component fails by name rather than the engine failing to start at all.
 pub fn native_engine() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert(
-    "http".to_string(),
-    Arc::new(pact_janus_component_http::HttpTransport::new()),
-  );
-  let mut engine = Engine::with_components(
-    transports,
-    Some(Arc::new(pact_janus_component_json::JsonContent::new())),
-  );
-  engine.declare_in_tree("content", "json", "1.0.0");
-  // The HTTP component is a matcher too (ADR 0057): a v4 `statusCode` rule runs here.
-  engine.register_matcher(
-    status::NAME,
-    "1.0.0",
-    status::ACTIONS,
-    Arc::new(status::HttpMatcher::new()),
-  );
-  // XML before text, which claims all of `text/*`, so `text/xml` reaches it (ADR 0039).
-  engine.register_content(Arc::new(pact_janus_component_xml::XmlContent::new()));
-  engine.declare_in_tree("content", "xml", "1.0.0");
-  engine.register_content(Arc::new(pact_janus_component_text::TextContent::new()));
-  engine.declare_in_tree("content", "text", "1.0.0");
-  engine.register_content(Arc::new(pact_janus_component_form::FormContent::new()));
-  engine.declare_in_tree("content", "form", "1.0.0");
-  // A part's body is decoded through the registry, declared components first (ADR 0103).
-  engine.register_content(Arc::new(pact_janus_component_multipart::MultipartContent::new()));
-  engine.declare_in_tree("content", "multipart", "1.0.0");
+  let mut engine = Engine::new();
+  // Each built-in is registered by its own handshake, checked as a declared component's is (ADR 0122).
+  // XML before text, which claims all of `text/*`, so `text/xml` reaches it (ADR 0039); a multipart
+  // part's body is decoded through the registry, declared components first (ADR 0103). The HTTP
+  // component is a transport and a matcher: a v4 `statusCode` rule runs here (ADR 0057).
+  for component in [
+    pact_janus_component_http::component(),
+    pact_janus_component_json::component(),
+    pact_janus_component_xml::component(),
+    pact_janus_component_text::component(),
+    pact_janus_component_form::component(),
+    pact_janus_component_multipart::component(),
+    pact_janus_component_oauth2::Oauth2Hook::component(),
+  ] {
+    let name = component.name().to_string();
+    if let Err(refused) = engine.register_component(component) {
+      panic!("the built-in component '{name}' was refused: {}", refused.message);
+    }
+  }
   match pact_janus_component_host::WasmLoader::new() {
     Ok(loader) => engine.register_component_loader(Arc::new(loader)),
     Err(err) => tracing::warn!(error = %err, "the WASM component loader is unavailable"),
@@ -62,15 +51,6 @@ pub fn native_engine() -> Engine {
   engine.register_component_loader(Arc::new(pact_janus_component_host::SubprocessLoader::new()));
   engine.register_hook_invoker("exec", Arc::new(ExecHooks::new()) as Arc<dyn HookInvoker>);
   engine.register_hook_invoker("http", Arc::new(HttpHooks::new()) as Arc<dyn HookInvoker>);
-  {
-    use pact_janus_component_oauth2::Oauth2Hook;
-    engine.register_hook_component(
-      Oauth2Hook::NAME,
-      Oauth2Hook::VERSION,
-      Oauth2Hook::hook_points(),
-      Arc::new(Oauth2Hook::new()),
-    );
-  }
   engine.register_broker_client(Arc::new(pact_janus_broker_client::HalBrokerClient::new()));
   // `config/load` (ADR 0055): an SDK reads a project's configuration through the loader
   // `janus verify --config` runs, so a file means the same in every language.

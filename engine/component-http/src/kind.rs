@@ -3,7 +3,7 @@
 //! here, and an embedding with no transport registers it (`Engine::register_kind`), as the engine's
 //! WASM component does, so a recording and a redaction read the same declarations in both.
 
-use pact_janus_kernel::component::{ExchangeParts, KindDeclarations, OutcomeSlots};
+use pact_janus_kernel::component::{ContentSlots, ExchangeParts, KindDeclarations, OutcomeSlots};
 use pact_janus_kernel::redaction::CredentialMembers;
 use std::collections::BTreeMap;
 
@@ -17,6 +17,15 @@ pub fn declarations() -> KindDeclarations {
     outcome_slots: outcome_slots(),
     credential_members: credential_members(),
   }
+}
+
+/// A request's and a response's body carry content (component-interfaces spec §5.5); every other slot
+/// is handed over as its plain value.
+pub fn content_slots() -> ContentSlots {
+  ContentSlots::from([
+    ("request".to_string(), vec!["body".to_string()]),
+    ("response".to_string(), vec!["body".to_string()]),
+  ])
 }
 
 /// An exchange starts with a request and is answered with a response (component-interfaces spec
@@ -58,12 +67,15 @@ mod tests {
   use super::*;
   use pretty_assertions::assert_eq;
 
-  /// The WASM engine registers these for `http`, and the native one asks the transport: the two
-  /// must be one answer.
+  /// The WASM engine registers these for `http`, and the native one reads the handshake: the two must
+  /// be one answer (ADR 0122 decision 3).
   #[cfg(feature = "transport")]
   #[test]
-  fn the_transport_declares_what_the_kind_does() {
-    let transport = crate::HttpTransport::new();
-    assert_eq!(KindDeclarations::of(&transport), declarations());
+  fn the_handshake_declares_what_the_kind_does() {
+    let resolved = crate::component().resolve().expect("resolves");
+    let transport = resolved.transport.expect("a transport");
+    assert_eq!(KindDeclarations::of(transport.as_ref()), declarations());
+    assert_eq!(transport.content_slots(), content_slots());
+    assert_eq!(resolved.transport_kinds, vec![KIND.to_string()]);
   }
 }

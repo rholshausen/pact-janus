@@ -8,16 +8,12 @@ mod support;
 use pact_janus_component_host::WasmLoader;
 use pact_janus_component_host::oci::{self, Oci, Reference};
 use pact_janus_component_host::signature::Trust;
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
 use pact_janus_kernel::component::{
   ComponentDeclaration, ComponentError, ComponentLoader, Decode, Grants, Limits, SlotValue, Source,
-  TransportComponent,
 };
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -458,11 +454,16 @@ fn a_consumer_session_resolves_an_oci_component_through_the_protocol() {
   let registry = Registry::start();
   let digest = push(&registry.host);
 
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
-  engine.declare_in_tree("content", "json", "1.0.0");
   engine.register_component_loader(Arc::new(WasmLoader::with_cache(fresh_cache("engine")).unwrap()));
   send(
     &mut engine,

@@ -7,53 +7,30 @@
 //! out-of-tree component's cases with. What is here is which components are built in, and where their
 //! cases are.
 
+use pact_janus_kernel::component::NativeComponent;
+use pact_janus_kernel::component::PactGenerators;
 use pact_janus_kernel::component::conformance::{self, Binding, Case, Report};
-use pact_janus_kernel::component::{ContentComponent, MatcherComponent};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
-/// A component compiled into the native embeddings, under the name it is declared in-tree by.
-pub struct BuiltIn {
-  pub name: &'static str,
-  pub content: Option<Arc<dyn ContentComponent>>,
-  pub matcher: Option<Arc<dyn MatcherComponent>>,
-}
-
-/// Every built-in component with an interface the corpus can call: the content components
-/// `janus-engine` registers, and the HTTP component's matcher.
-pub fn built_ins() -> Vec<BuiltIn> {
-  fn content(name: &'static str, component: impl ContentComponent + 'static) -> BuiltIn {
-    BuiltIn {
-      name,
-      content: Some(Arc::new(component)),
-      matcher: None,
-    }
-  }
+/// Every component compiled into the native embeddings, as they register it (ADR 0122): the HTTP
+/// component, the content components, `oauth2`, and the `pact` generators every engine has. The corpus
+/// holds what ships, handshake included.
+pub fn built_ins() -> Vec<NativeComponent> {
   vec![
-    content("json", pact_janus_component_json::JsonContent::new()),
-    content("text", pact_janus_component_text::TextContent::new()),
-    content("form", pact_janus_component_form::FormContent::new()),
-    content("xml", pact_janus_component_xml::XmlContent::new()),
-    content(
-      "multipart",
-      pact_janus_component_multipart::MultipartContent::new(),
-    ),
-    BuiltIn {
-      name: pact_janus_component_http::status::NAME,
-      content: None,
-      matcher: Some(Arc::new(pact_janus_component_http::status::HttpMatcher::new())),
-    },
+    pact_janus_component_json::component(),
+    pact_janus_component_text::component(),
+    pact_janus_component_form::component(),
+    pact_janus_component_xml::component(),
+    pact_janus_component_multipart::component(),
+    pact_janus_component_http::component(),
+    pact_janus_component_oauth2::Oauth2Hook::component(),
+    PactGenerators::component(),
   ]
 }
 
-impl BuiltIn {
-  /// The bindings it is reached by in tests: natively, and behind frames.
-  pub fn bindings(&self) -> Vec<Binding> {
-    vec![
-      Binding::native(self.content.clone(), self.matcher.clone()),
-      Binding::serialising(self.name, self.content.clone(), self.matcher.clone()),
-    ]
-  }
+/// The bindings a built-in is reached by in tests: natively, and behind frames.
+pub fn bindings(component: &NativeComponent) -> Vec<Binding> {
+  vec![Binding::native(component), Binding::serialising(component)]
 }
 
 /// Every case file under `root` (`corpora/components/`), in path order.
@@ -79,7 +56,7 @@ pub fn discover(root: &Path) -> Vec<PathBuf> {
 
 /// Run one case file through the built-in it names. A case sits in the directory named for its
 /// component, so a reader finds a component's cases in one place.
-pub fn run_file(path: &Path, built_ins: &[BuiltIn]) -> Result<Report, String> {
+pub fn run_file(path: &Path, built_ins: &[NativeComponent]) -> Result<Report, String> {
   let text = std::fs::read_to_string(path).map_err(|err| err.to_string())?;
   let case = Case::read(&text)?;
   let directory = path
@@ -95,7 +72,7 @@ pub fn run_file(path: &Path, built_ins: &[BuiltIn]) -> Result<Report, String> {
   }
   let built_in = built_ins
     .iter()
-    .find(|built_in| built_in.name == case.component)
+    .find(|built_in| built_in.name() == case.component)
     .ok_or_else(|| format!("no built-in component is named '{}'", case.component))?;
-  Ok(conformance::run(&case, &built_in.bindings()))
+  Ok(conformance::run(&case, &bindings(built_in)))
 }

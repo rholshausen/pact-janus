@@ -35,6 +35,31 @@ impl Default for FormContent {
   }
 }
 
+/// The component's name, which namespaces what it contributes (component-interfaces spec §2.4).
+pub const NAME: &str = "form";
+
+/// Its handshake (component-interfaces spec §3.2, ADR 0122): the content types it is asked about, which
+/// the engine reads from here and nowhere else.
+pub fn hello() -> serde_json::Value {
+  serde_json::json!({
+    "component-protocol-version": 1,
+    "component": { "name": NAME, "version": "1.0.0" },
+    "interfaces": ["content"],
+    "contributes": {
+      "content-types": [
+        { "media-type": "application/x-www-form-urlencoded" }
+      ]
+    },
+    "capabilities": {}
+  })
+}
+
+/// The form component as an embedding registers it (`Engine::register_component`).
+pub fn component() -> pact_janus_kernel::component::NativeComponent {
+  pact_janus_kernel::component::NativeComponent::new(hello())
+    .with_content(std::sync::Arc::new(FormContent::new()))
+}
+
 /// `body` as a form document: each name once, in the order it first appears, with every value it
 /// was given, in order. What `serde_urlencoded` decodes — percent-escapes, `+` as a space — is decoded.
 pub fn parse(body: &[u8]) -> Result<RuntimeValue, String> {

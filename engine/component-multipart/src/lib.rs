@@ -125,6 +125,31 @@ impl Default for MultipartContent {
   }
 }
 
+/// The component's name, which namespaces what it contributes (component-interfaces spec §2.4).
+pub const NAME: &str = "multipart";
+
+/// Its handshake (component-interfaces spec §3.2, ADR 0122): the content types it is asked about, which
+/// the engine reads from here and nowhere else.
+pub fn hello() -> serde_json::Value {
+  serde_json::json!({
+    "component-protocol-version": 1,
+    "component": { "name": NAME, "version": "1.0.0" },
+    "interfaces": ["content"],
+    "contributes": {
+      "content-types": [
+        { "media-type": "multipart/*" }
+      ]
+    },
+    "capabilities": {}
+  })
+}
+
+/// The multipart component as an embedding registers it (`Engine::register_component`).
+pub fn component() -> pact_janus_kernel::component::NativeComponent {
+  pact_janus_kernel::component::NativeComponent::new(hello())
+    .with_content(std::sync::Arc::new(MultipartContent::new()))
+}
+
 /// Whether `content_type` is a multipart type, as today's verifier counts one: its main type is
 /// `multipart`.
 pub fn is_multipart(content_type: &str) -> bool {

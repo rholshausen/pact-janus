@@ -37,22 +37,16 @@ fn send(engine: &mut Engine, op: &str, body: Value) -> Value {
 /// matcher every native one has: the contract
 /// declares its JSON body, and `explain` checks a declared type as a run does (ADR 0050).
 fn engine() -> Engine {
-  let mut engine = Engine::with_components(
-    std::collections::HashMap::new(),
-    Some(std::sync::Arc::new(pact_janus_component_json::JsonContent::new())),
-  );
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(std::sync::Arc::new(pact_janus_kernel::protocol::Threads));
   // The HTTP component's matcher, as every native embedding registers it: the upgraded sample's
   // `Content-Type` is its `http:media-type`, so the contract requires it (ADR 0071).
-  {
-    use pact_janus_component_http::status;
-    engine.register_matcher(
-      status::NAME,
-      "1.0.0",
-      status::ACTIONS,
-      std::sync::Arc::new(status::HttpMatcher::new()),
-    );
-  }
+  engine
+    .register_component(pact_janus_component_http::matcher_component())
+    .unwrap();
   let hello = send(
     &mut engine,
     "engine/hello",

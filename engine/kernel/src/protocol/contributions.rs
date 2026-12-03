@@ -14,8 +14,7 @@
 use crate::common::ContentTypes;
 use crate::component::{
   Apply, Compile, ComponentError, ContentComponent, ContentSubstitutions, Generate, GenerateResult,
-  GeneratorComponent, InTreeMatcher, MatcherComponent, PactGenerators, Resolved, Unavailable,
-  media_type_matches,
+  GeneratorComponent, MatcherComponent, PactGenerators, Resolved, Unavailable, media_type_matches,
 };
 use crate::contract::ShapePart;
 use crate::interaction_spec::InteractionSpec;
@@ -33,15 +32,13 @@ struct Contributor {
   matcher: Option<Arc<dyn MatcherComponent>>,
   actions: Vec<String>,
   substitutions: Vec<ContentSubstitutions>,
-  /// What a declared component's handshake says of each operator's comparability (spec §7.5);
-  /// `None` for an in-tree matcher, which answers in code.
-  comparabilities: Option<BTreeMap<String, crate::component::Comparability>>,
+  /// What its handshake says of each operator's comparability (spec §7.5).
+  comparabilities: BTreeMap<String, crate::component::Comparability>,
   /// The generators a declared component's handshake contributes (ADR 0119).
   generators: Vec<String>,
   /// The facet of each operator whose handshake entry declares one (ADR 0119).
   facets: BTreeMap<String, String>,
-  /// A declared component's handshake `capabilities`, unread here (ADR 0110 decision 4); `Null` for an
-  /// in-tree matcher.
+  /// Its handshake `capabilities`, unread here (ADR 0110 decision 4).
   capabilities: Value,
 }
 
@@ -51,33 +48,26 @@ pub(crate) struct Contributions {
 }
 
 impl Contributions {
-  /// The declared components, then the embedding's own matchers. A name is unique across both
-  /// (spec §2.4), so the order decides nothing.
-  pub fn from_resolved(resolved: &[Resolved], in_tree: &[InTreeMatcher]) -> Contributions {
-    let declared = resolved.iter().map(|component| Contributor {
+  /// The declared components, then the embedding's built-ins. A name is unique across both (spec §2.4),
+  /// so the order decides nothing. A built-in is read from its handshake as a declared component is (ADR
+  /// 0122 decision 3), but for its content, which the engine decodes through its own registry and never
+  /// asks to compile a declared slot.
+  pub fn from_resolved(resolved: &[Resolved], built_ins: &[Resolved]) -> Contributions {
+    let contributor = |component: &Resolved, content: bool| Contributor {
       name: component.name.clone(),
-      content: component.content.clone(),
+      content: if content { component.content.clone() } else { None },
       matcher: component.matcher.clone(),
       actions: component.actions.clone(),
       substitutions: component.substitutions.clone(),
-      comparabilities: Some(component.comparabilities.clone()),
+      comparabilities: component.comparabilities.clone(),
       generators: component.generators.clone(),
       facets: component.facets.clone(),
       capabilities: component.capabilities.clone(),
-    });
-    let in_tree = in_tree.iter().map(|component| Contributor {
-      name: component.name.clone(),
-      content: None,
-      matcher: Some(Arc::clone(&component.matcher)),
-      actions: component.actions.clone(),
-      substitutions: Vec::new(),
-      comparabilities: None,
-      generators: Vec::new(),
-      facets: BTreeMap::new(),
-      capabilities: Value::Null,
-    });
+    };
+    let declared = resolved.iter().map(|component| contributor(component, true));
+    let built_in = built_ins.iter().map(|component| contributor(component, false));
     Contributions {
-      contributors: declared.chain(in_tree).collect(),
+      contributors: declared.chain(built_in).collect(),
     }
   }
 
@@ -90,7 +80,7 @@ impl Contributions {
       matcher: component.matcher.clone(),
       actions: component.actions.clone(),
       substitutions: Vec::new(),
-      comparabilities: Some(component.comparabilities.clone()),
+      comparabilities: component.comparabilities.clone(),
       generators: component.generators.clone(),
       facets: component.facets.clone(),
       capabilities: component.capabilities.clone(),
@@ -203,10 +193,10 @@ impl Contributions {
   }
 }
 
-/// What runs `matchers`' actions when a plan reaches one, as a run's scope does (ADR 0057): for a
+/// What runs the built-ins' actions when a plan reaches one, as a run's scope does (ADR 0057): for a
 /// caller that executes plans outside a session, such as the golden corpus.
-pub fn in_tree_actions(matchers: &[InTreeMatcher]) -> impl crate::subsumption::OperatorComparer + use<> {
-  Contributions::from_resolved(&[], matchers)
+pub fn in_tree_actions(built_ins: &[Resolved]) -> impl crate::subsumption::OperatorComparer + use<> {
+  Contributions::from_resolved(&[], built_ins)
 }
 
 /// A scope's contributions, with `content` decoding what a selector names (ADR 0090 decision 2): what
@@ -253,13 +243,10 @@ impl crate::subsumption::OperatorComparer for CheckComponents<'_> {
   }
 }
 
-/// `generator/generate` (spec §7.3, ADR 0119 decision 1): `pact`'s generators are the engine's own, and
-/// any other is the declared component's whose handshake contributes it.
+/// `generator/generate` (spec §7.3, ADR 0119 decision 1): the component's whose handshake contributes
+/// it, `pact`'s among the built-ins (ADR 0122 decision 3).
 impl GeneratorComponent for Contributions {
   fn generate(&self, req: Generate) -> Result<GenerateResult, ComponentError> {
-    if is_builtin(&req.generator) {
-      return PactGenerators.generate(req);
-    }
     self
       .contributors
       .iter()
@@ -359,18 +346,18 @@ impl Contributions {
 /// What the subsumption walk asks about a component's operators (component-interfaces spec §7.5,
 /// ADR 0087): the matcher of the component whose namespace the operator is in.
 impl crate::subsumption::OperatorComparer for Contributions {
-  /// A declared component's class is the one its handshake declares (spec §7.5, ADR 0102), whatever
-  /// binding loaded it; an in-tree matcher answers in code (ADR 0087).
+  /// A component's class is the one its handshake declares (spec §7.5, ADR 0102), whatever binding
+  /// reaches it, a built-in's included (ADR 0122 decision 3).
   fn comparability(&self, operator: &str) -> crate::component::Comparability {
     let opaque = crate::component::Comparability::Opaque;
     let Some(contributor) = self.contributor_of(operator) else {
       return opaque;
     };
-    match (&contributor.comparabilities, &contributor.matcher) {
-      (Some(declared), _) => declared.get(operator).copied().unwrap_or(opaque),
-      (None, Some(matcher)) => matcher.comparability(operator),
-      (None, None) => opaque,
-    }
+    contributor
+      .comparabilities
+      .get(operator)
+      .copied()
+      .unwrap_or(opaque)
   }
 
   fn compare(
@@ -591,11 +578,15 @@ mod tests {
   fn each_mismatch_a_component_found_is_a_mismatch_of_its_own_at_the_nodes_path() {
     let contributions = Contributions::from_resolved(
       &[],
-      &[InTreeMatcher {
-        name: "plugin".to_string(),
-        actions: vec!["plugin:compare".to_string()],
-        matcher: Arc::new(TwoWrong),
-      }],
+      &[crate::component::NativeComponent::new(json!({
+        "component-protocol-version": 1,
+        "component": { "name": "plugin", "version": "1.0.0" },
+        "interfaces": ["matcher"],
+        "contributes": { "actions": [ { "name": "plugin:compare" } ] }
+      }))
+      .with_matcher(Arc::new(TwoWrong))
+      .resolve()
+      .expect("resolves")],
     );
     let result = contributions
       .apply(

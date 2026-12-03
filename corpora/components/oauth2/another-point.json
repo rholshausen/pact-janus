@@ -1,0 +1,35 @@
+{
+  "name": "oauth2/another-point",
+  "component": "oauth2",
+  "interface": "hook",
+  "calls": [
+    {
+      "op": "hook/invoke",
+      "body": {
+        "point": "after-response",
+        "context": {
+          "deadline-ms": 5000
+        },
+        "config": {
+          "token-url": "http://127.0.0.1:1/token"
+        }
+      },
+      "expect": {
+        "ok": {
+          "outcome": "skipped"
+        }
+      }
+    },
+    {
+      "op": "hook/invoke",
+      "body": {
+        "point": "before-request"
+      },
+      "expect": {
+        "error": {
+          "code": "malformed-frame"
+        }
+      }
+    }
+  ]
+}

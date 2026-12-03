@@ -7,15 +7,13 @@
 //! returns configuration and generators, and `matt`, which like the real MATT plugin returns neither.
 //! The TypeScript SDK's plugin tests use the real bridge and plugins.
 
-use pact_janus_component_http::status;
 use pact_janus_kernel::component::{
   Apply, ApplyResult, ComponentDeclaration, ComponentError, ComponentLoader, Generate, GenerateResult,
-  Loaded, MatcherComponent, TransportComponent,
+  Loaded, MatcherComponent,
 };
 use pact_janus_kernel::protocol::{Engine, Threads};
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -203,17 +201,13 @@ impl ComponentLoader for StubLoader {
 }
 
 fn engine(stub: &Arc<Stub>) -> Engine {
-  let http: Arc<dyn TransportComponent> = Arc::new(pact_janus_component_http::HttpTransport::new());
-  let mut engine = Engine::with_components(
-    HashMap::from([("http".to_string(), http)]),
-    Some(Arc::new(pact_janus_component_json::JsonContent::new())),
-  );
-  engine.register_matcher(
-    status::NAME,
-    "1.0.0",
-    status::ACTIONS,
-    Arc::new(status::HttpMatcher::new()),
-  );
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(Threads));
   engine.register_component_loader(Arc::new(StubLoader(stub.clone())));
   ok(

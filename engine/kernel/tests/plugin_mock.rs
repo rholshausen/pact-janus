@@ -13,7 +13,6 @@ use pact_janus_kernel::component::{
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 fn send(engine: &mut Engine, op: &str, body: Value) -> Value {
@@ -207,7 +206,7 @@ impl ComponentLoader for Loader {
 
 /// An engine that can run nothing in the background: a mock its transport hosts needs nothing to drive it.
 fn engine(stub: &Arc<Stub>) -> Engine {
-  let mut engine = Engine::with_components(HashMap::new(), None);
+  let mut engine = Engine::new();
   engine.register_component_loader(Arc::new(Loader(stub.clone())));
   ok(
     &mut engine,

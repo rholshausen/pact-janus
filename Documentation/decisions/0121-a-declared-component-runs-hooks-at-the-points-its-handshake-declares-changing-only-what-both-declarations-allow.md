@@ -1,6 +1,7 @@
 # 0121 — A declared component runs hooks at the points its handshake declares, changing only what both declarations allow
 
-- **Status**: accepted
+- **Status**: accepted; decision 3 is amended by [ADR 0122](0122-a-built-in-component-answers-component-hello-and-an-embedding-registers-it-by-its-handshake.md),
+  which registers `oauth2` by its handshake
 - **Date**: 2026-12-03
 - **Plan tasks**: S5.13 (hooks from a declared component)
 - **Amends**: [ADR 0104](0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md)

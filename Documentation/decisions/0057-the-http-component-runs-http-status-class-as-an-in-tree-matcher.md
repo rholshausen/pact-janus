@@ -1,6 +1,7 @@
 # 0057 — The HTTP component runs `http:status-class`, as a matcher compiled into the embedding
 
-- **Status**: accepted
+- **Status**: accepted; decision 2 is amended by [ADR 0122](0122-a-built-in-component-answers-component-hello-and-an-embedding-registers-it-by-its-handshake.md),
+  which registers a built-in, and the matcher with it, by its handshake
 - **Date**: 2026-10-30
 - **Plan tasks**: S1.35, which this decides; [ADR 0022](0022-a-fragment-replaces-its-slots-plan-and-declares-a-grammar-the-engine-says-it-reads.md),
   whose `matcher/apply` runs a component's own actions; [ADR 0012](0012-one-interface-two-bindings.md),

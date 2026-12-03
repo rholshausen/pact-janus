@@ -33,6 +33,31 @@ impl Default for TextContent {
   }
 }
 
+/// The component's name, which namespaces what it contributes (component-interfaces spec §2.4).
+pub const NAME: &str = "text";
+
+/// Its handshake (component-interfaces spec §3.2, ADR 0122): the content types it is asked about, which
+/// the engine reads from here and nowhere else.
+pub fn hello() -> serde_json::Value {
+  serde_json::json!({
+    "component-protocol-version": 1,
+    "component": { "name": NAME, "version": "1.0.0" },
+    "interfaces": ["content"],
+    "contributes": {
+      "content-types": [
+        { "media-type": "text/*" }
+      ]
+    },
+    "capabilities": {}
+  })
+}
+
+/// The text component as an embedding registers it (`Engine::register_component`).
+pub fn component() -> pact_janus_kernel::component::NativeComponent {
+  pact_janus_kernel::component::NativeComponent::new(hello())
+    .with_content(std::sync::Arc::new(TextContent::new()))
+}
+
 fn require_text(content_type: &str) -> Result<(), ComponentError> {
   if media_type_matches(MEDIA_TYPE, content_type) {
     Ok(())

@@ -3,14 +3,10 @@
 //! carries a contract or pact may carry the document's text. `corpora/contracts/` pins how the
 //! engine writes numbers (contract-file spec §2.4).
 
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::contract::{self, IdentifyMode};
 use pact_janus_kernel::protocol::{Engine, Threads};
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
@@ -26,9 +22,13 @@ fn send(engine: &mut Engine, id: &str, op: &str, body: Value) -> Value {
 /// An engine with the real HTTP transport and threads, after a hello that declared
 /// `contract-text` or did not.
 fn engine(contract_text: bool) -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(Threads));
   let capabilities = if contract_text {
     json!({ "contract-text": {} })

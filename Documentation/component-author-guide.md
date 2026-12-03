@@ -179,9 +179,12 @@ The content operations are in [spec §6](specs/component-interfaces/spec.md#6-th
 | `content/detect` | no | says whether octets look like your type |
 | `content/label` | no | says a member of your document has a type of its own |
 
-You declare the types you handle in `contributes.content-types`, each a media type or a pattern
-(`text/csv`, `application/*+yaml`). Parameters are ignored when the engine routes, so `text/csv` handles
-`text/csv; charset=utf-8`. Your component is asked for a slot when a project declares you and an
+You declare the types you handle in `contributes.content-types`, each a media type (`text/csv`), a
+`type/*` pattern (`text/*`), or a structured syntax suffix (`application/*+yaml`, which matches
+`application/vnd.thing+yaml` but not `application/yaml`; list that on its own). Parameters and case are
+ignored when the engine routes, so `text/csv` handles `text/csv; charset=utf-8`. You are asked about the
+types your entries match and no others, as the built-in components are
+([spec §3.3](specs/component-interfaces/spec.md#33-contributions)). Your component is asked for a slot when a project declares you and an
 interaction says the slot is of a type you handle
 ([contract-file spec §5.5](specs/contract-file/spec.md)). A declared component is asked before the
 engine's built-in ones, so you can replace how the engine reads JSON if you need to.

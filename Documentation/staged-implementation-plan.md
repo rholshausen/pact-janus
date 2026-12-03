@@ -3584,7 +3584,7 @@ The component model, opened to the ecosystem.
   - Found by the corpus and fixed: `decode-failed` and `unsupported-content-type` were written with
     category `component`, not spec §11.1's `document`, and the HTTP matcher answered an unknown action
     with `operation-unsupported`, not `unknown-action`.
-  - Not done, on purpose: a built-in has no handshake document to assert (S5.11), generators and variant
+  - Not done, on purpose: a built-in has no handshake document to assert (S5.11, since done), generators and variant
     spaces have no cases until S5.9 forwards them, and `janus-ndjson`'s cases are its author's to write.
 - **S5.11 In-tree components answer `component/hello`** — **S**. Added 2026-11-23 by ADR 0105. Spec §9.1
   says a built-in's handshake happens too, and that the engine has no privileged path to its capabilities.
@@ -3595,6 +3595,26 @@ The component model, opened to the ecosystem.
   the loader's own handshake checks (spec §2.4, §3.3).
   *Exit:* each built-in's `component/hello` is a case under `corpora/components/`, and `engine/hello`'s
   in-tree list is read from those handshakes.
+  *Done 2026-12-03* ([ADR 0122](decisions/0122-a-built-in-component-answers-component-hello-and-an-embedding-registers-it-by-its-handshake.md)):
+  - Each built-in answers `component/hello` through the native binding (`wire::serve`, from its crate's
+    `hello()`), in a protocol version the engine offers. The built-ins are `json`, `xml`, `text`,
+    `form`, `multipart`, `http` (transport and matcher, or matcher alone in `janus-engine.wasm`),
+    `oauth2` and `pact`, which every engine registers itself. Each is version 1.0.0.
+  - `Engine::register_component(NativeComponent)` replaces `with_components`, `declare_in_tree`,
+    `register_content`, `register_matcher` and `register_hook_component`. It handshakes with the
+    built-in and checks the answer with the loader's own checks, so a built-in's names, substitutions,
+    comparabilities, generators and hook points are held to what a declared component's are.
+  - The engine reads a built-in from its handshake alone: the content types it is asked about, its
+    transport kinds and what each declares, its actions, its operators' comparability
+    (`MatcherComponent::comparability` is gone), its generators (`pact`'s are found as any
+    component's) and its hook points. A declared `pact` is `component-conflict`.
+  - A `content-types` entry may be a structured syntax suffix, `application/*+json`. JSON declares
+    `application/json`, `application/*+json` and `application/graphql`, so a subtype that only begins
+    with `json` is no longer JSON's.
+  - `engine/hello`'s `components.in-tree` lists each built-in's name, version and interfaces, pinned for
+    `janus-engine` (`cli/tests/janus_engine.rs`) and for `janus-engine.wasm` (`engine_wasm.rs`).
+  - `corpora/components/<name>/hello.json` asserts each built-in's whole handshake through both
+    bindings, and `tools/corpus` fails a built-in with none. `pact` and `oauth2` have cases of their own.
 - **S5.12 A native protobuf content component, and `janus derive` from a `.proto`** — **M**. Added
   2026-11-23 by ADR 0106, out of S5.2. A pact-plugins plugin cannot decode, so the bridge gives no
   protobuf document for a shape to describe. A WASM content component that decodes protobuf by a message
@@ -3913,7 +3933,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S5.8 | A component's substitutions do not reach content embedded in a slot | ADR 0103 |
 | S5.9 | A declared component's generators and variant dimensions are refused at load: nothing calls them (built: ADR 0119; its exit waits on a component from outside the core team) | ADR 0104 |
 | S5.10 | No component conformance corpus exists, though spec §9.4 specifies one (done: ADR 0105) | ADR 0104 |
-| S5.11 | An in-tree component has no `component/hello` document, so nothing indexes a built-in as spec §9.1 says | ADR 0105 |
+| S5.11 | An in-tree component has no `component/hello` document, so nothing indexes a built-in as spec §9.1 says (done: ADR 0122) | ADR 0105 |
 | S5.12 | No protobuf body has a document, so a Janus contract cannot shape one and `janus derive` reads no `.proto` | ADR 0106; ADR 0088 decision 8 |
 | S5.13 | A declared component's hooks are refused at load, and the changes a hook component's handshake declares are not read (done: ADR 0121) | ADR 0104; ADR 0108 decision 7 |
 | S5.14 | A pact plugin's generators, field-level or whole-body, have no contract form: `janus upgrade` drops them, and a mock cannot fill a field-level one (done: ADR 0120) | ADR 0115 decision 6; ADR 0116 decision 5 |

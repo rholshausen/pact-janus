@@ -9,15 +9,12 @@ mod support;
 
 use pact_janus_component_host::WasmLoader;
 use pact_janus_component_host::signature::Trust;
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
 use pact_janus_kernel::component::{
-  ComponentDeclaration, ComponentError, ComponentLoader, Decode, Signer, SlotValue, TransportComponent,
+  ComponentDeclaration, ComponentError, ComponentLoader, Decode, Signer, SlotValue,
 };
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -439,11 +436,16 @@ fn a_run_records_the_signer_it_verified() {
   let digest = push(&registry, "janus-csv");
   sign(&registry, "janus-csv", &sigstore, &digest, &Signing::default());
 
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
-  engine.declare_in_tree("content", "json", "1.0.0");
   engine.register_component_loader(Arc::new(WasmLoader::with_cache(scratch("engine")).unwrap()));
   send(
     &mut engine,

@@ -9,8 +9,9 @@
 //! through frame bytes and the WASM binding's own client; an out-of-tree component is run through the
 //! binding that loaded it (`janus component check`).
 
+use super::wire::Pipe as _;
 use super::wire::{self, InProcess, PipeClient};
-use super::{ComponentError, ContentComponent, HookComponent, MatcherComponent};
+use super::{ComponentError, ContentComponent, HookComponent, MatcherComponent, NativeComponent};
 use serde::Deserialize;
 use serde_json::Value;
 use std::sync::Arc;
@@ -70,59 +71,63 @@ impl Case {
 /// A component's interfaces as one binding presents them.
 pub struct Binding {
   pub name: String,
+  /// Its `component/hello` result, which the binding answers that call with (ADR 0122).
+  pub hello: Option<Value>,
   pub content: Option<Arc<dyn ContentComponent>>,
   pub matcher: Option<Arc<dyn MatcherComponent>>,
   /// The hook interface, when it implements one (ADR 0121).
   pub hook: Option<Arc<dyn HookComponent>>,
-  /// Its `component/hello` result, when it has one to give. An in-tree component has none yet.
-  pub hello: Option<Value>,
 }
 
 impl Binding {
   /// The native binding (spec §9.1): the component called with in-memory documents.
-  pub fn native(
-    content: Option<Arc<dyn ContentComponent>>,
-    matcher: Option<Arc<dyn MatcherComponent>>,
-  ) -> Self {
+  pub fn native(component: &NativeComponent) -> Self {
     Binding {
       name: "native".to_string(),
-      content,
-      matcher,
-      hook: None,
-      hello: None,
+      hello: Some(component.hello.clone()),
+      content: component.content.clone(),
+      matcher: component.matcher.clone(),
+      hook: component.hook.clone(),
     }
   }
 
   /// The serialising in-process binding (spec §9.4): the same component behind real frames, reached
-  /// through the WASM binding's client ([`wire::PipeClient`] over [`wire::InProcess`]).
-  pub fn serialising(
-    component: &str,
-    content: Option<Arc<dyn ContentComponent>>,
-    matcher: Option<Arc<dyn MatcherComponent>>,
-  ) -> Self {
-    let (has_content, has_matcher) = (content.is_some(), matcher.is_some());
-    let client = Arc::new(PipeClient::new(
-      InProcess::new(component, content, matcher),
-      Vec::new(),
-    ));
+  /// through the WASM binding's client ([`wire::PipeClient`] over [`wire::InProcess`]). Its handshake is
+  /// read through those frames once, as a loader reads one, and answered from what was read.
+  pub fn serialising(component: &NativeComponent) -> Self {
+    let in_process = Arc::new(
+      InProcess::new(
+        component.name(),
+        component.content.clone(),
+        component.matcher.clone(),
+      )
+      .with_hook(component.hook.clone())
+      .with_hello(Some(component.hello.clone())),
+    );
+    let hello = in_process.call("component/hello", wire::hello_request()).ok();
+    let client = Arc::new(PipeClient::new(Arc::clone(&in_process), Vec::new()));
     Binding {
       name: "serialising".to_string(),
-      content: has_content.then(|| Arc::clone(&client) as Arc<dyn ContentComponent>),
-      matcher: has_matcher.then_some(client as Arc<dyn MatcherComponent>),
-      hook: None,
-      hello: None,
+      hello,
+      content: component
+        .content
+        .is_some()
+        .then(|| Arc::clone(&client) as Arc<dyn ContentComponent>),
+      matcher: component
+        .matcher
+        .is_some()
+        .then(|| Arc::clone(&client) as Arc<dyn MatcherComponent>),
+      hook: component
+        .hook
+        .is_some()
+        .then_some(client as Arc<dyn HookComponent>),
     }
   }
 
   /// One call, as its result document or the error the component answered with.
   pub fn call(&self, op: &str, body: &Value) -> Result<Value, ComponentError> {
-    if op == "component/hello" {
-      return self
-        .hello
-        .clone()
-        .ok_or_else(|| ComponentError::operation_unsupported(op));
-    }
     let served = wire::Served {
+      hello: self.hello.as_ref(),
       content: self.content.as_deref(),
       matcher: self.matcher.as_deref(),
       hook: self.hook.as_deref(),
@@ -323,11 +328,14 @@ mod tests {
   }
 
   fn bindings() -> Vec<Binding> {
-    let content: Arc<dyn ContentComponent> = Arc::new(Strings);
-    vec![
-      Binding::native(Some(Arc::clone(&content)), None),
-      Binding::serialising("strings", Some(content), None),
-    ]
+    let component = NativeComponent::new(json!({
+      "component-protocol-version": 1,
+      "component": { "name": "strings", "version": "1.0.0" },
+      "interfaces": ["content"],
+      "contributes": { "content-types": [ { "media-type": "text/plain" } ] }
+    }))
+    .with_content(Arc::new(Strings));
+    vec![Binding::native(&component), Binding::serialising(&component)]
   }
 
   fn case(calls: Value) -> Case {

@@ -1,0 +1,78 @@
+{
+  "name": "json/hello",
+  "component": "json",
+  "calls": [
+    {
+      "op": "component/hello",
+      "body": {
+        "component-protocol-versions": [
+          1
+        ],
+        "engine": {
+          "name": "janus-engine",
+          "version": "0.8.3"
+        },
+        "grants": {
+          "env": [],
+          "fs": [],
+          "network": false
+        },
+        "capabilities": {}
+      },
+      "expect": {
+        "ok": {
+          "component-protocol-version": 1,
+          "component": {
+            "name": "json",
+            "version": "1.0.0"
+          },
+          "interfaces": [
+            "content"
+          ],
+          "contributes": {
+            "content-types": [
+              {
+                "media-type": "application/json"
+              },
+              {
+                "media-type": "application/*+json"
+              },
+              {
+                "media-type": "application/graphql"
+              }
+            ]
+          },
+          "capabilities": {}
+        }
+      }
+    },
+    {
+      "op": "component/hello",
+      "body": {
+        "component-protocol-versions": [
+          2
+        ],
+        "engine": {
+          "name": "janus-engine",
+          "version": "0.8.3"
+        },
+        "grants": {
+          "env": [],
+          "fs": [],
+          "network": false
+        },
+        "capabilities": {}
+      },
+      "expect": {
+        "error": {
+          "code": "protocol-version-unsupported",
+          "details": {
+            "supported": [
+              1
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

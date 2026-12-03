@@ -7,7 +7,6 @@
 //! the provider then received.
 
 use pact_janus_hooks_host::{ExecHooks, HttpHooks};
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::hooks::HookInvoker;
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
@@ -27,21 +26,21 @@ fn send(engine: &mut Engine, id: &str, op: &str, body: Value) -> Value {
 }
 
 fn engine() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert(
-    "http".to_string(),
-    Arc::new(pact_janus_component_http::HttpTransport::new()),
-  );
-  let mut engine = Engine::with_components(
-    transports,
-    Some(Arc::new(pact_janus_component_json::JsonContent::new())),
-  );
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   // As every embedding registers them, after JSON (ADR 0036 to ADR 0039).
-  engine.register_content(Arc::new(pact_janus_component_xml::XmlContent::new()));
-  engine.declare_in_tree("content", "xml", "1.0.0");
-  engine.register_content(Arc::new(pact_janus_component_form::FormContent::new()));
-  engine.declare_in_tree("content", "form", "1.0.0");
+  engine
+    .register_component(pact_janus_component_xml::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_form::component())
+    .unwrap();
   engine.register_hook_invoker("exec", Arc::new(ExecHooks::new()) as Arc<dyn HookInvoker>);
   engine.register_hook_invoker("http", Arc::new(HttpHooks::new()) as Arc<dyn HookInvoker>);
   send(

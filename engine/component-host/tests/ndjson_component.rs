@@ -7,13 +7,9 @@
 mod support;
 
 use pact_janus_component_host::WasmLoader;
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
@@ -96,11 +92,14 @@ fn send(engine: &mut Engine, op: &str, body: Value) -> Value {
 
 /// What `janus-engine` builds: the in-tree HTTP transport and JSON content, and the WASM loader.
 fn engine() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
-  engine.declare_in_tree("content", "json", "1.0.0");
   engine.register_component_loader(Arc::new(WasmLoader::with_cache(scratch("cache")).unwrap()));
   send(
     &mut engine,

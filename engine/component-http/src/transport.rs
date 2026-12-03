@@ -161,10 +161,7 @@ impl TransportComponent for HttpTransport {
   /// Bodies are content; method, path, query, status and the headers map are plain values
   /// (component-interfaces spec §5.5).
   fn content_slots(&self) -> ContentSlots {
-    ContentSlots::from([
-      ("request".to_string(), vec!["body".to_string()]),
-      ("response".to_string(), vec!["body".to_string()]),
-    ])
+    crate::kind::content_slots()
   }
 
   /// The kind's own declarations (ADR 0094 decision 4), which an embedding with no transport reads

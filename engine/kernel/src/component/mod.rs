@@ -22,6 +22,7 @@ mod generator;
 mod hook;
 mod loader;
 mod matcher;
+mod native;
 mod parts;
 mod registry;
 mod transport;
@@ -39,9 +40,10 @@ pub use loader::{
   Loaded, Resolved, SignatureTrust, Signer, Source, SourceAuth, Unavailable, check_requirements, resolve,
 };
 pub use matcher::{
-  Apply, ApplyResult, Comparability, Compare, CompareResult, InTreeMatcher, MatcherComponent, Prefix,
-  PrefixResult, VariantSpaceOf, VariantSpaceResult,
+  Apply, ApplyResult, Comparability, Compare, CompareResult, MatcherComponent, Prefix, PrefixResult,
+  VariantSpaceOf, VariantSpaceResult,
 };
+pub use native::NativeComponent;
 pub use parts::{Part, Parts, SlotValue};
 pub use registry::{ContentRegistry, EMBEDDING_DEPTH, media_type_matches};
 pub use transport::{

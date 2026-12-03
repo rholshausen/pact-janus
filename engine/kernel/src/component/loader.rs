@@ -11,7 +11,6 @@
 
 use super::content::ContentComponent;
 use super::error::ComponentError;
-use super::generator::PactGenerators;
 use super::hook::{BoundHook, HookComponent, HookPoints};
 use super::matcher::{Comparability, MatcherComponent};
 use super::transport::TransportComponent;
@@ -274,9 +273,21 @@ pub struct ContentSubstitutions {
 /// its identity matters here; it is called through the embedding's own registries.
 #[derive(Debug, Clone, PartialEq)]
 pub struct InTree {
-  pub interface: String,
   pub name: String,
   pub version: String,
+  /// The interfaces its handshake declares (ADR 0122).
+  pub interfaces: Vec<String>,
+}
+
+impl InTree {
+  /// A built-in's identity, as its handshake gave it.
+  pub fn of(resolved: &Resolved) -> InTree {
+    InTree {
+      name: resolved.name.clone(),
+      version: resolved.version.clone(),
+      interfaces: resolved.interfaces.clone(),
+    }
+  }
 }
 
 /// Why a resolution failed: always `component-unavailable` at the engine boundary (spec §11.3), with
@@ -351,7 +362,18 @@ pub fn resolve(
 /// contribution in someone else's namespace is `component-invalid` at load, which is what makes the
 /// namespace a partition rather than a convention.
 fn check_handshake(declaration: &ComponentDeclaration, loaded: Loaded) -> Result<Resolved, Unavailable> {
-  let declared = &declaration.name;
+  check_hello(&declaration.name, &declaration.source.kind, loaded)
+}
+
+/// [`check_handshake`], for a component declared under `declared` and found through a source of
+/// `source_kind`: `in-tree` for a built-in, which passes every check a declared component does (ADR 0122
+/// decision 2).
+pub(super) fn check_hello(
+  declared: &str,
+  source_kind: &str,
+  loaded: Loaded,
+) -> Result<Resolved, Unavailable> {
+  let declared = &declared.to_string();
   let invalid = |message: String| Unavailable {
     component: declared.clone(),
     message,
@@ -501,7 +523,7 @@ fn check_handshake(declaration: &ComponentDeclaration, loaded: Loaded) -> Result
     hook,
     capabilities: hello.get("capabilities").cloned().unwrap_or_else(|| json!({})),
     source: RecordedSource {
-      kind: declaration.source.kind.clone(),
+      kind: source_kind.to_string(),
       reference: fetched.as_ref().and_then(|f| f.reference.clone()),
       signer: fetched.as_ref().and_then(|f| f.signer.clone()),
       digest: fetched.map(|f| f.digest),
@@ -534,8 +556,9 @@ fn hook(
 }
 
 /// The generators a handshake contributes (spec §7.3, ADR 0119 decision 1). `generator/generate` is the
-/// matcher interface's, so a component without it could never be asked; and `pact`'s generators are the
-/// engine's own, so a component of that name contributing some would be ambiguous.
+/// matcher interface's, so a component without it could never be asked. `pact`'s generators are the
+/// engine's own, and `pact` is an in-tree name, so a declared `pact` is `component-conflict` before its
+/// handshake is read (ADR 0122 decision 3).
 fn generators(declared: &str, hello: &Value, matcher: bool) -> Result<Vec<String>, String> {
   let names: Vec<String> = hello
     .pointer("/contributes/generators")
@@ -551,11 +574,6 @@ fn generators(declared: &str, hello: &Value, matcher: bool) -> Result<Vec<String
   if !matcher {
     return Err(format!(
       "component '{declared}' contributes the generator '{first}', and does not implement 'matcher', which 'generator/generate' belongs to"
-    ));
-  }
-  if declared == PactGenerators::NAME {
-    return Err(format!(
-      "component '{declared}' contributes the generator '{first}', and '{declared}' is the namespace of the engine's own generators"
     ));
   }
   Ok(names)
@@ -728,7 +746,7 @@ pub fn check_requirements<'a>(
         && major(&r.version).is_some_and(|m| m >= floor)
     }) || in_tree.iter().any(|t| {
       t.name == name
-        && interface.is_none_or(|i| t.interface == i)
+        && interface.is_none_or(|i| t.interfaces.iter().any(|x| x == i))
         && major(&t.version).is_some_and(|m| m >= floor)
     });
     if !satisfied {
@@ -976,9 +994,6 @@ mod tests {
       resolved.facets,
       BTreeMap::from([("csv:column".to_string(), "width".to_string())])
     );
-    let reserved = json!({ "contributes": { "generators": [ { "name": "pact:Uuid" } ] } });
-    let refused = generators("pact", &reserved, true).expect_err("refused");
-    assert!(refused.contains("the engine's own generators"), "{refused}");
   }
 
   #[test]

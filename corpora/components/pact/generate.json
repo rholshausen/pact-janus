@@ -1,0 +1,94 @@
+{
+  "name": "pact/generate",
+  "component": "pact",
+  "interface": "matcher",
+  "calls": [
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "pact:ProviderState",
+        "config": {
+          "expression": "/orders/${id}",
+          "dataType": "STRING"
+        },
+        "context": {
+          "example": "/orders/1",
+          "provider-state": {
+            "id": 1234
+          }
+        }
+      },
+      "expect": {
+        "ok": {
+          "value": {
+            "content": "/orders/1234"
+          }
+        }
+      }
+    },
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "pact:ProviderState",
+        "config": {
+          "expression": "/orders/${id}",
+          "dataType": "STRING"
+        },
+        "context": {
+          "example": "/orders/1",
+          "side": "consumer",
+          "provider-state": {
+            "id": 1234
+          }
+        }
+      },
+      "expect": {
+        "ok": {
+          "value": {
+            "content": "/orders/1"
+          }
+        }
+      }
+    },
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "pact:RandomInt",
+        "config": {
+          "min": 5,
+          "max": 5
+        },
+        "context": {
+          "example": 1
+        }
+      },
+      "expect": {
+        "ok": {
+          "value": {
+            "content": 5
+          }
+        }
+      }
+    },
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "pact:RandomInt",
+        "config": {
+          "min": 5,
+          "max": 5
+        },
+        "context": {
+          "example": "1"
+        }
+      },
+      "expect": {
+        "ok": {
+          "value": {
+            "content": "5"
+          }
+        }
+      }
+    }
+  ]
+}

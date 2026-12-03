@@ -2,14 +2,9 @@
 //! is (an object of string lists), and the mock serves it through the built-in form component, with
 //! its names in the order the shape declares them (ADR 0037).
 
-use pact_janus_component_form::FormContent;
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
-use pact_janus_kernel::component::TransportComponent;
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -21,12 +16,17 @@ fn send(engine: &mut Engine, op: &str, body: Value) -> Value {
 }
 
 fn engine() -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
-  engine.register_content(Arc::new(FormContent::new()));
-  engine.declare_in_tree("content", "form", "1.0.0");
+  engine
+    .register_component(pact_janus_component_form::component())
+    .unwrap();
   send(
     &mut engine,
     "engine/hello",

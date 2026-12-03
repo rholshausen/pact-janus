@@ -9,8 +9,8 @@
 use super::contributions::Contributions;
 use crate::common::{ContentTypes, Requirement};
 use crate::component::{
-  self, BoundHook, Compile, ComponentLoader, ContentComponent, ContentRegistry, InTree, InTreeMatcher,
-  Resolved, TransportComponent, Unavailable, check_requirements,
+  self, BoundHook, Compile, ComponentLoader, ContentComponent, ContentRegistry, InTree, Resolved,
+  TransportComponent, Unavailable, check_requirements,
 };
 use crate::contract::{RecordedComponent, ShapePart};
 use serde_json::{Value, json};
@@ -42,16 +42,17 @@ impl Scope {
     }
   }
 
-  /// Load `declarations` through `loaders` and put their content components ahead of `in_tree`'s.
-  /// The embedding's own matchers run their actions beside the declared components' (ADR 0057).
+  /// Load `declarations` through `loaders` and put their content components ahead of the built-ins'.
+  /// The built-ins contribute beside the declared components, as their handshakes declare (ADR 0057,
+  /// ADR 0122).
   pub fn resolve(
     declarations: &[Value],
     loaders: &[Arc<dyn ComponentLoader>],
-    in_tree: &[InTree],
+    built_ins: &[Resolved],
     in_tree_content: &ContentRegistry,
-    in_tree_matchers: &[InTreeMatcher],
   ) -> Result<Scope, Unavailable> {
-    let resolved = component::resolve(declarations, loaders, in_tree)?;
+    let in_tree: Vec<InTree> = built_ins.iter().map(InTree::of).collect();
+    let resolved = component::resolve(declarations, loaders, &in_tree)?;
     for component in &resolved {
       tracing::info!(name = %component.name, version = %component.version, interfaces = ?component.interfaces, "component loaded");
     }
@@ -61,9 +62,9 @@ impl Scope {
       .fold(ContentRegistry::new(), ContentRegistry::with)
       .then(in_tree_content);
     Ok(Scope {
-      contributions: Arc::new(Contributions::from_resolved(&resolved, in_tree_matchers)),
+      contributions: Arc::new(Contributions::from_resolved(&resolved, built_ins)),
       resolved,
-      in_tree: in_tree.to_vec(),
+      in_tree,
       loaders: loaders.to_vec(),
       content,
     })

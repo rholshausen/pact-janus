@@ -9,16 +9,13 @@
 //! and `broker/check-contracts`, ADR 0093): which shape is fetched for which contract, what a check
 //! reports, and what is published with a report.
 
-use pact_janus_component_http::HttpTransport;
-use pact_janus_component_json::JsonContent;
 use pact_janus_kernel::broker::{
   BrokerClient, BrokerDescriptor, ContractsPublished, ContractsToPublish, FetchRequest, FetchedPact,
   FetchedShape, PublishRequest, ReportToPublish, ShapeAt, ShapeRequest, ShapeToPublish,
 };
-use pact_janus_kernel::component::{ComponentError, TransportComponent};
+use pact_janus_kernel::component::ComponentError;
 use pact_janus_kernel::protocol::Engine;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
@@ -180,9 +177,13 @@ impl BrokerClient for FakeBroker {
 }
 
 fn engine(broker: Option<Arc<FakeBroker>>) -> Engine {
-  let mut transports: HashMap<String, Arc<dyn TransportComponent>> = HashMap::new();
-  transports.insert("http".to_string(), Arc::new(HttpTransport::new()));
-  let mut engine = Engine::with_components(transports, Some(Arc::new(JsonContent::new())));
+  let mut engine = Engine::new();
+  engine
+    .register_component(pact_janus_component_http::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_json::component())
+    .unwrap();
   engine.register_background(Arc::new(pact_janus_kernel::protocol::Threads));
   if let Some(broker) = broker {
     engine.register_broker_client(broker);

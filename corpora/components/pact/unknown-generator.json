@@ -1,0 +1,58 @@
+{
+  "name": "pact/unknown-generator",
+  "component": "pact",
+  "interface": "matcher",
+  "calls": [
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "pact:MockServerURL",
+        "config": {}
+      },
+      "expect": {
+        "error": {
+          "code": "unknown-generator"
+        }
+      }
+    },
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "csv:row"
+      },
+      "expect": {
+        "error": {
+          "code": "unknown-generator"
+        }
+      }
+    },
+    {
+      "op": "generator/generate",
+      "body": {
+        "generator": "pact:Regex",
+        "config": {}
+      },
+      "expect": {
+        "error": {
+          "code": "invalid-config"
+        }
+      }
+    },
+    {
+      "op": "matcher/apply",
+      "body": {
+        "action": "pact:Uuid",
+        "values": [
+          {
+            "content": "x"
+          }
+        ]
+      },
+      "expect": {
+        "error": {
+          "code": "unknown-action"
+        }
+      }
+    }
+  ]
+}

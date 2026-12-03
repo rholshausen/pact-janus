@@ -1,0 +1,78 @@
+{
+  "name": "oauth2/hello",
+  "component": "oauth2",
+  "calls": [
+    {
+      "op": "component/hello",
+      "body": {
+        "component-protocol-versions": [
+          1
+        ],
+        "engine": {
+          "name": "janus-engine",
+          "version": "0.8.3"
+        },
+        "grants": {
+          "env": [],
+          "fs": [],
+          "network": false
+        },
+        "capabilities": {}
+      },
+      "expect": {
+        "ok": {
+          "component-protocol-version": 1,
+          "component": {
+            "name": "oauth2",
+            "version": "1.0.0"
+          },
+          "interfaces": [
+            "hook"
+          ],
+          "contributes": {
+            "hook-points": [
+              {
+                "point": "before-verification"
+              },
+              {
+                "point": "before-request",
+                "changes": [
+                  "parts.request.headers"
+                ]
+              }
+            ]
+          },
+          "capabilities": {}
+        }
+      }
+    },
+    {
+      "op": "component/hello",
+      "body": {
+        "component-protocol-versions": [
+          2
+        ],
+        "engine": {
+          "name": "janus-engine",
+          "version": "0.8.3"
+        },
+        "grants": {
+          "env": [],
+          "fs": [],
+          "network": false
+        },
+        "capabilities": {}
+      },
+      "expect": {
+        "error": {
+          "code": "protocol-version-unsupported",
+          "details": {
+            "supported": [
+              1
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

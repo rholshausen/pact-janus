@@ -1,0 +1,140 @@
+{
+  "name": "http/hello",
+  "component": "http",
+  "calls": [
+    {
+      "op": "component/hello",
+      "body": {
+        "component-protocol-versions": [
+          1
+        ],
+        "engine": {
+          "name": "janus-engine",
+          "version": "0.8.3"
+        },
+        "grants": {
+          "env": [],
+          "fs": [],
+          "network": false
+        },
+        "capabilities": {}
+      },
+      "expect": {
+        "ok": {
+          "component-protocol-version": 1,
+          "component": {
+            "name": "http",
+            "version": "1.0.0"
+          },
+          "interfaces": [
+            "transport",
+            "matcher"
+          ],
+          "contributes": {
+            "actions": [
+              {
+                "name": "http:status-class"
+              },
+              {
+                "name": "http:media-type"
+              },
+              {
+                "name": "http:list"
+              },
+              {
+                "name": "http:path"
+              }
+            ],
+            "operators": [
+              {
+                "name": "http:status-class",
+                "comparability": "exact"
+              },
+              {
+                "name": "http:media-type",
+                "comparability": "exact"
+              },
+              {
+                "name": "http:list",
+                "comparability": "exact"
+              },
+              {
+                "name": "http:path",
+                "comparability": "conservative"
+              }
+            ],
+            "transports": [
+              {
+                "kind": "http",
+                "roles": [
+                  "serve",
+                  "drive"
+                ],
+                "exchange-parts": {
+                  "initiating": "request",
+                  "answering": "response"
+                },
+                "content-slots": {
+                  "request": [
+                    "body"
+                  ],
+                  "response": [
+                    "body"
+                  ]
+                },
+                "outcome-slots": {
+                  "response": [
+                    "status"
+                  ]
+                },
+                "credential-members": {
+                  "request": {
+                    "headers": [
+                      "authorization",
+                      "proxy-authorization",
+                      "cookie"
+                    ]
+                  },
+                  "response": {
+                    "headers": [
+                      "set-cookie"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "capabilities": {}
+        }
+      }
+    },
+    {
+      "op": "component/hello",
+      "body": {
+        "component-protocol-versions": [
+          2
+        ],
+        "engine": {
+          "name": "janus-engine",
+          "version": "0.8.3"
+        },
+        "grants": {
+          "env": [],
+          "fs": [],
+          "network": false
+        },
+        "capabilities": {}
+      },
+      "expect": {
+        "error": {
+          "code": "protocol-version-unsupported",
+          "details": {
+            "supported": [
+              1
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

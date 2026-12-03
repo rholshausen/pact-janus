@@ -255,20 +255,71 @@ impl<P: Pipe> HookComponent for PipeClient<P> {
 /// and `hosts`, which are asked of one kind.
 pub struct TransportClient<P> {
   pipe: P,
-  content_slots: super::ContentSlots,
-  exchange_parts: super::ExchangeParts,
-  credential_members: crate::redaction::CredentialMembers,
-  outcome_slots: super::OutcomeSlots,
-  /// The kinds that declare `prepares`, each for itself (ADR 0114).
-  preparing: std::collections::BTreeSet<String>,
-  /// The kinds that declare `hosts`, likewise (ADR 0117).
-  hosting: std::collections::BTreeSet<String>,
+  declarations: TransportDeclarations,
 }
 
 impl<P: Pipe> TransportClient<P> {
   /// A client for the transports `hello` contributes, or why it cannot be one: a transport the engine
   /// serves or drives declares which part starts an exchange (spec §5.7).
   pub fn new(pipe: P, hello: &Value) -> Result<Self, String> {
+    Ok(TransportClient {
+      pipe,
+      declarations: TransportDeclarations::read(hello)?,
+    })
+  }
+
+  pub fn pipe(&self) -> &P {
+    &self.pipe
+  }
+}
+
+/// `name -> [names]`, merged into `into` without repeating a name.
+fn union_slots(into: &mut std::collections::BTreeMap<String, Vec<String>>, from: Option<&Value>) {
+  for (part, names) in from.and_then(Value::as_object).into_iter().flatten() {
+    let entry = into.entry(part.clone()).or_default();
+    for name in names.as_array().into_iter().flatten().filter_map(Value::as_str) {
+      if !entry.iter().any(|known| known == name) {
+        entry.push(name.to_string());
+      }
+    }
+  }
+}
+
+fn parts_of(value: Option<&Value>, what: &str) -> Result<super::Parts, ComponentError> {
+  serde_json::from_value(value.cloned().unwrap_or(Value::Null)).map_err(|err| {
+    ComponentError::synthesised(
+      "component-malformed",
+      format!("the component answered with {what} that are not parts: {err}"),
+    )
+  })
+}
+
+fn parts_json(parts: &super::Parts) -> Result<Value, ComponentError> {
+  serde_json::to_value(parts).map_err(|err| ComponentError::internal(err.to_string()))
+}
+
+/// What a handshake's `contributes.transports` declares (spec §3.3, §5.5–§5.10), read once, for the
+/// transport of a loaded component and of a built-in alike (ADR 0122 decision 3). The kernel asks a
+/// transport for its declarations, not a kind, so a component contributing several kinds is answered
+/// with the first kind's `exchange-parts` and the union of the rest, but for `prepares` and `hosts`,
+/// which are asked of one kind.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TransportDeclarations {
+  /// The kinds it contributes, in the order the handshake lists them.
+  pub kinds: Vec<String>,
+  pub content_slots: super::ContentSlots,
+  pub exchange_parts: super::ExchangeParts,
+  pub credential_members: crate::redaction::CredentialMembers,
+  pub outcome_slots: super::OutcomeSlots,
+  /// The kinds that declare `prepares`, each for itself (ADR 0114).
+  pub preparing: std::collections::BTreeSet<String>,
+  /// The kinds that declare `hosts`, likewise (ADR 0117).
+  pub hosting: std::collections::BTreeSet<String>,
+}
+
+impl TransportDeclarations {
+  /// `hello`'s transports, or why they cannot be served or driven.
+  pub fn read(hello: &Value) -> Result<Self, String> {
     let kinds: Vec<&Value> = hello
       .pointer("/contributes/transports")
       .and_then(Value::as_array)
@@ -317,8 +368,11 @@ impl<P: Pipe> TransportClient<P> {
         .filter_map(|kind| optional_string(kind, "kind"))
         .collect()
     };
-    Ok(TransportClient {
-      pipe,
+    Ok(TransportDeclarations {
+      kinds: kinds
+        .iter()
+        .filter_map(|kind| optional_string(kind, "kind"))
+        .collect(),
       preparing: declaring("prepares"),
       hosting: declaring("hosts"),
       content_slots,
@@ -327,60 +381,113 @@ impl<P: Pipe> TransportClient<P> {
       outcome_slots,
     })
   }
+}
 
-  pub fn pipe(&self) -> &P {
-    &self.pipe
+/// A transport compiled into the embedding, answering what its kinds declare from its handshake rather
+/// than from its own code (ADR 0122 decision 3), as a loaded component's [`TransportClient`] does.
+pub struct DeclaredTransport {
+  inner: Arc<dyn super::TransportComponent>,
+  declarations: TransportDeclarations,
+}
+
+impl DeclaredTransport {
+  pub fn new(inner: Arc<dyn super::TransportComponent>, hello: &Value) -> Result<Self, String> {
+    Ok(DeclaredTransport {
+      inner,
+      declarations: TransportDeclarations::read(hello)?,
+    })
   }
 }
 
-/// `name -> [names]`, merged into `into` without repeating a name.
-fn union_slots(into: &mut std::collections::BTreeMap<String, Vec<String>>, from: Option<&Value>) {
-  for (part, names) in from.and_then(Value::as_object).into_iter().flatten() {
-    let entry = into.entry(part.clone()).or_default();
-    for name in names.as_array().into_iter().flatten().filter_map(Value::as_str) {
-      if !entry.iter().any(|known| known == name) {
-        entry.push(name.to_string());
-      }
-    }
+impl super::TransportComponent for DeclaredTransport {
+  fn content_slots(&self) -> super::ContentSlots {
+    self.declarations.content_slots.clone()
+  }
+  fn exchange_parts(&self) -> super::ExchangeParts {
+    self.declarations.exchange_parts.clone()
+  }
+  fn credential_members(&self) -> crate::redaction::CredentialMembers {
+    self.declarations.credential_members.clone()
+  }
+  fn outcome_slots(&self) -> super::OutcomeSlots {
+    self.declarations.outcome_slots.clone()
+  }
+  fn prepares(&self, kind: &str) -> bool {
+    self.declarations.preparing.contains(kind)
+  }
+  fn hosts(&self, kind: &str) -> bool {
+    self.declarations.hosting.contains(kind)
+  }
+  fn start(&self, req: super::Start) -> Result<super::StartResult, ComponentError> {
+    self.inner.start(req)
+  }
+  fn stop(&self, req: super::Stop) -> Result<super::StopResult, ComponentError> {
+    self.inner.stop(req)
+  }
+  fn prepare(&self, req: super::Prepare) -> Result<super::PrepareResult, ComponentError> {
+    self.inner.prepare(req)
+  }
+  fn send(&self, req: super::Send) -> Result<super::SendResult, ComponentError> {
+    self.inner.send(req)
+  }
+  fn poll_inbound(&self, req: super::PollInbound) -> Result<super::PollInboundResult, ComponentError> {
+    self.inner.poll_inbound(req)
+  }
+  fn reply(&self, req: super::Reply) -> Result<super::ReplyResult, ComponentError> {
+    self.inner.reply(req)
+  }
+  fn dispose(&self, req: super::Dispose) -> Result<super::DisposeResult, ComponentError> {
+    self.inner.dispose(req)
   }
 }
 
-fn parts_of(value: Option<&Value>, what: &str) -> Result<super::Parts, ComponentError> {
-  serde_json::from_value(value.cloned().unwrap_or(Value::Null)).map_err(|err| {
-    ComponentError::synthesised(
-      "component-malformed",
-      format!("the component answered with {what} that are not parts: {err}"),
-    )
-  })
-}
-
-fn parts_json(parts: &super::Parts) -> Result<Value, ComponentError> {
-  serde_json::to_value(parts).map_err(|err| ComponentError::internal(err.to_string()))
+/// The transport entry a handshake's `contributes.transports` carries for `kind` (spec §3.3): what
+/// [`TransportDeclarations::read`] reads back. A built-in writes its own with it, from the declarations
+/// it keeps beside its code, so the two cannot drift.
+pub fn transport_entry(
+  kind: &str,
+  roles: &[&str],
+  content_slots: &super::ContentSlots,
+  declarations: &super::KindDeclarations,
+) -> Value {
+  let mut exchange_parts = json!({ "initiating": declarations.exchange_parts.initiating });
+  if let Some(answering) = &declarations.exchange_parts.answering {
+    exchange_parts["answering"] = json!(answering);
+  }
+  let mut entry = json!({ "kind": kind, "roles": roles, "exchange-parts": exchange_parts,
+                          "content-slots": content_slots });
+  if !declarations.outcome_slots.is_empty() {
+    entry["outcome-slots"] = json!(declarations.outcome_slots);
+  }
+  if !declarations.credential_members.is_empty() {
+    entry["credential-members"] = json!(declarations.credential_members);
+  }
+  entry
 }
 
 impl<P: Pipe> super::TransportComponent for TransportClient<P> {
   fn content_slots(&self) -> super::ContentSlots {
-    self.content_slots.clone()
+    self.declarations.content_slots.clone()
   }
 
   fn exchange_parts(&self) -> super::ExchangeParts {
-    self.exchange_parts.clone()
+    self.declarations.exchange_parts.clone()
   }
 
   fn credential_members(&self) -> crate::redaction::CredentialMembers {
-    self.credential_members.clone()
+    self.declarations.credential_members.clone()
   }
 
   fn outcome_slots(&self) -> super::OutcomeSlots {
-    self.outcome_slots.clone()
+    self.declarations.outcome_slots.clone()
   }
 
   fn prepares(&self, kind: &str) -> bool {
-    self.preparing.contains(kind)
+    self.declarations.preparing.contains(kind)
   }
 
   fn hosts(&self, kind: &str) -> bool {
-    self.hosting.contains(kind)
+    self.declarations.hosting.contains(kind)
   }
 
   fn start(&self, req: super::Start) -> Result<super::StartResult, ComponentError> {
@@ -596,11 +703,15 @@ pub fn read_response(bytes: &[u8], id: &str, op: &str) -> Result<Value, Componen
 /// missing what its operation requires is `malformed-frame`.
 pub fn serve(served: Served<'_>, op: &str, body: &Value) -> Result<Value, ComponentError> {
   let Served {
+    hello,
     content,
     matcher,
     hook,
   } = served;
   let unsupported = || ComponentError::operation_unsupported(op);
+  if op == "component/hello" {
+    return answer_hello(hello.ok_or_else(unsupported)?, body);
+  }
   if let Some(verb) = op.strip_prefix("content/") {
     let content = content.ok_or_else(unsupported)?;
     return match verb {
@@ -758,6 +869,49 @@ pub fn serve(served: Served<'_>, op: &str, body: &Value) -> Result<Value, Compon
   Err(unsupported())
 }
 
+/// `component/hello` (spec §3.2), answered from a native component's handshake document: the document,
+/// when the engine offers the protocol version it names, and `protocol-version-unsupported`, naming the
+/// one it speaks, when not. A native component is asked as a loaded one is (ADR 0122 decision 1).
+fn answer_hello(hello: &Value, body: &Value) -> Result<Value, ComponentError> {
+  let op = "component/hello";
+  let offered: Vec<u64> = required(body, "component-protocol-versions", op)?
+    .as_array()
+    .ok_or_else(|| malformed(op, "'component-protocol-versions' must be an array"))?
+    .iter()
+    .filter_map(Value::as_u64)
+    .collect();
+  let speaks = hello
+    .get("component-protocol-version")
+    .and_then(Value::as_u64)
+    .ok_or_else(|| ComponentError::internal("a native component's handshake names no protocol version"))?;
+  if offered.contains(&speaks) {
+    return Ok(hello.clone());
+  }
+  let name = hello
+    .pointer("/component/name")
+    .and_then(Value::as_str)
+    .unwrap_or("?");
+  Err(ComponentError {
+    code: "protocol-version-unsupported".to_string(),
+    category: "protocol".to_string(),
+    message: format!("component '{name}' speaks component protocol {speaks}, and was offered {offered:?}"),
+    source: None,
+    details: Some(Box::new(json!({ "supported": [speaks] }))),
+    chain: None,
+  })
+}
+
+/// The `component/hello` request an engine sends (spec §3.2), granting nothing: what a built-in is asked
+/// as it is registered (ADR 0122 decision 2). A loader sends its own, with the grants it declared.
+pub fn hello_request() -> Value {
+  json!({
+    "component-protocol-versions": [1],
+    "engine": { "name": "janus-engine", "version": crate::ENGINE_VERSION },
+    "grants": { "env": [], "fs": [], "network": false },
+    "capabilities": { "embedded-content": {} },
+  })
+}
+
 /// A `hook/invoke` whose context names no `deadline-ms`: the exchange points' default (lifecycle-hooks
 /// spec §5.4).
 const DEFAULT_HOOK_DEADLINE_MS: u64 = 5_000;
@@ -765,6 +919,8 @@ const DEFAULT_HOOK_DEADLINE_MS: u64 = 5_000;
 /// The interfaces a native component implements, as [`serve`] reaches them.
 #[derive(Clone, Copy, Default)]
 pub struct Served<'a> {
+  /// Its handshake document, which `component/hello` answers with (ADR 0122 decision 1).
+  pub hello: Option<&'a Value>,
   pub content: Option<&'a dyn ContentComponent>,
   pub matcher: Option<&'a dyn MatcherComponent>,
   pub hook: Option<&'a dyn HookComponent>,
@@ -1044,6 +1200,7 @@ fn embedded_encodes(embedded: &Value) -> Result<Vec<EmbeddedEncode>, ComponentEr
 /// component is, by the same code.
 pub struct InProcess {
   name: String,
+  hello: Option<Value>,
   content: Option<Arc<dyn ContentComponent>>,
   matcher: Option<Arc<dyn MatcherComponent>>,
   hook: Option<Arc<dyn HookComponent>>,
@@ -1058,6 +1215,7 @@ impl InProcess {
   ) -> Self {
     InProcess {
       name: name.into(),
+      hello: None,
       content,
       matcher,
       hook: None,
@@ -1068,6 +1226,12 @@ impl InProcess {
   /// The same, implementing the hook interface too.
   pub fn with_hook(mut self, hook: Option<Arc<dyn HookComponent>>) -> Self {
     self.hook = hook;
+    self
+  }
+
+  /// The same, answering `component/hello` with `hello`.
+  pub fn with_hello(mut self, hello: Option<Value>) -> Self {
+    self.hello = hello;
     self
   }
 }
@@ -1082,6 +1246,7 @@ impl Pipe for InProcess {
     let frame = json!({ "type": "request", "id": id, "op": op, "body": body });
     let request = serde_json::to_vec(&frame).map_err(|err| ComponentError::internal(err.to_string()))?;
     let served = Served {
+      hello: self.hello.as_ref(),
       content: self.content.as_deref(),
       matcher: self.matcher.as_deref(),
       hook: self.hook.as_deref(),

@@ -80,9 +80,10 @@ fn every_component_case_is_a_conformance_case() {
 #[test]
 fn every_built_in_component_has_cases() {
   let files = discover(&components_dir());
-  let missing: Vec<&str> = built_ins()
+  let built_ins = built_ins();
+  let missing: Vec<&str> = built_ins
     .iter()
-    .map(|built_in| built_in.name)
+    .map(|built_in| built_in.name())
     .filter(|name| {
       !files.iter().any(|file| {
         file
@@ -93,4 +94,19 @@ fn every_built_in_component_has_cases() {
     })
     .collect();
   assert!(missing.is_empty(), "no cases for {missing:?}");
+}
+
+/// Spec §9.1, ADR 0122: a built-in's handshake happens too, so each one's `component/hello` is a case.
+#[test]
+fn every_built_in_components_handshake_is_a_case() {
+  let built_ins = built_ins();
+  let missing: Vec<&str> = built_ins
+    .iter()
+    .map(|built_in| built_in.name())
+    .filter(|name| {
+      let case = components_dir().join(name).join("hello.json");
+      !std::fs::read_to_string(&case).is_ok_and(|text| text.contains("\"component/hello\""))
+    })
+    .collect();
+  assert!(missing.is_empty(), "no handshake case for {missing:?}");
 }

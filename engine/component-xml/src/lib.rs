@@ -67,6 +67,34 @@ impl Default for XmlContent {
   }
 }
 
+/// The component's name, which namespaces what it contributes (component-interfaces spec §2.4).
+pub const NAME: &str = "xml";
+
+/// Its handshake (component-interfaces spec §3.2, ADR 0122): the content types it is asked about, which
+/// the engine reads from here and nowhere else.
+pub fn hello() -> serde_json::Value {
+  serde_json::json!({
+    "component-protocol-version": 1,
+    "component": { "name": NAME, "version": "1.0.0" },
+    "interfaces": ["content"],
+    "contributes": {
+      "content-types": [
+        { "media-type": "application/xml" },
+        { "media-type": "text/xml" },
+        { "media-type": "application/*+xml" },
+        { "media-type": "text/*+xml" }
+      ]
+    },
+    "capabilities": {}
+  })
+}
+
+/// The XML component as an embedding registers it (`Engine::register_component`).
+pub fn component() -> pact_janus_kernel::component::NativeComponent {
+  pact_janus_kernel::component::NativeComponent::new(hello())
+    .with_content(std::sync::Arc::new(XmlContent::new()))
+}
+
 /// Whether `content_type` is an XML type, as today's verifier counts one (`ContentType::is_xml`): an
 /// `application` or `text` type whose subtype is `xml` or ends in `+xml`. Parameters and case are
 /// ignored.
