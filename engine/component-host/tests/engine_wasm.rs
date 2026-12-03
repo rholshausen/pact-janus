@@ -240,6 +240,20 @@ fn in_tree_listed(conversation: &[Value]) -> Value {
   conversation[0]["ok"]["capabilities"]["components"]["in-tree"].clone()
 }
 
+/// The built-ins `janus-engine.wasm`'s `engine/hello` lists, whoever hosts it: the native engine's, but
+/// with no HTTP transport, so its HTTP component is a matcher alone (ADR 0094, ADR 0122).
+fn artifact_in_tree() -> Value {
+  json!([
+    { "name": "form", "version": "1.0.0", "interfaces": ["content"] },
+    { "name": "http", "version": "1.0.0", "interfaces": ["matcher"] },
+    { "name": "json", "version": "1.0.0", "interfaces": ["content"] },
+    { "name": "multipart", "version": "1.0.0", "interfaces": ["content"] },
+    { "name": "pact", "version": "1.0.0", "interfaces": ["matcher"] },
+    { "name": "text", "version": "1.0.0", "interfaces": ["content"] },
+    { "name": "xml", "version": "1.0.0", "interfaces": ["content"] }
+  ])
+}
+
 /// A conversation without the built-ins its `engine/hello` listed: the artifact has no HTTP transport,
 /// and says so there, and answers everything else as the native engine does.
 fn without_in_tree(mut conversation: Vec<Value>) -> Vec<Value> {
@@ -276,15 +290,7 @@ fn under_the_wasmtime_crate_it_decides_as_the_native_engine_does() {
   let native = decided_natively();
   assert_eq!(
     in_tree_listed(&answers),
-    json!([
-      { "name": "form", "version": "1.0.0", "interfaces": ["content"] },
-      { "name": "http", "version": "1.0.0", "interfaces": ["matcher"] },
-      { "name": "json", "version": "1.0.0", "interfaces": ["content"] },
-      { "name": "multipart", "version": "1.0.0", "interfaces": ["content"] },
-      { "name": "pact", "version": "1.0.0", "interfaces": ["matcher"] },
-      { "name": "text", "version": "1.0.0", "interfaces": ["content"] },
-      { "name": "xml", "version": "1.0.0", "interfaces": ["content"] }
-    ]),
+    artifact_in_tree(),
     "the artifact's built-ins, each as its handshake declares it, its HTTP component a matcher alone (ADR 0122)"
   );
   assert_eq!(without_in_tree(answers.clone()), without_in_tree(native));
@@ -543,7 +549,8 @@ fn under_the_wasmtime_crate_an_upgraded_pact_redacts_the_credentials_http_declar
 
 /// Ruby's `wasmtime` gem is what the Ruby Pact Broker would host the component with — the one claim
 /// the broker notes (§3c) took on report. `engine/wasm/hosts/ruby/pipe.rb` is that host, given each
-/// frame as a line; it answers every frame exactly as the native engine does.
+/// frame as a line; it answers every frame as the native engine does, but for the built-ins `engine/hello`
+/// lists, which are the artifact's.
 ///
 /// `JANUS_RUBY` names the Ruby to run it with, which must find the gems of the Gemfile beside it
 /// (`bundle install` there); unset, this test says so and passes, as the broker tests do with no
@@ -577,5 +584,8 @@ fn under_rubys_wasmtime_gem_it_decides_as_the_native_engine_does() {
   });
   drop(stdin);
   assert!(child.wait().expect("the host exits").success());
-  assert_eq!(answers, decided_natively());
+  // The same artifact, so the same built-ins as under the wasmtime crate, and every other answer the
+  // native engine's (ADR 0122).
+  assert_eq!(in_tree_listed(&answers), artifact_in_tree());
+  assert_eq!(without_in_tree(answers), without_in_tree(decided_natively()));
 }
