@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796280693248,
+  "lastUpdate": 1796280695776,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -82002,6 +82002,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 97.4,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "31b2837ea6aa4e56010f1ab15b15a66302f67b65",
+          "message": "feat: S5.12, a protobuf body is read by a declared component with the descriptors the consumer's contract records (ADR 0123)\n\ncomponents/protobuf is `protobuf`, a declared WASM content component released with the engine as\njanus-protobuf.wasm, for application/protobuf, application/x-protobuf and\napplication/vnd.google.protobuf, the message named by the type's `message` parameter. It compiles the\n.proto files under its fs grants with protox and decodes to the proto3 JSON mapping with .proto\nnames, presence as the wire has it and 64-bit integers as numbers; it writes a map's entries in key\norder, so a document is the same octets every time. Its conformance cases run through the WASM\nbinding, in the CLI's tests and in release.yml on the file that ships.\n\ncontent/compile may answer `schemas`. A contract records them in `content-schemas`, once each by the\nSHA-256 of their octets (contract-file spec §5.7), and every later content call for the interaction's\nslots is given them, as the stored base64, in the session, a mock and a verification. So a provider's\nverifier reads with the consumer's descriptors and needs no .proto. A digest with no value, or the\nwrong one, is contract-invalid; merging keeps the union. A relative fs grant is resolved against the\nconfiguration file, as a file source is.\n\n`janus derive <file.proto> --provider <p> --message <m>... [-I|--import-path <dir>]...` writes a\nmessage producer's shape from the component's own mapping, reporting cardinality-unstated (or\n-assumed), oneof-unexclusive and recursion-cut. --import-path is named for any format that imports\nothers, and is a usage error with a document whose imports derive does not follow.\n\nThe exit is cli/tests/protobuf.rs: a consumer session records both of the protobuf-message fixture's\nmessages from pact-plugins' plugin.proto (MIT, vendored with provenance), `janus verify --config`\ngranting nothing passes against its provider and fails at both fields against -mismatch, and\n`janus derive plugin.proto` writes the shape `janus check` matches both interactions to.\nBuilding it amended the ADR: a nested bytes field is base64 text, and a derived entry declares no\ncontent type. S5.16, publishing the component to an OCI registry signed, is added to the plan.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-03T17:35:11+11:00",
+          "tree_id": "11653074559d565b3b471901a7c20743ae971f8f",
+          "url": "https://github.com/rholshausen/pact-janus/commit/31b2837ea6aa4e56010f1ab15b15a66302f67b65"
+        },
+        "date": 1796280694953,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 32784,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 47965,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 50.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 40.6,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 136.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 106.1,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
