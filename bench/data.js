@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796272586197,
+  "lastUpdate": 1796272588532,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -80934,6 +80934,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 70.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "e5674c7b264d1fe548e9c3453da90852513b2286",
+          "message": "feat: S5.11, a built-in component answers component/hello and is registered by its handshake (ADR 0122)\n\nEach built-in (json, xml, text, form, multipart, http, oauth2, pact) answers\ncomponent/hello through the native binding with the document a WASM component\nwould, at version 1.0.0. Engine::register_component(NativeComponent) replaces\nwith_components, declare_in_tree, register_content, register_matcher and\nregister_hook_component: it handshakes with the built-in and checks the answer\nwith the loader's own checks.\n\nThe engine reads a built-in from its handshake alone: the content types it is\nasked about (through DeclaredContent), its transport kinds and what they\ndeclare (TransportDeclarations, shared with the subprocess client, behind\nDeclaredTransport), its actions, its operators' comparability\n(MatcherComponent::comparability is gone), its generators (pact's are found as\nany component's, so a declared pact is component-conflict) and its hook points.\n\nA content-types entry may be a structured syntax suffix, type/*+suffix; JSON\ndeclares application/json, application/*+json and application/graphql.\nengine/hello's components gains in-tree, pinned for janus-engine and for\njanus-engine.wasm, and corpora/components/<name>/hello.json asserts each\nbuilt-in's whole handshake through both bindings.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-03T15:28:49+11:00",
+          "tree_id": "46f770e6b4c962c400b87815b613de840aadfb7d",
+          "url": "https://github.com/rholshausen/pact-janus/commit/e5674c7b264d1fe548e9c3453da90852513b2286"
+        },
+        "date": 1796272587962,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 37550,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 27106,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 54.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 37.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 137.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 94.9,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
