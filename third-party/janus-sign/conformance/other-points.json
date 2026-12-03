@@ -1,0 +1,50 @@
+{
+  "name": "sign/other-points",
+  "component": "sign",
+  "interface": "hook",
+  "calls": [
+    {
+      "op": "hook/invoke",
+      "body": {
+        "point": "after-response",
+        "context": {},
+        "config": {
+          "secret": "s"
+        }
+      },
+      "expect": {
+        "ok": {
+          "outcome": "skipped"
+        }
+      }
+    },
+    {
+      "op": "hook/invoke",
+      "body": {
+        "point": "before-request"
+      },
+      "expect": {
+        "error": {
+          "code": "malformed-frame",
+          "category": "protocol"
+        }
+      }
+    },
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "text/plain",
+        "value": {
+          "content": "x",
+          "encoded": "text"
+        }
+      },
+      "expect": {
+        "error": {
+          "code": "operation-unsupported",
+          "category": "protocol"
+        }
+      }
+    }
+  ]
+}

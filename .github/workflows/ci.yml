@@ -212,6 +212,15 @@ jobs:
           cargo clippy --all-targets -- -D warnings
           cargo test
           cargo build --release --target wasm32-wasip2
+      # S5.13 (ADR 0121): the signing hook, a hook component held to the same bar. The CLI's tests build it
+      # again and verify with it, and with third-party/janus-sign-js, against a provider that refuses an
+      # unsigned request.
+      - name: Third-party component (janus-sign)
+        working-directory: third-party/janus-sign
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+          cargo build --release --target wasm32-wasip2
       # S5.2c (ADR 0106, ADR 0109): janus-plugin-bridge is a workspace of its own, so pact-plugin-driver's
       # gRPC never enters this one, and the steps above never see it. It is tested against the
       # pact-plugins releases plugin-bridge/pact-plugins.json pins: each checked against its digest,

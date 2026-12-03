@@ -1,0 +1,96 @@
+{
+  "name": "sign/configuration",
+  "component": "sign",
+  "interface": "hook",
+  "calls": [
+    {
+      "op": "hook/invoke",
+      "body": {
+        "point": "before-request",
+        "context": {
+          "parts": {
+            "request": {
+              "method": {
+                "content": "GET"
+              },
+              "path": {
+                "content": "/"
+              }
+            }
+          },
+          "deadline-ms": 5000
+        },
+        "config": {}
+      },
+      "expect": {
+        "ok": {
+          "outcome": "failed",
+          "error": {
+            "code": "sign-config-invalid",
+            "category": "component"
+          }
+        }
+      }
+    },
+    {
+      "op": "hook/invoke",
+      "body": {
+        "point": "before-request",
+        "context": {
+          "parts": {
+            "request": {
+              "method": {
+                "content": "GET"
+              },
+              "path": {
+                "content": "/"
+              }
+            }
+          },
+          "deadline-ms": 5000
+        }
+      },
+      "expect": {
+        "ok": {
+          "outcome": "failed",
+          "error": {
+            "code": "sign-config-invalid",
+            "category": "component"
+          }
+        }
+      }
+    },
+    {
+      "op": "hook/invoke",
+      "body": {
+        "point": "before-request",
+        "context": {
+          "parts": {
+            "request": {
+              "method": {
+                "content": "GET"
+              },
+              "path": {
+                "content": "/"
+              }
+            }
+          },
+          "deadline-ms": 5000
+        },
+        "config": {
+          "secret": "s",
+          "in": "body"
+        }
+      },
+      "expect": {
+        "ok": {
+          "outcome": "failed",
+          "error": {
+            "code": "sign-config-invalid",
+            "category": "component"
+          }
+        }
+      }
+    }
+  ]
+}

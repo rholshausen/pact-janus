@@ -1,0 +1,44 @@
+{
+  "name": "sign/query",
+  "component": "sign",
+  "interface": "hook",
+  "calls": [
+    {
+      "op": "hook/invoke",
+      "body": {
+        "point": "before-request",
+        "context": {
+          "parts": {
+            "request": {
+              "method": {
+                "content": "GET"
+              },
+              "path": {
+                "content": "/orders/66"
+              }
+            }
+          },
+          "deadline-ms": 5000
+        },
+        "config": {
+          "secret": "s3cret",
+          "in": "query"
+        }
+      },
+      "expect": {
+        "ok": {
+          "outcome": "ok",
+          "changes": {
+            "parts.request.query": {
+              "content": {
+                "x-signature": [
+                  "151ffbeb439ae6dc92610c672b39a90c71805be007e5ad48de2f2e3ee31e439e"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

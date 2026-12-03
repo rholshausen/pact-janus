@@ -19,7 +19,7 @@
 //! return says only what kind of credential it holds and how long it is good for — enough to debug
 //! an expiry, useless to a log scraper.
 
-use pact_janus_kernel::component::{ComponentError, HookComponent, Invoke};
+use pact_janus_kernel::component::{ComponentError, HookComponent, HookPoints, Invoke};
 use serde_json::{Map, Value, json};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -57,6 +57,17 @@ impl Oauth2Hook {
 
   /// The component's name in a configuration's `run: { kind: component, component: … }`.
   pub const NAME: &'static str = "oauth2";
+  /// The version `engine/hello` lists it at, as the other built-in components are.
+  pub const VERSION: &'static str = "1.0.0";
+
+  /// The points its handshake would declare (component-interfaces spec §8.2, ADR 0121 decision 3): the
+  /// token is fetched at `before-verification`, changing nothing, and presented at `before-request` in
+  /// the request's headers. A configuration that runs it anywhere else is refused before the run.
+  pub fn hook_points() -> HookPoints {
+    HookPoints::default()
+      .with("before-verification", &[])
+      .with("before-request", &["parts.request.headers"])
+  }
 }
 
 impl HookComponent for Oauth2Hook {

@@ -1,0 +1,30 @@
+[package]
+name = "janus-sign"
+version = "1.0.0"
+edition = "2024"
+description = "A Pact Janus hook component that signs each request a verification sends, with HMAC-SHA256"
+license = "Apache-2.0"
+publish = false
+
+# Its own workspace: this component is built as a third party would build it, from the published
+# component interface only, and depends on nothing in the Janus repository.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]   # cdylib for the component, rlib so native tests can call `call`
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+hmac = "0.12"
+sha2 = "0.10"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wit-bindgen = "0.63"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+
+[dev-dependencies]
+pretty_assertions = "1"

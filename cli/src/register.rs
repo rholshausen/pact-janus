@@ -62,7 +62,15 @@ pub fn native_engine() -> Engine {
   engine.register_component_loader(Arc::new(pact_janus_component_host::SubprocessLoader::new()));
   engine.register_hook_invoker("exec", Arc::new(ExecHooks::new()) as Arc<dyn HookInvoker>);
   engine.register_hook_invoker("http", Arc::new(HttpHooks::new()) as Arc<dyn HookInvoker>);
-  engine.register_hook_component("oauth2", Arc::new(pact_janus_component_oauth2::Oauth2Hook::new()));
+  {
+    use pact_janus_component_oauth2::Oauth2Hook;
+    engine.register_hook_component(
+      Oauth2Hook::NAME,
+      Oauth2Hook::VERSION,
+      Oauth2Hook::hook_points(),
+      Arc::new(Oauth2Hook::new()),
+    );
+  }
   engine.register_broker_client(Arc::new(pact_janus_broker_client::HalBrokerClient::new()));
   // `config/load` (ADR 0055): an SDK reads a project's configuration through the loader
   // `janus verify --config` runs, so a file means the same in every language.

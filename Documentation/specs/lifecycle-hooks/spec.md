@@ -651,13 +651,12 @@ the rule: it is recorded as a *finding about the contract*, not as a note about 
 ### 8.1 `component`
 
 `run: { kind: component, component: <name> }`. The named component must be declared in the same
-configuration and implement the hook interface; the engine calls `hook/invoke` with the context of §2.3
-and applies the result (design 2.6 §8). The component's handshake declares which context members it may
-change per point, and the entry's `changes` may narrow that further (§4.3).
-
-*Not built yet:* a declared component that implements `hook` fails to load. A `component` hook reaches
-only a component the embedding registers, such as the built-in `oauth2`, and the engine does not read
-which changes a component declares, only the entry's `changes` (staged plan S5.13).
+configuration and implement the hook interface, or be one the embedding has built in, such as `oauth2`;
+the engine calls `hook/invoke` with the context of §2.3 and applies the result (design 2.6 §8). The
+component's handshake declares the points it serves and which context members it may change at each, and
+the entry's `changes` may narrow that further (§4.3). An entry at a point the component does not serve
+is refused before the run (§11), and the call's deadline is the hook's (§5.4), whichever binding loaded
+the component ([ADR 0121](../../decisions/0121-a-declared-component-runs-hooks-at-the-points-its-handshake-declares-changing-only-what-both-declarations-allow.md)).
 
 This is the implementation for hooks that are *products*: versioned, distributed, digest-pinned, sandboxed
 by grants (ADR 0013), and reusable across projects. It is also the only implementation with a per-call
@@ -904,7 +903,7 @@ same fact as an unsatisfiable component requirement and a host should handle it 
 |---|---|---|
 | `hook-config-invalid` | the document does not validate; a duplicate name within a point; a `changes` path that is not a context path; a point that does not exist for the role; an entry whose `run` names no kind | `problems: [{path, message}]` |
 | `hook-unresolved` | resolution could not complete: an unset `${VAR}`, an unreadable script path, a transpile failure. Raised by the **loader**, which is where the file system is. | `variable` or `path`, and the hook |
-| `hook-unavailable` | an implementation kind the embedding cannot run, or a `component` hook naming an undeclared component | `kind`, `hook`, `implementations` (what is available) |
+| `hook-unavailable` | an implementation kind the embedding cannot run; a `component` hook naming no component, one that is neither declared with the hook interface nor built in, or one whose handshake does not declare the hook's point | `kind`, `hook`, `implementations` (what is available); for a `component` hook, `point`, `component`, and the `points` the component declares |
 
 Runtime hook failures are **not** errors (§5.3): they are outcomes, in events and in the hook report. The
 one exception is the abort path, which is still not an error frame — the run ends with its terminal event

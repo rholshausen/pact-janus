@@ -327,7 +327,7 @@ Three sources are the source of truth and take precedence over this file when th
 > S5.1d (ADR 0104): the component interface is generally available for content and matcher components
 > over WASM, and `Documentation/component-author-guide.md` is where an author starts. A handshake that
 > declares what no binding calls (a hook, a WASM transport) fails to load
-> as `component-invalid`: hooks are S5.13 and a WASM transport S5.15.
+> as `component-invalid`: a WASM transport is S5.15.
 > A pact plugin's generators have no contract form until S5.14. The corpus spec §9.4 describes is S5.10.
 > `third-party/janus-ndjson` was written by an author who read only the guide; `ndjson_component.rs`
 > publishes it with `wkg`, signs it, declares it and finds it recorded. S5.10 (ADR 0105): the engine's
@@ -434,6 +434,12 @@ Three sources are the source of truth and take precedence over this file when th
 > session write and a verifier and a mock fill. A bridge's values are not checked. A generator on a slot
 > carried as octets fills it whole (`fresh::fill_octets`), and a mock fills a plugin's body from its shape:
 > ADR 0116's `Fill` is gone. A verifier fills only the request.
+> S5.13 (ADR 0121): a declared component may be a hook. Both out-of-process bindings forward `hook/invoke`,
+> and a `component` hook finds a declared component by name, or one the embedding registers with
+> `register_hook_component(name, version, HookPoints, …)`, in-tree. The engine runs a hook component only
+> at the points its handshake's `hook-points` declare (else `hook-unavailable` before the run), applies a
+> change only if the point, the entry and the handshake all allow it (else `hook-change-refused`), and
+> bounds the call by the hook's deadline. `third-party/janus-sign` and `janus-sign-js` are the worked hook.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -503,7 +509,9 @@ third-party/     Components written as a third party would, from the published i
                  from Documentation/component-author-guide.md alone (ADR 0104); and
                  third-party/janus-csv-js, the CSV component again in JavaScript with no
                  dependencies, reached through the subprocess binding and held to janus-csv's
-                 cases (S5.2b, ADR 0108)
+                 cases (S5.2b, ADR 0108); and third-party/janus-sign, a hook component that
+                 signs each request, with third-party/janus-sign-js, the same hook in JavaScript,
+                 held to janus-sign's conformance cases (S5.13, ADR 0121)
 plugin-bridge/   janus-plugin-bridge (S5.2c, ADR 0106, ADR 0109): one of today's pact-plugins served
                  to the engine as the component pact-plugin-<name> over the subprocess binding. Its own
                  Cargo workspace and lockfile, excluded from ours, so pact-plugin-driver's gRPC, protobuf
@@ -535,7 +543,8 @@ tools/           Repo tooling (workspace members), e.g. tools/schema-compat — 
                  tools/test-servers holds the servers tests that need a network share (S1.5): a
                  certificate authority made per test, a TLS provider that can demand a client
                  certificate, a forward proxy that records what it carried, and a stand-in for a
-                 Pact Broker with the janus feature (ADR 0093), until one built from S4.3d exists.
+                 Pact Broker with the janus feature (ADR 0093), until one built from S4.3d exists,
+                 and a provider that answers only a signed request (S5.13).
 .changeset/      Change files: what each unreleased change means to someone who pins the engine,
                  and how big it is. `knope prepare-release` consumes them (ADR 0028); knope.toml
                  configures it and CHANGELOG.md is what it writes
@@ -808,7 +817,8 @@ program, `args` its arguments, through no shell, and `cwd` where it starts, the 
 directory unless it says otherwise. The engine starts it with an empty environment plus its `env` grant,
 bounds every call with a deadline that ends in a kill, and starts it again for the next call; the tests
 that need Node skip without it unless `CI` is set. A declared component may contribute a transport,
-looked up by the `kind`s its handshake names. A declared content component may say what a value
+looked up by the `kind`s its handshake names, or be a hook, which a hook entry's `run: { kind: component }`
+names, run only at the points its handshake's `hook-points` declare (ADR 0121). A declared content component may say what a value
 operator means for its content type (ADR 0100): its handshake's `content-types` entry has
 `substitutions` (`"integer": "csv:integer"`), and in a slot it decodes the engine compiles the shape
 itself, pinning included, emitting the component's action, run through `matcher/apply`, where the

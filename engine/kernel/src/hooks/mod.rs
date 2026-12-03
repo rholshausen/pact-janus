@@ -36,5 +36,5 @@ pub use invoke::{HookFailure, HookInvoker, InvokeResult, Outcome};
 pub use loading::ConfigLoader;
 pub use points::{Policy, Scope, point};
 pub use report::{HookReport, Invocation};
-pub use runner::{ConfigError, ExchangeScratch, HookRunner, Occurrence, PointOutcome};
+pub use runner::{ComponentUnavailable, ConfigError, ExchangeScratch, HookRunner, Occurrence, PointOutcome};
 pub use script::ScriptHooks;

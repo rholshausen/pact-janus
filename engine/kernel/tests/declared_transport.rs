@@ -134,6 +134,7 @@ impl ComponentLoader for StubLoader {
       content: None,
       transport: Some(self.transport.clone()),
       matcher: None,
+      hook: None,
       fetched: None,
     })
   }

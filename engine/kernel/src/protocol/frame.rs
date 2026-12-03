@@ -244,6 +244,32 @@ impl EngineError {
     }
   }
 
+  /// `hook-unavailable` for a `component` hook (ADR 0121 decision 4): the component it names cannot run
+  /// it, because it names none, names one that is not a hook component of this run, or names one whose
+  /// handshake does not declare the hook's point. `details` says which component and which points.
+  pub fn hook_component_unavailable(
+    hook: &str,
+    component: &crate::hooks::ComponentUnavailable,
+    available: &[String],
+  ) -> Self {
+    let mut details = serde_json::json!({
+      "kind": "component", "hook": hook, "implementations": available, "point": component.point,
+    });
+    if let Some(name) = &component.name {
+      details["component"] = serde_json::json!(name);
+    }
+    if let Some(points) = &component.points {
+      details["points"] = serde_json::json!(points);
+    }
+    EngineError {
+      code: "hook-unavailable".to_string(),
+      category: "component".to_string(),
+      message: component.message(hook),
+      details: Some(Box::new(details)),
+      chain: None,
+    }
+  }
+
   /// `handle-not-found` (spec §10.2): a stale, unknown, or already-ended interaction handle.
   pub fn handle_not_found(handle: &str) -> Self {
     EngineError {

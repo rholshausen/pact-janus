@@ -79,6 +79,7 @@ impl ComponentLoader for BoxLoader {
       content: None,
       transport: None,
       matcher: Some(self.0.clone()),
+      hook: None,
       fetched: None,
     })
   }

@@ -320,7 +320,7 @@
         },
         "changes": {
           "type": "array",
-          "description": "Context members this hook may replace at this point. The engine applies only declared changes and rejects an undeclared one (spec.md §8.2). A hook that only observes declares none and can make none.",
+          "description": "Context members this hook may replace at this point. The engine applies only declared changes, which a hook entry's own changes may narrow, and rejects an undeclared one (spec.md §8.2). A hook that only observes declares none and can make none. The engine calls a component only at a point it declares.",
           "items": { "type": "string" }
         }
       }

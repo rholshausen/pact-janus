@@ -27,8 +27,8 @@ use super::subsumption::{
 use super::verification::{self, Run, Target, Verify, VerifyError};
 use crate::broker::BrokerClient;
 use crate::component::{
-  ComponentLoader, ContentComponent, ContentRegistry, HookComponent, InTree, InTreeMatcher, KindDeclarations,
-  MatcherComponent, Start, Stop, TransportComponent,
+  BoundHook, ComponentLoader, ContentComponent, ContentRegistry, HookComponent, HookPoints, InTree,
+  InTreeMatcher, KindDeclarations, MatcherComponent, Start, Stop, TransportComponent,
 };
 use crate::contract::files::{self, ContractWriter};
 use crate::hooks::ConfigLoader;
@@ -94,7 +94,7 @@ pub struct Engine {
   /// configuration naming them by name.
   hook_invokers: HashMap<String, Arc<dyn HookInvoker>>,
   /// Hook components this embedding registered, by name (`run: { kind: component }`).
-  hook_components: HashMap<String, Arc<dyn HookComponent>>,
+  hook_components: HashMap<String, BoundHook>,
   /// Verification sessions by id (spec §7.3): one entry per run in flight. A run ends itself at
   /// its terminal event, so nothing here is released by a host operation — [`Engine::handle_poll`]
   /// prunes an entry when its stream's last event is delivered, which is the same edge spec §7.1
@@ -359,9 +359,21 @@ impl Engine {
     self.background = Some(background);
   }
 
-  /// Register a hook component, answering `run: { kind: component, component: <name> }`.
-  pub fn register_hook_component(&mut self, name: impl Into<String>, component: Arc<dyn HookComponent>) {
-    self.hook_components.insert(name.into(), component);
+  /// Register a hook component compiled into this embedding, answering `run: { kind: component,
+  /// component: <name> }` at the `points` its handshake would declare (ADR 0121 decision 3): it may run
+  /// and change only what they say, as a declared one may. It is declared in-tree under `name`, so a
+  /// declaration cannot take the name.
+  pub fn register_hook_component(
+    &mut self,
+    name: &str,
+    version: &str,
+    points: HookPoints,
+    component: Arc<dyn HookComponent>,
+  ) {
+    self.declare_in_tree("hook", name, version);
+    self
+      .hook_components
+      .insert(name.to_string(), BoundHook { component, points });
   }
 
   /// One frame in, one frame out (spec §4). Never panics: the dispatch boundary catches panics
@@ -1017,12 +1029,11 @@ impl Engine {
           "consumer": contracts.first().map(|source| json!({ "name": source.consumer() })),
           "provider": provider.map(|name| json!({ "name": name })),
         });
-        match HookRunner::new(
-          document,
-          self.hook_invokers.clone(),
-          self.hook_components.clone(),
-          run,
-        ) {
+        // The embedding's hook components and the run's declared ones, whose names the scope has
+        // already held apart (ADR 0121 decision 2).
+        let mut components = self.hook_components.clone();
+        components.extend(scope.hooks());
+        match HookRunner::new(document, self.hook_invokers.clone(), components, run) {
           Ok(runner) => Some(runner),
           Err(err) => {
             stop_targets(&targets);
@@ -1801,7 +1812,14 @@ fn hook_config_error(err: ConfigError) -> EngineError {
       kind,
       hook,
       available,
+      component: None,
     } => EngineError::hook_unavailable(&kind, &hook, &available),
+    ConfigError::Unavailable {
+      hook,
+      available,
+      component: Some(component),
+      ..
+    } => EngineError::hook_component_unavailable(&hook, &component, &available),
   }
 }
 

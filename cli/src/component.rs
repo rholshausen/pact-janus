@@ -310,6 +310,7 @@ fn check(loader: &WasmLoader, args: &CheckComponentArgs) -> Result<Outcome, Erro
     name: loader.name().to_string(),
     content: loaded.content,
     matcher: loaded.matcher,
+    hook: loaded.hook,
     hello: Some(loaded.hello.clone()),
   };
 

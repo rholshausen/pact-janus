@@ -2352,6 +2352,7 @@ fn check_without_a_provider_shape_says_which_provider_published_nothing() {
 // ---------------------------------------------------------------------------------------------
 
 use pact_janus_test_servers::broker::BrokerStandIn;
+use pact_janus_test_servers::signing::SigningProvider;
 
 fn sample_shape() -> Value {
   serde_json::from_str(
@@ -2903,6 +2904,188 @@ fn component_check_names_what_a_configuration_declares_when_it_does_not_declare_
     stderr(&output).contains("declares no component named 'tsv' (it declares csv)"),
     "{}",
     stderr(&output)
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// hooks from a declared component (S5.13, ADR 0121)
+// ---------------------------------------------------------------------------------------------
+
+/// The secret the signing provider shares with the hooks that sign for it.
+const SIGNING_SECRET: &str = "s3cret";
+
+/// The signing hook as a WASM component, built by the test itself so it never runs a stale one.
+fn sign_component() -> String {
+  static WASM: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+  WASM
+    .get_or_init(|| {
+      let dir = PathBuf::from(repo("third-party/janus-sign"));
+      let status = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string()))
+        .args(["build", "--release", "--target", "wasm32-wasip2"])
+        .current_dir(&dir)
+        .env_remove("CARGO_TARGET_DIR")
+        .status()
+        .expect("cargo runs");
+      assert!(status.success(), "building the signing component");
+      dir
+        .join("target/wasm32-wasip2/release/janus_sign.wasm")
+        .display()
+        .to_string()
+    })
+    .clone()
+}
+
+/// A consumer's v3 pact: `GET /orders/66`, answered `200` with `{"signed":true}`, which the signing
+/// provider answers only to a signed request.
+fn signing_pact() -> String {
+  static PACT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+  PACT
+    .get_or_init(|| {
+      let path = temp("signing-pact.json");
+      let pact = json!({
+        "consumer": { "name": "web-app" }, "provider": { "name": "signed-api" },
+        "interactions": [ {
+          "description": "a signed request for an order",
+          "request": { "method": "GET", "path": "/orders/66" },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" },
+                        "body": { "signed": true } } } ],
+        "metadata": { "pactSpecification": { "version": "3.0.0" } }
+      });
+      std::fs::write(&path, pact.to_string()).expect("writing the pact");
+      path
+    })
+    .clone()
+}
+
+/// A configuration declaring `component` as `sign` and running it at `before-request`, `config` and
+/// `changes` its entry's.
+fn signing_config(name: &str, component: &str, config: &str, changes: &str) -> String {
+  let path = temp(name);
+  std::fs::write(
+    &path,
+    format!(
+      "version: 1\ncomponents:\n  - name: sign\n    source: {component}\nhooks:\n  before-request:\n    - name: sign\n      run: {{ kind: component, component: sign }}\n      config: {config}\n      changes: {changes}\n"
+    ),
+  )
+  .expect("writing the config");
+  path
+}
+
+/// The JavaScript hook, declared as a project would, its script relative to the configuration file.
+fn sign_js_source() -> String {
+  let script = pathdiff(&repo("third-party/janus-sign-js/sign.mjs"), &std::env::temp_dir());
+  format!("{{ kind: subprocess, reference: node, args: ['{script}'] }}")
+}
+
+fn verify_signed(config: &str, provider: &SigningProvider) -> Output {
+  janus(&[
+    "verify",
+    &signing_pact(),
+    "--provider-url",
+    &provider.url,
+    "--config",
+    config,
+  ])
+}
+
+/// S5.13's exit, as a WASM component: the provider refuses an unsigned request, and the hook a project
+/// declares signs every one it is sent.
+#[test]
+fn verify_runs_a_declared_wasm_hook_that_signs_each_request() {
+  let provider = SigningProvider::start(SIGNING_SECRET);
+  let unsigned = janus(&["verify", &signing_pact(), "--provider-url", &provider.url]);
+  assert_eq!(
+    code(&unsigned),
+    1,
+    "unsigned, it is refused: {}",
+    stdout(&unsigned)
+  );
+
+  let config = signing_config(
+    "verifier-sign-wasm.yaml",
+    &format!("{{ kind: file, reference: '{}' }}", sign_component()),
+    &format!("{{ secret: {SIGNING_SECRET} }}"),
+    "[parts.request.headers]",
+  );
+  let output = verify_signed(&config, &provider);
+  let text = stdout(&output);
+  assert_eq!(code(&output), 0, "stdout: {text}\nstderr: {}", stderr(&output));
+  assert!(text.contains("VERIFIED: 1 verified, 0 failed"), "{text}");
+  let seen = provider.seen();
+  assert_eq!(seen.len(), 2, "{seen:?}");
+  assert!(!seen[0].signed && seen[1].signed, "{seen:?}");
+}
+
+/// S5.13's exit, as a subprocess component: the same hook written in JavaScript.
+#[test]
+fn verify_runs_a_declared_subprocess_hook_that_signs_each_request() {
+  if node().is_none() {
+    return;
+  }
+  let provider = SigningProvider::start(SIGNING_SECRET);
+  let config = signing_config(
+    "verifier-sign-js.yaml",
+    &sign_js_source(),
+    &format!("{{ secret: {SIGNING_SECRET} }}"),
+    "[parts.request.headers]",
+  );
+  let output = verify_signed(&config, &provider);
+  let text = stdout(&output);
+  assert_eq!(code(&output), 0, "stdout: {text}\nstderr: {}", stderr(&output));
+  assert!(text.contains("VERIFIED: 1 verified, 0 failed"), "{text}");
+  assert!(provider.seen().iter().all(|seen| seen.signed));
+}
+
+/// ADR 0121 decision 5: the entry lists `parts.request.query` and the component's handshake does not,
+/// so the change it makes there is refused, and the provider never sees the request.
+#[test]
+fn verify_refuses_a_change_the_hooks_handshake_does_not_declare_though_its_entry_lists_it() {
+  let provider = SigningProvider::start(SIGNING_SECRET);
+  let config = signing_config(
+    "verifier-sign-query.yaml",
+    &format!("{{ kind: file, reference: '{}' }}", sign_component()),
+    &format!("{{ secret: {SIGNING_SECRET}, in: query }}"),
+    "[parts.request.headers, parts.request.query]",
+  );
+  let output = verify_signed(&config, &provider);
+  let text = stdout(&output);
+  assert_eq!(code(&output), 1, "stdout: {text}\nstderr: {}", stderr(&output));
+  assert!(text.contains("hook-change-refused"), "{text}");
+  assert!(
+    text.contains("component 'sign' does not declare it at 'before-request'"),
+    "{text}"
+  );
+  assert!(provider.seen().is_empty(), "{:?}", provider.seen());
+}
+
+/// ADR 0121 decision 1: the hook's cases pass through the subprocess binding as through the WASM one.
+#[test]
+fn component_check_runs_a_hooks_cases_through_both_bindings() {
+  let output = janus(&[
+    "component",
+    "check",
+    &sign_component(),
+    &repo("third-party/janus-sign/conformance"),
+  ]);
+  assert_eq!(code(&output), 0, "{}\n{}", stdout(&output), stderr(&output));
+  assert!(stdout(&output).contains("sign 1.0.0 (hook): 4 case(s) through the wasm binding"));
+  if node().is_none() {
+    return;
+  }
+  let config = signing_config("component-check-sign-js.yaml", &sign_js_source(), "{}", "[]");
+  let output = janus(&[
+    "component",
+    "check",
+    "--config",
+    &config,
+    "sign",
+    &repo("third-party/janus-sign/conformance"),
+  ]);
+  assert_eq!(code(&output), 0, "{}\n{}", stdout(&output), stderr(&output));
+  assert!(
+    stdout(&output).contains("4 passed, 0 failed"),
+    "{}",
+    stdout(&output)
   );
 }
 

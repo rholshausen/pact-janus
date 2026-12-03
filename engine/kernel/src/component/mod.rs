@@ -33,7 +33,7 @@ pub use content::{
 };
 pub use error::ComponentError;
 pub use generator::{Generate, GenerateResult, GeneratorComponent, PactGenerators};
-pub use hook::{HookComponent, Invoke};
+pub use hook::{BoundHook, HookComponent, HookPoints, Invoke};
 pub use loader::{
   ComponentDeclaration, ComponentLoader, ContentSubstitutions, Fetched, FsGrant, Grants, InTree, Limits,
   Loaded, Resolved, SignatureTrust, Signer, Source, SourceAuth, Unavailable, check_requirements, resolve,

@@ -196,6 +196,7 @@ impl ComponentLoader for StubLoader {
       content: None,
       transport: None,
       matcher: Some(Arc::new(StubBridge(self.0.clone()))),
+      hook: None,
       fetched: None,
     })
   }

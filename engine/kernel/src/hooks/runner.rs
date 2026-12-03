@@ -12,7 +12,7 @@ use super::config::{HookConfig, HookEntry, entries_at};
 use super::invoke::{HookFailure, HookInvoker, InvokeResult, Outcome, apply_changes, parts_json};
 use super::points::{Point, Policy, Scope, point};
 use super::report::{Abort, Effect, HookReport, Invocation};
-use crate::component::{HookComponent, Invoke, Parts};
+use crate::component::{BoundHook, Invoke, Parts};
 use crate::error::Problem;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -27,12 +27,49 @@ pub enum ConfigError {
   /// `hook-config-invalid`: the document is wrong about itself.
   Invalid(Vec<Problem>),
   /// `hook-unavailable`: an implementation kind this embedding cannot run, or a `component` hook
-  /// naming a component that was never registered.
+  /// this run cannot call (ADR 0121 decision 4).
   Unavailable {
     kind: String,
     hook: String,
     available: Vec<String>,
+    /// For a `component` hook: why the component it names cannot run it.
+    component: Option<Box<ComponentUnavailable>>,
   },
+}
+
+/// Why a `component` hook's component cannot run it (ADR 0121 decision 4): it names none, it names one
+/// that is neither declared with the hook interface nor registered, or the component does not declare
+/// the hook's point.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ComponentUnavailable {
+  pub name: Option<String>,
+  pub point: String,
+  /// The points the component declares, when it is one this run can call.
+  pub points: Option<Vec<String>>,
+}
+
+impl ComponentUnavailable {
+  pub fn message(&self, hook: &str) -> String {
+    match (&self.name, &self.points) {
+      (None, _) => format!("hook '{hook}' runs a component and names none"),
+      (Some(name), None) => format!(
+        "hook '{hook}' runs component '{name}', which is neither declared with the 'hook' interface nor registered by this engine"
+      ),
+      (Some(name), Some(points)) => format!(
+        "hook '{hook}' runs component '{name}' at '{}', and its handshake declares hooks only at {}",
+        self.point,
+        if points.is_empty() {
+          "no point".to_string()
+        } else {
+          points
+            .iter()
+            .map(|p| format!("'{p}'"))
+            .collect::<Vec<_>>()
+            .join(", ")
+        }
+      ),
+    }
+  }
 }
 
 /// What one point's hooks did to the run.
@@ -107,7 +144,7 @@ impl Occurrence {
 pub struct HookRunner {
   config: HookConfig,
   invokers: HashMap<String, Arc<dyn HookInvoker>>,
-  components: HashMap<String, Arc<dyn HookComponent>>,
+  components: HashMap<String, BoundHook>,
   run: Value,
   run_data: Map<String, Value>,
   pub report: HookReport,
@@ -116,11 +153,11 @@ pub struct HookRunner {
 impl HookRunner {
   /// Build a runner for `document`, checking everything §11 requires to be checked before the
   /// first exchange: that the configuration is valid, and that every implementation it names is one
-  /// this embedding can actually run.
+  /// this embedding can actually run, a component at a point its handshake declares (ADR 0121).
   pub fn new(
     document: &Value,
     invokers: HashMap<String, Arc<dyn HookInvoker>>,
-    components: HashMap<String, Arc<dyn HookComponent>>,
+    components: HashMap<String, BoundHook>,
     run: Value,
   ) -> Result<HookRunner, ConfigError> {
     let config = super::config::parse(document).map_err(ConfigError::Invalid)?;
@@ -134,20 +171,27 @@ impl HookRunner {
     for (point_name, entries) in &config.hooks {
       for entry in entries {
         let kind = entry.run.kind();
-        let runnable = match kind {
-          "component" => entry
-            .run
-            .text("component")
-            .is_some_and(|name| components.contains_key(name)),
-          other => invokers.contains_key(other),
+        let unavailable = |component| ConfigError::Unavailable {
+          kind: kind.to_string(),
+          hook: entry.name.clone(),
+          available: available.clone(),
+          component,
         };
-        if !runnable {
+        if kind == "component" {
+          let name = entry.run.text("component");
+          let bound = name.and_then(|name| components.get(name));
+          if bound.is_none_or(|bound| !bound.points.declares(point_name)) {
+            let refusal = ComponentUnavailable {
+              name: name.map(str::to_string),
+              point: point_name.clone(),
+              points: bound.map(|bound| bound.points.points()),
+            };
+            tracing::warn!(point = %point_name, hook = %entry.name, "{}", refusal.message(&entry.name));
+            return Err(unavailable(Some(Box::new(refusal))));
+          }
+        } else if !invokers.contains_key(kind) {
           tracing::warn!(point = %point_name, hook = %entry.name, kind, "no implementation for this hook");
-          return Err(ConfigError::Unavailable {
-            kind: kind.to_string(),
-            hook: entry.name.clone(),
-            available: available.clone(),
-          });
+          return Err(unavailable(None));
         }
       }
     }
@@ -265,7 +309,7 @@ impl HookRunner {
         self.absorb(entry, &result, exchange, &mut invocation);
         match result.outcome() {
           Outcome::Ok | Outcome::Skipped => {
-            match apply_changes(&result, entry, point, parts) {
+            match apply_changes(&result, entry, point, self.declared_changes(entry, point), parts) {
               Ok(changed) => {
                 invocation.changed = changed;
                 PointOutcome::Continue
@@ -317,6 +361,16 @@ impl HookRunner {
     outcome
   }
 
+  /// What a component hook's handshake lets it change at `point`, which its entry's `changes` may only
+  /// narrow (lifecycle-hooks spec §4.3, ADR 0121 decision 5). Other implementations have no handshake.
+  fn declared_changes(&self, entry: &HookEntry, point: &Point) -> Option<(&str, &[String])> {
+    if entry.run.kind() != "component" {
+      return None;
+    }
+    let (name, bound) = self.components.get_key_value(entry.run.text("component")?)?;
+    Some((name.as_str(), bound.points.changes(point.name)))
+  }
+
   fn invoke_component(
     &self,
     entry: &HookEntry,
@@ -327,12 +381,12 @@ impl HookRunner {
     let Some(name) = entry.run.text("component") else {
       return Err(HookFailure::errored("a component hook must name its component"));
     };
-    let Some(component) = self.components.get(name) else {
+    let Some(bound) = self.components.get(name) else {
       return Err(HookFailure::errored(format!(
-        "no component '{name}' is registered"
+        "no component '{name}' can run hooks"
       )));
     };
-    let answered = component.invoke(Invoke {
+    let answered = bound.component.invoke(Invoke {
       point: point.name.to_string(),
       context: context.clone(),
       config: entry.config.clone(),
@@ -341,8 +395,13 @@ impl HookRunner {
     match answered {
       // The component's own error document, passed through verbatim: the kernel does not translate
       // component error interiors (protocol §10.2).
+      // A binding's expired deadline is the hook's (spec §5.1, ADR 0121 decision 6).
       Err(error) => Err(HookFailure {
-        outcome: Outcome::Errored,
+        outcome: if error.code == "component-timeout" {
+          Outcome::TimedOut
+        } else {
+          Outcome::Errored
+        },
         error: serde_json::to_value(&error).unwrap_or_else(|_| json!({ "code": "component-failed" })),
       }),
       Ok(document) => InvokeResult::parse(&document).map_err(|message| HookFailure {

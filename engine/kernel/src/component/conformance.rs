@@ -10,7 +10,7 @@
 //! binding that loaded it (`janus component check`).
 
 use super::wire::{self, InProcess, PipeClient};
-use super::{ComponentError, ContentComponent, MatcherComponent};
+use super::{ComponentError, ContentComponent, HookComponent, MatcherComponent};
 use serde::Deserialize;
 use serde_json::Value;
 use std::sync::Arc;
@@ -72,6 +72,8 @@ pub struct Binding {
   pub name: String,
   pub content: Option<Arc<dyn ContentComponent>>,
   pub matcher: Option<Arc<dyn MatcherComponent>>,
+  /// The hook interface, when it implements one (ADR 0121).
+  pub hook: Option<Arc<dyn HookComponent>>,
   /// Its `component/hello` result, when it has one to give. An in-tree component has none yet.
   pub hello: Option<Value>,
 }
@@ -86,6 +88,7 @@ impl Binding {
       name: "native".to_string(),
       content,
       matcher,
+      hook: None,
       hello: None,
     }
   }
@@ -106,6 +109,7 @@ impl Binding {
       name: "serialising".to_string(),
       content: has_content.then(|| Arc::clone(&client) as Arc<dyn ContentComponent>),
       matcher: has_matcher.then_some(client as Arc<dyn MatcherComponent>),
+      hook: None,
       hello: None,
     }
   }
@@ -118,7 +122,12 @@ impl Binding {
         .clone()
         .ok_or_else(|| ComponentError::operation_unsupported(op));
     }
-    wire::serve(self.content.as_deref(), self.matcher.as_deref(), op, body)
+    let served = wire::Served {
+      content: self.content.as_deref(),
+      matcher: self.matcher.as_deref(),
+      hook: self.hook.as_deref(),
+    };
+    wire::serve(served, op, body)
   }
 }
 

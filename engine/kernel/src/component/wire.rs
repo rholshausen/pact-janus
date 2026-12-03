@@ -1,10 +1,10 @@
-//! The content and matcher interfaces as the component pipe carries them (component-interfaces spec
-//! §3, §6, §7): the native binding's in-memory documents (spec §9.1) written as the frames' JSON and
-//! read back, at both ends of the pipe.
+//! The content, matcher and hook interfaces as the component pipe carries them (component-interfaces
+//! spec §3, §6, §7, §8): the native binding's in-memory documents (spec §9.1) written as the frames'
+//! JSON and read back, at both ends of the pipe.
 //!
-//! - [`PipeClient`] is the engine's end. It implements [`ContentComponent`] and [`MatcherComponent`]
-//!   over any [`Pipe`], writing each request as its operation's document and reading the result. The
-//!   WASM binding is a `PipeClient` over a wasmtime instance (`engine/component-host`).
+//! - [`PipeClient`] is the engine's end. It implements [`ContentComponent`], [`MatcherComponent`] and
+//!   [`HookComponent`] over any [`Pipe`], writing each request as its operation's document and reading
+//!   the result. The WASM binding is a `PipeClient` over a wasmtime instance (`engine/component-host`).
 //! - [`serve`] and [`serve_frame`] are the component's end, for a native component: read a request
 //!   document, call the component, write its result.
 //! - [`InProcess`] joins the two through frame bytes: a native component reached exactly as a WASM
@@ -15,8 +15,8 @@
 use super::{
   Apply, ApplyResult, Compare, CompareResult, Compile, CompileResult, ComponentError, ContentComponent,
   Decode, DecodeResult, Detect, DetectResult, Embedded, EmbeddedDecode, EmbeddedEncode, Encode, EncodeResult,
-  Generate, GenerateResult, Label, LabelResult, MatcherComponent, Prefix, PrefixResult, SlotValue,
-  VariantSpaceOf, VariantSpaceResult, media_type_matches,
+  Generate, GenerateResult, HookComponent, Invoke, Label, LabelResult, MatcherComponent, Prefix,
+  PrefixResult, SlotValue, VariantSpaceOf, VariantSpaceResult, media_type_matches,
 };
 use crate::plan::RuntimeValue;
 use base64::Engine as _;
@@ -32,6 +32,14 @@ pub trait Pipe: Send + Sync {
   /// Who answers, for the engine's logs.
   fn name(&self) -> &str;
   fn call(&self, op: &str, body: Value) -> Result<Value, ComponentError>;
+
+  /// [`Pipe::call`], bounded by `deadline_ms` in place of the component's own deadline: a hook's call
+  /// has the hook's deadline (ADR 0121 decision 6). A pipe that cannot bound one call differently
+  /// makes it as any other.
+  fn call_within(&self, op: &str, body: Value, deadline_ms: u64) -> Result<Value, ComponentError> {
+    let _ = deadline_ms;
+    self.call(op, body)
+  }
 }
 
 impl<P: Pipe + ?Sized> Pipe for Arc<P> {
@@ -41,6 +49,10 @@ impl<P: Pipe + ?Sized> Pipe for Arc<P> {
 
   fn call(&self, op: &str, body: Value) -> Result<Value, ComponentError> {
     (**self).call(op, body)
+  }
+
+  fn call_within(&self, op: &str, body: Value, deadline_ms: u64) -> Result<Value, ComponentError> {
+    (**self).call_within(op, body, deadline_ms)
   }
 }
 
@@ -218,6 +230,18 @@ impl<P: Pipe> MatcherComponent for PipeClient<P> {
       .filter(|encoded| *encoded != "json")
       .map(str::to_string);
     Ok(GenerateResult { value, encoded })
+  }
+}
+
+/// The hook interface over the pipe (spec §8, ADR 0121): `hook/invoke`, bounded by the hook's own
+/// deadline. The result is design 2.7's document, which the hook runner reads and governs.
+impl<P: Pipe> HookComponent for PipeClient<P> {
+  fn invoke(&self, req: Invoke) -> Result<Value, ComponentError> {
+    let mut body = json!({ "point": req.point, "context": req.context });
+    if let Some(config) = req.config {
+      body["config"] = config;
+    }
+    self.pipe.call_within("hook/invoke", body, req.deadline_ms)
   }
 }
 
@@ -567,15 +591,15 @@ pub fn read_response(bytes: &[u8], id: &str, op: &str) -> Result<Value, Componen
 // --- the component's end: requests read, results written ---
 
 /// One operation on a native component (spec §9.1), from its request document to its result document
-/// (spec §6, §7): the component's end of the pipe. An operation on an interface the component does not
-/// implement, or one this engine does not know, is `operation-unsupported` (spec §3.1); a request
+/// (spec §6, §7, §8): the component's end of the pipe. An operation on an interface the component does
+/// not implement, or one this engine does not know, is `operation-unsupported` (spec §3.1); a request
 /// missing what its operation requires is `malformed-frame`.
-pub fn serve(
-  content: Option<&dyn ContentComponent>,
-  matcher: Option<&dyn MatcherComponent>,
-  op: &str,
-  body: &Value,
-) -> Result<Value, ComponentError> {
+pub fn serve(served: Served<'_>, op: &str, body: &Value) -> Result<Value, ComponentError> {
+  let Served {
+    content,
+    matcher,
+    hook,
+  } = served;
   let unsupported = || ComponentError::operation_unsupported(op);
   if let Some(verb) = op.strip_prefix("content/") {
     let content = content.ok_or_else(unsupported)?;
@@ -713,17 +737,43 @@ pub fn serve(
     }
     return Ok(json!({ "value": value }));
   }
+  if op == "hook/invoke" {
+    let context = required(body, "context", op)?.clone();
+    if !context.is_object() {
+      return Err(malformed(op, "'context' must be an object"));
+    }
+    // The deadline travels inside the context (lifecycle-hooks spec §5.4), and the native call carries
+    // it beside it.
+    let deadline_ms = context
+      .get("deadline-ms")
+      .and_then(Value::as_u64)
+      .unwrap_or(DEFAULT_HOOK_DEADLINE_MS);
+    return hook.ok_or_else(unsupported)?.invoke(Invoke {
+      point: string(body, "point", op)?,
+      context,
+      config: body.get("config").cloned(),
+      deadline_ms,
+    });
+  }
   Err(unsupported())
+}
+
+/// A `hook/invoke` whose context names no `deadline-ms`: the exchange points' default (lifecycle-hooks
+/// spec §5.4).
+const DEFAULT_HOOK_DEADLINE_MS: u64 = 5_000;
+
+/// The interfaces a native component implements, as [`serve`] reaches them.
+#[derive(Clone, Copy, Default)]
+pub struct Served<'a> {
+  pub content: Option<&'a dyn ContentComponent>,
+  pub matcher: Option<&'a dyn MatcherComponent>,
+  pub hook: Option<&'a dyn HookComponent>,
 }
 
 /// [`serve`], frame to frame (spec §3.1): one request frame's bytes in, exactly one response frame's
 /// out. A frame that cannot be read is answered with `malformed-frame`, under the id it carried when
 /// it carried one.
-pub fn serve_frame(
-  content: Option<&dyn ContentComponent>,
-  matcher: Option<&dyn MatcherComponent>,
-  request: &[u8],
-) -> Vec<u8> {
+pub fn serve_frame(served: Served<'_>, request: &[u8]) -> Vec<u8> {
   let frame: Value = match serde_json::from_slice(request) {
     Ok(frame) => frame,
     Err(err) => {
@@ -739,7 +789,7 @@ pub fn serve_frame(
     frame.get("op").and_then(Value::as_str),
     frame.get("body").filter(|body| body.is_object()),
   ) {
-    (Some("request"), Some(op), Some(body)) => serve(content, matcher, op, body),
+    (Some("request"), Some(op), Some(body)) => serve(served, op, body),
     _ => Err(malformed(
       "",
       "a request frame needs 'type: request', a string 'op' and an object 'body'",
@@ -996,6 +1046,7 @@ pub struct InProcess {
   name: String,
   content: Option<Arc<dyn ContentComponent>>,
   matcher: Option<Arc<dyn MatcherComponent>>,
+  hook: Option<Arc<dyn HookComponent>>,
   next_id: AtomicU64,
 }
 
@@ -1009,8 +1060,15 @@ impl InProcess {
       name: name.into(),
       content,
       matcher,
+      hook: None,
       next_id: AtomicU64::new(0),
     }
+  }
+
+  /// The same, implementing the hook interface too.
+  pub fn with_hook(mut self, hook: Option<Arc<dyn HookComponent>>) -> Self {
+    self.hook = hook;
+    self
   }
 }
 
@@ -1023,7 +1081,12 @@ impl Pipe for InProcess {
     let id = self.next_id.fetch_add(1, Ordering::Relaxed).to_string();
     let frame = json!({ "type": "request", "id": id, "op": op, "body": body });
     let request = serde_json::to_vec(&frame).map_err(|err| ComponentError::internal(err.to_string()))?;
-    let response = serve_frame(self.content.as_deref(), self.matcher.as_deref(), &request);
+    let served = Served {
+      content: self.content.as_deref(),
+      matcher: self.matcher.as_deref(),
+      hook: self.hook.as_deref(),
+    };
+    let response = serve_frame(served, &request);
     read_response(&response, &id, op)
   }
 }
@@ -1162,32 +1225,88 @@ mod tests {
   #[test]
   fn an_interface_the_component_lacks_and_a_request_missing_a_member_are_refused() {
     let echo: &dyn ContentComponent = &Echo;
+    let served = Served {
+      content: Some(echo),
+      ..Served::default()
+    };
+    assert_eq!(
+      serve(served, "matcher/apply", &json!({ "action": "x", "values": [] }))
+        .unwrap_err()
+        .code,
+      "operation-unsupported"
+    );
     assert_eq!(
       serve(
-        Some(echo),
-        None,
-        "matcher/apply",
-        &json!({ "action": "x", "values": [] })
+        served,
+        "hook/invoke",
+        &json!({ "point": "before-request", "context": {} })
       )
       .unwrap_err()
       .code,
       "operation-unsupported"
     );
     assert_eq!(
-      serve(
-        Some(echo),
-        None,
-        "content/decode",
-        &json!({ "content-type": "text/plain" })
-      )
-      .unwrap_err()
-      .code,
+      serve(served, "content/decode", &json!({ "content-type": "text/plain" }))
+        .unwrap_err()
+        .code,
       "malformed-frame"
     );
-    let unreadable = serve_frame(Some(echo), None, b"not json");
+    let unreadable = serve_frame(served, b"not json");
     assert_eq!(
       serde_json::from_slice::<Value>(&unreadable).unwrap()["error"]["code"],
       json!("malformed-frame")
     );
+  }
+
+  /// Answers with what it was handed, so a test can see the request a hook component receives.
+  struct Mirror;
+
+  impl HookComponent for Mirror {
+    fn invoke(&self, req: Invoke) -> Result<Value, ComponentError> {
+      Ok(json!({ "outcome": "ok", "data": {
+        "point": req.point, "context": req.context, "config": req.config, "deadline-ms": req.deadline_ms } }))
+    }
+  }
+
+  /// A pipe that says which deadline each call was given.
+  struct Deadlines(InProcess, std::sync::Mutex<Vec<Option<u64>>>);
+
+  impl Pipe for Deadlines {
+    fn name(&self) -> &str {
+      self.0.name()
+    }
+    fn call(&self, op: &str, body: Value) -> Result<Value, ComponentError> {
+      self.1.lock().unwrap().push(None);
+      self.0.call(op, body)
+    }
+    fn call_within(&self, op: &str, body: Value, deadline_ms: u64) -> Result<Value, ComponentError> {
+      self.1.lock().unwrap().push(Some(deadline_ms));
+      self.0.call(op, body)
+    }
+  }
+
+  /// ADR 0121 decision 1: `hook/invoke` crosses the pipe as the schema's document, bounded by the hook's
+  /// deadline, and the result comes back as the component wrote it.
+  #[test]
+  fn a_hook_invocation_crosses_the_pipe_with_its_deadline() {
+    let pipe = Deadlines(
+      InProcess::new("mirror", None, None).with_hook(Some(Arc::new(Mirror))),
+      Default::default(),
+    );
+    let client = PipeClient::new(pipe, Vec::new());
+    let answer = client
+      .invoke(Invoke {
+        point: "before-request".to_string(),
+        context: json!({ "deadline-ms": 250, "parts": {} }),
+        config: Some(json!({ "secret": "s" })),
+        deadline_ms: 250,
+      })
+      .expect("answered");
+    assert_eq!(
+      answer,
+      json!({ "outcome": "ok", "data": { "point": "before-request",
+        "context": { "deadline-ms": 250, "parts": {} }, "config": { "secret": "s" }, "deadline-ms": 250 } })
+    );
+    assert_eq!(*client.pipe().1.lock().unwrap(), vec![Some(250)]);
   }
 }

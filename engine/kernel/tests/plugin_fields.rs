@@ -102,6 +102,7 @@ impl ComponentLoader for StubLoader {
       content: None,
       transport: None,
       matcher: Some(self.bridge.clone()),
+      hook: None,
       fetched: None,
     })
   }

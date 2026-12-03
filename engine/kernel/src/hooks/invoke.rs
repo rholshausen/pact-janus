@@ -183,6 +183,7 @@ pub fn apply_changes(
   result: &InvokeResult,
   entry: &HookEntry,
   point: &Point,
+  component: Option<(&str, &[String])>,
   parts: &mut Parts,
 ) -> Result<Vec<String>, Value> {
   // Every key is checked before any is applied.
@@ -197,6 +198,19 @@ pub fn apply_changes(
       return Err(refused(
         path,
         format!("hook '{}' did not declare it in its 'changes'", entry.name),
+      ));
+    }
+    // A component's handshake is the other declaration, and the engine takes the intersection
+    // (lifecycle-hooks spec §4.3, ADR 0121 decision 5).
+    if let Some((name, declared)) = component
+      && !declared.iter().any(|declared| declared == path)
+    {
+      return Err(refused(
+        path,
+        format!(
+          "component '{name}' does not declare it at '{}' in its handshake's 'hook-points'",
+          point.name
+        ),
       ));
     }
   }
@@ -307,6 +321,7 @@ mod tests {
       &result,
       &entry(&["parts.request.headers"]),
       point("before-request").unwrap(),
+      None,
       &mut parts,
     )
     .expect("declared and permitted");
@@ -329,6 +344,7 @@ mod tests {
       &result,
       &entry(&["parts.request.headers"]),
       point("before-request").unwrap(),
+      None,
       &mut parts,
     )
     .expect_err("a hook that adds a header cannot quietly rewrite a path");
@@ -339,6 +355,49 @@ mod tests {
       json!("/orders/66"),
       "nothing applied"
     );
+  }
+
+  /// Lifecycle-hooks spec §4.3, ADR 0121 decision 5: an entry may narrow what its component's handshake
+  /// declares, never widen it. A change both list is applied; one only the entry lists is refused.
+  #[test]
+  fn a_component_hooks_change_must_be_declared_by_its_handshake_too() {
+    let result = InvokeResult::parse(&json!({
+      "changes": { "parts.request.headers": { "content": { "x-signature": ["s"] } } }
+    }))
+    .unwrap();
+    let mut parts = parts_with_headers();
+    let handshake = ["parts.request.headers".to_string()];
+    apply_changes(
+      &result,
+      &entry(&["parts.request.headers"]),
+      point("before-request").unwrap(),
+      Some(("sign", &handshake)),
+      &mut parts,
+    )
+    .expect("both declarations list it");
+    assert_eq!(
+      parts["request"]["headers"].content,
+      json!({ "x-signature": ["s"] })
+    );
+
+    let mut parts = parts_with_headers();
+    let refused = apply_changes(
+      &result,
+      &entry(&["parts.request.headers"]),
+      point("before-request").unwrap(),
+      Some(("sign", &[])),
+      &mut parts,
+    )
+    .expect_err("the handshake leaves it out");
+    assert_eq!(refused["code"], json!("hook-change-refused"));
+    assert!(
+      refused["message"]
+        .as_str()
+        .unwrap()
+        .contains("component 'sign' does not declare it at 'before-request'"),
+      "{refused}"
+    );
+    assert!(!parts["request"].contains_key("headers"), "nothing applied");
   }
 
   #[test]
@@ -352,6 +411,7 @@ mod tests {
       &result,
       &entry(&["parts.response.headers"]),
       point("after-response").unwrap(),
+      None,
       &mut parts,
     )
     .expect_err("rewriting the response before matching would be editing the evidence");
@@ -371,6 +431,7 @@ mod tests {
       &result,
       &entry(&["parts.request.headers"]),
       point("before-request").unwrap(),
+      None,
       &mut parts,
     )
     .expect_err("one refused key refuses the result");
@@ -391,6 +452,7 @@ mod tests {
       &result,
       &entry(&["parts"]),
       point("produce-message").unwrap(),
+      None,
       &mut parts,
     )
     .expect("produce-message owns parts");

@@ -120,11 +120,11 @@ superseding ADR instead.
 | [0101](0101-a-slot-that-cannot-be-decoded-fails-at-the-slot-a-decodes-losses-are-warnings-and-encode-is-given-the-shape.md) | A slot that cannot be decoded fails at the slot, a decode's losses are warnings, and encode is given the shape | accepted |
 | [0102](0102-a-check-loads-the-components-a-project-declares-and-compares-their-operators-as-their-handshakes-declare.md) | A check loads the components a project declares, and compares their operators as their handshakes declare | accepted |
 | [0103](0103-a-content-component-asks-for-embedded-content-in-its-answer-and-the-registry-decodes-it.md) | A content component asks for embedded content in its answer, and the registry decodes it | accepted |
-| [0104](0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md) | The component interface is generally available for content and matcher components over WASM | accepted (decisions 1 and 3 amended by 0119) |
+| [0104](0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md) | The component interface is generally available for content and matcher components over WASM | accepted (decisions 1 and 3 amended by 0119 and 0121) |
 | [0105](0105-run-each-components-conformance-cases-through-every-binding-it-is-reached-by.md) | Run each component's conformance cases through every binding it is reached by | accepted |
 | [0106](0106-bridge-pact-plugins-through-a-child-process-that-speaks-the-subprocess-binding.md) | Bridge pact-plugins through a child process that speaks the subprocess binding | accepted (who declares a bridge, decision 5, refined by 0110) |
 | [0107](0107-apply-the-rules-below-an-eachvalue-matcher-as-the-verifier-pinned-at-1-5-0-does.md) | Apply the rules below an `eachValue` matcher, as the verifier pinned at 1.5.0 does | accepted |
-| [0108](0108-a-subprocess-component-is-a-program-and-its-arguments-and-its-process-is-the-unit-of-recreation.md) | A subprocess component is a program and its arguments, and its process is the unit of recreation | accepted |
+| [0108](0108-a-subprocess-component-is-a-program-and-its-arguments-and-its-process-is-the-unit-of-recreation.md) | A subprocess component is a program and its arguments, and its process is the unit of recreation | accepted (decisions 5 and 7 amended by 0121) |
 | [0109](0109-a-bridged-plugins-content-matcher-is-one-compare-contents-action-and-its-catalogue-a-handshake-capability.md) | A bridged plugin's content matcher is one compare-contents action, and its catalogue a handshake capability | accepted |
 | [0110](0110-a-v1-v4-plugin-body-compiles-to-its-bridges-compare-contents-and-one-node-reports-each-mismatch-it-found.md) | A v1–v4 plugin body compiles to its bridge's compare-contents, and one node reports each mismatch it found | accepted (decision 6 refined for the SDKs by 0112; decision 5's `rules` narrowed by 0113; decision 3 amended by 0116) |
 | [0111](0111-a-plugin-transports-exchange-is-one-send-and-its-verdict-a-reply-the-bridges-action-reads.md) | A plugin transport's exchange is one send, and its verdict a reply the bridge's action reads | accepted (decisions 2 and 5 amended by 0114) |
@@ -137,6 +137,7 @@ superseding ADR instead.
 | [0118](0118-set-up-a-plugins-contents-as-the-library-that-asked-does-and-name-a-plugin-without-its-version.md) | Set up a plugin's contents as the library that asked does, and name a plugin without its version | accepted |
 | [0119](0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md) | A contributed point narrows its operator's members, and a declared generator's value is checked against its shape | accepted |
 | [0120](0120-a-plugins-generators-are-generators-its-bridge-contributes-on-the-shape-they-fill.md) | A plugin's generators are generators its bridge contributes, on the shape they fill | accepted |
+| [0121](0121-a-declared-component-runs-hooks-at-the-points-its-handshake-declares-changing-only-what-both-declarations-allow.md) | A declared component runs hooks at the points its handshake declares, changing only what both declarations allow | accepted |
 
 ## Decision backlog
 

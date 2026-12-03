@@ -36,7 +36,7 @@
         },
         "changes": {
           "type": "object",
-          "description": "Context member -> replacement value. The engine applies only changes the component declared for this point in its handshake, and rejects an undeclared one as component-failed naming the member (spec.md §8.2). Declaring mutation up front is what makes a hook chain reviewable from its configuration."
+          "description": "Context member -> replacement value. The engine applies only changes the point permits, the hook's entry lists and the component declared for this point in its handshake, and rejects any other as hook-change-refused naming the member, applying none of them (spec.md §8.2). Declaring mutation up front is what makes a hook chain reviewable from its configuration."
         },
         "data": {
           "type": "object",

@@ -199,6 +199,7 @@ impl ComponentLoader for Loader {
       content: None,
       transport: Some(bridge.clone()),
       matcher: Some(bridge),
+      hook: None,
       fetched: None,
     })
   }

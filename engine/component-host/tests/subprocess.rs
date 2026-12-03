@@ -9,8 +9,8 @@ mod support;
 use pact_janus_component_host::SubprocessLoader;
 use pact_janus_kernel::component::conformance::{self, Binding, Case};
 use pact_janus_kernel::component::{
-  ComponentDeclaration, ComponentError, ComponentLoader, ContentComponent, Decode, Loaded, PollInbound,
-  SlotValue, Start,
+  ComponentDeclaration, ComponentError, ComponentLoader, ContentComponent, Decode, Invoke, Loaded,
+  PollInbound, SlotValue, Start,
 };
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
@@ -79,6 +79,7 @@ fn a_component_written_in_javascript_passes_the_csv_components_own_cases() {
     name: "subprocess".to_string(),
     content: loaded.content,
     matcher: loaded.matcher,
+    hook: loaded.hook,
     hello: Some(loaded.hello),
   };
   let mut cases: Vec<PathBuf> = std::fs::read_dir(repo("third-party/janus-csv/conformance"))
@@ -119,6 +120,36 @@ fn a_call_that_never_answers_is_a_timeout_and_the_next_call_gets_a_new_process()
 
   let second = pid(content.as_ref());
   assert_ne!(first, second, "a new process answers");
+}
+
+/// ADR 0121 decision 6: a hook's call is bounded by the hook's deadline, not the declaration's. One past
+/// the hook's is a timeout, at the hook's deadline; one past the declaration's, inside the hook's, answers.
+#[test]
+fn a_hook_call_is_bounded_by_the_hooks_deadline_and_not_the_declarations() {
+  let Some(node) = node() else { return };
+  let loaded = load(&misbehaving(&node, HANG_DEADLINE_MS, &[]));
+  let hook = loaded.hook.expect("a hook");
+  let invoke = |delay_ms: u64, deadline_ms: u64| {
+    hook.invoke(Invoke {
+      point: "before-request".to_string(),
+      context: json!({ "deadline-ms": deadline_ms }),
+      config: Some(json!({ "delay-ms": delay_ms })),
+      deadline_ms,
+    })
+  };
+
+  let started = Instant::now();
+  let timed_out = invoke(1_500, 300).expect_err("past the hook's deadline");
+  assert_eq!(timed_out.code, "component-timeout", "{timed_out:?}");
+  assert!(
+    started.elapsed() < Duration::from_millis(1_400),
+    "{:?}",
+    started.elapsed()
+  );
+
+  let answered =
+    invoke(HANG_DEADLINE_MS + 300, HANG_DEADLINE_MS + 2_000).expect("inside the hook's deadline");
+  assert_eq!(answered, json!({ "outcome": "ok" }));
 }
 
 /// A component that never reads its stdin again, because its event loop is spinning, is bounded the same
@@ -198,6 +229,7 @@ fn dropping_the_component_closes_its_stdin_and_the_process_exits() {
   let pid = pid(content.as_ref()) as u32;
   drop(content);
   drop(loaded.transport);
+  drop(loaded.hook);
   assert!(
     gone_within(pid, Duration::from_secs(5)),
     "the process exited on EOF"

@@ -26,9 +26,10 @@ specified but not yet callable.
 8. [Building](#8-building)
 9. [Testing](#9-testing)
 10. [Publishing, signing and declaring](#10-publishing-signing-and-declaring)
-11. [What is not available yet](#11-what-is-not-available-yet)
-12. [What stays stable](#12-what-stays-stable)
-13. [Checklist](#13-checklist)
+11. [A hook component](#11-a-hook-component)
+12. [What is not available yet](#12-what-is-not-available-yet)
+13. [What stays stable](#13-what-stays-stable)
+14. [Checklist](#14-checklist)
 
 ## 1. What a component is
 
@@ -48,7 +49,10 @@ which run them. A content component often needs a matcher too, because its type 
 operator means: CSV has no numbers, so `integer` of a CSV field has to mean "text that spells an integer"
 (§5.6).
 
-One component can be both. Its **name** is its namespace: everything it contributes is called
+A hook component does something at a point of a provider verification, such as signing each request
+before it is sent (§11).
+
+One component can be more than one of these. Its **name** is its namespace: everything it contributes is called
 `<name>:<something>` ([spec §2.4](specs/component-interfaces/spec.md#24-the-namespace-rule)).
 
 A component never calls the engine. The engine calls it, one request at a time, and it answers each one
@@ -756,17 +760,85 @@ verified ([spec §10.3](specs/component-interfaces/spec.md#103-oci-artifacts-and
 In a contract it is under `metadata.components`. A `file` source is recorded by the SHA-256 of the file,
 never its path.
 
-## 11. What is not available yet
+## 11. A hook component
+
+A hook runs at a point of a provider verification: `before-request` to sign or authorise a request,
+`state-setup` to put the provider in a state, and so on
+([lifecycle-hooks spec §3](specs/lifecycle-hooks/spec.md#3-the-points)). A project can write one as a script,
+a command or an HTTP endpoint. A hook component is the one that is versioned, pinned, signed and
+sandboxed like any other component. `third-party/janus-sign` is a complete one, in Rust, and
+`third-party/janus-sign-js` is the same hook in JavaScript, for the subprocess binding.
+
+Declare the interface and every point you serve, with the context members you may change at each
+([spec §8.2](specs/component-interfaces/spec.md#82-what-a-hook-may-change)):
+
+```json
+"interfaces": ["hook"],
+"contributes": { "hook-points": [ { "point": "before-request", "changes": ["parts.request.headers"] } ] }
+```
+
+The engine sends one operation, `hook/invoke`, and only at a point you declare:
+
+```json
+{ "point": "before-request",
+  "context": { "parts": { "request": { "method": { "content": "GET" }, "path": { "content": "/orders/66" },
+                                       "headers": { "content": { "accept": ["application/json"] } } } },
+               "deadline-ms": 5000, "interaction": { "description": "…" } },
+  "config": { "secret": "…" } }
+```
+
+`config` is the hook entry's own configuration, with every `${VAR}` already replaced, so a secret arrives
+as its value. `context` is what every implementation is handed at the point
+([lifecycle-hooks spec §2.3](specs/lifecycle-hooks/spec.md#23-one-pair-of-documents-four-implementations)).
+Answer with an outcome and, for `ok`, the changes:
+
+```json
+{ "outcome": "ok",
+  "changes": { "parts.request.headers": { "content": { "accept": ["application/json"], "x-signature": ["…"] } } } }
+```
+
+- A change replaces a whole slot, so keep what the slot already held.
+- A change is applied only if the point permits it, your handshake declares it, and the project's hook
+  entry lists it. Anything else is refused as `hook-change-refused`, and none of your changes are
+  applied ([lifecycle-hooks spec §4.3](specs/lifecycle-hooks/spec.md#43-a-change-is-declared-permitted-applied-recorded)).
+- `failed`, with an `error`, says you could not do your job. The project's `on-failure` decides what that
+  does to the run. A `failed` hook is not an error frame: answer one only for a request you cannot read.
+- Answer `skipped` at a point you do not know. The engine calls you only at the points you declare, but
+  an engine and a component may know different points.
+- Your call is bounded by the hook's deadline, which the context carries as `deadline-ms`, not by your
+  declaration's `limits`. Past it, the invocation is `timed-out`.
+- Over WebAssembly every call is a new instance, so keep nothing between calls. A token you must fetch
+  once per run is better fetched by a separate `before-verification` hook than cached.
+
+A project declares the component and names it in a hook entry
+([lifecycle-hooks spec §8.1](specs/lifecycle-hooks/spec.md#81-component)):
+
+```yaml
+components:
+  - name: sign
+    source: { kind: oci, reference: ghcr.io/acme/janus-sign:1.0.0, digest: "sha256:…" }
+hooks:
+  before-request:
+    - name: sign
+      run: { kind: component, component: sign }
+      config: { secret: "${SIGNING_SECRET}" }
+      changes: [parts.request.headers]
+```
+
+An entry at a point your handshake does not declare is refused before anything runs, as
+`hook-unavailable`, naming the points you do declare. Conformance cases for a hook are `hook/invoke`
+calls, run with `janus component check` like any others ([ADR 0121](decisions/0121-a-declared-component-runs-hooks-at-the-points-its-handshake-declares-changing-only-what-both-declarations-allow.md)).
+
+## 12. What is not available yet
 
 These are in the specification, and no engine calls them on a declared component yet. A handshake that
 declares one fails to load, with a message naming it
 ([ADR 0104](decisions/0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md)):
 
-- **Hooks** (the `hook` interface) (S5.13).
 - **Transports** (the `transport` interface) in a WebAssembly component (S5.15). An engine does load an
   out-of-process component's transport, but that binding is not generally available until S5.5.
 
-## 12. What stays stable
+## 13. What stays stable
 
 Within component protocol v1
 ([ADR 0104](decisions/0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md)):
@@ -775,7 +847,7 @@ operations and codes, which your component may ignore. A member you do not read 
 one you must. Your side of the bargain is [spec §12.2](specs/component-interfaces/spec.md#122-what-a-component-may-change):
 once published, what an operator or action means is frozen. New behaviour is a new name, or a new major.
 
-## 13. Checklist
+## 14. Checklist
 
 - [ ] Every response echoes the request's `id`, with `ok` or `error`.
 - [ ] Anything before `component/hello` is `handshake-required`. An `op` you do not implement is
@@ -786,6 +858,8 @@ once published, what an operator or action means is frozen. New behaviour is a n
 - [ ] `decode(encode(d)) == d`, members keep their order, and encode works with no `shape`.
 - [ ] Losses your format cannot avoid are declared as degradations.
 - [ ] No panics, no state between calls, no imports beyond what you were granted.
+- [ ] A hook component declares every point it serves and every change it makes there, and answers
+      `skipped` at a point it does not know.
 - [ ] Built for `wasm32-wasip2`, loaded by `janus explain --config` without `component-invalid`.
 - [ ] Its conformance cases pass `janus component check`.
 - [ ] Published, pinned by digest, signed, and declared with that digest and signer.

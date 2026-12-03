@@ -1,0 +1,90 @@
+{
+  "name": "sign/header",
+  "component": "sign",
+  "interface": "hook",
+  "calls": [
+    {
+      "op": "hook/invoke",
+      "body": {
+        "point": "before-request",
+        "context": {
+          "parts": {
+            "request": {
+              "method": {
+                "content": "GET"
+              },
+              "path": {
+                "content": "/orders/66"
+              },
+              "headers": {
+                "content": {
+                  "accept": [
+                    "application/json"
+                  ]
+                }
+              }
+            }
+          },
+          "deadline-ms": 5000
+        },
+        "config": {
+          "secret": "s3cret"
+        }
+      },
+      "expect": {
+        "ok": {
+          "outcome": "ok",
+          "changes": {
+            "parts.request.headers": {
+              "content": {
+                "accept": [
+                  "application/json"
+                ],
+                "x-signature": [
+                  "151ffbeb439ae6dc92610c672b39a90c71805be007e5ad48de2f2e3ee31e439e"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "op": "hook/invoke",
+      "body": {
+        "point": "before-request",
+        "context": {
+          "parts": {
+            "request": {
+              "method": {
+                "content": "post"
+              },
+              "path": {
+                "content": "/orders"
+              }
+            }
+          },
+          "deadline-ms": 5000
+        },
+        "config": {
+          "secret": "s3cret",
+          "header": "X-Sig"
+        }
+      },
+      "expect": {
+        "ok": {
+          "outcome": "ok",
+          "changes": {
+            "parts.request.headers": {
+              "content": {
+                "x-sig": [
+                  "57f733db09d540b99d2ac8c59e58e5edfad4c2bcd33d4fe0b6fae25c984d190d"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

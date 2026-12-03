@@ -1,6 +1,8 @@
 # 0108 — A subprocess component is a program and its arguments, and its process is the unit of recreation
 
-- **Status**: accepted
+- **Status**: accepted; decisions 5 and 7 are amended by
+  [ADR 0121](0121-a-declared-component-runs-hooks-at-the-points-its-handshake-declares-changing-only-what-both-declarations-allow.md),
+  which binds `hook` and gives a hook's call the hook's deadline
 - **Date**: 2026-11-23
 - **Plan tasks**: S5.2b (the subprocess loader, moved from S5.5 by ADR 0106); S5.5, which keeps the author
   guide's section and the general-availability statement

@@ -3617,6 +3617,25 @@ The component model, opened to the ecosystem.
   *Exit:* one hook, written as a WASM component and again as a subprocess one, signs a request that a
   provider refuses unsigned, and `janus verify --config` passes with either. A change its handshake does
   not declare is refused, though the entry lists it. Its conformance cases run through both bindings.
+  *Done 2026-12-03* ([ADR 0121](decisions/0121-a-declared-component-runs-hooks-at-the-points-its-handshake-declares-changing-only-what-both-declarations-allow.md)):
+  - Both out-of-process bindings forward `hook/invoke`, through `component::wire`'s `PipeClient`, and
+    `wire::serve` answers it, so the conformance runner reaches a hook too. A handshake that implements
+    `hook` and declares no `hook-points`, or the reverse, is `component-invalid`.
+  - A `component` hook names a component `verification/verify` declares, or one the embedding registers
+    with the hook points its handshake would declare (`oauth2`: `before-verification`, and
+    `before-request` changing `parts.request.headers`). A registered one is in-tree, so a declaration
+    cannot take its name.
+  - An entry at a point its component does not declare is `hook-unavailable` before the run, naming the
+    points it does. A change is applied only if the point permits it, the entry lists it and the
+    handshake declares it; anything else is `hook-change-refused`, for every implementation.
+  - A `hook/invoke` is bounded by the hook's deadline, not the declaration's, and one past it is
+    `timed-out`.
+  - The exit's hook is `third-party/janus-sign` (Rust, WASM) and `third-party/janus-sign-js` (JavaScript,
+    subprocess), held to `third-party/janus-sign/conformance/`. `cli/tests/cli.rs` verifies with each
+    against `tools/test-servers`' `SigningProvider`, and with an entry listing `parts.request.query`, which
+    the handshake leaves out, the exchange fails as `hook-change-refused`.
+  - The component author guide has a section on hook components, and `hook/invoke` over WASM is generally
+    available.
 - **S5.14 A pact plugin's generators in a contract** — **M**, after S5.9. Added 2026-12-01, from ADR 0115
   decision 6 and ADR 0116 decision 5, which leave it to S5.9. S5.9 is not enough: it fills one value, and
   a plugin has two kinds of generator. `janus upgrade` drops both with a `generator-dropped` finding, so
@@ -3896,7 +3915,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S5.10 | No component conformance corpus exists, though spec §9.4 specifies one (done: ADR 0105) | ADR 0104 |
 | S5.11 | An in-tree component has no `component/hello` document, so nothing indexes a built-in as spec §9.1 says | ADR 0105 |
 | S5.12 | No protobuf body has a document, so a Janus contract cannot shape one and `janus derive` reads no `.proto` | ADR 0106; ADR 0088 decision 8 |
-| S5.13 | A declared component's hooks are refused at load, and the changes a hook component's handshake declares are not read | ADR 0104; ADR 0108 decision 7 |
+| S5.13 | A declared component's hooks are refused at load, and the changes a hook component's handshake declares are not read (done: ADR 0121) | ADR 0104; ADR 0108 decision 7 |
 | S5.14 | A pact plugin's generators, field-level or whole-body, have no contract form: `janus upgrade` drops them, and a mock cannot fill a field-level one (done: ADR 0120) | ADR 0115 decision 6; ADR 0116 decision 5 |
 | S5.15 | A transport over the WASM binding is specified and refused at load | ADR 0104 |
 | S5.4 | Fragments: the variant, decoding in the plan, action configuration (done: ADR 0100) | findings 21, 22, 24; gate F |

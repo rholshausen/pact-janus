@@ -14,6 +14,8 @@
 //     x/cwd        answers with its working directory
 //     x/pid        answers with its process id
 //   transport `line`: start listens on 127.0.0.1, stop closes; send never answers.
+//   hook/invoke at `before-request` answers `ok` after `config.delay-ms`, so a test can see whose deadline
+//   bounds a hook's call (ADR 0121 decision 6).
 //
 // Arguments: `--pid-file <path>` writes the process id there at start; `--changes-version <path>` answers
 // the handshake as 1.0.0 the first time and 2.0.0 every time after, which a marker file at <path> records.
@@ -52,9 +54,10 @@ async function handle(op, body) {
         ok: {
           "component-protocol-version": 1,
           component: { name: "misbehaving", version },
-          interfaces: ["content", "transport"],
+          interfaces: ["content", "transport", "hook"],
           contributes: {
             "content-types": [{ "media-type": "x/*" }],
+            "hook-points": [{ point: "before-request" }],
             transports: [{ kind: "line", roles: ["serve"], "exchange-parts": { initiating: "ask", answering: "answer" } }],
           },
         },
@@ -73,6 +76,9 @@ async function handle(op, body) {
       return { ok: {} };
     case "transport/send":
       return new Promise(() => {});
+    case "hook/invoke":
+      await new Promise((resolve) => setTimeout(resolve, body.config?.["delay-ms"] ?? 0));
+      return { ok: { outcome: "ok" } };
     default:
       return { error: { code: "operation-unsupported", category: "protocol", message: op, details: { op } } };
   }

@@ -73,7 +73,15 @@ fn engine_with_everything() -> Engine {
   }
   engine.register_hook_invoker("exec", Arc::new(ExecHooks::new()) as Arc<dyn HookInvoker>);
   engine.register_hook_invoker("http", Arc::new(HttpHooks::new()) as Arc<dyn HookInvoker>);
-  engine.register_hook_component("oauth2", Arc::new(pact_janus_component_oauth2::Oauth2Hook::new()));
+  {
+    use pact_janus_component_oauth2::Oauth2Hook;
+    engine.register_hook_component(
+      Oauth2Hook::NAME,
+      Oauth2Hook::VERSION,
+      Oauth2Hook::hook_points(),
+      Arc::new(Oauth2Hook::new()),
+    );
+  }
   send(
     &mut engine,
     "r-1",

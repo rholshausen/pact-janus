@@ -29,8 +29,8 @@ pub mod subprocess;
 pub use subprocess::SubprocessLoader;
 
 use pact_janus_kernel::component::{
-  ComponentDeclaration, ComponentError, ComponentLoader, ContentComponent, Fetched, Grants, Loaded,
-  MatcherComponent, Signer, wire,
+  ComponentDeclaration, ComponentError, ComponentLoader, ContentComponent, Fetched, Grants, HookComponent,
+  Loaded, MatcherComponent, Signer, wire,
 };
 use pact_janus_kernel::persisted::Persisted;
 use serde_json::{Value, json};
@@ -336,9 +336,7 @@ impl WasmLoader {
       pre,
       call,
       grants: grants.clone(),
-      deadline_ticks: deadline_ms
-        .unwrap_or(DEFAULT_DEADLINE_MS)
-        .div_ceil(TICK.as_millis() as u64),
+      deadline_ticks: ticks(deadline_ms.unwrap_or(DEFAULT_DEADLINE_MS)),
       next_id: AtomicU64::new(0),
       engine: self.engine.clone(),
     })
@@ -480,7 +478,8 @@ impl ComponentLoader for WasmLoader {
         .and_then(Value::as_array)
         .is_some_and(|interfaces| interfaces.iter().any(|i| i == interface))
     };
-    let (declares_content, declares_matcher) = (declares("content"), declares("matcher"));
+    let (declares_content, declares_matcher, declares_hook) =
+      (declares("content"), declares("matcher"), declares("hook"));
     let client = Arc::new(wire::PipeClient::new(wasm, wire::declared_media_types(&hello)));
     // No transport over this binding yet: a WASM transport needs sockets, which is the grant a
     // sandbox exists to withhold (spec §13), and 8.3's escape hatch is the subprocess binding.
@@ -488,7 +487,9 @@ impl ComponentLoader for WasmLoader {
       hello,
       content: declares_content.then(|| Arc::clone(&client) as Arc<dyn ContentComponent>),
       transport: None,
-      matcher: declares_matcher.then_some(client as Arc<dyn MatcherComponent>),
+      matcher: declares_matcher.then_some(Arc::clone(&client) as Arc<dyn MatcherComponent>),
+      // A hook is a call like any other: no socket, no process (ADR 0121 decision 1).
+      hook: declares_hook.then_some(client as Arc<dyn HookComponent>),
       fetched: Some(fetched),
     })
   }
@@ -597,8 +598,10 @@ impl WasmComponent {
   }
 
   /// One instance's life: instantiate, handshake, make one call, drop. `component/hello` precedes
-  /// every other operation on a pipe (spec §3.2), and every call here is a new pipe.
-  fn instance_call(&self, op: &str, body: Value) -> Result<Value, ComponentError> {
+  /// every other operation on a pipe (spec §3.2), and every call here is a new pipe. `deadline_ms`, when
+  /// given, bounds the call in place of the component's own deadline, which still bounds the handshake
+  /// (ADR 0121 decision 6).
+  fn instance_call(&self, op: &str, body: Value, deadline_ms: Option<u64>) -> Result<Value, ComponentError> {
     let mut store = self.store()?;
     let instance = self
       .pre
@@ -625,11 +628,22 @@ impl WasmComponent {
       return exchange(op, body);
     }
     exchange("component/hello", hello_body(&self.grants))?;
+    if let Some(deadline_ms) = deadline_ms {
+      drop(exchange);
+      store.set_epoch_deadline(ticks(deadline_ms));
+      let id = self.next_id.fetch_add(1, Ordering::Relaxed).to_string();
+      let frame = json!({ "type": "request", "id": id, "op": op, "body": body });
+      let request = serde_json::to_vec(&frame).map_err(|err| ComponentError::internal(err.to_string()))?;
+      let (response,) = call
+        .call(&mut store, (request,))
+        .map_err(|err| self.synthesise(&err, op))?;
+      return wire::read_response(&response, &id, op);
+    }
     exchange(op, body)
   }
 
   fn hello(&self) -> Result<Value, ComponentError> {
-    self.instance_call("component/hello", hello_body(&self.grants))
+    self.instance_call("component/hello", hello_body(&self.grants), None)
   }
 
   /// Spec §11.2: a trap or an expired deadline is still a failure that reaches the caller as a
@@ -682,8 +696,17 @@ impl wire::Pipe for WasmComponent {
   }
 
   fn call(&self, op: &str, body: Value) -> Result<Value, ComponentError> {
-    self.instance_call(op, body)
+    self.instance_call(op, body, None)
   }
+
+  fn call_within(&self, op: &str, body: Value, deadline_ms: u64) -> Result<Value, ComponentError> {
+    self.instance_call(op, body, Some(deadline_ms))
+  }
+}
+
+/// A deadline as a number of epoch ticks: exact to within one tick, and never none.
+fn ticks(deadline_ms: u64) -> u64 {
+  deadline_ms.div_ceil(TICK.as_millis() as u64).max(1)
 }
 
 #[cfg(test)]

@@ -22,8 +22,8 @@
 //!   declares either says so once.
 
 use pact_janus_kernel::component::{
-  ComponentDeclaration, ComponentError, ComponentLoader, ContentComponent, Loaded, MatcherComponent,
-  TransportComponent, wire,
+  ComponentDeclaration, ComponentError, ComponentLoader, ContentComponent, HookComponent, Loaded,
+  MatcherComponent, TransportComponent, wire,
 };
 use serde_json::{Value, json};
 use std::collections::{BTreeSet, HashMap};
@@ -97,7 +97,8 @@ impl ComponentLoader for SubprocessLoader {
     };
     Ok(Loaded {
       content: declares("content").then(|| Arc::clone(&client) as Arc<dyn ContentComponent>),
-      matcher: declares("matcher").then_some(client as Arc<dyn MatcherComponent>),
+      matcher: declares("matcher").then(|| Arc::clone(&client) as Arc<dyn MatcherComponent>),
+      hook: declares("hook").then_some(client as Arc<dyn HookComponent>),
       transport,
       hello,
       // A program has no digest to pin, and a path is not recorded (ADR 0097, ADR 0108 decision 8).
@@ -345,6 +346,12 @@ impl Subprocess {
   /// One call: write the frame on the live process, wait on its id. An operation that is meant to wait
   /// has its own wait added to the deadline (ADR 0108 decision 5).
   fn call(&self, op: &str, body: Value) -> Result<Value, ComponentError> {
+    self.call_bounded(op, body, None)
+  }
+
+  /// [`Subprocess::call`], waiting `deadline` in place of the declaration's when one is given: a hook's
+  /// call has the hook's deadline (ADR 0121 decision 6).
+  fn call_bounded(&self, op: &str, body: Value, deadline: Option<Duration>) -> Result<Value, ComponentError> {
     let extra = match op {
       "transport/poll-inbound" | "transport/send" => {
         body.get("timeout-ms").and_then(Value::as_u64).unwrap_or(0)
@@ -386,7 +393,7 @@ impl Subprocess {
       (Arc::clone(&live.waiting), live.child.id())
     };
 
-    let deadline = self.deadline + Duration::from_millis(extra);
+    let deadline = deadline.unwrap_or(self.deadline) + Duration::from_millis(extra);
     match receiver.recv_timeout(deadline) {
       Ok(result) => {
         if result.is_ok()
@@ -577,6 +584,10 @@ impl wire::Pipe for Subprocess {
 
   fn call(&self, op: &str, body: Value) -> Result<Value, ComponentError> {
     Subprocess::call(self, op, body)
+  }
+
+  fn call_within(&self, op: &str, body: Value, deadline_ms: u64) -> Result<Value, ComponentError> {
+    self.call_bounded(op, body, Some(Duration::from_millis(deadline_ms)))
   }
 }
 

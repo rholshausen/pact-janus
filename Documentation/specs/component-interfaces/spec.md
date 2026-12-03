@@ -91,8 +91,9 @@ for `component/*`, `content/*`, `matcher/{apply,compare,prefix,variant-space}` a
 `generator/generate`, and their semantics here, the
 declaration, the artifact layouts, signing, and the record of what was loaded, all evolving only
 additively (§12). Generators (§7.3) and variant dimensions (§7.4) joined it with
-[ADR 0119](../../decisions/0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md). Some of what follows is specified and not yet called on a declared
-component: hooks (§8, S5.13) and a WASM transport (S5.15). A handshake declaring one of those fails to load (§3.2). The subprocess binding
+[ADR 0119](../../decisions/0119-a-contributed-point-narrows-its-operators-members-and-a-declared-generators-value-is-checked-against-its-shape.md), and hook components (§8: `hook/invoke` and the handshake's `hook-points`) with
+[ADR 0121](../../decisions/0121-a-declared-component-runs-hooks-at-the-points-its-handshake-declares-changing-only-what-both-declarations-allow.md). Some of what follows is specified and not yet called on a declared
+component: a WASM transport (S5.15). A handshake declaring one fails to load (§3.2). The subprocess binding
 (§9.3) is loaded, and is not generally available until staged plan S5.5. The
 [component author guide](../../component-author-guide.md) is where an author starts.
 
@@ -254,11 +255,12 @@ agree with it (ADR 0012) — an artifact's metadata may hint at contributions fo
 engine indexes what the running component declared and nothing else.
 
 So what a handshake declares, the engine must be able to call. A declared component that implements an
-interface its loader bound nothing for (`hook`, or `transport` through the WASM binding) fails to load
+interface its loader bound nothing for (`transport` through the WASM binding) fails to load
 as `component-invalid`, naming what it declared. So does one that contributes `generators`, or declares an
 operator's `variant-facet`, without what the engine needs to ask about it (§7.3, §7.4;
 [ADR 0104](../../decisions/0104-the-component-interface-is-generally-available-for-content-and-matcher-components-over-wasm.md)). It is refused rather than loaded with part of it silently
-unused.
+unused. A component that implements `hook` and declares no `hook-points`, or declares `hook-points`
+without implementing `hook`, fails the same way (§8.2).
 
 ### 3.3 Contributions
 
@@ -1142,8 +1144,12 @@ Schema: [`schemas/v1/hook.schema.json`](schemas/v1/hook.schema.json).
 |---|---|
 | `hook/invoke` | `{ point, context, config? }` → `{ outcome, changes?, data? }` |
 
-The engine's built-in hook components implement it in-tree. A declared component implementing `hook`
-fails to load (§3.2): no loader binds one yet (staged plan S5.13).
+A hook component is called by a configuration's `run: { kind: component, component: <name> }`
+(lifecycle-hooks spec §8.1), naming a component the run declares or one the embedding has built in. Both
+out-of-process bindings forward `hook/invoke` (§9.2, §9.3), and a built-in hook component is registered
+with the `hook-points` its handshake would declare, so it is held to them as a declared one is
+([ADR 0121](../../decisions/0121-a-declared-component-runs-hooks-at-the-points-its-handshake-declares-changing-only-what-both-declarations-allow.md)). Hooks run in a verification, so only `verification/verify`'s `components`
+are searched for one.
 
 ### 8.1 What a hook is handed
 
@@ -1161,14 +1167,26 @@ templates).
 `outcome` is `ok`, `failed`, `skipped` or — at design 2.7's state points — `unsupported`. `changes` is a map of context slot to replacement value, and
 it is governed by declaration, not by trust:
 
-- A hook component declares in its handshake which context members it may change, per point.
-- The engine applies only declared changes and MUST reject an undeclared one as `component-failed`,
-  naming the member.
+- A hook component declares in its handshake the points it serves, and the context members it may
+  change at each (`contributes.hook-points`, §3.3). One that implements `hook` and declares no point
+  fails to load (§3.2). A point the engine does not know is ignored.
+- The engine calls a component only at a point it declares. A configuration with an entry at any other
+  point is refused before the first exchange, as `hook-unavailable` naming the component and the points
+  it declares (lifecycle-hooks spec §11).
+- The engine applies a change only if the point permits it, the hook's entry lists it, and the
+  component's handshake declares it at that point: the entry may narrow the handshake, never widen it
+  (lifecycle-hooks spec §4.3). It MUST reject any other change as `hook-change-refused`, naming the
+  member and the declaration that left it out, and apply none of the result's changes.
 
 Declaring mutation up front is what makes a hook chain reviewable: a config lists which hooks run at a
 point, and each hook's declaration says what it can touch, so "which hook rewrote this header" is
 answerable from the configuration rather than by bisecting a run. A hook that only observes declares no
 changes and cannot make any.
+
+A `hook/invoke` call's deadline is the hook's own (lifecycle-hooks spec §5.4), its entry's `timeout-ms` or
+the point's default, which the context carries as `deadline-ms`; the declaration's `limits.deadline-ms`
+does not apply to it. A call past it is the hook's `timed-out` outcome, with the binding's
+`component-timeout` as its error.
 
 `data` is opaque hook output surfaced to the host in the `verification/hook` event (protocol §9.6). A
 `failed` outcome is a *hook* failure, whose treatment — abort the run, fail the interaction, warn — is
@@ -1237,7 +1255,8 @@ Normative host obligations, all measured in spike 1.4:
   Sockets are refused at load because a component that imports them intends to open one, and a
   refusal at load names the component where a refusal at first use names a body that would not
   parse.
-- **Bounded execution.** Epoch interruption with a per-call deadline (§3.4).
+- **Bounded execution.** Epoch interruption with a per-call deadline (§3.4); a `hook/invoke`'s is the
+  hook's (§8.2). Each call is a new instance, so a hook component holds nothing between calls.
 - **Loud poisoning.** A trapped instance is never reused (§3.4).
 
 ### 9.3 The subprocess binding (out-of-process, escape hatch)
@@ -1275,7 +1294,8 @@ Normative rules:
   bytes to pin and no registry, and a member that is not checked is refused rather than ignored.
 - The engine MUST bound every call in time, escalating to a kill when a deadline passes (§3.4), as
   `component-timeout`. A call that is meant to wait, `transport/poll-inbound` or `transport/send` with a
-  `timeout-ms`, has that wait added to its deadline. When the process's stdout closes, every call waiting
+  `timeout-ms`, has that wait added to its deadline, and a `hook/invoke`'s deadline is the hook's (§8.2).
+  When the process's stdout closes, every call waiting
   on it fails at once as `component-exited`, not at its deadline.
 - The component MUST exit on stdin EOF, and MUST NOT write anything but frames to stdout. An engine
   SHOULD skip what is not a frame and stay in sync; a frame no call can be matched to, while exactly one

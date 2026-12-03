@@ -9,8 +9,8 @@
 use super::contributions::Contributions;
 use crate::common::{ContentTypes, Requirement};
 use crate::component::{
-  self, Compile, ComponentLoader, ContentComponent, ContentRegistry, InTree, InTreeMatcher, Resolved,
-  TransportComponent, Unavailable, check_requirements,
+  self, BoundHook, Compile, ComponentLoader, ContentComponent, ContentRegistry, InTree, InTreeMatcher,
+  Resolved, TransportComponent, Unavailable, check_requirements,
 };
 use crate::contract::{RecordedComponent, ShapePart};
 use serde_json::{Value, json};
@@ -91,6 +91,15 @@ impl Scope {
       .iter()
       .find(|component| component.transport_kinds.iter().any(|k| k == kind))
       .and_then(|component| component.transport.clone())
+  }
+
+  /// The declared components that implement `hook`, by name, with the points they declare (ADR 0121):
+  /// what a run's `component` hooks may name beside the embedding's own.
+  pub fn hooks(&self) -> impl Iterator<Item = (String, BoundHook)> + '_ {
+    self
+      .resolved
+      .iter()
+      .filter_map(|component| Some((component.name.clone(), component.hook.clone()?)))
   }
 
   /// Every transport the scope's declared components provide, by kind, in declaration order.

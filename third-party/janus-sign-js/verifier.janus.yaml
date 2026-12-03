@@ -1,0 +1,6 @@
+# Declares this component as a verification would load it, beside this file, for
+# `janus component check --config third-party/janus-sign-js/verifier.janus.yaml sign third-party/janus-sign/conformance`.
+version: 1
+components:
+  - name: sign
+    source: { kind: subprocess, reference: node, args: [sign.mjs] }

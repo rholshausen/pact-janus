@@ -8,9 +8,11 @@
 //!
 //! [`broker::BrokerStandIn`] is the one server that is not about the wire: a Pact Broker with the
 //! `janus` feature, serving the resources ADR 0093 says a client finds, until a broker built from
-//! the broker PR series (staged plan S4.3d) can be run instead.
+//! the broker PR series (staged plan S4.3d) can be run instead. [`signing::SigningProvider`] answers
+//! only requests a hook signed (staged plan S5.13).
 
 pub mod broker;
+pub mod signing;
 
 use rcgen::{
   BasicConstraints, CertificateParams, DnType, ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair,

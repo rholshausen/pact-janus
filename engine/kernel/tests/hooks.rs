@@ -11,7 +11,9 @@
 //!   variant_until_a_hook_supplies_it`, now removed by configuration rather than by code.
 
 use pact_janus_hooks_host::{ExecHooks, HttpHooks, loader};
-use pact_janus_kernel::component::TransportComponent;
+use pact_janus_kernel::component::{
+  ComponentDeclaration, ComponentError, ComponentLoader, HookComponent, Invoke, Loaded, TransportComponent,
+};
 use pact_janus_kernel::hooks::HookInvoker;
 use pact_janus_kernel::protocol::Engine;
 use pact_janus_sample_order_service::{
@@ -57,7 +59,15 @@ fn engine_with_hooks() -> Engine {
 /// The same, plus the built-in oauth2 hook component for `run: { kind: component }`.
 fn engine_with_the_oauth2_component() -> Engine {
   let mut engine = engine_with_hooks();
-  engine.register_hook_component("oauth2", Arc::new(pact_janus_component_oauth2::Oauth2Hook::new()));
+  {
+    use pact_janus_component_oauth2::Oauth2Hook;
+    engine.register_hook_component(
+      Oauth2Hook::NAME,
+      Oauth2Hook::VERSION,
+      Oauth2Hook::hook_points(),
+      Arc::new(Oauth2Hook::new()),
+    );
+  }
   engine
 }
 
@@ -943,6 +953,300 @@ fn a_component_hook_that_was_never_registered_is_refused_before_the_run() {
   assert_eq!(refused["error"]["code"], "hook-unavailable");
   assert_eq!(refused["error"]["details"]["kind"], "component");
   assert_eq!(refused["error"]["details"]["hook"], "auth");
+}
+
+// ---------------------------------------------------------------------------------------------
+// A declared component's hooks (S5.13, ADR 0121)
+// ---------------------------------------------------------------------------------------------
+
+/// A hook component a project declares: it adds `authorization: Bearer <config.token>` at
+/// `before-request`, or, when its config says `expire`, answers as a binding whose deadline passed.
+struct Bearer;
+
+impl HookComponent for Bearer {
+  fn invoke(&self, req: Invoke) -> Result<Value, ComponentError> {
+    if req.config.as_ref().and_then(|c| c.get("expire")).is_some() {
+      let mut error = ComponentError::synthesised("component-timeout", "did not answer within its deadline");
+      error.details = Some(Box::new(json!({ "deadline-ms": req.deadline_ms })));
+      return Err(error);
+    }
+    let token = req
+      .config
+      .as_ref()
+      .and_then(|c| c.get("token"))
+      .and_then(Value::as_str)
+      .unwrap_or("none");
+    let mut headers = req.context["parts"]["request"]["headers"]["content"]
+      .as_object()
+      .cloned()
+      .unwrap_or_default();
+    headers.insert("authorization".to_string(), json!([format!("Bearer {token}")]));
+    Ok(json!({ "outcome": "ok", "changes": { "parts.request.headers": { "content": headers } } }))
+  }
+}
+
+/// Loads `stub` sources as the [`Bearer`] hook, under whatever hello the test gives it.
+struct HookLoader {
+  hello: Value,
+}
+
+impl ComponentLoader for HookLoader {
+  fn name(&self) -> &str {
+    "stub"
+  }
+  fn sources(&self) -> &[&str] {
+    &["stub"]
+  }
+  fn load(&self, _: &ComponentDeclaration) -> Result<Loaded, ComponentError> {
+    let implements = |interface: &str| {
+      self.hello["interfaces"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|i| i == interface)
+    };
+    Ok(Loaded {
+      hello: self.hello.clone(),
+      content: None,
+      transport: None,
+      matcher: None,
+      hook: implements("hook").then(|| Arc::new(Bearer) as Arc<dyn HookComponent>),
+      fetched: None,
+    })
+  }
+}
+
+fn bearer_hello(changes: Value) -> Value {
+  json!({ "component-protocol-version": 1, "component": { "name": "bearer", "version": "1.0.0" },
+          "interfaces": ["hook"],
+          "contributes": { "hook-points": [ { "point": "before-request", "changes": changes } ] } })
+}
+
+/// [`engine_with_the_oauth2_component`], loading `stub` sources as `hello` says.
+fn engine_declaring(hello: Value) -> Engine {
+  let mut engine = engine_with_the_oauth2_component();
+  engine.register_component_loader(Arc::new(HookLoader { hello }));
+  engine
+}
+
+/// A verification of `contract` declaring `components`, with `hooks`.
+fn verify_declaring(
+  engine: &mut Engine,
+  contract: Value,
+  base_url: &str,
+  components: Value,
+  hooks: Value,
+) -> Result<Vec<Value>, Value> {
+  let started = send(
+    engine,
+    "v-1",
+    "verification/verify",
+    json!({ "source": { "kind": "inline", "contracts": [contract] },
+            "target": { "transports": [ { "transport": "http", "options": { "base-url": base_url } } ],
+                        "components": components, "hooks": hooks } }),
+  );
+  let Some(stream) = started["ok"]["stream"].as_str() else {
+    return Err(started);
+  };
+  Ok(drain_run(engine, stream))
+}
+
+fn bearer_declared() -> Value {
+  json!([ { "name": "bearer", "source": { "kind": "stub" } } ])
+}
+
+fn bearer_hooks(point: &str, config: Value) -> Value {
+  json!({ "version": 1, "hooks": { point: [
+    { "name": "auth", "run": { "kind": "component", "component": "bearer" },
+      "config": config, "changes": ["parts.request.headers"] } ] } })
+}
+
+/// The exit's shape in the kernel: a declared component, not one the embedding registers, presents the
+/// credential a provider demands, and its change is applied because both declarations list it.
+#[test]
+fn a_declared_component_hook_presents_a_credential_on_every_request() {
+  let provider = start_provider(ProviderConfig::default()).expect("the sample provider binds");
+  let mut engine = engine_declaring(bearer_hello(json!(["parts.request.headers"])));
+  let contract = contract_with_two_variants(&mut engine);
+  let mut hooks = bearer_hooks("before-request", json!({ "token": DEFAULT_TOKEN }));
+  hooks["hooks"]["state-setup"] = json!([ { "name": "fixtures",
+    "run": { "kind": "http", "url": format!("{}/_pact/provider-states", provider.base_url()),
+             "format": "pact-state-change" } } ]);
+
+  let events = verify_declaring(
+    &mut engine,
+    contract,
+    provider.base_url(),
+    bearer_declared(),
+    hooks,
+  )
+  .expect("the run starts");
+  let results = results(&events);
+  assert_eq!(results.len(), 2);
+  for result in results {
+    assert_eq!(result["status"], json!("verified"), "{result}");
+  }
+  let auth: Vec<&Value> = hook_events(&events)
+    .into_iter()
+    .filter(|i| i["hook"] == "auth")
+    .collect();
+  assert_eq!(auth.len(), 2, "once per exchange");
+  assert_eq!(auth[0]["implementation"], json!("component"));
+  assert_eq!(auth[0]["changed"], json!(["parts.request.headers"]));
+}
+
+/// ADR 0121 decision 5: the entry lists the change and the handshake does not, so it is refused when
+/// it is made, the exchange failing under `before-request`'s default policy.
+#[test]
+fn a_change_the_components_handshake_does_not_declare_is_refused_though_the_entry_lists_it() {
+  let provider = start_provider(ProviderConfig::default()).expect("the sample provider binds");
+  let mut engine = engine_declaring(bearer_hello(json!([])));
+  let contract = contract_with_two_variants(&mut engine);
+  let hooks = bearer_hooks("before-request", json!({ "token": DEFAULT_TOKEN }));
+
+  let events = verify_declaring(
+    &mut engine,
+    contract,
+    provider.base_url(),
+    bearer_declared(),
+    hooks,
+  )
+  .expect("the run starts: the entry's wider list is not refused up front");
+  for result in results(&events) {
+    assert_eq!(result["status"], json!("failed"), "{result}");
+  }
+  let auth = hook_events(&events)
+    .into_iter()
+    .find(|i| i["hook"] == "auth")
+    .expect("the hook ran")
+    .clone();
+  assert_eq!(auth["outcome"], json!("failed"));
+  assert_eq!(auth["error"]["code"], json!("hook-change-refused"));
+  assert!(
+    auth["error"]["message"]
+      .as_str()
+      .unwrap()
+      .contains("component 'bearer' does not declare it at 'before-request'"),
+    "{auth}"
+  );
+}
+
+/// ADR 0121 decision 6: a binding's expired deadline is the hook's `timed-out`.
+#[test]
+fn a_component_hook_whose_deadline_passed_timed_out() {
+  let provider = provider_without_auth();
+  let mut engine = engine_declaring(bearer_hello(json!(["parts.request.headers"])));
+  let contract = contract_with_two_variants(&mut engine);
+  let mut hooks = bearer_hooks("before-request", json!({ "expire": true }));
+  hooks["hooks"]["before-request"][0]["timeout-ms"] = json!(250);
+
+  let events = verify_declaring(
+    &mut engine,
+    contract,
+    provider.base_url(),
+    bearer_declared(),
+    hooks,
+  )
+  .expect("the run starts");
+  let auth = hook_events(&events)
+    .into_iter()
+    .find(|i| i["hook"] == "auth")
+    .expect("the hook ran")
+    .clone();
+  assert_eq!(auth["outcome"], json!("timed-out"), "{auth}");
+  assert_eq!(auth["error"]["code"], json!("component-timeout"));
+  assert_eq!(
+    auth["error"]["details"]["deadline-ms"],
+    json!(250),
+    "the hook's deadline, not the component's"
+  );
+}
+
+/// ADR 0121 decision 4: an entry at a point the component's handshake does not declare is refused
+/// before the run, naming the points it does.
+#[test]
+fn a_component_hook_at_a_point_its_handshake_does_not_declare_is_refused_before_the_run() {
+  let provider = provider_without_auth();
+  let mut engine = engine_declaring(bearer_hello(json!(["parts.request.headers"])));
+  let contract = contract_with_two_variants(&mut engine);
+  let mut hooks = bearer_hooks("before-request", json!({}));
+  hooks["hooks"]["after-response"] = json!([
+    { "name": "observe", "run": { "kind": "component", "component": "bearer" } } ]);
+
+  let refused = verify_declaring(
+    &mut engine,
+    contract,
+    provider.base_url(),
+    bearer_declared(),
+    hooks,
+  )
+  .expect_err("refused");
+  assert_eq!(refused["error"]["code"], "hook-unavailable", "{refused}");
+  assert_eq!(
+    refused["error"]["details"],
+    json!({ "kind": "component", "hook": "observe", "point": "after-response", "component": "bearer",
+            "points": ["before-request"], "implementations": ["component", "exec", "http", "script"] })
+  );
+}
+
+/// A component hook naming a component the run neither declares nor registers is refused, and so is the
+/// registered `oauth2` at a point it does not serve.
+#[test]
+fn a_component_that_cannot_run_the_hook_is_refused_before_the_run() {
+  let provider = provider_without_auth();
+  let mut engine = engine_with_the_oauth2_component();
+  let contract = contract_with_two_variants(&mut engine);
+  let refused = verify_declaring(
+    &mut engine,
+    contract.clone(),
+    provider.base_url(),
+    json!([]),
+    bearer_hooks("before-request", json!({})),
+  )
+  .expect_err("refused");
+  assert_eq!(refused["error"]["code"], "hook-unavailable");
+  assert_eq!(refused["error"]["details"]["component"], "bearer");
+  assert_eq!(refused["error"]["details"].get("points"), None, "{refused}");
+  assert!(
+    refused["error"]["message"]
+      .as_str()
+      .unwrap()
+      .contains("neither declared with the 'hook' interface nor registered"),
+    "{refused}"
+  );
+
+  let refused = verify_declaring(
+    &mut engine,
+    contract,
+    provider.base_url(),
+    json!([]),
+    json!({ "version": 1, "hooks": { "state-setup": [
+      { "name": "auth", "run": { "kind": "component", "component": "oauth2" } } ] } }),
+  )
+  .expect_err("refused");
+  assert_eq!(
+    refused["error"]["details"]["points"],
+    json!(["before-request", "before-verification"])
+  );
+}
+
+/// Spec §2.4: the registered `oauth2` is in-tree, so a project cannot declare a component of its name.
+#[test]
+fn a_declared_component_cannot_take_a_registered_hook_components_name() {
+  let provider = provider_without_auth();
+  let hello = bearer_hello(json!([]));
+  let mut engine = engine_declaring(hello);
+  let contract = contract_with_two_variants(&mut engine);
+  let refused = verify_declaring(
+    &mut engine,
+    contract,
+    provider.base_url(),
+    json!([ { "name": "oauth2", "source": { "kind": "stub" } } ]),
+    json!({ "version": 1, "hooks": {} }),
+  )
+  .expect_err("refused");
+  assert_eq!(refused["error"]["code"], "component-unavailable", "{refused}");
+  assert!(refused.to_string().contains("component-conflict"), "{refused}");
 }
 
 // ---------------------------------------------------------------------------------------------

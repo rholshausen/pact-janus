@@ -12,6 +12,7 @@
 use super::content::ContentComponent;
 use super::error::ComponentError;
 use super::generator::PactGenerators;
+use super::hook::{BoundHook, HookComponent, HookPoints};
 use super::matcher::{Comparability, MatcherComponent};
 use super::transport::TransportComponent;
 use crate::common::Requirement;
@@ -174,6 +175,9 @@ pub struct Loaded {
   /// The matcher interface's `apply`, bound, when the component declared `matcher`: what runs the
   /// component's own actions when a plan reaches one.
   pub matcher: Option<Arc<dyn MatcherComponent>>,
+  /// The hook interface, bound, when the component declared `hook` (ADR 0121): what a run's
+  /// `component` hook calls.
+  pub hook: Option<Arc<dyn HookComponent>>,
   /// Where the loader found the bytes (ADR 0097), which a contract and a verification summary
   /// record. `None` when the loader cannot say; the record then names the source's kind alone.
   pub fetched: Option<Fetched>,
@@ -237,6 +241,9 @@ pub struct Resolved {
   /// The facet of each operator whose handshake entry declares a `variant-facet`: the operators
   /// `matcher/variant-space` is asked about (spec §7.4, ADR 0119).
   pub facets: BTreeMap<String, String>,
+  /// The hook interface, and the points its handshake's `hook-points` declare (ADR 0121): what a
+  /// run's `component` hooks naming it may do.
+  pub hook: Option<BoundHook>,
   /// Where its bytes came from, as a contract and a verification summary record it (ADR 0097).
   pub source: RecordedSource,
   /// Its handshake's `capabilities`, as it gave them (spec §3.2): an open vocabulary the kernel reads
@@ -426,6 +433,7 @@ fn check_handshake(declaration: &ComponentDeclaration, loaded: Loaded) -> Result
       "content" => loaded.content.is_some(),
       "matcher" => loaded.matcher.is_some(),
       "transport" => loaded.transport.is_some(),
+      "hook" => loaded.hook.is_some(),
       _ => false,
     };
     if !bound {
@@ -475,6 +483,7 @@ fn check_handshake(declaration: &ComponentDeclaration, loaded: Loaded) -> Result
   let comparabilities = comparabilities(declared, hello, &actions, matcher.is_some()).map_err(invalid)?;
   let generators = generators(declared, hello, matcher.is_some()).map_err(invalid)?;
   let facets = facets(declared, hello, &actions, matcher.is_some()).map_err(invalid)?;
+  let hook = hook(declared, hello, &interfaces, loaded.hook).map_err(invalid)?;
   let fetched = loaded.fetched;
   Ok(Resolved {
     name: declared.clone(),
@@ -489,6 +498,7 @@ fn check_handshake(declaration: &ComponentDeclaration, loaded: Loaded) -> Result
     comparabilities,
     generators,
     facets,
+    hook,
     capabilities: hello.get("capabilities").cloned().unwrap_or_else(|| json!({})),
     source: RecordedSource {
       kind: declaration.source.kind.clone(),
@@ -497,6 +507,30 @@ fn check_handshake(declaration: &ComponentDeclaration, loaded: Loaded) -> Result
       digest: fetched.map(|f| f.digest),
     },
   })
+}
+
+/// A hook component's interface and the points it declares (spec §8.2, ADR 0121 decision 3). Implementing
+/// `hook` with no point declared means nothing could ever run it, and declaring points without
+/// implementing `hook` means nothing could ever call them: both are refused, as a transport with no kind
+/// is.
+fn hook(
+  declared: &str,
+  hello: &Value,
+  interfaces: &[String],
+  bound: Option<Arc<dyn HookComponent>>,
+) -> Result<Option<BoundHook>, String> {
+  let points = HookPoints::read(hello).map_err(|why| format!("component '{declared}': {why}"))?;
+  let implements = interfaces.iter().any(|interface| interface == "hook");
+  match (implements, points.is_empty()) {
+    (true, true) => Err(format!(
+      "component '{declared}' implements 'hook' and declares no hook point; nothing could ever run it"
+    )),
+    (false, false) => Err(format!(
+      "component '{declared}' declares hook points, and does not implement 'hook'"
+    )),
+    (false, true) => Ok(None),
+    (true, false) => Ok(bound.map(|component| BoundHook { component, points })),
+  }
 }
 
 /// The generators a handshake contributes (spec §7.3, ADR 0119 decision 1). `generator/generate` is the
@@ -812,9 +846,101 @@ mod tests {
         content,
         transport: None,
         matcher,
+        hook: None,
         fetched: None,
       },
     )
+  }
+
+  /// Answers nothing: what a hook's handshake test needs bound.
+  struct Deaf;
+
+  impl HookComponent for Deaf {
+    fn invoke(&self, _: super::super::Invoke) -> Result<Value, ComponentError> {
+      Err(ComponentError::operation_unsupported("hook/invoke"))
+    }
+  }
+
+  /// A handshake declaring `interfaces` and `contributes`, with a hook bound when it implements one, as
+  /// both out-of-process loaders bind it (ADR 0121).
+  fn hook_handshake(interfaces: Value, contributes: Value) -> Result<Resolved, Unavailable> {
+    let declaration: ComponentDeclaration = serde_json::from_value(
+      json!({ "name": "sign", "source": { "kind": "file", "reference": "sign.wasm" } }),
+    )
+    .unwrap();
+    let hook: Option<Arc<dyn HookComponent>> = interfaces
+      .as_array()
+      .unwrap()
+      .iter()
+      .any(|i| i == "hook")
+      .then(|| Arc::new(Deaf) as _);
+    check_handshake(
+      &declaration,
+      Loaded {
+        hello: json!({ "component": { "name": "sign", "version": "1.0.0" }, "interfaces": interfaces,
+                       "contributes": contributes }),
+        content: None,
+        transport: None,
+        matcher: None,
+        hook,
+        fetched: None,
+      },
+    )
+  }
+
+  /// ADR 0121 decision 3: a hook component loads with the points its handshake declares.
+  #[test]
+  fn a_hook_component_loads_with_the_points_its_handshake_declares() {
+    let resolved = hook_handshake(
+      json!(["hook"]),
+      json!({ "hook-points": [ { "point": "before-request", "changes": ["parts.request.headers"] } ] }),
+    )
+    .expect("loads");
+    let hook = resolved.hook.expect("a hook");
+    assert_eq!(hook.points.points(), vec!["before-request"]);
+    assert_eq!(hook.points.changes("before-request"), ["parts.request.headers"]);
+  }
+
+  #[rstest::rstest]
+  #[case::no_points(json!(["hook"]), json!({}), "declares no hook point")]
+  #[case::malformed_points(json!(["hook"]), json!({ "hook-points": "x" }), "is not an array")]
+  #[case::not_implemented(json!(["content"]), json!({ "hook-points": [ { "point": "before-request" } ] }), "implements 'content'")]
+  fn a_hook_handshake_that_could_never_be_run_is_refused(
+    #[case] interfaces: Value,
+    #[case] contributes: Value,
+    #[case] says: &str,
+  ) {
+    let refused = hook_handshake(interfaces, contributes).err().expect("refused");
+    assert_eq!(refused.details["reason"], "component-invalid");
+    assert!(refused.message.contains(says), "{}", refused.message);
+  }
+
+  #[test]
+  fn hook_points_without_the_hook_interface_are_refused() {
+    let declaration: ComponentDeclaration =
+      serde_json::from_value(json!({ "name": "csv", "source": { "kind": "file", "reference": "csv.wasm" } }))
+        .unwrap();
+    let refused = check_handshake(
+      &declaration,
+      Loaded {
+        hello: json!({ "component": { "name": "csv", "version": "1.0.0" }, "interfaces": ["matcher"],
+                       "contributes": { "hook-points": [ { "point": "before-request" } ] } }),
+        content: None,
+        transport: None,
+        matcher: Some(Arc::new(Silent)),
+        hook: None,
+        fetched: None,
+      },
+    )
+    .err()
+    .expect("refused");
+    assert!(
+      refused
+        .message
+        .contains("declares hook points, and does not implement 'hook'"),
+      "{}",
+      refused.message
+    );
   }
 
   /// ADR 0104: what a handshake declares, the engine can call. An interface the loader bound nothing
