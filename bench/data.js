@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796255485299,
+  "lastUpdate": 1796259871422,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -71560,6 +71560,480 @@ window.BENCHMARK_DATA = {
           {
             "name": "verify-corpus-small-upgraded (subprocess)",
             "value": 0.35,
+            "unit": "ms per interaction",
+            "extra": "runs 5, interactions 50"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "030ed99bdde1dcb30afd08c6926700eced9775ab",
+          "message": "feat: S5.13, a declared component can be a hook, run at the points its handshake declares (ADR 0121)\n\nBoth out-of-process bindings forward hook/invoke through component::wire's PipeClient, and\nwire::serve answers it, so the conformance runner and `janus component check` reach a hook. A\n`component` hook finds a component the verification declares, or one the embedding registers with\nthe hook points its handshake would declare; oauth2 is registered in-tree with its two points.\n\nThe engine runs a hook component only at the points its handshake's hook-points declare, refusing\nany other entry before the run as hook-unavailable, and applies a change only if the point, the entry\nand the handshake all allow it, else hook-change-refused. A hook/invoke is bounded by the hook's\ndeadline, not the declaration's, and one past it is timed-out.\n\nthird-party/janus-sign (Rust, WASM) and third-party/janus-sign-js (JavaScript, subprocess) sign each\nrequest with HMAC-SHA256 and pass the same conformance cases; cli/tests/cli.rs verifies with each\nagainst tools/test-servers' SigningProvider, which refuses an unsigned request.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-03T11:55:30+11:00",
+          "tree_id": "e77c7bf0a4bc3acff63b22cd3dea07d4f7b67fbc",
+          "url": "https://github.com/rholshausen/pact-janus/commit/030ed99bdde1dcb30afd08c6926700eced9775ab"
+        },
+        "date": 1796259869280,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "cold-start (native)",
+            "value": 13,
+            "unit": "µs",
+            "extra": "min 12.4 µs, p95 24.5 µs, iterations 20"
+          },
+          {
+            "name": "cold-start (subprocess)",
+            "value": 2421,
+            "unit": "µs",
+            "extra": "min 2341.8 µs, p95 2887.3 µs, iterations 20"
+          },
+          {
+            "name": "cold-start (wasm)",
+            "value": 201.2,
+            "unit": "µs",
+            "extra": "min 182.7 µs, p95 1411.3 µs, iterations 20"
+          },
+          {
+            "name": "cold-start · compile (wasm)",
+            "value": 3446.1,
+            "unit": "ms",
+            "extra": ""
+          },
+          {
+            "name": "cold-start · component size (wasm)",
+            "value": 10781326,
+            "unit": "bytes",
+            "extra": ""
+          },
+          {
+            "name": "explain-pact-100k (native)",
+            "value": 44090.9,
+            "unit": "µs",
+            "extra": "min 43314.5 µs, p95 45345.4 µs, iterations 200"
+          },
+          {
+            "name": "explain-pact-100k (subprocess)",
+            "value": 46174.5,
+            "unit": "µs",
+            "extra": "min 44596.9 µs, p95 48962 µs, iterations 200"
+          },
+          {
+            "name": "explain-pact-100k (wasm)",
+            "value": 55056.4,
+            "unit": "µs",
+            "extra": "min 54530.4 µs, p95 55985.1 µs, iterations 200"
+          },
+          {
+            "name": "explain-pact-small (native)",
+            "value": 554,
+            "unit": "µs",
+            "extra": "min 535.1 µs, p95 579.7 µs, iterations 2000"
+          },
+          {
+            "name": "explain-pact-small (subprocess)",
+            "value": 605.4,
+            "unit": "µs",
+            "extra": "min 567.5 µs, p95 635.7 µs, iterations 2000"
+          },
+          {
+            "name": "explain-pact-small (wasm)",
+            "value": 641.8,
+            "unit": "µs",
+            "extra": "min 619.5 µs, p95 667.5 µs, iterations 2000"
+          },
+          {
+            "name": "match-100k (native)",
+            "value": 21097.1,
+            "unit": "µs",
+            "extra": "min 19196.1 µs, p95 22675 µs, iterations 500"
+          },
+          {
+            "name": "match-100k (wasm)",
+            "value": 24407.2,
+            "unit": "µs",
+            "extra": "min 24218.3 µs, p95 24799.1 µs, iterations 500"
+          },
+          {
+            "name": "match-small (native)",
+            "value": 23.1,
+            "unit": "µs",
+            "extra": "min 22.5 µs, p95 23.9 µs, iterations 5000"
+          },
+          {
+            "name": "match-small (wasm)",
+            "value": 31.4,
+            "unit": "µs",
+            "extra": "min 31 µs, p95 32.3 µs, iterations 5000"
+          },
+          {
+            "name": "mock-server-latency-100k (native)",
+            "value": 13163.5,
+            "unit": "µs",
+            "extra": "min 12894.3 µs, p95 14881 µs, iterations 500"
+          },
+          {
+            "name": "mock-server-latency-100k (subprocess)",
+            "value": 13076.9,
+            "unit": "µs",
+            "extra": "min 12795.5 µs, p95 14224.6 µs, iterations 500"
+          },
+          {
+            "name": "mock-server-latency-100k · arming (native)",
+            "value": 25.2,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "mock-server-latency-100k · arming (subprocess)",
+            "value": 63,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "mock-server-latency-mismatch (native)",
+            "value": 120.2,
+            "unit": "µs",
+            "extra": "min 117.2 µs, p95 150.7 µs, iterations 500"
+          },
+          {
+            "name": "mock-server-latency-mismatch (subprocess)",
+            "value": 169.6,
+            "unit": "µs",
+            "extra": "min 146.6 µs, p95 204.3 µs, iterations 500"
+          },
+          {
+            "name": "mock-server-latency-mismatch · arming (native)",
+            "value": 15.4,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "mock-server-latency-mismatch · arming (subprocess)",
+            "value": 46.2,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "mock-server-latency-small (native)",
+            "value": 130.5,
+            "unit": "µs",
+            "extra": "min 112.6 µs, p95 165.2 µs, iterations 5000"
+          },
+          {
+            "name": "mock-server-latency-small (subprocess)",
+            "value": 179.6,
+            "unit": "µs",
+            "extra": "min 139.3 µs, p95 201.9 µs, iterations 5000"
+          },
+          {
+            "name": "mock-server-latency-small · arming (native)",
+            "value": 15.4,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "mock-server-latency-small · arming (subprocess)",
+            "value": 47.7,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "mock-server-startup-cycle (native)",
+            "value": 303.3,
+            "unit": "µs",
+            "extra": "min 288.6 µs, p95 334.4 µs, iterations 20"
+          },
+          {
+            "name": "mock-server-startup-cycle (subprocess)",
+            "value": 466,
+            "unit": "µs",
+            "extra": "min 437.4 µs, p95 528.3 µs, iterations 20"
+          },
+          {
+            "name": "subsumption-decide-stored-50 (native)",
+            "value": 3504.1,
+            "unit": "µs",
+            "extra": "min 3468.3 µs, p95 3569.1 µs, iterations 200"
+          },
+          {
+            "name": "subsumption-decide-stored-50 (wasm)",
+            "value": 5008.3,
+            "unit": "µs",
+            "extra": "min 4935.6 µs, p95 5682.5 µs, iterations 200"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 11470.6,
+            "unit": "ms",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 16494.1,
+            "unit": "ms",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 4841.8,
+            "unit": "ms",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 7131.7,
+            "unit": "ms",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-new-shape (native)",
+            "value": 1141,
+            "unit": "ms",
+            "extra": "runs 5, interactions 1850, pairs 50"
+          },
+          {
+            "name": "subsumption-fleet-new-shape (wasm)",
+            "value": 1629.5,
+            "unit": "ms",
+            "extra": "runs 5, interactions 1850, pairs 50"
+          },
+          {
+            "name": "subsumption-pair-5 (native)",
+            "value": 9527.4,
+            "unit": "µs",
+            "extra": "min 9429.7 µs, p95 9803.1 µs, iterations 200, interactions 5"
+          },
+          {
+            "name": "subsumption-pair-5 (wasm)",
+            "value": 13702.5,
+            "unit": "µs",
+            "extra": "min 13589.8 µs, p95 14522.1 µs, iterations 200, interactions 5"
+          },
+          {
+            "name": "subsumption-pair-5 · check (native)",
+            "value": 8988.7,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "subsumption-pair-5 · check (wasm)",
+            "value": 10866.3,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "subsumption-pair-50 (native)",
+            "value": 27660.7,
+            "unit": "µs",
+            "extra": "min 27445.8 µs, p95 28806.1 µs, iterations 40, interactions 50"
+          },
+          {
+            "name": "subsumption-pair-50 (wasm)",
+            "value": 40362.6,
+            "unit": "µs",
+            "extra": "min 39780.2 µs, p95 42198.7 µs, iterations 40, interactions 50"
+          },
+          {
+            "name": "subsumption-pair-50 · check (native)",
+            "value": 24221.5,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "subsumption-pair-50 · check (wasm)",
+            "value": 32243.1,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "subsumption-pair-50 · per interaction (native)",
+            "value": 355.7,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "subsumption-pair-50 · per interaction (wasm)",
+            "value": 496.6,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "subsumption-pair-50-wide-shape (native)",
+            "value": 59279,
+            "unit": "µs",
+            "extra": "min 58352.3 µs, p95 61573.9 µs, iterations 40, interactions 50, entries 400"
+          },
+          {
+            "name": "subsumption-pair-50-wide-shape (wasm)",
+            "value": 85444.8,
+            "unit": "µs",
+            "extra": "min 83672.2 µs, p95 97019.8 µs, iterations 40, interactions 50, entries 400"
+          },
+          {
+            "name": "subsumption-pair-50-wide-shape · per interaction (native)",
+            "value": 493.3,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "subsumption-pair-50-wide-shape · per interaction (wasm)",
+            "value": 653.3,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "subsumption-pair-500 (native)",
+            "value": 221832.9,
+            "unit": "µs",
+            "extra": "min 218064.4 µs, p95 228413.3 µs, iterations 10, interactions 500"
+          },
+          {
+            "name": "subsumption-pair-500 (wasm)",
+            "value": 306456,
+            "unit": "µs",
+            "extra": "min 302389.2 µs, p95 321055.5 µs, iterations 10, interactions 500"
+          },
+          {
+            "name": "subsumption-pair-500 · check (native)",
+            "value": 195936.4,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "subsumption-pair-500 · check (wasm)",
+            "value": 256356.2,
+            "unit": "µs",
+            "extra": ""
+          },
+          {
+            "name": "upgrade-pact-100k (native)",
+            "value": 47405.4,
+            "unit": "µs",
+            "extra": "min 46895.9 µs, p95 49047 µs, iterations 200"
+          },
+          {
+            "name": "upgrade-pact-100k (subprocess)",
+            "value": 48884.1,
+            "unit": "µs",
+            "extra": "min 48116.5 µs, p95 52217.7 µs, iterations 200"
+          },
+          {
+            "name": "upgrade-pact-100k (wasm)",
+            "value": 59410.6,
+            "unit": "µs",
+            "extra": "min 58807.2 µs, p95 60494.5 µs, iterations 200"
+          },
+          {
+            "name": "variant-space-rfc-order (native)",
+            "value": 337.7,
+            "unit": "µs",
+            "extra": "min 325.5 µs, p95 353.6 µs, iterations 200, variants 8"
+          },
+          {
+            "name": "variant-space-rfc-order (subprocess)",
+            "value": 451.2,
+            "unit": "µs",
+            "extra": "min 405.1 µs, p95 480.4 µs, iterations 200, variants 8"
+          },
+          {
+            "name": "variant-space-rfc-order (wasm)",
+            "value": 502.6,
+            "unit": "µs",
+            "extra": "min 484.6 µs, p95 515.5 µs, iterations 200, variants 8"
+          },
+          {
+            "name": "variants-consumer-rfc-order (native)",
+            "value": 2.48,
+            "unit": "ms",
+            "extra": "runs 20, variants 8"
+          },
+          {
+            "name": "variants-consumer-rfc-order (subprocess)",
+            "value": 2.93,
+            "unit": "ms",
+            "extra": "runs 20, variants 8"
+          },
+          {
+            "name": "variants-consumer-rfc-order · finalise (native)",
+            "value": 0.39,
+            "unit": "ms",
+            "extra": ""
+          },
+          {
+            "name": "variants-consumer-rfc-order · finalise (subprocess)",
+            "value": 0.42,
+            "unit": "ms",
+            "extra": ""
+          },
+          {
+            "name": "variants-consumer-rfc-order · per extra variant (native)",
+            "value": 0.216,
+            "unit": "ms",
+            "extra": ""
+          },
+          {
+            "name": "variants-consumer-rfc-order · per extra variant (subprocess)",
+            "value": 0.255,
+            "unit": "ms",
+            "extra": ""
+          },
+          {
+            "name": "variants-provider-order-service (native)",
+            "value": 8.98,
+            "unit": "ms",
+            "extra": "runs 10, variants 6"
+          },
+          {
+            "name": "variants-provider-order-service · per extra variant (native)",
+            "value": 0.518,
+            "unit": "ms",
+            "extra": ""
+          },
+          {
+            "name": "verify-corpus-100k (native)",
+            "value": 33.05,
+            "unit": "ms per interaction",
+            "extra": "runs 3, interactions 5"
+          },
+          {
+            "name": "verify-corpus-100k (subprocess)",
+            "value": 31.82,
+            "unit": "ms per interaction",
+            "extra": "runs 3, interactions 5"
+          },
+          {
+            "name": "verify-corpus-small (native)",
+            "value": 0.37,
+            "unit": "ms per interaction",
+            "extra": "runs 5, interactions 50"
+          },
+          {
+            "name": "verify-corpus-small (subprocess)",
+            "value": 0.38,
+            "unit": "ms per interaction",
+            "extra": "runs 5, interactions 50"
+          },
+          {
+            "name": "verify-corpus-small-upgraded (native)",
+            "value": 0.56,
+            "unit": "ms per interaction",
+            "extra": "runs 5, interactions 50"
+          },
+          {
+            "name": "verify-corpus-small-upgraded (subprocess)",
+            "value": 0.59,
             "unit": "ms per interaction",
             "extra": "runs 5, interactions 50"
           }
