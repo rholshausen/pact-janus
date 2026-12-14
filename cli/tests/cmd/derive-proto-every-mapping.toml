@@ -3,5 +3,5 @@
 # itself.
 bin.name = "janus"
 args = ["derive", "components/protobuf/tests/fixtures/orders/orders.proto", "--provider", "orders",
-        "--message", "janus.test.Order", "--assume-non-empty"]
+        "--message", "example.test.Order", "--assume-non-empty"]
 fs.cwd = "../../.."

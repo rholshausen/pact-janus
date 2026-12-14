@@ -104,6 +104,11 @@ The script finds every occurrence. This table is for the people reviewing what t
 Nothing here has to be listed for the script to rename it, and the rehearsal fails if anything is
 left behind.
 
+The script reads text, so it cannot rename the codename inside encoded bytes. For example, a
+protobuf descriptor set checked in as base64 keeps the old package name while the `.proto` it was
+compiled from, and the message names beside it, are renamed. Keep the codename out of anything a
+fixture encodes. The protobuf component's fixtures use the package `example.test` for this reason.
+
 ## The new name
 
 One lowercase ASCII word, as "janus" is. The script refuses anything else, because a hyphen or a

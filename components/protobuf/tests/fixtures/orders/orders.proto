@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package janus.test;
+package example.test;
 
 import "google/protobuf/timestamp.proto";
 

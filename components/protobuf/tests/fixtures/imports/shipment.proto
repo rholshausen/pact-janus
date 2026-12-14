@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package janus.test;
+package example.test;
 
 // Imports a file from another directory, found only through an import path (`janus derive -I`).
 import "orders.proto";

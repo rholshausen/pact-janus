@@ -6,15 +6,15 @@
   "provenance": "derived",
   "interactions": [
     {
-      "description": "send .janus.test.Order",
+      "description": "send .example.test.Order",
       "selector": {
         "message": {
           "metadata": {
             "members": {
               "contentType": {
-                "example": "application/protobuf; message=.janus.test.Order",
+                "example": "application/protobuf; message=.example.test.Order",
                 "shape": "http:media-type",
-                "type": "application/protobuf; message=.janus.test.Order"
+                "type": "application/protobuf; message=.example.test.Order"
               }
             },
             "shape": "object"
@@ -23,16 +23,16 @@
       },
       "source": {
         "proto": "components/protobuf/tests/fixtures/orders/orders.proto",
-        "message": ".janus.test.Order"
+        "message": ".example.test.Order"
       },
       "parts": {
         "message": {
           "metadata": {
             "members": {
               "contentType": {
-                "example": "application/protobuf; message=.janus.test.Order",
+                "example": "application/protobuf; message=.example.test.Order",
                 "shape": "http:media-type",
-                "type": "application/protobuf; message=.janus.test.Order"
+                "type": "application/protobuf; message=.example.test.Order"
               }
             },
             "shape": "object"

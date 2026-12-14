@@ -55,7 +55,7 @@ fn octets(base64: &str) -> Value {
 }
 
 const INIT: &str = "application/protobuf;message=.io.pact.plugin.InitPluginRequest";
-const ORDER: &str = "application/protobuf; message=janus.test.Order";
+const ORDER: &str = "application/protobuf; message=example.test.Order";
 
 #[test]
 fn the_handshake_declares_the_protobuf_types_and_no_matcher() {
@@ -200,13 +200,13 @@ fn what_cannot_be_read_is_an_error_that_says_why() {
   let unknown = error(call(
     &mut component,
     "content/decode",
-    json!({ "content-type": "application/protobuf; message=janus.test.Nothing", "value": octets("") }),
+    json!({ "content-type": "application/protobuf; message=example.test.Nothing", "value": octets("") }),
   ));
   assert!(
     unknown["message"]
       .as_str()
       .unwrap()
-      .contains("no message '.janus.test.Nothing'")
+      .contains("no message '.example.test.Nothing'")
   );
   let garbage = error(call(
     &mut component,
@@ -308,7 +308,7 @@ fn the_derived_shape_says_what_it_lost() {
     [PathBuf::from("orders.proto")],
   )
   .unwrap();
-  let order = pool.get_message_by_name("janus.test.Order").unwrap();
+  let order = pool.get_message_by_name("example.test.Order").unwrap();
   let (derived, losses) = shape::of(&order, shape::Options::default());
   let members = derived["members"].as_object().unwrap();
   assert_eq!(members["id"], json!({ "example": "text", "shape": "string" }));
@@ -326,11 +326,11 @@ fn the_derived_shape_says_what_it_lost() {
   assert_eq!(
     codes,
     vec![
-      ("cardinality-unstated", ".janus.test.Order.by_number"),
-      ("cardinality-unstated", ".janus.test.Order.labels"),
-      ("cardinality-unstated", ".janus.test.Order.lines"),
-      ("oneof-unexclusive", ".janus.test.Order.payment"),
-      ("recursion-cut", ".janus.test.Customer.referrer"),
+      ("cardinality-unstated", ".example.test.Order.by_number"),
+      ("cardinality-unstated", ".example.test.Order.labels"),
+      ("cardinality-unstated", ".example.test.Order.lines"),
+      ("oneof-unexclusive", ".example.test.Order.payment"),
+      ("recursion-cut", ".example.test.Customer.referrer"),
     ]
   );
 }
