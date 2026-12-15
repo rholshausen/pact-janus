@@ -70,20 +70,8 @@ impl Message {
   }
 
   fn declare(mut self, part: &str, slots: MessageSlots) -> Message {
-    let mut compiled = Map::new();
-    if !slots.metadata.is_empty() {
-      compiled.insert("metadata".to_string(), Template::Object(slots.metadata).compile());
-    }
-    let mut media_type = None;
-    if let Some(body) = slots.body {
-      let (document, declared) = match body {
-        Body::Template(template) => (template, "application/json".to_string()),
-        Body::Content(Content { media_type, document }) => (document, media_type),
-      };
-      compiled.insert("body".to_string(), document.compile());
-      media_type = Some(declared);
-    }
-    self.parts.insert(part.to_string(), (compiled, media_type));
+    let compiled = slots.compiled();
+    self.parts.insert(part.to_string(), compiled);
     self
   }
 
@@ -130,6 +118,25 @@ pub struct MessageSlots {
 }
 
 impl MessageSlots {
+  /// The slots, compiled: `metadata` an object with a member per name, `body` by the 'literal' rules;
+  /// and the body's media type, `content`'s, else JSON (ADR 0068 decision 2).
+  pub(crate) fn compiled(self) -> (Map<String, Value>, Option<String>) {
+    let mut compiled = Map::new();
+    if !self.metadata.is_empty() {
+      compiled.insert("metadata".to_string(), Template::Object(self.metadata).compile());
+    }
+    let mut media_type = None;
+    if let Some(body) = self.body {
+      let (document, declared) = match body {
+        Body::Template(template) => (template, "application/json".to_string()),
+        Body::Content(Content { media_type, document }) => (document, media_type),
+      };
+      compiled.insert("body".to_string(), document.compile());
+      media_type = Some(declared);
+    }
+    (compiled, media_type)
+  }
+
   /// One metadata member, compiled by the 'literal' rules.
   pub fn metadata(mut self, name: impl Into<String>, value: impl Into<Template>) -> MessageSlots {
     self.metadata.insert(name.into(), value.into());

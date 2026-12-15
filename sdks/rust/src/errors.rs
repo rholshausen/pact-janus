@@ -3,13 +3,15 @@
 //! problems) are carried verbatim, never summarised away (SDK spec §3.2, `errors`).
 
 use std::fmt;
+use std::path::PathBuf;
 
 use serde_json::{Map, Value};
 
 use crate::generated::protocol::{EngineError, InteractionResult, RefusedInteraction, VariantResult};
 use crate::janus::Variant;
+use crate::verifier::VerificationResult;
 
-/// Everything `execute` and `finalise` can fail with.
+/// Everything `execute`, `finalise`, `verify`, `observe` and `finish` can fail with.
 #[non_exhaustive]
 pub enum Error {
   /// The engine answered an operation with an error (engine-protocol spec §10).
@@ -18,6 +20,10 @@ pub enum Error {
   VariantsFailed(VariantsFailed),
   /// `finalise` wrote no contract, because the engine withheld it (ADR 0064).
   ContractWithheld(ContractWithheld),
+  /// `verify` ran, and the run's status was `failed`.
+  VerificationFailed(Box<VerificationFailed>),
+  /// A file the SDK reads could not be read: a pact named to `verify`, before any engine is started.
+  Read { path: PathBuf, error: std::io::Error },
   /// `janus-engine` could not be started or fetched: why, and how to get one.
   EngineNotStarted(String),
   /// The engine stopped answering: it exited, or broke the framing (engine-protocol spec §3.2).
@@ -30,6 +36,8 @@ impl fmt::Display for Error {
       Error::Engine(error) => error.fmt(f),
       Error::VariantsFailed(failed) => failed.fmt(f),
       Error::ContractWithheld(withheld) => withheld.fmt(f),
+      Error::VerificationFailed(failed) => failed.fmt(f),
+      Error::Read { path, error } => write!(f, "could not read {}: {error}", path.display()),
       Error::EngineNotStarted(text) | Error::Embedding(text) => f.write_str(text),
     }
   }
@@ -250,6 +258,57 @@ impl fmt::Display for ContractWithheld {
 }
 
 impl std::error::Error for ContractWithheld {}
+
+/// `verify`'s run failed: its result, and each failed result that is not pending (behavioural spec 'verify').
+#[derive(Clone, Debug)]
+pub struct VerificationFailed {
+  pub result: VerificationResult,
+  pub failures: Vec<Map<String, Value>>,
+}
+
+impl VerificationFailed {
+  pub(crate) fn new(result: VerificationResult) -> VerificationFailed {
+    let failures = result
+      .results
+      .iter()
+      .filter(|r| {
+        r.get("status").and_then(Value::as_str) == Some("failed")
+          && r.get("pending") != Some(&Value::Bool(true))
+      })
+      .cloned()
+      .collect();
+    VerificationFailed { result, failures }
+  }
+}
+
+impl fmt::Display for VerificationFailed {
+  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    f.write_str("The provider verification failed")?;
+    if !self.failures.is_empty() {
+      f.write_str(":")?;
+    }
+    for failure in &self.failures {
+      let interaction = &failure["interaction"];
+      let described = interaction["description"]
+        .as_str()
+        .map_or_else(|| interaction.to_string(), str::to_string);
+      write!(f, "\n  ✗ {described} ({})", text(&failure["variant"]))?;
+      let mismatches: Vec<Map<String, Value>> = failure
+        .get("mismatches")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|m| m.as_object().cloned())
+        .collect();
+      for line in mismatch_lines(&mismatches) {
+        write!(f, "\n      {line}")?;
+      }
+    }
+    Ok(())
+  }
+}
+
+impl std::error::Error for VerificationFailed {}
 
 fn mismatch_lines(mismatches: &[Map<String, Value>]) -> Vec<String> {
   mismatches

@@ -182,7 +182,20 @@ pub struct Finalised {
 pub type ComponentDeclaration = Map<String, Value>;
 
 /// What starts a frame pipe other than the subprocess: [`Config::engine`].
-type PipeFactory = Box<dyn FnMut() -> Result<Box<dyn FramePipe>, Error> + Send>;
+pub(crate) type PipeFactory = Box<dyn FnMut() -> Result<Box<dyn FramePipe>, Error> + Send>;
+
+/// Starts an engine over the pipe `factory` makes, else the subprocess `options` describe, and
+/// shakes hands with it.
+pub(crate) fn start_engine(
+  factory: Option<&mut PipeFactory>,
+  options: &SubprocessOptions,
+) -> Result<Engine, Error> {
+  let pipe = match factory {
+    Some(pipe) => pipe()?,
+    None => Box::new(SubprocessPipe::start(options)?) as Box<dyn FramePipe>,
+  };
+  Engine::start(pipe)
+}
 
 /// The `Janus` options beyond the consumer and the provider (behavioural spec 'janus').
 #[derive(Default)]
@@ -269,7 +282,7 @@ pub struct Janus {
   names: Arc<Mutex<Names>>,
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
   mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
@@ -338,17 +351,7 @@ impl Janus {
     for variant in &begun.variants {
       let handed = self.serve::<I>(&begun, variant)?;
       let watch = self.watch();
-      let verdict = {
-        let mut running = std::pin::pin!(closure(&handed, variant));
-        std::future::poll_fn(|context| {
-          match catch_unwind(AssertUnwindSafe(|| running.as_mut().poll(context))) {
-            Ok(Poll::Pending) => Poll::Pending,
-            Ok(Poll::Ready(verdict)) => Poll::Ready(Ok(verdict)),
-            Err(panic) => Poll::Ready(Err(panic)),
-          }
-        })
-        .await
-      };
+      let verdict = caught(closure(&handed, variant)).await;
       watch.stop();
       if let Some(failure) = self.report(&begun, variant, outcome(verdict))? {
         failures.push(failure);
@@ -509,14 +512,13 @@ impl Janus {
     }
     // Started outside the state's lock: a handshake is a round trip. A failed start is not kept, so
     // the next execute tries again and reports its own failure.
-    let pipe = {
+    let engine = {
       let mut config = lock(&self.config);
-      match config.engine.as_mut() {
-        Some(pipe) => pipe()?,
-        None => Box::new(SubprocessPipe::start(&config.subprocess)?) as Box<dyn FramePipe>,
-      }
+      let Config {
+        engine, subprocess, ..
+      } = &mut *config;
+      Arc::new(start_engine(engine.as_mut(), subprocess)?)
     };
-    let engine = Arc::new(Engine::start(pipe)?);
     let mut state = lock(&self.state);
     Ok(state.engine.get_or_insert(engine).clone())
   }
@@ -672,17 +674,33 @@ fn tell(event: &Event, names: &Names) {
 fn outcome<R: Verdict>(verdict: std::thread::Result<R>) -> Option<String> {
   match verdict {
     Ok(verdict) => verdict.failure(),
-    Err(panic) => Some(
-      panic
-        .downcast_ref::<String>()
-        .cloned()
-        .or_else(|| panic.downcast_ref::<&str>().map(|s| (*s).to_string()))
-        .map_or_else(
-          || "the test panicked".to_string(),
-          |message| format!("the test panicked: {message}"),
-        ),
-    ),
+    Err(panic) => Some(panicked("the test", &*panic)),
   }
+}
+
+/// `<who> panicked: <its message>`, or `<who> panicked` when the payload is not text.
+pub(crate) fn panicked(who: &str, panic: &(dyn std::any::Any + Send)) -> String {
+  panic
+    .downcast_ref::<String>()
+    .cloned()
+    .or_else(|| panic.downcast_ref::<&str>().map(|s| (*s).to_string()))
+    .map_or_else(
+      || format!("{who} panicked"),
+      |message| format!("{who} panicked: {message}"),
+    )
+}
+
+/// Awaits `future`, catching a panic while it is polled, as `catch_unwind` catches one in a call.
+pub(crate) async fn caught<F: Future>(future: F) -> std::thread::Result<F::Output> {
+  let mut running = std::pin::pin!(future);
+  std::future::poll_fn(
+    |context| match catch_unwind(AssertUnwindSafe(|| running.as_mut().poll(context))) {
+      Ok(Poll::Pending) => Poll::Pending,
+      Ok(Poll::Ready(output)) => Poll::Ready(Ok(output)),
+      Err(panic) => Poll::Ready(Err(panic)),
+    },
+  )
+  .await
 }
 
 fn failed(begun: Begun, failures: Vec<VariantFailure>) -> Result<(), Error> {
@@ -735,7 +753,7 @@ pub(crate) fn resolved(mut declaration: ComponentDeclaration) -> ComponentDeclar
   declaration
 }
 
-fn has_root(reference: &str) -> bool {
+pub(crate) fn has_root(reference: &str) -> bool {
   let bytes = reference.as_bytes();
   let separator = |b: u8| b == b'/' || (cfg!(windows) && b == b'\\');
   match bytes {
@@ -746,6 +764,6 @@ fn has_root(reference: &str) -> bool {
 }
 
 /// `path` against the working directory, unless it is already absolute.
-fn absolute(path: &Path) -> PathBuf {
+pub(crate) fn absolute(path: &Path) -> PathBuf {
   std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf())
 }

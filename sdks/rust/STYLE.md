@@ -6,7 +6,8 @@ per SDK spec §5. This file records how the
 [behavioural specification](../../Documentation/specs/sdk-specification/behavioural-spec.json) is
 *expressed* in Rust; it never changes what a primitive means. Where the two disagree, the behavioural
 specification wins. The SDK's design is [ADR 0124](../../Documentation/decisions/0124-incubate-a-rust-sdk-that-spawns-the-engine-with-bindings-typify-generates.md);
-it implements the consumer side (S6.1a2), and the provider side is S6.1a3's.
+it implements the consumer side (S6.1a2) and the provider side (S6.1a3,
+[ADR 0126](../../Documentation/decisions/0126-a-rust-verification-runs-on-a-thread-of-its-own-and-its-handlers-on-the-callers.md)).
 
 ## Naming and module layout
 
@@ -36,14 +37,24 @@ it implements the consumer side (S6.1a2), and the provider side is S6.1a3's.
   | `finalise` | `janus.finalise()` |
   | `literal` | no call site: any plain value where a template goes, or `template!({ ... })` for a document |
   | `json`, `content`, `header-list`, `path-template`, `integer`, `number`, `decimal`, `string`, `boolean`, `datetime`, `date`, `time`, `regex`, `any-of`, `one-of`, `optional`, `nullable`, `forbidden`, `generated`, `each-like` | functions in `pact_janus::shapes`, for `use pact_janus::shapes::*` |
+  | `verifier` | `Verifier::new(provider_url, Source::pacts([..]))`, or `Source::broker(json!({..}))` or `Source::urls(json!({..}))`; then `.options(..)`, `.transport(..)`, `.config(path)`, `.components(..)`, `.plugin_bridge(program)`, `.subprocess(..)`, `.engine(..)` |
+  | `state-handler` | `.state(name, \|params\| ..)`, `.state_with_teardown(name, setup, teardown)`, and `state_async`, `state_async_with_teardown` |
+  | `request-filter` | `.request_filter(\|request\| ..)`, and `.request_filter_changing(["headers", "query"], \|request\| ..)` |
+  | `message-producer` | `.message(description, \|request\| ProducedMessage::json(..))`, and `message_async` |
+  | `verify` | `.verify()`, and `.verify_async().await` (below) |
+  | `shape-recorder` | `ShapeRecorder::new(provider)`, then `.shape_dir(..)`, `.evidence_dir(..)`, `.source(..)`, `.policy(..)`, `.subprocess(..)`, `.engine(..)` |
+  | `observe` | `recorder.observe(\|r\| r.method("GET").path(path_template_alone("/orders/{id}")), response, Observation::new())`: the operation is a request builder's slots |
+  | `observe-message` | `recorder.observe_message(\|m\| m.metadata("queue", "orders.placed"), &message, MessageObservation::described(description))` |
+  | `finish-recording` | `recorder.finish()` |
 
 - **Modules.** `src/generated/` is the bindings (`pact_janus::generated::<set>`), written by
   `tools/bindings` through typify and never edited. `src/engine/` is the embedding: the `FramePipe` trait,
   `SubprocessPipe`, the engine's release resolution and its generated pin. The rest is the idiomatic layer,
   re-exported from the crate root and `pact_janus::shapes`.
-- **Generated types stay inside**, but for two deliberate exceptions: `Variant::descriptor()` is the
-  engine's `VariantDescriptor`, and `Finalised` and the error types carry its `VariantResult`s and
-  `InteractionResult`s unchanged. Everything else a user touches is the SDK's own.
+- **Generated types stay inside**, but for three deliberate exceptions: `Variant::descriptor()` is the
+  engine's `VariantDescriptor`, `Finalised` and the error types carry its `VariantResult`s and
+  `InteractionResult`s unchanged, and `observe` returns its `ObserveResponseResult`. Everything else a
+  user touches is the SDK's own.
 
 ## The async model
 
@@ -61,6 +72,15 @@ it implements the consumer side (S6.1a2), and the provider side is S6.1a3's.
 - **While a closure runs**, a thread polls `events/poll` every 100 ms and logs each exchange the mock
   saw (ADR 0084), and drains once more when the closure returns.
 
+- **A verification** is one run, seconds or minutes long, that calls back into the test: the engine
+  sends requests to the provider and POSTs hook contexts to the handlers. So the run is driven on a
+  thread of its own, and each hook call is handed back to the caller, which runs the handler and answers
+  it (ADR 0126). `verify_async` awaits the run without blocking the caller's runtime, so a provider served
+  on it keeps answering, and calls each handler, and awaits each async one, on the caller's task, where
+  that runtime's timers and sockets work. `verify` is the same run with the caller's thread parked while
+  nothing is ready, and its handlers called on that thread. A handler need be neither `Send` nor
+  `'static`: a `Verifier<'h>` may borrow what its handlers use from the test.
+
 ## The error surface
 
 - **One error type**, `pact_janus::Error`, non-exhaustive:
@@ -72,6 +92,9 @@ it implements the consumer side (S6.1a2), and the provider side is S6.1a3's.
     closure's own failure. Its `Display` is what a failing test prints.
   - `ContractWithheld`: `finalise` wrote no contract, naming every variant that failed and every
     interaction the engine refused.
+  - `VerificationFailed`: `verify`'s run ended `failed`. It carries the `VerificationResult` and names
+    each failed result that is not pending, with its mismatches.
+  - `Read`: a pact named to `verify` could not be read, before any engine was started.
   - `EngineNotStarted`: no engine could be started or fetched, saying how to get one.
   - `Embedding`: the engine stopped answering or broke the framing.
 - **A test returns it.** `#[test] fn t() -> Result<(), pact_janus::Error>`, with `janus.execute(..)?`,
@@ -88,6 +111,45 @@ it implements the consumer side (S6.1a2), and the provider side is S6.1a3's.
   float that is `NaN` or infinite, an integer beyond what JSON reads exactly as a header's value. These are
   programming errors in a test, not outcomes of one. Whether a shape is valid is the engine's to say,
   through `interaction-invalid`.
+
+## Provider verification
+
+- `Verifier::new(provider_url, source)` takes the one source a verification has; there is no second to
+  give. The run's `options`, the HTTP transport's `transport` options and a `Source::broker` or
+  `Source::urls` are `serde_json::Value` objects keyed as the protocol spells them
+  (`"consumer-version-selectors"`, `"provider-version"`), passed as given; anything but an object panics at
+  the call. `config` and `plugin_bridge` take paths, resolved against the working directory when they
+  have no root; without `plugin_bridge`, `JANUS_PLUGIN_BRIDGE` names the bridge (ADR 0112).
+- Each handler is a closure over owned data. A state handler gets the state's parameters as a
+  `Map<String, Value>`, a request filter the request, a member per slot, and a producer today's request
+  for the message. What a state handler or filter returns is a `Handled`: `()` for nothing, an object
+  (a `Map`, or a `Value` that is one) for provider-state values or the changed request, an `Option` of
+  either, or a `Result` of any of them. An `Err` fails the handler with its text; a `StateUnsupported`,
+  alone or boxed as `Box<dyn Error>`, says the handler cannot reach its state instead. A producer returns
+  a `ProducedMessage` (`json(value)`, `text(..)` or `bytes(..)`, then `.content_type(..)` and
+  `.metadata(name, value)`), or a `Result` of one. A handler that panics failed, saying `the handler
+  panicked: <message>`.
+- `verify` returns the `VerificationResult` (`status`, `summary`, `results`, `warnings`) for `verified` and
+  `filtered` runs; a test that must not pass a filtered run checks `status`.
+- The run's report, which the engine lays out, is written with `println!` as it arrives (ADR 0059), so
+  the test harness shows it when the test fails, or with `--nocapture`.
+
+## Recording a provider shape
+
+- `ShapeRecorder::new(provider)`, its options, then `observe` and `observe_message` per answer, and
+  `finish`, which answers the path the engine wrote, or `None` when nothing was observed. `observe` and
+  `observe_message` take `&self`, so tests may share one recorder.
+- An operation is written as a request's slots are, on the request builder `request` uses, and a
+  message's on `MessageSlots`, so the shape helpers and the literal rule are the consumer side's.
+- A response is a `RecordedResponse` (`RecordedResponse::new(200).header(name, line).body(octets)`), or
+  any `http::Response<B>` whose body is bytes (`B: AsRef<[u8]>`), the type the Rust HTTP stack shares.
+  It does not carry its request: `Observation::request(method, path)` names it. `observe` with an
+  operation it cannot describe and no `Observation::description` panics at the call.
+- Defaults: the shape directory is `shapes` under the working directory; the evidence directory is
+  `janus/evidence` in the build's target directory, so `cargo clean` clears stale counts; the source is
+  the test running on the thread that made the recorder, as libtest names it, under its test target's name
+  (`orders::records_an_order`). Rust's test harness has no hook after a file's tests, so a recorder is
+  made and finished in one test, or names its `source` itself. `finish` with no source panics.
 
 ## Builder ergonomics
 
@@ -148,3 +210,6 @@ it implements the consumer side (S6.1a2), and the provider side is S6.1a3's.
 | `regex` | a compiled pattern is refused at compile time, not at the call | `regex::Regex` cannot say which flags it was built with, so no call could check them; the type system refuses all of them, and the case `translation/regex-flags-refused` reads the compiler's error (ADR 0125) |
 | `content`, `header-list`, `when-variant`, `variant-cases` | written in a slot that does not take one is a compile error, not a refusal at the call | a type that converts only into the slots that take it is the refusal Rust spells; each has a `compile_fail` doctest |
 | `message-contents` | metadata with no members is left out, not written as `{}` | a `MessageSlots` with no `metadata` call has nothing to write, and none of the conformance cases tells the two apart |
+| `verifier` | a second source is a compile error, not a refusal at the call | `Verifier::new` takes one `Source`, so none names two (ADR 0126 decision 6) |
+| `observe-message` | a missing description is a compile error, not a refusal at the call | `MessageObservation::described` is the only way to make the options (ADR 0126 decision 6) |
+| `shape-recorder` | the default source is the running test, not its file | libtest runs nothing after a file's tests, so a recorder is finished in the test that made it (ADR 0126 decision 9) |

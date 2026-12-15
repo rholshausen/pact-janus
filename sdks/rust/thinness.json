@@ -19,7 +19,9 @@
       "src/interaction.rs",
       "src/message.rs",
       "src/shapes.rs",
-      "src/errors.rs"
+      "src/errors.rs",
+      "src/verifier.rs",
+      "src/recorder.rs"
     ],
     "embedding": [
       "src/engine/mod.rs",
@@ -27,12 +29,16 @@
       "src/engine/log.rs",
       "src/engine/release.rs"
     ],
+    "loopback": [
+      "src/loopback.rs"
+    ],
     "tests": [
       "tests"
     ]
   },
   "budgets": {
-    "idiomatic": 2000,
-    "embedding": 560
+    "idiomatic": 3100,
+    "embedding": 560,
+    "loopback": 180
   }
 }

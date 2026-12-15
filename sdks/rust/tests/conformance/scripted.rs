@@ -18,7 +18,10 @@ pub struct Recorded {
   pub ops: Vec<String>,
   pub bodies: Vec<Map<String, Value>>,
   pub closed: bool,
+  /// What the SDK's endpoint answered each of the script's `invoke` calls (provider cases).
+  pub invocations: Vec<Value>,
   handles: usize,
+  polled: bool,
 }
 
 impl Recorded {
@@ -59,6 +62,34 @@ impl ScriptedPipe {
         "engine": { "name": "scripted", "version": "0.0.0" },
         "capabilities": script.get("capabilities").cloned().unwrap_or_else(|| json!({ "config-loading": {} })),
       }),
+      "config/load" => {
+        json!({ "config": script.get("config").cloned().unwrap_or_else(|| json!({ "version": 1, "hooks": {} })) })
+      }
+      "verification/verify" => json!({ "session": "vs-1", "stream": "s-1" }),
+      "events/poll" => self.poll(recorded),
+      "provider-shape-session/create" => json!({ "session": "r-1" }),
+      "provider-shape-session/observe" => {
+        let observations = recorded
+          .ops
+          .iter()
+          .filter(|op| *op == "provider-shape-session/observe")
+          .count();
+        json!({ "observations": observations, "interactions": 1 })
+      }
+      "provider-shape-session/finalise" => {
+        // As the engine's host would (ADR 0086 decision 7): the shape to the file the request names.
+        let shape = json!({ "$format": "janus-provider-shape/1", "provider": { "name": PROVIDER }, "provenance": "recorded", "interactions": [] });
+        match body.get("write").and_then(|w| w["path"].as_str()) {
+          Some(path) => {
+            let path = std::path::Path::new(path);
+            std::fs::create_dir_all(path.parent().expect("a shape's directory"))
+              .expect("the shape's directory");
+            std::fs::write(path, format!("{shape}\n")).expect("the shape");
+            json!({ "provider-shape": shape, "written": path.to_string_lossy() })
+          }
+          None => json!({ "provider-shape": shape }),
+        }
+      }
       "consumer-session/create" => json!({ "session": "s-1" }),
       "consumer-session/add-interaction" => {
         recorded.handles += 1;
@@ -108,6 +139,49 @@ impl ScriptedPipe {
       }
       _ => json!({}),
     }
+  }
+
+  /// The run's stream, all at once: the script's hooks are called first, as the engine would call them
+  /// during the run, then its events and the terminal one (README §3).
+  fn poll(&self, recorded: &mut Recorded) -> Value {
+    if recorded.polled {
+      return json!({ "events": [] });
+    }
+    recorded.polled = true;
+    for invoke in self.script["invoke"].as_array().into_iter().flatten() {
+      let answered = invoked(recorded.body_of("verification/verify"), invoke);
+      recorded.invocations.push(answered);
+    }
+    let mut events: Vec<Value> = self.script.get("events").and_then(Value::as_array).cloned().unwrap_or_else(|| {
+      vec![json!({
+        "kind": "verification/interaction-result",
+        "payload": {
+          "interaction": { "contract": { "consumer": CONSUMER, "provider": PROVIDER }, "index": 0, "description": "get an order" },
+          "variant": "base",
+          "status": "verified",
+        },
+      })]
+    });
+    let summary = self
+      .script
+      .get("summary")
+      .cloned()
+      .unwrap_or_else(|| json!({ "status": "verified", "variants": { "verified": 1, "failed": 0 } }));
+    events.push(json!({ "kind": "verification/finished", "payload": summary }));
+    let count = events.len();
+    let events: Vec<Value> = events
+      .into_iter()
+      .enumerate()
+      .map(|(i, mut event)| {
+        event["stream"] = Value::from("s-1");
+        event["seq"] = Value::from(i + 1);
+        if i + 1 == count {
+          event["last"] = Value::Bool(true);
+        }
+        event
+      })
+      .collect();
+    json!({ "events": events })
   }
 
   /// The contract, as a real engine answers it. Asked to write it (ADR 0065), it writes its text to the
@@ -175,4 +249,50 @@ impl FramePipe for ScriptedPipe {
     self.recorded().closed = true;
     Ok(())
   }
+}
+
+/// POSTs `invoke`'s context to the hook entry the `verify` frame names, with its headers.
+fn invoked(verify: Option<&Map<String, Value>>, invoke: &Value) -> Value {
+  let entries = verify.and_then(|v| {
+    v["target"]["hooks"]["hooks"][invoke["point"].as_str().unwrap_or_default()]
+      .as_array()
+      .cloned()
+  });
+  let entry = entries
+    .into_iter()
+    .flatten()
+    .find(|e| e["name"] == invoke["hook"])
+    .unwrap_or_else(|| {
+      panic!(
+        "the verify frame has no '{}' hook at '{}'",
+        invoke["hook"], invoke["point"]
+      )
+    });
+  let url = entry["run"]["url"].as_str().expect("an http hook's url");
+  let mut request = ureq::http::Request::builder()
+    .method("POST")
+    .uri(url)
+    .header("content-type", "application/json");
+  for (name, value) in entry["run"]["headers"].as_object().into_iter().flatten() {
+    if !(name == "authorization" && invoke["authorised"] == false) {
+      request = request.header(name, value.as_str().unwrap_or_default());
+    }
+  }
+  let request = request
+    .body(invoke["context"].to_string())
+    .expect("a hook request");
+  let agent = ureq::Agent::config_builder()
+    .http_status_as_error(false)
+    .build()
+    .new_agent();
+  let mut response = agent.run(request).unwrap_or_else(|e| panic!("POST {url}: {e}"));
+  let text = response
+    .body_mut()
+    .read_to_string()
+    .expect("the endpoint's answer");
+  let mut answered = json!({ "status": response.status().as_u16() });
+  if !text.is_empty() {
+    answered["result"] = serde_json::from_str(&text).unwrap_or(Value::String(text));
+  }
+  answered
 }

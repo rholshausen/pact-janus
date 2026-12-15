@@ -460,6 +460,11 @@ fn listed(node: Value) -> Value {
 #[derive(Debug)]
 pub struct Request(Part);
 
+/// The slots `describe` writes, compiled: an operation a shape recorder names (ADR 0086).
+pub(crate) fn request_slots(describe: impl FnOnce(Request) -> Request) -> Map<String, Value> {
+  describe(Request(Part::default())).0.slots
+}
+
 impl Request {
   pub fn method(mut self, method: impl Into<Template>) -> Request {
     self.0.slot("method", method.into());

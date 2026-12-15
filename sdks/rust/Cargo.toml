@@ -28,6 +28,10 @@ ureq = { version = "3", default-features = false, features = ["rustls-no-provide
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 sha2 = "0.10"
 base64 = "0.22"
+# The loopback endpoint's token (ADR 0055 decision 2): 128 bits from the system, as `ring` already gets them.
+getrandom = "0.2"
+# What a shape recorder reads a response from: the `http` crate's, which `ureq` already uses (ADR 0086).
+http = "1"
 
 [dev-dependencies]
 # The conformance driver's (tests/conformance/): a subject's logging, the pattern type a subject passes
@@ -36,6 +40,8 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 regex = "1"
 syn = { version = "2", features = ["full"] }
 prettyplease = "0.2"
+# tests/provider.rs: a provider and async handlers on the test's own runtime (ADR 0126).
+tokio = { version = "1", features = ["rt", "macros", "net", "io-util", "time"] }
 
 [lints.rust]
 unsafe_code = "deny"

@@ -142,6 +142,7 @@ superseding ADR instead.
 | [0123](0123-a-protobuf-body-is-read-by-a-declared-component-with-the-descriptors-the-consumers-contract-records.md) | A protobuf body is read by a declared component, with the descriptors the consumer's contract records | accepted |
 | [0124](0124-incubate-a-rust-sdk-that-spawns-the-engine-with-bindings-typify-generates.md) | Incubate a Rust SDK that spawns the engine, with bindings typify generates | accepted |
 | [0125](0125-a-conformance-report-names-the-primitives-its-sdk-does-not-implement-and-a-rust-subjects-tests-compile-one-by-one.md) | A conformance report names the primitives its SDK does not implement, and a Rust subject's tests compile one by one | accepted |
+| [0126](0126-a-rust-verification-runs-on-a-thread-of-its-own-and-its-handlers-on-the-callers.md) | A Rust verification runs on a thread of its own, and its handlers on the caller's | accepted |
 
 ## Decision backlog
 

@@ -34,7 +34,7 @@ pub fn panic_text(panic: &(dyn std::any::Any + Send)) -> String {
 }
 
 /// Runs `f`, its panic caught and not printed.
-fn quietly<T>(f: impl FnOnce() -> T) -> std::thread::Result<T> {
+pub fn quietly<T>(f: impl FnOnce() -> T) -> std::thread::Result<T> {
   static HOOK: Once = Once::new();
   HOOK.call_once(|| {
     let default = std::panic::take_hook();
@@ -56,6 +56,10 @@ pub fn run_case(case: &Case) -> CaseResult {
   let ran = catch_unwind(AssertUnwindSafe(|| {
     if case.document.get("subjects").is_some() {
       crate::subject::run(case, &mut failures);
+    } else if case.document.get("verifier").is_some() {
+      crate::provider::run(case, &mut failures);
+    } else if case.document.get("recorder").is_some() {
+      crate::recorder::run(case, &mut failures);
     } else if case.category == "translation" {
       translation(case, &mut failures);
     } else {

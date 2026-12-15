@@ -3800,6 +3800,22 @@ content component exists written by someone outside the core team.
       `ShapeRecorder` (ADR 0086). It decides how an async state handler runs on the SDK's loopback
       thread.
       *Exit:* the `provider` and `live` cases pass in Rust.
+      *Done 2026-12-16* ([ADR 0126](decisions/0126-a-rust-verification-runs-on-a-thread-of-its-own-and-its-handlers-on-the-callers.md)):
+      all 112 cases the Rust SDK runs pass, and its report's `not-implemented` list is empty.
+      - The run is driven on a thread of its own, and each hook call the loopback endpoint receives is
+        handed back to the caller, which runs the handler: `verify_async` on its task, so an async handler
+        is awaited where the test's runtime is and a provider served on that runtime keeps answering;
+        `verify` on its thread, parked while nothing is ready. Handlers need be neither `Send` nor
+        `'static`, and `tests/provider.rs` verifies under `#[tokio::test]` with a provider on the test's
+        runtime and a state handler that waits on its timer.
+      - The endpoint is HTTP/1.1 on `std::net`, the loopback layer (171 code lines, budget 180). The
+        idiomatic budget is raised to 3100 code lines (3059 used), near the JVM SDK's.
+      - `Verifier::new` takes one `Source` and `MessageObservation::described` a description, so those
+        two refusals are the types'. An operation is written on the consumer side's request builder, and a
+        response may be any `http::Response` whose body is bytes.
+      - Not foreseen: the harness keeps what a test prints from the test, so the driver reads
+        `provider/report-printed`'s report from that case run in a process of its own. And libtest has no
+        hook after a file's tests, so a recorder's default source is the running test, not its file.
     - **S6.1a4 Test-framework integration** — **S**. libtest has no tests registered at run time, so
       a variant runs inside the test that called `execute`, as under Jest from CommonJS. `framework`
       cases for `#[test]` and `#[tokio::test]`, each in a scratch crate run by `cargo test` (ADR 0078).

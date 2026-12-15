@@ -461,6 +461,10 @@ Three sources are the source of truth and take precedence over this file when th
 > which its report names as `sdk.not-implemented` (`check` is not held to their cases). A refusal Rust's
 > types can make is a compile error, so a Rust subject's tests are compiled one by one; `STYLE.md` says
 > how each primitive is spelled.
+> S6.1a3 (ADR 0126): the Rust SDK has the provider side, `Verifier` and `ShapeRecorder`, and passes every
+> case it runs. A verification is driven on a thread of its own and each hook call is handed back to the
+> caller, so `verify_async` awaits async handlers on the test's task and leaves its runtime free for a
+> provider served on it; `verify` runs them on the test's thread. Its loopback endpoint is on `std::net`.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -500,7 +504,8 @@ sdks/jvm/        JVM SDK prototype (DSL + JUnit 5 integration); the Gradle `bind
 sdks/rust/       Rust SDK (S6.1a, ADR 0124): a Cargo workspace of its own, depending on nothing in
                  ours; src/generated/ holds its protocol bindings, which tools/bindings writes
                  through typify, linked, and prettyplease; src/engine/pin.rs its copy of the engine
-                 pin, which tools/engine-pin writes; tests/conformance/ its conformance driver
+                 pin, which tools/engine-pin writes; tests/conformance/ its conformance driver, and
+                 tests/provider.rs its provider side under an async runtime (ADR 0126)
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)
