@@ -35,6 +35,11 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Format
         run: cargo fmt --all -- --check
+      # ADR 0124: the Rust SDK is a workspace of its own, so the one above does not reach it. Its
+      # generated modules are `#[rustfmt::skip]`: prettyplease writes them.
+      - name: Format (Rust SDK)
+        working-directory: sdks/rust
+        run: cargo fmt -- --check
       - name: Spec schema lint
         run: cargo run --package pact_janus_schema_compat -- lint Documentation/specs
       # Plan task 6.4: the conformance corpus against its own schema, and against the behavioural
@@ -535,10 +540,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # wasm32-wasip2 for the CSV component, which the protocol client's explain test declares
-      # (staged plan S1.12).
+      # (staged plan S1.12). clippy for the Rust SDK.
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-wasip2
+          components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -583,6 +589,13 @@ jobs:
             echo "::error::Generated bindings differ from the schemas. Run 'cargo run -p pact_janus_bindings -- generate' and commit the result."
             exit 1
           fi
+      # Staged plan S6.1a, ADR 0124: the Rust SDK, a workspace of its own. Its bindings read every
+      # example frame and corpus contract and write each back unchanged.
+      - name: Rust SDK
+        working-directory: sdks/rust
+        run: |
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
       # Plan task 4.5: the protocol-level client drives janus-engine frame by frame with no SDK in
       # the way — spawn, handshake, a consumer run through the mock, exit on stdin EOF. Spike 1.3
       # left exactly that open on Windows. Its setup asks cargo for the engine, within a test hook's

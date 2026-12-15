@@ -37,6 +37,8 @@ pub struct SchemaSet {
   pub typescript: String,
   /// The Java package the set generates.
   pub jvm: String,
+  /// The Rust module the set generates, `src/generated/<module>.rs` (ADR 0124).
+  pub rust: String,
 }
 
 /// One standalone schema: a single type, named by its title, with every `$ref` pointing at
@@ -357,6 +359,142 @@ pub fn prepare_for_jvm(schema: &NamedSchema, package: &str) -> NamedSchema {
     });
   }
   out
+}
+
+/// typify's reading of a normalised schema (ADR 0124 decision 3), with what it would get wrong or
+/// cannot read taken out. Each keyword dropped is validation or an annotation, not typing, and
+/// neither of the other generators types anything from it:
+///
+/// 1. `if`/`then`/`else`, which typify does not support (it panics). Every use says which members a
+///    discriminator's value requires (`Shape`'s `shape`, `Frame`'s `kind`), and the type stays one
+///    struct with optional members, as it is in TypeScript and Java.
+/// 2. `pattern`, which typify enforces through the `regress` crate on every string newtype it reads,
+///    and `format`, which it reads as `chrono` types. The engine validates both; the SDK reads strings.
+/// 3. `default`, for jsonschema2pojo's reason in [`prepare_for_jvm`]: typify fills an absent member in
+///    with it, which changes a document read and written back.
+///
+/// And one is added. An object that names its members and says nothing of others admits them (the
+/// open-world rule, engine-protocol spec §2.2), but typify reads that silence as "ignore them", so a
+/// member a newer engine sends, or one a schema leaves to another (`RecordedSelection`'s variants), is
+/// dropped from a document read and written back. `additionalProperties: {}` says the same thing in a
+/// way typify keeps: the struct gets a flattened `extra` map, as jsonschema2pojo's POJOs have.
+///
+/// Each `$ref` is pointed at the definitions typify reads a set as, `#/definitions/<Name>`, `#`
+/// meaning the type itself.
+pub fn prepare_for_rust(schema: &NamedSchema) -> NamedSchema {
+  let mut out = schema.clone();
+  each_schema(&mut out.schema, &|obj| {
+    for keyword in ["if", "then", "else", "pattern", "format", "default"] {
+      obj.remove(keyword);
+    }
+    let names_members = obj
+      .get("properties")
+      .is_some_and(|p| p.as_object().is_some_and(|p| !p.is_empty()));
+    if names_members && matches!(obj.get("additionalProperties"), None | Some(Value::Bool(true))) {
+      obj.insert("additionalProperties".to_string(), Value::Object(Map::new()));
+    }
+  });
+  retarget_for_rust(&mut out.schema, &schema.name);
+  out
+}
+
+fn retarget_for_rust(node: &mut Value, own: &str) {
+  match node {
+    Value::Object(obj) => {
+      if let Some(Value::String(reference)) = obj.get_mut("$ref") {
+        let name = if reference == "#" {
+          own
+        } else {
+          reference.trim_end_matches(".json")
+        };
+        *reference = format!("#/definitions/{name}");
+      }
+      obj.remove("$schema");
+      obj.remove("$id");
+      obj.values_mut().for_each(|v| retarget_for_rust(v, own));
+    }
+    Value::Array(items) => items.iter_mut().for_each(|v| retarget_for_rust(v, own)),
+    _ => {}
+  }
+}
+
+/// One set's Rust module: every type `typify` generates from the set's schemas, read through
+/// [`prepare_for_rust`], then the set's open vocabularies. The output is formatted with
+/// `prettyplease`, so it does not depend on which `rustfmt` a contributor has.
+pub fn render_rust(schemas: &[NamedSchema], vocabularies: &[Vocabulary]) -> Result<String, String> {
+  let mut definitions = Vec::new();
+  for schema in schemas {
+    let prepared = prepare_for_rust(schema);
+    let read: schemars::schema::Schema = serde_json::from_value(prepared.schema)
+      .map_err(|err| format!("{}: typify cannot read it: {err}", schema.name))?;
+    definitions.push((schema.name.clone(), read));
+  }
+  let mut settings = typify::TypeSpaceSettings::default();
+  // A map keeps its members in the order they arrived (ADR 0037). The hash map's obligations and
+  // provisions hold for IndexMap, whose keys here are always strings.
+  settings.map_typespace_settings(|s| {
+    s.with_map_type(typify::typespace::settings::ContainerType::hash_map().with_path("::indexmap::IndexMap"))
+  });
+  // typify panics on a schema it does not support, rather than returning an error.
+  let tokens = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+    let mut space = typify::TypeSpace::new(&settings);
+    space.add_ref_types(definitions).map_err(|err| err.to_string())?;
+    space.to_stream().map_err(|err| err.to_string())
+  }))
+  .map_err(|panic| {
+    let message = panic
+      .downcast_ref::<String>()
+      .cloned()
+      .or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()))
+      .unwrap_or_default();
+    format!("typify does not support a schema in this set: {message}")
+  })??;
+  let file: syn::File =
+    syn::parse2(tokens).map_err(|err| format!("typify wrote code that does not parse: {err}"))?;
+
+  let mut out = String::new();
+  for line in GENERATED_HEADER.lines() {
+    let _ = writeln!(out, "//! {line}");
+  }
+  out.push_str("#![allow(clippy::all, clippy::pedantic, missing_docs, unused_imports)]\n\n");
+  out.push_str(&prettyplease::unparse(&file));
+  out.push_str(&render_rust_vocabularies(vocabularies)?);
+  Ok(out)
+}
+
+/// A `vocabulary` module nesting one module of constants per vocabulary, named in snake case, its
+/// values in upper snake case and `KNOWN` listing them all, as Java's `Vocabulary` class does.
+pub fn render_rust_vocabularies(vocabularies: &[Vocabulary]) -> Result<String, String> {
+  let mut out = String::new();
+  out.push_str(
+    "\n/// Known values of this module's open vocabularies. Values not listed here may appear and must be\n/// handled by policy, never rejected (engine-protocol spec §2.2 rule 3).\npub mod vocabulary {\n",
+  );
+  for (index, vocabulary) in vocabularies.iter().enumerate() {
+    let keys = keys(vocabulary, upper_snake)?;
+    if index > 0 {
+      out.push('\n');
+    }
+    let _ = writeln!(
+      out,
+      "    /// Known values of `{}`.\n    pub mod {} {{",
+      vocabulary.source,
+      words(&vocabulary.name).join("_")
+    );
+    for (key, value) in &keys {
+      let _ = writeln!(out, "        pub const {key}: &str = {};", literal(value));
+    }
+    let _ = writeln!(
+      out,
+      "        pub const KNOWN: &[&str] = &[{}];\n    }}",
+      keys
+        .iter()
+        .map(|(k, _)| k.as_str())
+        .collect::<Vec<_>>()
+        .join(", ")
+    );
+  }
+  out.push_str("}\n");
+  Ok(out)
 }
 
 fn java_type(schema: Option<&Value>, package: &str, own: &str) -> String {

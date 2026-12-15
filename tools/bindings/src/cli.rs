@@ -1,4 +1,4 @@
-//! `bindings [--spec <dir>] generate [--only typescript|jvm [--sdk <dir>]]` — regenerates the SDKs'
+//! `bindings [--spec <dir>] generate [--only typescript|jvm|rust [--sdk <dir>]]` — regenerates the SDKs'
 //! protocol bindings from the spec schemas (plan task 6.1): the one command AGENTS.md's "regenerate
 //! them via the binding pipeline" means. Shared by this crate's own binary and `janus-sdk-gates
 //! bindings` (staged plan S0.11).
@@ -11,12 +11,13 @@
 //!
 //! 1. Normalise each schema set `sdks/bindings.json` names into `target/bindings/schemas/<set>/`,
 //!    one standalone schema per type; stage each generator's reading of it under
-//!    `target/bindings/{typescript,jvm}/<set>/`; and write `target/bindings/sets.json` describing
+//!    `target/bindings/{typescript,jvm,rust}/<set>/`; and write `target/bindings/sets.json` describing
 //!    them. Every change made to a schema on its way to a generator happens here, in tested Rust —
 //!    the generator steps below only invoke their generator.
 //! 2. Clear each language's generated tree and run its generator over the normalised schemas:
 //!    `npm run generate:bindings` in the TypeScript SDK (json-schema-to-typescript), and
-//!    `./gradlew :bindings:generateBindings` in the JVM SDK (jsonschema2pojo).
+//!    `./gradlew :bindings:generateBindings` in the JVM SDK (jsonschema2pojo). Rust's generator,
+//!    typify, is linked into this crate, so Rust's module is written here (ADR 0124 decision 3).
 //! 3. Render each set's open vocabularies next to its generated types.
 //!
 //! `bindings stage` does step 1 alone. CI runs `generate` and then fails on any diff under the
@@ -30,18 +31,20 @@ use std::process::{Command, ExitCode};
 pub const MANIFEST: &str = "sdks/bindings.json";
 const STAGING: &str = "target/bindings";
 
-const USAGE: &str = "usage: bindings [--spec <dir>] generate [--only typescript|jvm [--sdk <dir>]]\n       bindings [--spec <dir>] stage";
+const USAGE: &str = "usage: bindings [--spec <dir>] generate [--only typescript|jvm|rust [--sdk <dir>]]\n       bindings [--spec <dir>] stage";
 
 use crate::{
-  Manifest, NamedSchema, Vocabulary, normalise, prepare_for_jvm, prepare_for_typescript,
-  render_java_vocabularies, render_typescript_vocabularies, vocabularies,
+  Manifest, NamedSchema, Vocabulary, normalise, prepare_for_jvm, prepare_for_rust, prepare_for_typescript,
+  render_java_vocabularies, render_rust, render_typescript_vocabularies, vocabularies,
 };
 /// Where each SDK keeps its generated bindings, relative to the SDK.
 const TYPESCRIPT_OUT: &str = "src/generated";
 const JVM_OUT: &str = "bindings/src/main/java";
+const RUST_OUT: &str = "src/generated";
 
 struct Staged {
   set: crate::SchemaSet,
+  schemas: Vec<NamedSchema>,
   vocabularies: Vec<Vocabulary>,
 }
 
@@ -101,10 +104,12 @@ fn stage(root: &Path) -> Result<Vec<Staged>, String> {
     let shared = staging.join("schemas").join(&set.name);
     let typescript = staging.join("typescript").join(&set.name);
     let jvm = staging.join("jvm").join(&set.name);
+    let rust = staging.join("rust").join(&set.name);
     for schema in &schemas {
       write_schema(&shared, schema)?;
       write_schema(&typescript, &prepare_for_typescript(schema))?;
       write_schema(&jvm, &prepare_for_jvm(schema, &set.jvm))?;
+      write_schema(&rust, &prepare_for_rust(schema))?;
     }
     described.push(json!({
       "name": set.name,
@@ -112,8 +117,13 @@ fn stage(root: &Path) -> Result<Vec<Staged>, String> {
       "types": schemas.iter().map(|s| &s.name).collect::<Vec<_>>(),
       "typescript": set.typescript,
       "jvm": set.jvm,
+      "rust": set.rust,
     }));
-    staged.push(Staged { set, vocabularies });
+    staged.push(Staged {
+      set,
+      schemas,
+      vocabularies,
+    });
   }
   write(
     &staging.join("sets.json"),
@@ -208,6 +218,24 @@ fn generate_jvm(spec: &Path, sdk: &Path, staged: &[Staged]) -> Result<(), String
   add_java_headers(&out)
 }
 
+fn generate_rust(sdk: &Path, staged: &[Staged]) -> Result<(), String> {
+  let out = sdk.join(RUST_OUT);
+  reset(&out)?;
+  let mut index = String::new();
+  for line in crate::GENERATED_HEADER.lines() {
+    index.push_str(&format!("//! {line}\n"));
+  }
+  index.push('\n');
+  for s in staged {
+    let module = &s.set.rust;
+    let source = render_rust(&s.schemas, &s.vocabularies).map_err(|err| format!("{}: {err}", s.set.name))?;
+    write(&out.join(format!("{module}.rs")), &source)?;
+    // prettyplease writes them, so rustfmt must not rewrite them.
+    index.push_str(&format!("#[rustfmt::skip]\npub mod {module};\n"));
+  }
+  write(&out.join("mod.rs"), &index)
+}
+
 /// Runs the command on its arguments (the program name excluded).
 pub fn run(arguments: &[String]) -> ExitCode {
   match parse(arguments).and_then(|command| command.execute()) {
@@ -223,6 +251,7 @@ pub fn run(arguments: &[String]) -> ExitCode {
 enum Language {
   TypeScript,
   Jvm,
+  Rust,
 }
 
 #[derive(Debug, PartialEq)]
@@ -256,7 +285,12 @@ fn parse(arguments: &[String]) -> Result<Invocation, String> {
         invocation.only = Some(match value("--only")?.as_str() {
           "typescript" => Language::TypeScript,
           "jvm" => Language::Jvm,
-          other => return Err(format!("--only takes typescript or jvm, not '{other}'\n{USAGE}")),
+          "rust" => Language::Rust,
+          other => {
+            return Err(format!(
+              "--only takes typescript, jvm or rust, not '{other}'\n{USAGE}"
+            ));
+          }
         })
       }
       "generate" | "stage" if command.is_none() => command = Some(argument.clone()),
@@ -286,11 +320,15 @@ impl Invocation {
       Some(sdk) => absolute(sdk),
       None => Ok(spec.join("sdks").join(language)),
     };
-    if self.only != Some(Language::Jvm) {
+    let wanted = |language: Language| self.only.is_none() || self.only == Some(language);
+    if wanted(Language::TypeScript) {
       generate_typescript(&spec, &sdk("typescript")?, &staged)?;
     }
-    if self.only != Some(Language::TypeScript) {
+    if wanted(Language::Jvm) {
       generate_jvm(&spec, &sdk("jvm")?, &staged)?;
+    }
+    if wanted(Language::Rust) {
+      generate_rust(&sdk("rust")?, &staged)?;
     }
     Ok(())
   }

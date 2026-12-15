@@ -3749,6 +3749,57 @@ content component exists written by someone outside the core team.
   language's existing repository the way S2.9 did (ADR 0027). The regeneration trial (task 6.5) showed
   agents can carry a specification change into several SDKs under the suite's judgement. That is what
   makes this stage affordable for a small team, but it does not replace the suite.
+  - **S6.1a Rust** — **L**, started 2026-12-15
+    ([ADR 0124](decisions/0124-incubate-a-rust-sdk-that-spawns-the-engine-with-bindings-typify-generates.md)).
+    Today's Rust users have pact-reference's `pact_consumer` and `pact_verifier`. The SDK spawns
+    `janus-engine` like the other two, and incubates in `sdks/rust/`, a workspace of its own, until it
+    graduates into pact-reference.
+    *Exit:* stage 6's for an SDK. Conformance passes on both sides, and `pact_consumer`'s and
+    `pact_verifier`'s own example tests run on the facade.
+    - **S6.1a1 Generated bindings** — **S**. `tools/bindings` renders Rust through `typify` as a
+      library, with `prepare_for_rust` and an ordered map (ADR 0124 decision 3). `sdks/bindings.json`
+      gives each set a `rust` module, and CI regenerates all three languages and fails on a diff.
+      *Exit:* `cargo run -p pact_janus_bindings -- generate --only rust` writes `sdks/rust/src/generated/`,
+      the crate builds, and a frame read from the engine round-trips through its generated type.
+      *Done 2026-12-15* (ADR 0124):
+      - `prepare_for_rust` drops `if`/`then`/`else`, on which typify panics (14 in `Shape`, 3 in `Frame`),
+        and `pattern`, `format` and `default`, which would have brought in `regress` and `chrono` and
+        filled in absent members. A panic in typify is the set's error, not the pipeline's.
+      - Not foreseen: typify drops members a schema does not name, and `RecordedSelection` leaves its
+        variants' `origin` to design 2.3's schema, so a contract lost it on a round trip. Every object that
+        names its members and is not closed gets `additionalProperties: {}`, which typify keeps as a
+        flattened `extra` map (decision 4).
+      - `sdks/rust/tests/bindings.rs` reads every frame in the engine protocol's worked examples through its
+        envelope type, the `engine/hello` bodies through `Hello` and `HelloResult`, and every contract in
+        `corpora/contracts/` through `Contract`, and writes each back unchanged. CI's `sdk-tooling` job
+        runs it, with clippy, on all three systems. The TypeScript and JVM bindings did not change.
+    - **S6.1a2 The consumer side** — **M**. The embedding (the engine resolved and its digest checked,
+      decision 1), the idiomatic layer written from `behavioural-spec.json` (`Janus`, interactions and
+      messages, shapes, `execute` and `execute_async`, `finalise`), `STYLE.md`, `thinness.json` with
+      budgets, and a conformance driver writing `target/conformance/rust.json`.
+      *Exit:* every case that is not a facade's, a framework's or the provider side's passes in Rust.
+    - **S6.1a3 The provider side** — **M**. A `Verifier`, with state handlers and request filters as
+      loopback `http` hooks (ADR 0055), message producers as `produce-message` hooks (ADR 0056), and a
+      `ShapeRecorder` (ADR 0086). It decides how an async state handler runs on the SDK's loopback
+      thread.
+      *Exit:* the `provider` and `live` cases pass in Rust.
+    - **S6.1a4 Test-framework integration** — **S**. libtest has no tests registered at run time, so
+      a variant runs inside the test that called `execute`, as under Jest from CommonJS. `framework`
+      cases for `#[test]` and `#[tokio::test]`, each in a scratch crate run by `cargo test` (ADR 0078).
+      *Exit:* the consumer suite, the suite whose contract is withheld, and the provider test pass in both.
+    - **S6.1a5 Releasing it** — **S**. A `rust-sdk` knope package, tagged `rust-sdk/v<version>`
+      (ADR 0060). It decides between files on a GitHub release and crates.io, whose trusted publishing
+      needs no credential that outlives a run (ADR 0028 decision 8).
+      *Exit:* a crate outside the repository depends on a released version and runs a consumer test
+      against the pinned engine.
+    - **S6.1a6 The compatibility facade** — **L**. `pact_consumer`'s `PactBuilder`, its patterns
+      (`like!`, `each_like!`, `term!`, …) and its mock server API, ported as ADR 0070 ported pact-jvm's,
+      submitting what they build as `add-pact-interaction` calls. Then `pact_verifier`'s provider API
+      over the `Verifier`. Each primitive's verdict is a row in the migration notes, and every `kept`
+      row is a `facade` case (ADR 0076), under a `pact-rust` facade in `conformance/facades.json`.
+      *Exit:* S6.1a's.
+    - **S6.1a7 A linked embedding** — **M**, only if users ask: the kernel linked in-process behind
+      decision 1's trait, as a cargo feature. Its tripwire is ADR 0124's.
 - **S6.2 Message brokers for consumer-side message interactions**, as components: delivering an
   emissive interaction's message through a real broker rather than to the test. The contract form,
   `upgrade` and verification of a contract's messages moved to S2.12; the provider side landed in

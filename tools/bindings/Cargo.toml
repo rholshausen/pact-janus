@@ -18,6 +18,12 @@ serde = { version = "1", features = ["derive"] }
 # on would depend on what else was built alongside it, and the release builds janus-sdk-gates with
 # the CLI — its bindings would differ from the ones `cargo run -p pact_janus_bindings` checked in.
 serde_json = { version = "1", features = ["preserve_order"] }
+# The Rust SDK's generator, linked rather than run (ADR 0124 decision 3). `schemars` is the schema model
+# typify reads, at the version it reads; `syn` and `prettyplease` format what it writes.
+typify = { version = "0.11", default-features = false }
+schemars = "0.8.22"
+syn = { version = "2", features = ["full"] }
+prettyplease = "0.2"
 
 [dev-dependencies]
 expectest = "0.12"

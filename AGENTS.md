@@ -453,6 +453,10 @@ Three sources are the source of truth and take precedence over this file when th
 > and the engine gives every later content call for that interaction's slots, so a verifier reads a
 > provider's octets with the consumer's descriptors and needs no `.proto`. `janus derive <file.proto>
 > --provider <p> --message <m>...` writes a message producer's shape from the component's own mapping.
+> Stage 6 has started. S6.1a (ADR 0124) is the Rust SDK, `sdks/rust/`: it spawns `janus-engine` as
+> the other two do, and graduates into pact-reference. S6.1a1: `tools/bindings` generates its bindings
+> with typify, linked, after `prepare_for_rust` drops what typify cannot read (`if`/`then`/`else`) and
+> validation the SDK does not do; a generated type keeps the members it does not name in `extra`.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -489,6 +493,9 @@ sdks/jvm/        JVM SDK prototype (DSL + JUnit 5 integration); the Gradle `bind
                  holds its protocol bindings (task 6.1), and `facade` pact-jvm's consumer DSL
                  (S2.5b, ADR 0070); plugin-tests/, in no release, its plugin DSL against the real
                  plugins (S5.2f4, ADR 0118); release-check/ as for TypeScript
+sdks/rust/       Rust SDK (S6.1a, ADR 0124): a Cargo workspace of its own, depending on nothing in
+                 ours; src/generated/ holds its protocol bindings, which tools/bindings writes
+                 through typify, linked, and prettyplease
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)
@@ -600,6 +607,8 @@ npm run lint         # ESLint
 `JANUS_ENGINE` already names the executable. The SDK's DSL is the canonical behavioural specification,
 `Documentation/specs/sdk-specification/behavioural-spec.json` — change it there first; `STYLE.md`
 records how the TypeScript spelling expresses it.
+
+Rust (from `sdks/rust/`, its own workspace): `cargo test`, `cargo clippy --all-targets`, `cargo fmt`.
 
 JVM (from `sdks/jvm/`, JDK 17): `./gradlew build test`. `./gradlew :plugin-tests:check` also runs the facade
 against the real plugins, when `JANUS_PLUGIN_BRIDGE`, `PACT_PLUGIN_DIR` and `JANUS_AREA_CALCULATOR` are
@@ -746,14 +755,14 @@ CI runs the suites through `.github/scripts/without-rust.sh <command>`, which le
 holding `cargo`, `rustc` or `rustup` off `PATH` and checks they no longer run; run a suite through it
 locally to see what still reaches for Rust.
 
-Generated protocol bindings (plan task 6.1) — both SDKs' typed views of the spec schemas
+Generated protocol bindings (plan task 6.1) — the SDKs' typed views of the spec schemas
 `sdks/bindings.json` names, checked in and **never hand-edited**. Regenerate after any change to
 those schemas (needs Node, with `npm ci` done in `sdks/typescript/`, and JDK 17); CI regenerates
 and fails on any diff:
 
 ```bash
-cargo run -p pact_janus_bindings -- generate                    # both SDKs
-cargo run -p pact_janus_bindings -- generate --only typescript  # or --only jvm
+cargo run -p pact_janus_bindings -- generate                    # every SDK
+cargo run -p pact_janus_bindings -- generate --only typescript  # or --only jvm, or --only rust
 janus-sdk-gates bindings --spec <unpacked janus-spec> generate --only jvm --sdk .   # one SDK, from a release
 ```
 

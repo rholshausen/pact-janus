@@ -17,7 +17,7 @@ use std::process::ExitCode;
 const USAGE: &str = "usage: janus-sdk-gates <conformance | thinness | bindings | version> [arguments...]
   conformance [--spec <dir>] [lint | check <report.json>...]
   thinness [check] [<thinness.json or SDK directory>...]
-  bindings [--spec <dir>] generate [--only typescript|jvm [--sdk <dir>]]";
+  bindings [--spec <dir>] generate [--only typescript|jvm|rust [--sdk <dir>]]";
 
 fn main() -> ExitCode {
   let arguments: Vec<String> = std::env::args().skip(1).collect();

@@ -5,31 +5,36 @@
       "name": "protocol",
       "schemas": "Documentation/specs/engine-protocol/schemas/v1",
       "typescript": "protocol",
-      "jvm": "io.pact.janus.bindings.protocol.v1"
+      "jvm": "io.pact.janus.bindings.protocol.v1",
+      "rust": "protocol"
     },
     {
       "name": "shape",
       "schemas": "Documentation/specs/shape-language/schemas/v1",
       "typescript": "shape",
-      "jvm": "io.pact.janus.bindings.shape.v1"
+      "jvm": "io.pact.janus.bindings.shape.v1",
+      "rust": "shape"
     },
     {
       "name": "variant",
       "schemas": "Documentation/specs/variant-semantics/schemas/v1",
       "typescript": "variant",
-      "jvm": "io.pact.janus.bindings.variant.v1"
+      "jvm": "io.pact.janus.bindings.variant.v1",
+      "rust": "variant"
     },
     {
       "name": "contract",
       "schemas": "Documentation/specs/contract-file/schemas/v1",
       "typescript": "contract",
-      "jvm": "io.pact.janus.bindings.contract.v1"
+      "jvm": "io.pact.janus.bindings.contract.v1",
+      "rust": "contract"
     },
     {
       "name": "hooks",
       "schemas": "Documentation/specs/lifecycle-hooks/schemas/v1",
       "typescript": "hooks",
-      "jvm": "io.pact.janus.bindings.hooks.v1"
+      "jvm": "io.pact.janus.bindings.hooks.v1",
+      "rust": "hooks"
     }
   ]
 }
