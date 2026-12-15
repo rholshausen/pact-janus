@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797315586889,
+  "lastUpdate": 1797315589097,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -83604,6 +83604,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 96,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "b3a1afeb224af6ef21b5c3ebf8ff897dcdcd83ee",
+          "message": "feat: S6.1a2, the Rust SDK's consumer side, conformant but for the provider side's cases (ADR 0125)\n\nThe Rust SDK spawns janus-engine, resolved from JANUS_ENGINE or the pinned\nrelease with its digest checked, and has `Janus`, interactions, messages,\nshapes, `execute`, `execute_async` and `finalise`, written from the\nbehavioural specification. STYLE.md says how each primitive is spelled.\nIts conformance driver runs 79 cases, and the checker compares its live\ncontracts byte for byte with the other SDKs'.\n\nA conformance report may name, as `sdk.not-implemented`, the primitives\nits SDK does not implement, and `check` does not hold it to their cases;\nthe Rust report names the provider side's nine until S6.1a3. Refusals\nRust's types can make are compile errors, so a Rust subject's tests are\ncompiled one by one, and one that does not compile fails with what the\ncompiler said.\n\ntools/engine-pin writes sdks/rust/src/engine/pin.rs, which release.yml\ncarries. CI checks rust.json from sdk-tooling in the conformant job.\n\nThinness budgets for the Rust SDK are set for the first time, at 2000\nidiomatic and 560 embedding code lines (1912 and 543 used), above\nTypeScript's 1400 and 400: optional roles are second functions in Rust,\nthe `template!` macro is the document literal, and the embedding fetches\nand checks the pinned release itself.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T17:13:45+11:00",
+          "tree_id": "0005f6f068be74e48ca7be741daa3a3a7f57419d",
+          "url": "https://github.com/rholshausen/pact-janus/commit/b3a1afeb224af6ef21b5c3ebf8ff897dcdcd83ee"
+        },
+        "date": 1797315588568,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 53235,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 49482,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 74,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 53.4,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 183.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 130.8,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
