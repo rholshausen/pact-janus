@@ -57,6 +57,7 @@ cargo run -p pact_janus_conformance -- lint   # the same checks, with a coverage
 
 cd sdks/typescript && npm test                # writes target/conformance/typescript.json
 cd sdks/jvm && ./gradlew test                 # writes target/conformance/jvm.json
+cd sdks/rust && cargo test                    # writes target/conformance/rust.json
 
 cargo run -p pact_janus_conformance -- check target/conformance/*.json
 ```
@@ -66,8 +67,9 @@ this corpus does not have. CI runs all of it.
 
 The drivers are deliberately small and live with each SDK's tests, not in its published surface:
 [`sdks/typescript/test/conformance/`](../sdks/typescript/test/conformance) and
-[`sdks/jvm/sdk/src/test/java/io/pact/janus/sdk/conformance/`](../sdks/jvm/sdk/src/test/java/io/pact/janus/sdk/conformance).
-A driver knows only how its language *spells* a primitive — `each-like` is `eachLike` in TypeScript
+[`sdks/jvm/sdk/src/test/java/io/pact/janus/sdk/conformance/`](../sdks/jvm/sdk/src/test/java/io/pact/janus/sdk/conformance)
+and [`sdks/rust/tests/conformance/`](../sdks/rust/tests/conformance). The Rust driver runs a live case
+against `JANUS_ENGINE`, or builds this tree's `janus-engine` when it is not set. A driver knows only how its language *spells* a primitive — `each-like` is `eachLike` in TypeScript
 and `Shapes.eachLike` on the JVM. It never decides what a primitive means; that is what the case is
 for, and a driver that "helps" a case pass has broken the one property the suite has.
 
@@ -158,6 +160,14 @@ flags. A case for one names a **subject**, a test written in that language, in a
 - A **JVM** subject is a JUnit Jupiter test class in the default package, its file named after it. The
   driver compiles it against the test class path and runs it through the JUnit Platform, with
   `pact.rootDir` naming the run's contract directory, where pact-jvm's users name theirs.
+- A **Rust** subject is a test file whose `#[test]` functions are its tests, each named as the case
+  names it in snake case (`patternWithFlags` is `pattern_with_flags`). The driver writes each test, with
+  every item of the file that is not a test, as a test target of its own in a crate that depends on the
+  SDK by path and on `regex`, `serde_json`, `tracing-subscriber` and `ureq`, builds them all with the
+  SDK's lockfile, and runs each that compiled in a process of its own, with `JANUS_ENGINE` set and no
+  `RUST_LOG`. A test that does not compile failed, and what the compiler said is its message: in Rust a
+  refusal can be a type error, which a case expects as it expects any failure (ADR 0125). A case that
+  expects `engine-log` reads the test's standard output and error together.
 
 A subject is written as a user of the thing under test writes a test, from the row or the sentence it
 covers. A subject that does what no user would, so that its case passes, is the driver that helps of
@@ -282,6 +292,13 @@ each facade `facades.json` gives its `sdk.language` (ADR 0076 decision 2), and e
 a subject for a framework `frameworks.json` gives that language (ADR 0078 decision 5). A report that
 leaves one out, or runs another language's case, fails. A framework case whose subjects wrote a contract
 carries its digest too, so two languages' integrations are held to one file.
+
+An SDK that does not implement every primitive yet says which in `sdk.not-implemented`, by the ids
+`behavioural-spec.json` gives them, and is not held to a case that covers one (ADR 0125): ADR 0017 calls
+an SDK conformant when every primitive it implements passes every case naming it. `check` prints how
+many cases each report left out that way and for which primitives, and refuses a name that is not a
+primitive. It is how an SDK is built a side at a time; the Rust SDK names the provider side's until
+S6.1a3.
 
 ## 6. Expected content, and how it was captured
 

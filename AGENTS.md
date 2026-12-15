@@ -457,6 +457,10 @@ Three sources are the source of truth and take precedence over this file when th
 > the other two do, and graduates into pact-reference. S6.1a1: `tools/bindings` generates its bindings
 > with typify, linked, after `prepare_for_rust` drops what typify cannot read (`if`/`then`/`else`) and
 > validation the SDK does not do; a generated type keeps the members it does not name in `extra`.
+> S6.1a2 (ADR 0125): the Rust SDK's consumer side passes every conformance case but the provider side's,
+> which its report names as `sdk.not-implemented` (`check` is not held to their cases). A refusal Rust's
+> types can make is a compile error, so a Rust subject's tests are compiled one by one; `STYLE.md` says
+> how each primitive is spelled.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -495,7 +499,8 @@ sdks/jvm/        JVM SDK prototype (DSL + JUnit 5 integration); the Gradle `bind
                  plugins (S5.2f4, ADR 0118); release-check/ as for TypeScript
 sdks/rust/       Rust SDK (S6.1a, ADR 0124): a Cargo workspace of its own, depending on nothing in
                  ours; src/generated/ holds its protocol bindings, which tools/bindings writes
-                 through typify, linked, and prettyplease
+                 through typify, linked, and prettyplease; src/engine/pin.rs its copy of the engine
+                 pin, which tools/engine-pin writes; tests/conformance/ its conformance driver
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)
@@ -609,14 +614,16 @@ npm run lint         # ESLint
 records how the TypeScript spelling expresses it.
 
 Rust (from `sdks/rust/`, its own workspace): `cargo test`, `cargo clippy --all-targets`, `cargo fmt`.
+`cargo test` runs the conformance suite against `JANUS_ENGINE`, or builds this tree's `janus-engine` when
+it is not set, and builds each Rust subject's tests in `target/conformance-subjects` (ADR 0125).
 
 JVM (from `sdks/jvm/`, JDK 17): `./gradlew build test`. `./gradlew :plugin-tests:check` also runs the facade
 against the real plugins, when `JANUS_PLUGIN_BRIDGE`, `PACT_PLUGIN_DIR` and `JANUS_AREA_CALCULATOR` are
 set. Otherwise it is skipped, unless `JANUS_PLUGINS_REQUIRED` is set, which makes it fail. The pacts in its
 `src/test/resources/pact-jvm` are what pact-jvm wrote running the same tests with the imports changed back.
 
-The SDK conformance suite (plan task 6.4, ADR 0017) is one corpus under `conformance/` that **both**
-SDKs run as part of the test commands above, each writing a report to `target/conformance/`. The
+The SDK conformance suite (plan task 6.4, ADR 0017) is one corpus under `conformance/` that **every**
+SDK runs as part of the test commands above, each writing a report to `target/conformance/`. The
 corpus is checked in; the reports are build artifacts:
 
 ```bash

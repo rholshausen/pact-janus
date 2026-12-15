@@ -76,6 +76,20 @@ impl Pin {
     .expect("a pin is plain JSON");
     format!("{TYPESCRIPT_HEADER}\nexport const PIN: EnginePin = {body};\n")
   }
+
+  /// The Rust SDK's copy, `sdks/rust/src/engine/pin.rs` (ADR 0124 decision 1): the same pin as a
+  /// constant, since a crate cannot read a file outside itself once it is published.
+  pub fn render_rust(&self) -> String {
+    let mut text = format!(
+      "{RUST_HEADER}\npub const PIN: EnginePin = EnginePin {{\n  repository: {:?},\n  version: {:?},\n  sha256: &[\n",
+      self.repository, self.version
+    );
+    for (asset, digest) in &self.sha256 {
+      text.push_str(&format!("    ({asset:?}, {digest:?}),\n"));
+    }
+    text.push_str("  ],\n};\n");
+    text
+  }
 }
 
 /// What the TypeScript SDK's copy of the pin says about itself, and what it imports.
@@ -85,6 +99,15 @@ const TYPESCRIPT_HEADER: &str =
 // `cargo run -p pact_janus_engine_pin -- <version>`; never edited by hand.
 
 import type { EnginePin } from \"./release.js\";
+";
+
+/// What the Rust SDK's copy of the pin says about itself, and what it uses.
+const RUST_HEADER: &str =
+  "//! The janus-engine this SDK runs when it is not told which (ADR 0124 decision 1; ADR 0029 decision 3,
+//! ADR 0060 decision 6): sdks/engine-release.json, repeated as a constant. Written with it by
+//! `cargo run -p pact_janus_engine_pin -- <version>`; never edited by hand.
+
+use super::release::EnginePin;
 ";
 
 /// A version as a tag spells it or not: `0.1.0` and `v0.1.0` are both `0.1.0`.
@@ -185,6 +208,16 @@ mod tests {
       pin.render_typescript(),
       include_str!("../../../sdks/typescript/src/engine/pin.ts"),
       "sdks/typescript/src/engine/pin.ts is not as engine-pin writes it from sdks/engine-release.json"
+    );
+  }
+
+  #[test]
+  fn the_rust_sdks_copy_is_the_checked_in_pin() {
+    let pin: Pin = serde_json::from_str(include_str!("../../../sdks/engine-release.json")).unwrap();
+    pretty_assertions::assert_eq!(
+      pin.render_rust(),
+      include_str!("../../../sdks/rust/src/engine/pin.rs"),
+      "sdks/rust/src/engine/pin.rs is not as engine-pin writes it from sdks/engine-release.json"
     );
   }
 

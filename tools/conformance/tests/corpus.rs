@@ -175,6 +175,83 @@ fn a_report_runs_its_own_languages_facade_cases_and_no_others() {
   let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// ADR 0125: a report that names primitives its SDK does not implement is not held to the cases that
+/// cover them, and is held to every other; a name that is no primitive is refused.
+#[test]
+fn a_report_is_not_held_to_the_cases_of_primitives_it_does_not_implement() {
+  let root = repo_root();
+  let suite = root.join("conformance");
+  let cases = pact_janus_conformance::load_cases(&suite).expect("cases");
+  let dir = std::env::temp_dir().join(format!("janus-conformance-unimplemented-{}", std::process::id()));
+  std::fs::create_dir_all(&dir).unwrap();
+  let report = |not_implemented: &[&str], ids: &[&str]| {
+    let entries: Vec<serde_json::Value> = ids
+      .iter()
+      .map(|id| serde_json::json!({ "id": id, "status": "passed", "covers": [] }))
+      .collect();
+    let path = dir.join("rust.json");
+    let document = serde_json::json!({
+      "$format": "janus-conformance-report/1",
+      "sdk": { "name": "pact-janus-rust", "language": "rust", "not-implemented": not_implemented },
+      "cases": entries,
+    });
+    std::fs::write(&path, serde_json::to_vec(&document).unwrap()).unwrap();
+    path
+  };
+  let every_sdks = |case: &&pact_janus_conformance::Case| languages_of(&suite, case).is_none();
+  let consumer: Vec<&str> = cases
+    .iter()
+    .filter(every_sdks)
+    .filter(|case| !case.covers.iter().any(|id| id.starts_with("verification.")))
+    .map(|case| case.id.as_str())
+    .collect();
+  let provider = [
+    "verifier",
+    "state-handler",
+    "request-filter",
+    "message-producer",
+    "verify",
+    "shape-recorder",
+    "observe",
+    "observe-message",
+    "finish-recording",
+  ];
+
+  let checked = pact_janus_conformance::check(&suite, &[report(&provider, &consumer)]);
+  assert!(checked.ok(), "{:?}", checked.problems);
+  assert!(
+    checked
+      .summary
+      .iter()
+      .any(|note| note.contains("cases not run: they cover") && note.contains("verifier")),
+    "{:?}",
+    checked.summary
+  );
+
+  let checked = pact_janus_conformance::check(&suite, &[report(&provider[1..], &consumer)]);
+  assert!(
+    !checked.ok(),
+    "a primitive it implements has cases it did not run"
+  );
+  assert!(
+    checked
+      .problems
+      .iter()
+      .all(|p| p.contains("did not run 'provider/")),
+    "{:?}",
+    checked.problems
+  );
+
+  let checked = pact_janus_conformance::check(&suite, &[report(&["verifyy"], &consumer)]);
+  assert_eq!(checked.problems.len(), 1, "{:?}", checked.problems);
+  assert!(
+    checked.problems[0].contains("'verifyy', which is not a primitive"),
+    "{}",
+    checked.problems[0]
+  );
+  let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// ADR 0078 decision 5: a framework case is run by every SDK it has a subject for, and by no other.
 /// A case for both languages is in both reports; one for a single framework is in its language's alone.
 #[test]

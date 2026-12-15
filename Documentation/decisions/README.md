@@ -141,6 +141,7 @@ superseding ADR instead.
 | [0122](0122-a-built-in-component-answers-component-hello-and-an-embedding-registers-it-by-its-handshake.md) | A built-in component answers `component/hello`, and an embedding registers it by its handshake | accepted |
 | [0123](0123-a-protobuf-body-is-read-by-a-declared-component-with-the-descriptors-the-consumers-contract-records.md) | A protobuf body is read by a declared component, with the descriptors the consumer's contract records | accepted |
 | [0124](0124-incubate-a-rust-sdk-that-spawns-the-engine-with-bindings-typify-generates.md) | Incubate a Rust SDK that spawns the engine, with bindings typify generates | accepted |
+| [0125](0125-a-conformance-report-names-the-primitives-its-sdk-does-not-implement-and-a-rust-subjects-tests-compile-one-by-one.md) | A conformance report names the primitives its SDK does not implement, and a Rust subject's tests compile one by one | accepted |
 
 ## Decision backlog
 

@@ -20,6 +20,22 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 indexmap = { version = "2", features = ["serde"] }
 json-serde = "1"
+# The idiomatic layer: an engine's logs and the SDK's own go to `tracing`, the pinned engine is fetched
+# with `ureq` and checked with `sha2`, and a message's octets arrive as base64.
+tracing = "0.1"
+# `ring`, not aws-lc: no C toolchain beyond what Rust needs, on any system.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+sha2 = "0.10"
+base64 = "0.22"
+
+[dev-dependencies]
+# The conformance driver's (tests/conformance/): a subject's logging, the pattern type a subject passes
+# where the SDK refuses it, and reading a subject to compile its tests one by one.
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+regex = "1"
+syn = { version = "2", features = ["full"] }
+prettyplease = "0.2"
 
 [lints.rust]
 unsafe_code = "deny"

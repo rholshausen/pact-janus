@@ -39,6 +39,7 @@ on:
       - tools/engine-pin/**
       - sdks/engine-release.json
       - sdks/typescript/src/engine/pin.ts
+      - sdks/rust/src/engine/pin.rs
       - .github/scripts/without-rust.sh
       # What S0.11 ships, and the SDK side of the gates that run from it.
       - .github/scripts/janus-spec.sh
@@ -603,8 +604,8 @@ jobs:
           else
             pinned="$(jq -r .version sdks/engine-release.json)"
             cargo run --locked --package pact_janus_engine_pin -- "$pinned"
-            if ! git diff --exit-code -- sdks/engine-release.json sdks/typescript/src/engine/pin.ts; then
-              echo "::error::engine-pin does not reproduce sdks/engine-release.json and the TypeScript SDK's copy from release $pinned."
+            if ! git diff --exit-code -- sdks/engine-release.json sdks/typescript/src/engine/pin.ts sdks/rust/src/engine/pin.rs; then
+              echo "::error::engine-pin does not reproduce sdks/engine-release.json and the TypeScript and Rust SDKs' copies from release $pinned."
               exit 1
             fi
           fi
@@ -620,6 +621,7 @@ jobs:
           path: |
             sdks/engine-release.json
             sdks/typescript/src/engine/pin.ts
+            sdks/rust/src/engine/pin.rs
             third-party/janus-csv/target/wasm32-wasip2/release/janus_csv.wasm
           if-no-files-found: error
 
@@ -692,6 +694,8 @@ jobs:
           pinned="$(jq -r .version sdks/engine-release.json)"
           cp "$RUNNER_TEMP/pin/sdks/engine-release.json" sdks/engine-release.json
           cp "$RUNNER_TEMP/pin/sdks/typescript/src/engine/pin.ts" sdks/typescript/src/engine/pin.ts
+          # The Rust SDK's copy (S6.1a2). It is not released from here yet, so it has no changelog.
+          cp "$RUNNER_TEMP/pin/sdks/rust/src/engine/pin.rs" sdks/rust/src/engine/pin.rs
           # Each SDK's next release runs the new engine (ADR 0060 decision 5). An SDK whose release is
           # waiting for this pin — its version has no tag, because the release pull request that
           # released this engine released it too (release-sdks.yml) — is released by merging this,
@@ -730,7 +734,7 @@ jobs:
             } > ".changeset/janus_engine_${VERSION//[^0-9A-Za-z]/_}.md"
             git add .changeset
           fi
-          git add sdks/engine-release.json sdks/typescript/src/engine/pin.ts
+          git add sdks/engine-release.json sdks/typescript/src/engine/pin.ts sdks/rust/src/engine/pin.rs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: the SDKs pin janus-engine $VERSION"

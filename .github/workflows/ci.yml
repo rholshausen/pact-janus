@@ -503,10 +503,12 @@ jobs:
           if-no-files-found: error
 
   conformant:
-    # Plan task 6.4, ADR 0017: conformance is that both SDKs accounted for every case in the corpus,
+    # Plan task 6.4, ADR 0017: conformance is that every SDK accounted for every case in the corpus,
     # and passed it — the claim a build makes, rather than one a maintainer asserts. Decided for
-    # each operating system's pair of reports, each made against the engine built on that system.
-    needs: sdks
+    # each operating system's reports, each made against the engine built on that system: the
+    # TypeScript and JVM SDKs' from the sdks job, and the Rust SDK's from sdk-tooling, which names the
+    # provider side's primitives it does not implement yet (S6.1a2, ADR 0125).
+    needs: [sdks, sdk-tooling]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -524,7 +526,7 @@ jobs:
           failed=0
           for os in Linux macOS Windows; do
             echo "== $os"
-            cargo run --package pact_janus_conformance -- check "reports/conformance-$os/typescript.json" "reports/conformance-$os/jvm.json" || failed=1
+            cargo run --package pact_janus_conformance -- check "reports/conformance-$os/typescript.json" "reports/conformance-$os/jvm.json" "reports/conformance-rust-$os/rust.json" || failed=1
           done
           exit $failed
 
@@ -548,6 +550,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
+          workspaces: |
+            .
+            sdks/rust
       - name: Build prerequisites (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libclang-dev
@@ -589,19 +594,28 @@ jobs:
             echo "::error::Generated bindings differ from the schemas. Run 'cargo run -p pact_janus_bindings -- generate' and commit the result."
             exit 1
           fi
+      # The engine the Rust SDK's suite and the protocol client drive, this tree's. The protocol
+      # client's setup asks cargo for it within a test hook's time limit, which a cold build does not fit.
+      - name: Build janus-engine
+        run: |
+          cargo build --package pact_janus_cli --bin janus-engine
+          echo "JANUS_ENGINE=$GITHUB_WORKSPACE/target/debug/janus-engine${{ runner.os == 'Windows' && '.exe' || '' }}" >> "$GITHUB_ENV"
       # Staged plan S6.1a, ADR 0124: the Rust SDK, a workspace of its own. Its bindings read every
-      # example frame and corpus contract and write each back unchanged.
+      # example frame and corpus contract and write each back unchanged, and its suite runs the
+      # conformance corpus (S6.1a2, ADR 0125) against the engine above, writing rust.json.
       - name: Rust SDK
         working-directory: sdks/rust
         run: |
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conformance-rust-${{ runner.os }}
+          path: target/conformance/rust.json
+          if-no-files-found: error
       # Plan task 4.5: the protocol-level client drives janus-engine frame by frame with no SDK in
       # the way — spawn, handshake, a consumer run through the mock, exit on stdin EOF. Spike 1.3
-      # left exactly that open on Windows. Its setup asks cargo for the engine, within a test hook's
-      # time limit, so the engine is built first: a cold build does not fit.
-      - name: Build janus-engine
-        run: cargo build --package pact_janus_cli --bin janus-engine
+      # left exactly that open on Windows.
       - name: Build the CSV component
         working-directory: third-party/janus-csv
         run: cargo build --release --target wasm32-wasip2

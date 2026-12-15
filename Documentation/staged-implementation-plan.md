@@ -3778,6 +3778,23 @@ content component exists written by someone outside the core team.
       messages, shapes, `execute` and `execute_async`, `finalise`), `STYLE.md`, `thinness.json` with
       budgets, and a conformance driver writing `target/conformance/rust.json`.
       *Exit:* every case that is not a facade's, a framework's or the provider side's passes in Rust.
+      *Done 2026-12-15* (ADR 0125): 79 cases pass in Rust, and the checker compares its ten live
+      contracts byte for byte with the TypeScript SDK's.
+      - The core blocks, as libtest expects; `execute` catches a closure's panic, so an `assert!` fails
+        its variant and the rest still run. A closure returns `()` or `Result<(), E: Display>`.
+      - Not foreseen: the checker held every report to every case that is not a facade's or a
+        framework's, so an SDK built a side at a time could not pass it. A report now names the
+        primitives its SDK does not implement (`sdk.not-implemented`), and is not held to their cases;
+        S6.1a3's exit is that the Rust SDK's list is empty.
+      - Refusals the type system can make are compile errors, each a `compile_fail` doctest: `Content`
+        outside a body, a `header_list` outside a header, a float as a header's value, a binding inside
+        a parameter, and a `regex::Regex` as a pattern, whose flags its text does not carry. So a Rust
+        subject's tests are compiled one by one in a scratch crate, and a test that does not compile
+        fails with what the compiler said.
+      - The engine's events go to `tracing` when the test installed a subscriber, under
+        `pact_janus::engine` (ADR 0061). `tools/engine-pin` writes `sdks/rust/src/engine/pin.rs` with
+        the TypeScript copy, and `release.yml` carries it. CI's `conformant` job checks `rust.json`
+        from `sdk-tooling` on every system.
     - **S6.1a3 The provider side** — **M**. A `Verifier`, with state handlers and request filters as
       loopback `http` hooks (ADR 0055), message producers as `produce-message` hooks (ADR 0056), and a
       `ShapeRecorder` (ADR 0086). It decides how an async state handler runs on the SDK's loopback

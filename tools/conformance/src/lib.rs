@@ -17,6 +17,9 @@
 //!   case in the corpus that is the language's to run accounted for, and passed: every case that is
 //!   not a facade's or a framework's, every case of each facade the language ships (ADR 0076
 //!   decision 2), and every framework case with a subject in the language (ADR 0078 decision 5).
+//!   A report may name, as `sdk.not-implemented`, primitives its SDK does not implement yet, and is
+//!   then not held to a case that covers one of them (ADR 0017: conformant is every case of every
+//!   primitive the SDK implements; ADR 0125); the summary says which it left out, and why.
 //!   That is what makes "this SDK is conformant" a
 //!   claim a build makes rather than a maintainer asserts. Across the reports, a live case whose
 //!   contract two SDKs wrote with different bytes fails too: neither SDK writes a contract, so
@@ -614,6 +617,40 @@ fn runs_in(
   })
 }
 
+/// The cases a report is not held to because they cover a primitive in `not_implemented` (ADR 0125),
+/// read from the behavioural specification beside the suite. A name that is no primitive is refused:
+/// a report could otherwise excuse itself from anything by misspelling it.
+fn excused_cases(
+  suite: &Path,
+  cases: &[Case],
+  not_implemented: &BTreeSet<&str>,
+) -> Result<BTreeSet<String>, String> {
+  if not_implemented.is_empty() {
+    return Ok(BTreeSet::new());
+  }
+  let spec = suite.parent().unwrap_or(suite).join(cli::BEHAVIOURAL_SPEC);
+  let primitives = behavioural_ids(&spec)?;
+  let known: BTreeSet<&str> = primitives.values().map(String::as_str).collect();
+  if let Some(unknown) = not_implemented.iter().find(|name| !known.contains(**name)) {
+    return Err(format!(
+      "'not-implemented' names '{unknown}', which is not a primitive of the behavioural specification"
+    ));
+  }
+  Ok(
+    cases
+      .iter()
+      .filter(|case| {
+        case.covers.iter().any(|id| {
+          primitives
+            .get(id)
+            .is_some_and(|p| not_implemented.contains(p.as_str()))
+        })
+      })
+      .map(|case| case.id.clone())
+      .collect(),
+  )
+}
+
 /// An SDK's run report against the corpus: every case accounted for, and passed.
 pub fn check(suite: &Path, reports: &[PathBuf]) -> Report {
   let mut report = Report::default();
@@ -669,12 +706,28 @@ pub fn check(suite: &Path, reports: &[PathBuf]) -> Report {
       .unwrap_or("(unnamed SDK)")
       .to_string();
     let language = document["sdk"]["language"].as_str().unwrap_or_default();
+    // The primitives this SDK does not implement yet (ADR 0125), and the cases they excuse it from.
+    let not_implemented: BTreeSet<&str> = document["sdk"]["not-implemented"]
+      .as_array()
+      .into_iter()
+      .flatten()
+      .filter_map(Value::as_str)
+      .collect();
+    let excused = match excused_cases(suite, &cases, &not_implemented) {
+      Ok(excused) => excused,
+      Err(problem) => {
+        report.problem(format!("{sdk}: {problem}"));
+        continue;
+      }
+    };
     // Every case every SDK runs, every case of each facade this language ships, and every framework
-    // case with a subject for one of this language's frameworks.
+    // case with a subject for one of this language's frameworks; but those that cover a primitive the
+    // SDK does not implement.
     let expected: BTreeSet<&str> = corpus
       .iter()
       .filter(|(_, by)| by.as_ref().is_none_or(|by| by.contains(language)))
       .map(|(id, _)| *id)
+      .filter(|id| !excused.contains(*id))
       .collect();
     if document["$format"].as_str() != Some("janus-conformance-report/1") {
       report.problem(format!(
@@ -726,6 +779,13 @@ pub fn check(suite: &Path, reports: &[PathBuf]) -> Report {
       ));
     }
     report.note(format!("{sdk}: {passed} of {} cases passed", expected.len()));
+    if !not_implemented.is_empty() {
+      report.note(format!(
+        "{sdk}: {} cases not run: they cover {}, which it does not implement",
+        excused.len(),
+        not_implemented.iter().copied().collect::<Vec<_>>().join(", ")
+      ));
+    }
   }
   for (id, written) in &digests {
     let distinct: BTreeSet<&str> = written.iter().map(|(_, digest)| digest.as_str()).collect();
