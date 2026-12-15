@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797377796214,
+  "lastUpdate": 1797377799162,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -84138,6 +84138,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 130.8,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "1b7419e1664b79452abc7829d284e04837ae7953",
+          "message": "feat: S6.1a3, the Rust SDK's provider side, a Verifier and a ShapeRecorder (ADR 0126)\n\nThe Rust SDK verifies a provider with a `Verifier`, whose state handlers,\nrequest filters and message producers are loopback `http` hooks (ADR 0055,\nADR 0056), and records its shape with a `ShapeRecorder` (ADR 0086). Its\nconformance report names no primitive as not implemented, and all 112\ncases it runs pass, the provider and live ones included.\n\nA verification is driven on a thread of its own, and each hook call the\nloopback endpoint receives is handed back to the caller, which runs the\nhandler: `verify_async` on its task, so an async handler is awaited where\nthe test's runtime is and a provider served on that runtime keeps\nanswering; `verify` on the test's thread. Handlers need be neither `Send`\nnor `'static`. `tests/provider.rs` verifies under `#[tokio::test]` with\nthe provider on the test's runtime and a state handler on its timer.\n\n`Verifier::new` takes one `Source` and `MessageObservation::described`\na description, so those refusals are the types'. The endpoint is HTTP/1.1\non `std::net`. The report is printed with `println!`, so the conformance\ndriver reads `provider/report-printed`'s from a run in a process of its\nown. A recorder's default source is the running test, since libtest has\nno hook after a file's tests.\n\nThinness budgets: the idiomatic layer is raised from 2000 to 3100 code\nlines (3059 used), near the JVM SDK's 2902, for the provider side; the\nnew loopback layer is budgeted at 180 (171 used), an endpoint the\nstandard library has no server for.\n\nNo-Changeset: the Rust SDK is not a released package yet (S6.1a5); the\none conformance/ change is a README sentence.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T10:16:34+11:00",
+          "tree_id": "65fefed52ada2578fdb71f9545f84f2ec7e4c421",
+          "url": "https://github.com/rholshausen/pact-janus/commit/1b7419e1664b79452abc7829d284e04837ae7953"
+        },
+        "date": 1797377798593,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 27355,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 20536,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 42.8,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 30,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 100.6,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 69.7,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
