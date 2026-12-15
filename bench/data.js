@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797293210877,
+  "lastUpdate": 1797293214381,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -82536,6 +82536,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 106.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "186f917cfbb9960c2bb1ee908d14e3597054ff3c",
+          "message": "fix: keep the codename out of the protobuf fixture's encoded descriptors\n\nThe weekly rename rehearsal failed the_components_conformance_cases_pass_through_the_wasm_binding:\nthe protobuf component's conformance cases carry a descriptor set as base64, compiled from\norders.proto in the package janus.test. rename.sh renamed the .proto and the message names beside\nthe blob, but cannot reach the package name inside its bytes, so every lookup of\n.<placeholder>.test.Order missed.\n\nThe fixtures' package is now example.test, and the cases' descriptor set is regenerated with the\ncomponent's own descriptors::compile and schema (which reproduce the old blob byte for byte from the\nold package). Checked by renaming a throwaway checkout and running cli --test protobuf in it.\ncodename.md now says the script cannot rename what a fixture encodes.\n\nNo-Changeset: test fixtures, conformance cases and a document only; nothing a release ships changes.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T10:57:21+11:00",
+          "tree_id": "aef6afdfef9fe1963db3d0e365f03c1062680ae3",
+          "url": "https://github.com/rholshausen/pact-janus/commit/186f917cfbb9960c2bb1ee908d14e3597054ff3c"
+        },
+        "date": 1797293213620,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 26848,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 20293,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 43.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 30.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 99.4,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 69,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
