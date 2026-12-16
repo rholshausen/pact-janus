@@ -36,7 +36,8 @@
       "src/exit.rs"
     ],
     "tests": [
-      "tests"
+      "tests",
+      "release-check"
     ]
   },
   "budgets": {

@@ -469,6 +469,10 @@ Three sources are the source of truth and take precedence over this file when th
 > `finalise_at_exit`, which an `atexit` hook finalises after libtest's last test, failing the run (101) on
 > a withheld contract; the crate's only `unsafe` is there (`src/exit.rs`). The framework cases run under
 > `libtest` and `tokio`, each subject in a crate of its own by `cargo test`.
+> S6.1a5 (ADR 0128): the Rust SDK is the `rust-sdk` knope package, released by `release-sdks.yml` on a
+> GitHub release tagged `rust-sdk/v<version>` with its `.crate`, and depended on through the tag
+> (`cargo add --dev pact_janus --git <repository> --tag rust-sdk/v<version>`); never crates.io until it
+> graduates. `sdks/rust/release-check/` depends on it by git, outside the repository, before publishing.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -509,7 +513,8 @@ sdks/rust/       Rust SDK (S6.1a, ADR 0124): a Cargo workspace of its own, depen
                  ours; src/generated/ holds its protocol bindings, which tools/bindings writes
                  through typify, linked, and prettyplease; src/engine/pin.rs its copy of the engine
                  pin, which tools/engine-pin writes; tests/conformance/ its conformance driver, and
-                 tests/provider.rs its provider side under an async runtime (ADR 0126)
+                 tests/provider.rs its provider side under an async runtime (ADR 0126);
+                 release-check/ depends on it by git and uses it, as a release does (ADR 0128)
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)
@@ -700,9 +705,9 @@ cargo run -p pact_janus_doc_links             # every relative link, as an exit 
 ```
 
 Releases (S0.4, ADR 0028 and ADR 0029) are decided by **change files**, never by commit subjects.
-There are three packages (ADR 0060): `engine`, `typescript-sdk` and `jvm-sdk`. A pull request that
-changes what a release ships — the engine's or the CLI's sources or manifests, `Cargo.lock`,
-`corpora/`, `conformance/`; an SDK's sources or manifests; the engine pin, which ships in both SDKs —
+There are four packages (ADR 0060, ADR 0128): `engine`, `typescript-sdk`, `jvm-sdk` and `rust-sdk`. A pull
+request that changes what a release ships — the engine's or the CLI's sources or manifests, `Cargo.lock`,
+`corpora/`, `conformance/`; an SDK's sources or manifests; the engine pin, which ships in every SDK —
 adds a file under `.changeset/` naming each package it ships in, or carries a line
 `No-Changeset: <why>` in its description; CI's `Change file` workflow fails it otherwise:
 
@@ -721,10 +726,12 @@ builds `janus-engine`, `janus`, `janus-sdk-gates` and `janus-plugin-bridge` for 
 alone, checks that each binary is statically linked and runs, verifies a protobuf pact with the release's
 `janus` and bridge (ADR 0112), runs the protobuf component's conformance cases on the file it ships
 (ADR 0123), attests every file, and only then tags `v<version>` and publishes. It rehearses everything but the publishing on any pull request that touches it. An SDK
-whose version (`sdks/typescript/package.json`, `sdks/jvm/gradle.properties`) has no tag is released by
-`release-sdks.yml` the same way (S1.36, ADR 0060): its suite against its pinned engine with no Rust,
-its files (`npm pack`'s tarball; `./gradlew releaseFiles`'s jars, Ivy descriptors and POMs) installed
-by `sdks/<sdk>/release-check` outside the repository on every operating system, then tagged
+whose version (`sdks/typescript/package.json`, `sdks/jvm/gradle.properties`, `sdks/rust/Cargo.toml`) has
+no tag is released by `release-sdks.yml` the same way (S1.36, ADR 0060): its suite against its pinned
+engine with no Rust (but the Rust SDK's), its files (`npm pack`'s tarball; `./gradlew releaseFiles`'s
+jars, Ivy descriptors and POMs; `cargo package`'s `.crate`) installed by `sdks/<sdk>/release-check`
+outside the repository on every operating system (the Rust one depends on the SDK by git at the commit
+to be tagged, as a user depends on it by the tag, ADR 0128), then tagged
 `<package>/v<version>` and published, each SDK on its own (`release-sdk.yml`). An SDK is released
 against the engine the tree is at: when a release pull request also releases the engine, the SDKs
 wait for the pull request that pins it, and merging that releases them. Never push a tag by hand,
@@ -733,15 +740,16 @@ An SDK runs the engine `sdks/engine-release.json` names — a version and a SHA-
 unless `JANUS_ENGINE` names another, fetching it on first use (`JANUS_ENGINE_CACHE`,
 `JANUS_ENGINE_MIRROR`) and refusing a download with any other digest
 (`sdks/typescript/src/engine/release.ts`, whose pin is the generated `pin.ts`; the JVM SDK's
-`EngineRelease`, whose pin the build copies into the jar). Both SDK suites resolve it with
-`JANUS_ENGINE_RELEASE=1` (S0.10), so a contributor needs no Rust toolchain, and build from the tree
-otherwise; `JANUS_ENGINE` overrides both. The pin is never edited by hand: after publishing,
-`release.yml` writes it and the TypeScript copy, runs both suites against the release with no Rust
-toolchain reachable, and pushes it as the `engine-pin` branch, with a change file for each SDK (or a
+`EngineRelease`, whose pin the build copies into the jar; the Rust SDK's `src/engine/release.rs`, whose
+pin is the generated `pin.rs`). Every SDK suite resolves it with `JANUS_ENGINE_RELEASE=1` (S0.10), so a
+contributor needs no Rust toolchain for the TypeScript and JVM ones, and builds from the tree otherwise;
+`JANUS_ENGINE` overrides both. The pin is never edited by hand: after publishing, `release.yml` writes it
+and the TypeScript and Rust copies, runs every SDK's suite against the release (with no Rust toolchain
+reachable, but for the Rust SDK's), and pushes it as the `engine-pin` branch, with a change file for each SDK (or a
 line in the changelog entry of an SDK release waiting for it), to open a pull request from. By hand:
 
 ```bash
-cargo run -p pact_janus_engine_pin -- <version>   # gh attestation verify on SHA256SUMS, then the pin and pin.ts
+cargo run -p pact_janus_engine_pin -- <version>   # gh attestation verify on SHA256SUMS, then the pin, pin.ts and pin.rs
 ```
 
 The plugin bridge (S5.2c, ADR 0109) is its own workspace, versioned with the engine and released in its

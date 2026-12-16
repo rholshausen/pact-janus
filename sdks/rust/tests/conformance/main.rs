@@ -1,6 +1,6 @@
 //! The SDK conformance suite (plan task 6.4, SDK spec §7, ADR 0017), run in Rust: every case under
 //! `conformance/cases` this SDK runs, against this SDK, and the `live` ones against the engine
-//! `JANUS_ENGINE` names (built from this tree when it names none). The cases are the files every
+//! `JANUS_ENGINE` names, the pinned release when `JANUS_ENGINE_RELEASE` is set, or else this tree's. The cases are the files every
 //! other SDK's driver runs; what is Rust's here is only how the DSL is spelled (`dsl.rs`).
 //!
 //! The run writes a report the suite checker reads (`target/conformance/rust.json`, or

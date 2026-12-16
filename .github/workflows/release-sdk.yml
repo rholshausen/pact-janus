@@ -8,11 +8,11 @@ on:
   workflow_call:
     inputs:
       sdk:
-        description: "typescript or jvm: the directory under sdks/"
+        description: "typescript, jvm or rust: the directory under sdks/"
         type: string
         required: true
       title:
-        description: "What a release's title calls it: TypeScript SDK, JVM SDK"
+        description: "What a release's title calls it: TypeScript SDK, JVM SDK, Rust SDK"
         type: string
         required: true
       version:
@@ -59,8 +59,8 @@ jobs:
           if-no-files-found: error
 
   build:
-    # The SDK's suite, against the engine its pin names and with no Rust toolchain reachable (S0.10);
-    # then the files its release carries, their checksums and its notes.
+    # The SDK's suite, against the engine its pin names and with no Rust toolchain reachable (S0.10),
+    # but the Rust SDK's, which is Rust; then the files its release carries, their checksums and its notes.
     needs: csv
     if: ${{ !cancelled() && needs.csv.result != 'failure' }}
     name: build
@@ -92,14 +92,27 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
         if: inputs.sdk == 'jvm'
+      - uses: dtolnay/rust-toolchain@stable
+        if: inputs.sdk == 'rust'
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        if: inputs.sdk == 'rust'
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          key: release-sdks-rust
+          workspaces: sdks/rust
       - name: The suite, against the pinned engine
         working-directory: sdks/${{ inputs.sdk }}
         run: |
           if [ "$SDK" = typescript ]; then
             export JANUS_CSV_COMPONENT="$RUNNER_TEMP/janus-csv/janus_csv.wasm"
             ../../.github/scripts/without-rust.sh bash -c 'npm ci && npm run lint && npm test'
-          else
+          elif [ "$SDK" = jvm ]; then
             ../../.github/scripts/without-rust.sh ./gradlew build
+          else
+            cargo clippy --locked --all-targets -- -D warnings
+            cargo test --locked
           fi
       - name: The release's files
         working-directory: sdks/${{ inputs.sdk }}
@@ -107,9 +120,13 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/release/dist"
           if [ "$SDK" = typescript ]; then
             npm pack --pack-destination "$GITHUB_WORKSPACE/release/dist"
-          else
+          elif [ "$SDK" = jvm ]; then
             ./gradlew releaseFiles
             cp build/release/files/* "$GITHUB_WORKSPACE/release/dist/"
+          else
+            # The sources a user's build reads, built once more on their own to show they are all there.
+            cargo package --locked
+            cp "target/package/pact_janus-$VERSION.crate" "$GITHUB_WORKSPACE/release/dist/"
           fi
           cd "$GITHUB_WORKSPACE/release/dist"
           ls -l
@@ -138,6 +155,14 @@ jobs:
               echo '```bash'
               echo "npm install --save-dev $download/$TAG/pact-janus-$VERSION.tgz"
               echo '```'
+            elif [ "$SDK" = rust ]; then
+              echo 'Cargo depends on it through its tag:'
+              echo
+              echo '```bash'
+              echo "cargo add --dev pact_janus --git $GITHUB_SERVER_URL/$GITHUB_REPOSITORY --tag $TAG"
+              echo '```'
+              echo
+              echo "which writes \`pact_janus = { git = \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag = \"$TAG\" }\` under \`[dev-dependencies]\`. \`pact_janus-$VERSION.crate\` is the same sources as \`cargo package\` wrote them, for a build that vendors its dependencies. It is not on crates.io (ADR 0128)."
             else
               echo 'Gradle reads the release in place:'
               echo
@@ -199,6 +224,7 @@ jobs:
       VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
+        if: inputs.sdk != 'rust'
         with:
           sparse-checkout: |
             /sdks/${{ inputs.sdk }}/release-check/
@@ -206,6 +232,14 @@ jobs:
             /sdks/jvm/gradlew.bat
             /sdks/jvm/gradle/
           sparse-checkout-cone-mode: false
+      # Cargo depends on the Rust SDK through git, so the check reads it from this commit's repository,
+      # as a user reads it from the tag about to be made there: the whole history, for Cargo to fetch from.
+      - uses: actions/checkout@v4
+        if: inputs.sdk == 'rust'
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+        if: inputs.sdk == 'rust'
       - uses: actions/download-artifact@v4
         with:
           name: release-${{ inputs.sdk }}
@@ -228,6 +262,12 @@ jobs:
             cd "$RUNNER_TEMP/release-check"
             npm install --no-save --no-audit --no-fund "$RUNNER_TEMP/release/dist/pact-janus-$VERSION.tgz"
             npm test
+          elif [ "$SDK" = rust ]; then
+            repository="$GITHUB_WORKSPACE"
+            if [ "$RUNNER_OS" = Windows ]; then repository="$(cygpath -m "$GITHUB_WORKSPACE")"; fi
+            cd "$RUNNER_TEMP/release-check"
+            cargo add --dev pact_janus --git "file:///${repository#/}" --rev "$GITHUB_SHA"
+            cargo test
           else
             # Laid out as the release serves it: <base>/jvm-sdk/v<version>/<file>.
             mkdir -p "$RUNNER_TEMP/download/jvm-sdk/v$VERSION"
@@ -298,6 +338,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: dtolnay/rust-toolchain@stable
+        if: inputs.sdk == 'rust'
       - name: The published release installs by its URL
         working-directory: repository/sdks/${{ inputs.sdk }}/release-check
         run: |
@@ -305,6 +347,10 @@ jobs:
           if [ "$SDK" = typescript ]; then
             npm install --no-save --no-audit --no-fund "$download/$TAG/pact-janus-$VERSION.tgz"
             npm test
+          elif [ "$SDK" = rust ]; then
+            # By its tag, as the release's notes say.
+            cargo add --dev pact_janus --git "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --tag "$TAG"
+            cargo test
           else
             ../../jvm/gradlew -p . test --no-daemon -PjanusVersion="$VERSION" -PjanusRelease="$download"
           fi

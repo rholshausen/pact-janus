@@ -215,6 +215,13 @@ the `framework` conformance cases run a subject under each.
 
 - One crate, `pact_janus`, incubating in `sdks/rust/` as a Cargo workspace of its own, depending on
   nothing in the engine's (ADR 0124 decision 2). It graduates into pact-reference, beside `pact_consumer`.
+- **Released on a GitHub release of its own**, tagged `rust-sdk/v<version>`, and depended on through
+  that tag:
+  `cargo add --dev pact_janus --git https://github.com/rholshausen/pact-janus --tag rust-sdk/v<version>`
+  ([ADR 0128](../../Documentation/decisions/0128-release-the-rust-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md)).
+  The release also carries `pact_janus-<version>.crate`, for a build that vendors its dependencies. It is
+  not on crates.io, and `publish = false` keeps it off. `sdks/rust/release-check/` is a crate outside
+  the SDK that the release workflow depends on it from, as a user does, before publishing.
 - **The engine is not linked.** The crate runs `janus-engine`: `Config::subprocess` names one, else
   `JANUS_ENGINE`, else the release `src/engine/pin.rs` names, fetched on first use into
   `JANUS_ENGINE_CACHE` (or the user cache's `pact-janus/engines`), from `JANUS_ENGINE_MIRROR` when it is

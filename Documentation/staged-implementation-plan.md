@@ -3837,6 +3837,20 @@ content component exists written by someone outside the core team.
       needs no credential that outlives a run (ADR 0028 decision 8).
       *Exit:* a crate outside the repository depends on a released version and runs a consumer test
       against the pinned engine.
+      *Built 2026-12-16* ([ADR 0128](decisions/0128-release-the-rust-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md));
+      its exit waits on the first release, made by merging the release pull request that takes
+      `knope prepare-release --override-version rust-sdk=0.1.0`.
+      - Files on a GitHub release, not crates.io: a crates.io name is permanent, and the codename and the
+        graduation into pact-reference would both leave it behind. Cargo cannot depend on a file by URL,
+        so a user depends on the tag, `cargo add --dev pact_janus --git <repository> --tag
+        rust-sdk/v<version>`; the release also carries `cargo package`'s `.crate`, attested.
+      - `sdks/rust/release-check/` is the crate outside the repository. Before publishing it depends on the
+        SDK by git at the commit to be tagged, on each operating system, with no engine named and an
+        empty cache, and records a contract and verifies it; after, it does the same by the tag. It ran
+        so against this repository before the change was merged, fetching the pinned engine 0.8.2.
+      - The SDK's tests read `JANUS_ENGINE_RELEASE`, as the other SDKs' do, so a release's suite runs the
+        pinned engine; it passes against 0.8.2. An engine release now runs the Rust SDK's suite against
+        its new pin, and gives the Rust SDK a change file.
     - **S6.1a6 The compatibility facade** — **L**. `pact_consumer`'s `PactBuilder`, its patterns
       (`like!`, `each_like!`, `term!`, …) and its mock server API, ported as ADR 0070 ported pact-jvm's,
       submitting what they build as `add-pact-interaction` calls. Then `pact_verifier`'s provider API

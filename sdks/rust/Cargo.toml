@@ -7,7 +7,12 @@ rust-version = "1.89"
 license = "Apache-2.0"
 repository = "https://github.com/rholshausen/pact-janus"
 authors = ["Pact Janus contributors"]
+# Released as files on a GitHub release of its own, tagged `rust-sdk/v<version>`, and depended on through
+# that tag; never published to a registry until it graduates (ADR 0060, ADR 0128).
 publish = false
+# What `cargo package` writes into the release's `pact_janus-<version>.crate`: what a user's build reads.
+# The tests need the repository around them, and the release check is a crate of its own.
+include = ["/src/**", "/Cargo.toml", "/Cargo.lock", "/CHANGELOG.md", "/STYLE.md"]
 
 # A workspace of its own (ADR 0124 decision 2): the SDK depends on nothing in the engine's, so that
 # graduating it into pact-reference is a move and not a rewrite.

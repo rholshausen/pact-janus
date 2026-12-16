@@ -1,7 +1,8 @@
 //! The provider side as an async test writes it (ADR 0126): `verify_async` leaves the test's runtime
 //! free, so a provider served on it keeps answering, and each async handler is awaited on the test's
 //! task, where that runtime's timers and sockets work. And `verify`, for a test with no runtime.
-//! Against the engine `JANUS_ENGINE` names, else this tree's, built once.
+//! Against the engine `JANUS_ENGINE` names, the pinned release when `JANUS_ENGINE_RELEASE` is set, else
+//! this tree's, built once.
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -42,6 +43,12 @@ fn engine() -> SubprocessOptions {
   let command = ENGINE.get_or_init(|| {
     if let Some(named) = std::env::var_os("JANUS_ENGINE").filter(|n| !n.is_empty()) {
       return PathBuf::from(named);
+    }
+    // The release this SDK pins, fetched and checked against its digest, as a release's suite runs (ADR 0060).
+    if std::env::var_os("JANUS_ENGINE_RELEASE").is_some_and(|r| !r.is_empty()) {
+      let pin = pact_janus::engine::release::PIN;
+      return pact_janus::engine::release::resolve_engine(&pin, &Default::default())
+        .unwrap_or_else(|e| panic!("the pinned janus-engine {}: {e}", pin.version));
     }
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());

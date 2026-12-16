@@ -59,7 +59,7 @@ jobs:
       - name: Lockfiles that name workspace crates are current
         run: |
           for lock in $(git ls-files '*/Cargo.lock'); do
-            if grep -q '^name = "pact_janus_' "$lock"; then
+            if grep -Eq '^name = "pact_janus(_|")' "$lock"; then
               echo "$lock"
               cargo metadata --locked --format-version 1 --manifest-path "$(dirname "$lock")/Cargo.toml" > /dev/null
             fi

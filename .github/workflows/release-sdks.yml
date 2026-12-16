@@ -4,13 +4,15 @@ name: Release SDKs
 # each is released from here as files on a GitHub release of its own, tagged `<package>/v<version>`:
 # the TypeScript SDK as the tarball `npm pack` writes, installed by its URL; the JVM SDK as each
 # module's jar, sources jar, Ivy descriptor and POM, which Gradle reads in place through an `ivy`
-# repository. Neither carries the engine: an SDK fetches the one its pin names on first use.
+# repository; the Rust SDK (S6.1a5, ADR 0128) as the `.crate` `cargo package` writes, while Cargo
+# depends on it through the tag itself. None carries the engine: an SDK fetches the one its pin names
+# on first use.
 #
 # As for the engine (release.yml, ADR 0028), a release is a version with no tag yet — in
-# sdks/typescript/package.json or sdks/jvm/gradle.properties, written there by `knope prepare-release`
+# sdks/typescript/package.json, sdks/jvm/gradle.properties or sdks/rust/Cargo.toml, written there by `knope prepare-release`
 # from the change files naming the SDK — and merging the pull request that holds it is the decision
 # to release. Each SDK whose version has no tag is built, its suite run against its pinned engine
-# with no Rust toolchain, and what is about to be published installed into a project outside the
+# with no Rust toolchain (but the Rust SDK's, which is Rust), and what is about to be published installed into a project outside the
 # repository (sdks/<sdk>/release-check), which runs a consumer and a provider test with nothing
 # naming an engine, on each operating system an engine is released for. Only then is it tagged and
 # published, in one step, with every file attested. Each SDK's release is release-sdk.yml, called once
@@ -40,6 +42,10 @@ on:
       - sdks/jvm/sdk/build.gradle.kts
       - sdks/jvm/sdk/src/main/java/io/pact/janus/sdk/engine/**
       - sdks/jvm/release-check/**
+      - sdks/rust/Cargo.toml
+      - sdks/rust/Cargo.lock
+      - sdks/rust/src/engine/**
+      - sdks/rust/release-check/**
   workflow_dispatch:
 
 permissions:
@@ -62,19 +68,23 @@ jobs:
     outputs:
       typescript: ${{ steps.plan.outputs.typescript }}
       jvm: ${{ steps.plan.outputs.jvm }}
+      rust: ${{ steps.plan.outputs.rust }}
     steps:
       - uses: actions/checkout@v4
       - id: plan
         run: |
           engine="$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)"
           pinned="$(jq -r .version sdks/engine-release.json)"
-          for sdk in typescript jvm; do
+          for sdk in typescript jvm rust; do
             if [ "$sdk" = typescript ]; then
               version="$(jq -r .version sdks/typescript/package.json)"
               title="TypeScript SDK"
-            else
+            elif [ "$sdk" = jvm ]; then
               version="$(sed -n 's/^version=//p' sdks/jvm/gradle.properties)"
               title="JVM SDK"
+            else
+              version="$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' sdks/rust/Cargo.toml)"
+              title="Rust SDK"
             fi
             if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' <<<"$version"; then
               echo "::error::The $title has no version this can read: '$version'"
@@ -142,3 +152,18 @@ jobs:
       version: ${{ fromJSON(needs.plan.outputs.jvm).version }}
       tag: ${{ fromJSON(needs.plan.outputs.jvm).tag }}
       publish: ${{ fromJSON(needs.plan.outputs.jvm).publish }}
+
+  rust:
+    needs: plan
+    if: needs.plan.outputs.rust != ''
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/release-sdk.yml
+    with:
+      sdk: ${{ fromJSON(needs.plan.outputs.rust).sdk }}
+      title: ${{ fromJSON(needs.plan.outputs.rust).title }}
+      version: ${{ fromJSON(needs.plan.outputs.rust).version }}
+      tag: ${{ fromJSON(needs.plan.outputs.rust).tag }}
+      publish: ${{ fromJSON(needs.plan.outputs.rust).publish }}

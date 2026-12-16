@@ -16,7 +16,7 @@ on:
         description: >-
           The versions to release, where one is a decision rather than the sum of the change files,
           as `<package>=<version>` separated by spaces (an SDK's first release is
-          `typescript-sdk=0.1.0`). Empty: what the change files add up to.
+          `rust-sdk=0.1.0`). Empty: what the change files add up to.
         required: false
         type: string
 
@@ -56,6 +56,7 @@ jobs:
             echo "engine=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "pact_janus_kernel") | .version')"
             echo "typescript-sdk=$(jq -r .version sdks/typescript/package.json)"
             echo "jvm-sdk=$(sed -n 's/^version=//p' sdks/jvm/gradle.properties)"
+            echo "rust-sdk=$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' sdks/rust/Cargo.toml)"
           }
           versions > "$RUNNER_TEMP/before"
           git switch -c release

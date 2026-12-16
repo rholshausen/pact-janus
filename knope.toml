@@ -6,7 +6,7 @@
 #
 # knope is pinned where CI runs it (.github/workflows/); use the same version here.
 
-# Three packages, each released on its own (ADR 0060 decision 2); a change file names the ones it
+# Four packages, each released on its own (ADR 0060 decision 2); a change file names the ones it
 # moves, and one change may move several.
 #
 # `engine`: the Rust workspace. Its one version is `[workspace.package]`'s in the root Cargo.toml —
@@ -28,6 +28,12 @@ changelog = "sdks/typescript/CHANGELOG.md"
 [packages.jvm-sdk]
 versioned_files = [{ path = "sdks/jvm/gradle.properties", regex = "(?m)^version=(?<version>\\S+)$" }]
 changelog = "sdks/jvm/CHANGELOG.md"
+
+# `rust-sdk`: the Rust SDK, a crate in a workspace of its own (ADR 0124), released the same way and
+# depended on through its tag (ADR 0128). Its lockfile names it at its version, refreshed below.
+[packages.rust-sdk]
+versioned_files = ["sdks/rust/Cargo.toml"]
+changelog = "sdks/rust/CHANGELOG.md"
 
 # Commit subjects here name plan items for maintainers (`feat: S0.1 plan grammar v1`). They are not
 # read for a bump or for a changelog line.
@@ -70,6 +76,11 @@ command = "cargo update --manifest-path benchmarks/janus/Cargo.toml --workspace"
 type = "Command"
 command = "cargo update --manifest-path plugin-bridge/Cargo.toml --workspace"
 
+# The Rust SDK's lockfile names the SDK at its version, which its CI builds with --locked.
 [[workflows.steps]]
 type = "Command"
-command = "git add Cargo.lock benchmarks/janus/Cargo.lock plugin-bridge/Cargo.lock"
+command = "cargo update --manifest-path sdks/rust/Cargo.toml --workspace"
+
+[[workflows.steps]]
+type = "Command"
+command = "git add Cargo.lock benchmarks/janus/Cargo.lock plugin-bridge/Cargo.lock sdks/rust/Cargo.lock"
