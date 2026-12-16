@@ -56,6 +56,12 @@ pub use crate::verifier::{
   Handled, Produced, ProducedMessage, Source, StateUnsupported, VerificationResult, Verifier,
 };
 
+/// What a compatibility facade built on this SDK reaches the engine through (ADR 0129). Not part of
+/// the SDK's surface.
+#[doc(hidden)]
+#[path = "facade.rs"]
+pub mod __facade;
+
 /// What the [`template!`] macro names; not part of the SDK's surface.
 #[doc(hidden)]
 pub mod __private {

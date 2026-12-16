@@ -163,9 +163,11 @@ flags. A case for one names a **subject**, a test written in that language, in a
 - A **Rust** subject is a test file whose `#[test]` functions are its tests, each named as the case
   names it in snake case (`patternWithFlags` is `pattern_with_flags`). The driver writes each test, with
   every item of the file that is not a test, as a test target of its own in a crate that depends on the
-  SDK by path and on `regex`, `serde_json`, `tracing-subscriber` and `ureq`, builds them all with the
-  SDK's lockfile, and runs each that compiled in a process of its own, with `JANUS_ENGINE` set and no
-  `RUST_LOG`. A test that does not compile failed, and what the compiler said is its message: in Rust a
+  SDK by path, on its pact_consumer facade as `pact_consumer` (and on `pact_models`), and on `regex`,
+  `serde_json`, `tokio`, `tracing-subscriber` and `ureq`, builds them all with the SDK's lockfile, and
+  runs each that compiled in a process of its own, in the case's order, with `JANUS_ENGINE` set, no
+  `RUST_LOG`, and `PACT_OUTPUT_DIR` naming one contract directory for all of the case's tests, where
+  pact_consumer's users name theirs (ADR 0129). A test that does not compile failed, and what the compiler said is its message: in Rust a
   refusal can be a type error, which a case expects as it expects any failure (ADR 0125). A case that
   expects `engine-log` reads the test's standard output and error together.
 

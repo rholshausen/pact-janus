@@ -228,6 +228,14 @@ the `framework` conformance cases run a subject under each.
   set, and refused unless its SHA-256 is the pinned one. `pin.rs` is written by `tools/engine-pin` with the
   TypeScript copy, and never edited by hand.
 - The HTTP client the fetch uses is `ureq` on `rustls` with `ring`, so the crate builds with no C toolchain.
+- **pact_consumer's facade is a crate of its own**, `pact_janus_consumer` in `sdks/rust/consumer/`, in the
+  SDK's workspace, released from the SDK's tag at its version. Its library is named `pact_consumer`, so a
+  suite moves by renaming its dependency, `pact_consumer = { package = "pact_janus_consumer", git = ...,
+  tag = ... }`, and changes no source. Its builders are pact_consumer's, ported over `pact_models`, which
+  it depends on (and which builds Oniguruma from C, as it did for pact_consumer); a user of the SDK alone
+  does not build it. It reaches the engine through `pact_janus::__facade`, a hidden module the thinness
+  audit counts in its layer
+  ([ADR 0129](../../Documentation/decisions/0129-port-pact-consumers-builders-over-pact-models-and-serve-their-pact-from-an-engine-session.md)).
 
 ## Deviations from the behavioural specification
 

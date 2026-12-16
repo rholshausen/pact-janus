@@ -1,16 +1,18 @@
 # Moving a consumer test to Janus
 
-How a consumer test written with pact-js or pact-jvm moves to Janus. Staged plan S2.5a built
+How a consumer test written with pact-js, pact-jvm or pact_consumer moves to Janus. Staged plan S2.5a built
 pact-js's, and
 [ADR 0066](decisions/0066-let-a-compatibility-facade-submit-todays-builder-calls-and-convert-them-as-upgrade-does.md)
 decides how; S2.5c added pact-js's message consumer API to it. S2.5b built pact-jvm's, for its Java
 DSL under JUnit 5, as
 [ADR 0070](decisions/0070-port-pact-jvms-java-dsl-into-the-facade-and-submit-what-it-builds-as-ffi-calls.md)
+decides. S6.1a6a built pact_consumer's, for its HTTP builders, as
+[ADR 0129](decisions/0129-port-pact-consumers-builders-over-pact-models-and-serve-their-pact-from-an-engine-session.md)
 decides. A provider test has its own note: [`provider-test-migration.md`](provider-test-migration.md).
 
 Today's builders hand the engine the calls `pact_ffi` would make to build their interaction:
-pact-js's record the calls they make, and pact-jvm's, which call no FFI, build what pact-jvm builds
-and submit it as those calls. The engine makes the calls itself, then converts the interaction they
+pact-js's record the calls they make, and pact-jvm's and pact_consumer's, which call no FFI, build what
+their library builds and submit it as those calls. The engine makes the calls itself, then converts the interaction they
 build as `janus upgrade` converts a pact's
 ([contract-file spec §8](specs/contract-file/spec.md#8-converting-v1v4-pacts)). So a test
 records the contract `janus upgrade` would write from the pact the library writes today, and
@@ -321,3 +323,103 @@ conversion does with them.
 | `matchUrl`, `matchUrl2` | `regex`, as pact-jvm's. The mock serves the example URL, not its own address, since no generator writes the mock's URL yet: the finding says so | dropped |
 | `PactDslRootValue` (a text body) under a text `Content-Type`, `PactDslJsonRootValue` (a JSON value at the root) | The same rules at the root | kept |
 | `PactDslRootValue` with no `Content-Type` | pact-jvm labels the text JSON, which it is not, so the contract asserts nothing about it (`body-not-parsed`). Name its type with `headers` | dropped |
+
+## pact_consumer (Rust)
+
+Rename the dependency, and nothing else for a test written with pact_consumer's builders. The facade's
+crate is `pact_janus_consumer`, from the Rust SDK's release, and its library is named `pact_consumer`,
+so a suite's `use pact_consumer::...` stand
+([ADR 0129](decisions/0129-port-pact-consumers-builders-over-pact-models-and-serve-their-pact-from-an-engine-session.md)):
+
+```toml
+[dev-dependencies]
+# before
+pact_consumer = "1.4"
+# after
+pact_consumer = { package = "pact_janus_consumer", git = "https://github.com/rholshausen/pact-janus", tag = "rust-sdk/v<version>" }
+```
+
+```rust
+use pact_consumer::prelude::*;
+use pact_consumer::*;
+
+#[test]
+fn fetches_a_user() {
+  let service = PactBuilder::new("UserConsumer", "UserProvider")
+    .interaction("a GET request for user 1", "", |mut i| {
+      i.given("a user with ID 1 exists");
+      i.request.path("/users/1").header("Accept", "application/json");
+      i.response
+        .ok()
+        .content_type("application/json")
+        .json_body(json_pattern!({ "id": like!(1), "name": like!("Alice") }));
+      i
+    })
+    .start_mock_server(None, None);
+  let user = UserServiceClient::new(service.url()).get_user(1).unwrap();
+  assert_eq!(user.id, 1);
+}
+```
+
+The builders and patterns are pact_consumer's, ported with their names, and build the `pact_models` pact
+pact_consumer's build: the facade depends on `pact_models`, whose types its API is written in, and on
+none of `pact_matching`, `pact_mock_server` or the plugin driver. Each mock server starts the engine
+(`JANUS_ENGINE`, else the one the SDK was released with) and ends it as it is dropped. When a conversion
+loses something, the test prints the engine's finding to stderr, prefixed `pact-janus:` and naming the
+interaction. `PactBuilder::new` installs rustls' `ring` provider when none is, as pact_consumer's does,
+for a test's own client. pact_consumer's own HTTP tests run on the facade
+(`sdks/rust/consumer/tests/tests.rs`), with only what reads the written pact back changed to read the
+contract.
+
+A `Content-Type` the test wrote without a pattern is compared as a media type, as pact_consumer's mock
+compared it (S2.16, [ADR 0071](decisions/0071-compare-a-content-type-as-a-media-type-with-the-http-components-http-media-type.md)).
+Any other header the test wrote without a pattern is compared as written. A body given a type by `body2`
+or `body_matching` and no `Content-Type` header has its type checked against the header the request
+or response carries, as the pact's reader checks it
+([ADR 0047](decisions/0047-upgrade-a-body-into-its-components-document-and-check-its-type-on-the-header.md)).
+
+### The builders
+
+| pact_consumer | Janus | Verdict |
+|---|---|---|
+| `PactBuilder::new`, `PactBuilder::new_v4`, `PactBuilderAsync::new`, `PactBuilderAsync::new_v4` | The same: a V3 pact, or a V4 one, each interaction converted as `janus upgrade` converts that pact's | kept |
+| `interaction(description, type, builder)`, with an async builder on `PactBuilderAsync`, and `push_interaction` | The same. The interaction's type has no effect, as in pact_consumer | kept |
+| `build()` | The same: the `pact_models` pact the builders built | kept |
+| `given(state)`, `given_with_params(state, params)`, several states | The same | kept |
+| `comment`, `test_name`, `reference`, `with_key`, `pending`, `transport` | Accepted, no effect: a contract records none of them, and whether a pact is pending is a broker's to say ([ADR 0051](decisions/0051-leave-pending-out-of-the-contract-and-let-upgrade-exclude-pending-interactions.md)) | dropped |
+| `method`, `get`, `post`, `put`, `delete`, `path`, `query_param`, each given a value or a pattern | The same. A pattern's rule is the path's or the parameter's | kept |
+| `header`, `content_type`, `html`, `json_utf8`, each given a value or a pattern | The same. A header's pattern holds each of its values, and `json_utf8` is pact_consumer's `regex` | kept |
+| `status`, `ok`, `created`, `no_content`, `unauthorized`, `forbidden`, `not_found` | The same | kept |
+| `body`, `body2`, `json_body`, `body_matching`, `body_matching2` | The same. A body is served as the octets the test wrote, and a pattern's rules are the body's | kept |
+| `path_from_provider_state`, `header_from_provider_state`, `body_generator` | The example, with the generator a verifier fills from the state's values, or the one named, which the mock fills fresh | kept |
+| `contents(content_type, definition)` | As pact_consumer's without its `plugins` feature: a string, or an object's `contents`, is the body. A plugin's content type is staged plan S6.1a6c | adapted |
+| `using_plugin`, `contents_for_plugin`, `PluginInteractionBuilder`, `PluginRule`, `plugin_rule` | Not provided yet: staged plan S6.1a6c | dropped |
+| `message_interaction`, `synchronous_message_interaction`, `new_v3_message`, `messages()`, `v3_messages()`, `synchronous_messages()` | Not provided yet: staged plan S6.1a6b | dropped |
+
+### The mock server
+
+| pact_consumer | Janus | Verdict |
+|---|---|---|
+| `start_mock_server(None, config)` on a `PactBuilder`, a `PactBuilderAsync` or a `RequestResponsePact`, and `start_mock_server_async` | The same: one engine session for the pact, serving every interaction each time the test calls it, and a request two interactions match goes to the more specific ([ADR 0069](decisions/0069-keep-an-arming-until-its-variant-is-reported-and-give-an-arrival-to-the-arming-it-matches-best.md)) | kept |
+| `url()`, `path(path)` | The same | kept |
+| A request that did not match, or an interaction never called | Dropping the mock server panics, "Mock server <consumer>/<provider> failed verification", naming each interaction and what was wanting, and no contract is written | kept |
+| A test that panics | Its panic is the test's failure, the engine is told the test failed, and no contract is written ([ADR 0064](decisions/0064-report-each-variants-test-verdict-to-the-engine-and-answer-with-its-result.md)) | kept |
+| `MockServerConfig`'s `address` | The mock's address | kept |
+| `status()`, `metrics()` | Not provided: the engine says what its mock found as the test ends, not while it runs | dropped |
+| A catalogue entry, `MockServerConfig`'s `cors_preflight`, `transport_config`, TLS | Refused by name: the mock serves plain HTTP and answers no CORS pre-flight. A plugin's transport is staged plan S6.1a6c | dropped |
+| `MockServerConfig`'s `pact_specification`, `mockserver_id`, `keep_alive` | Accepted, no effect: the pact's own specification is used | dropped |
+| `with_output_dir`, `PACT_OUTPUT_DIR`, else `target/pacts`; `PACT_OVERWRITE` | Where the contract is written, as `<consumer>-<provider>.janus.json`: a Janus contract, not a pact, so a test that reads the pact back reads the contract instead. Tests recording one pair merge into one file, as pact_consumer's do, and an interaction recorded two ways is a `contract-conflict` ([ADR 0065](decisions/0065-let-the-engines-host-write-and-merge-contract-files-in-identity-order.md)). `PACT_OVERWRITE=true` replaces it | adapted |
+
+### The patterns
+
+A row's verdict is what the conversion does with the rules the pattern writes.
+
+| pact_consumer | The contract | Verdict |
+|---|---|---|
+| `like!`, `Like` | `type` | kept |
+| `each_like!`, `EachLike`, and their `min` | `each-like`, at least one element unless `min` says otherwise | kept |
+| `term!`, `matching_regex!`, `Term` | `regex`, anchored, since pact_consumer's patterns match the whole value (S1.18) | kept |
+| `json_pattern!`, `JsonPattern`, `StringPattern`, `strip_null_fields`, and a value with no pattern | `equality`, its members in name order, as pact_consumer wrote them | kept |
+| `DateTime`, `datetime!` | `datetime`, with the format | kept |
+| `object_matching!`, `ObjectMatching`, with `each_value` | `each-entry`, its values held to the pattern | kept |
+| `object_matching!` with `each_key` | `each-entry` with the keys held and the values open, and with both, only the keys held: today's verifier also compared each member the example names, which `each-entry` cannot say. Write the values' pattern on each member | dropped |

@@ -111,8 +111,8 @@ jobs:
           elif [ "$SDK" = jvm ]; then
             ../../.github/scripts/without-rust.sh ./gradlew build
           else
-            cargo clippy --locked --all-targets -- -D warnings
-            cargo test --locked
+            cargo clippy --locked --workspace --all-targets -- -D warnings
+            cargo test --locked --workspace
           fi
       - name: The release's files
         working-directory: sdks/${{ inputs.sdk }}
@@ -163,6 +163,12 @@ jobs:
               echo '```'
               echo
               echo "which writes \`pact_janus = { git = \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag = \"$TAG\" }\` under \`[dev-dependencies]\`. \`pact_janus-$VERSION.crate\` is the same sources as \`cargo package\` wrote them, for a build that vendors its dependencies. It is not on crates.io (ADR 0128)."
+              echo
+              echo 'A suite written with pact_consumer moves to its facade by renaming the dependency (ADR 0129):'
+              echo
+              echo '```toml'
+              echo "pact_consumer = { package = \"pact_janus_consumer\", git = \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag = \"$TAG\" }"
+              echo '```'
             else
               echo 'Gradle reads the release in place:'
               echo
@@ -267,6 +273,7 @@ jobs:
             if [ "$RUNNER_OS" = Windows ]; then repository="$(cygpath -m "$GITHUB_WORKSPACE")"; fi
             cd "$RUNNER_TEMP/release-check"
             cargo add --dev pact_janus --git "file:///${repository#/}" --rev "$GITHUB_SHA"
+            cargo add --dev pact_janus_consumer --rename pact_consumer --git "file:///${repository#/}" --rev "$GITHUB_SHA"
             cargo test
           else
             # Laid out as the release serves it: <base>/jvm-sdk/v<version>/<file>.
@@ -350,6 +357,7 @@ jobs:
           elif [ "$SDK" = rust ]; then
             # By its tag, as the release's notes say.
             cargo add --dev pact_janus --git "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --tag "$TAG"
+            cargo add --dev pact_janus_consumer --rename pact_consumer --git "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --tag "$TAG"
             cargo test
           else
             ../../jvm/gradlew -p . test --no-daemon -PjanusVersion="$VERSION" -PjanusRelease="$download"

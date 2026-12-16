@@ -1,6 +1,9 @@
 //! A case with a subject (conformance/README.md §3.1, ADR 0076 decision 5): a test written in Rust,
 //! beside the case, run as a user's test runs, by `cargo test` in a crate of its own that depends on
-//! this SDK, in a process of its own. Its expectation is the case's.
+//! this SDK, in a process of its own. Its expectation is the case's. A facade's subject depends on the
+//! facade as a suite that moved to it does, `pact_consumer = { package = "pact_janus_consumer" }`, and
+//! writes its contracts where pact_consumer wrote its pacts, `PACT_OUTPUT_DIR`, one directory for all of
+//! a case's tests (ADR 0129).
 //!
 //! Each of the subject's tests is compiled as a test target of its own, with the rest of the file
 //! beside it, because in Rust a call can be refused by the compiler: a test whose call does not
@@ -79,13 +82,32 @@ pub fn run(case: &Case, failures: &mut Vec<String>) {
     .expect("a test target");
   }
 
-  let ran = build_and_run(&project, &stem, tests.keys(), failures);
+  let expected = case.get("expect");
+  let mut order: Vec<String> = expected["tests"]
+    .as_array()
+    .into_iter()
+    .flatten()
+    .map(|t| rust_name(t["test"].as_str().unwrap_or_default()))
+    .filter(|name| tests.contains_key(name))
+    .collect();
+  let unnamed: Vec<String> = tests
+    .keys()
+    .filter(|name| !order.contains(name))
+    .cloned()
+    .collect();
+  order.extend(unnamed);
+  let contracts = tempdir();
+  let ran = build_and_run(&project, &stem, order.iter(), &contracts, failures);
+  if expected.get("contracts").is_some() {
+    crate::framework::check_contracts(case, &contracts, failures);
+    crate::runner::record_files(case, &contracts);
+  }
+  let _ = std::fs::remove_dir_all(&contracts);
   let mut output = String::new();
   for (name, result) in &ran {
     output.push_str(&format!("== {name}\n{}\n", result.said));
   }
 
-  let expected = case.get("expect");
   let named: Vec<String> = expected["tests"]
     .as_array()
     .into_iter()
@@ -150,12 +172,16 @@ publish = false
 
 [dev-dependencies]
 pact_janus = {{ path = {sdk:?} }}
+pact_consumer = {{ package = "pact_janus_consumer", path = {consumer:?} }}
+pact_models = "1.3"
 regex = "1"
 serde_json = "1"
+tokio = {{ version = "1", features = ["rt", "macros"] }}
 tracing-subscriber = {{ version = "0.3", features = ["env-filter", "fmt"] }}
 ureq = {{ version = "3", default-features = false }}
 "#,
-    sdk = sdk.to_string_lossy()
+    sdk = sdk.to_string_lossy(),
+    consumer = sdk.join("consumer").to_string_lossy()
   );
   std::fs::write(project.join("Cargo.toml"), manifest).expect("the subjects' manifest");
   std::fs::write(project.join("src/lib.rs"), "").expect("the subjects' library");
@@ -170,6 +196,7 @@ fn build_and_run<'a>(
   project: &Path,
   stem: &str,
   tests: impl Iterator<Item = &'a String>,
+  contracts: &Path,
   failures: &mut Vec<String>,
 ) -> BTreeMap<String, Ran> {
   let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
@@ -225,6 +252,7 @@ fn build_and_run<'a>(
       .args(["--exact", name, "--test-threads=1"])
       .current_dir(&dir)
       .env("JANUS_ENGINE", engine_command())
+      .env("PACT_OUTPUT_DIR", contracts)
       .env_remove("RUST_LOG")
       .output()
       .expect("a subject's test");

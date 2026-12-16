@@ -1,0 +1,1223 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "facade/pact-rust-builders",
+  "category": "facade",
+  "facade": "pact-rust",
+  "title": "pact_consumer's pact, interaction, request and response builders are served as the test sends each request and recorded as their pact converts.",
+  "covers": [],
+  "rows": [
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`PactBuilder::new`, `PactBuilder::new_v4`, `PactBuilderAsync::new`, `PactBuilderAsync::new_v4`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`interaction(description, type, builder)`, with an async builder on `PactBuilderAsync`, and `push_interaction`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`build()`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`given(state)`, `given_with_params(state, params)`, several states"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`method`, `get`, `post`, `put`, `delete`, `path`, `query_param`, each given a value or a pattern"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`header`, `content_type`, `html`, `json_utf8`, each given a value or a pattern"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`status`, `ok`, `created`, `no_content`, `unauthorized`, `forbidden`, `not_found`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`body`, `body2`, `json_body`, `body_matching`, `body_matching2`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`path_from_provider_state`, `header_from_provider_state`, `body_generator`"
+    }
+  ],
+  "why": "consumer-test-migration.md, pact_consumer (Rust): the pact, interaction, request and response builders are the same, each building the pact_models pact pact_consumer's build, which the engine converts as `janus upgrade` converts that pact; a pattern's rule is the part's, a typed body with no header has its type checked on the header, and a value from provider state is its example with a `ProviderState` generator.",
+  "subjects": {
+    "rust": "pact-rust-builders.rs"
+  },
+  "expect": {
+    "tests": [
+      {
+        "test": "sends_each_request"
+      },
+      {
+        "test": "fills_values_from_provider_state"
+      },
+      {
+        "test": "builds_the_pact"
+      }
+    ],
+    "contracts": {
+      "rust-web-app-orders-api.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "check a note",
+              "parts": {
+                "request": {
+                  "body": {
+                    "example": "hello",
+                    "pattern": "^(?:^[a-z]+$)$",
+                    "shape": "regex"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "of": {
+                          "entries": [
+                            {
+                              "example": "text/plain",
+                              "pattern": "^\\s*(?i:text)/(?:[^;]*\\+)?(?i:plain)\\s*(?:;.*)?$",
+                              "shape": "regex"
+                            }
+                          ],
+                          "shape": "array"
+                        },
+                        "shape": "optional"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "method": {
+                    "example": "POST",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/notes/check",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "example": "yes",
+                    "pattern": "^(?:^(yes|no)$)$",
+                    "shape": "regex"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "of": {
+                          "entries": [
+                            {
+                              "example": "text/plain",
+                              "pattern": "^\\s*(?i:text)/(?:[^;]*\\+)?(?i:plain)\\s*(?:;.*)?$",
+                              "shape": "regex"
+                            }
+                          ],
+                          "shape": "array"
+                        },
+                        "shape": "optional"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "body": {
+                          "content": "hello",
+                          "encoded": "text",
+                          "content-type": "text/plain"
+                        },
+                        "method": {
+                          "content": "POST"
+                        },
+                        "path": {
+                          "content": "/notes/check"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "yes",
+                          "encoded": "text",
+                          "content-type": "text/plain"
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 2,
+                    "exact": true,
+                    "size": 4
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "create an order",
+              "parts": {
+                "request": {
+                  "body": {
+                    "members": {
+                      "item": {
+                        "example": "book",
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "items": {
+                          "example": "application/json; charset=utf-8",
+                          "pattern": "^(?:^application/json; charset=(utf|UTF)-8$)$",
+                          "shape": "regex"
+                        },
+                        "min": 1,
+                        "shape": "each-like"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "method": {
+                    "example": "POST",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/orders",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "headers": {
+                    "members": {
+                      "location": {
+                        "items": {
+                          "example": "/orders/8",
+                          "pattern": "^(?:^/orders/[0-9]+$)$",
+                          "shape": "regex"
+                        },
+                        "min": 1,
+                        "shape": "each-like"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 201,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "body": {
+                          "content": "{\"item\":\"book\"}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json; charset=utf-8"
+                            ]
+                          }
+                        },
+                        "method": {
+                          "content": "POST"
+                        },
+                        "path": {
+                          "content": "/orders"
+                        }
+                      },
+                      "response": {
+                        "headers": {
+                          "content": {
+                            "location": [
+                              "/orders/8"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 201
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 2,
+                    "exact": true,
+                    "size": 4
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "delete an order",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "DELETE",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/orders/8",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "status": {
+                    "example": 204,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "DELETE"
+                        },
+                        "path": {
+                          "content": "/orders/8"
+                        }
+                      },
+                      "response": {
+                        "status": {
+                          "content": 204
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "get an order",
+              "states": [
+                {
+                  "name": "an order exists"
+                },
+                {
+                  "name": "a customer exists",
+                  "params": {
+                    "id": 7
+                  }
+                }
+              ],
+              "parts": {
+                "request": {
+                  "headers": {
+                    "members": {
+                      "accept": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/orders/7",
+                    "pattern": "^(?:^/orders/[0-9]+$)$",
+                    "shape": "regex"
+                  },
+                  "query": {
+                    "members": {
+                      "page": {
+                        "entries": [
+                          {
+                            "example": "1",
+                            "pattern": "^(?:^[0-9]+$)$",
+                            "shape": "regex"
+                          }
+                        ],
+                        "shape": "array"
+                      },
+                      "view": {
+                        "entries": [
+                          {
+                            "example": "full",
+                            "shape": "equality"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": 7,
+                        "shape": "equality"
+                      },
+                      "status": {
+                        "example": "open",
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "states": [
+                      {
+                        "name": "an order exists"
+                      },
+                      {
+                        "name": "a customer exists",
+                        "params": {
+                          "id": 7
+                        }
+                      }
+                    ],
+                    "parts": {
+                      "request": {
+                        "headers": {
+                          "content": {
+                            "accept": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/orders/7"
+                        },
+                        "query": {
+                          "content": {
+                            "page": [
+                              "1"
+                            ],
+                            "view": [
+                              "full"
+                            ]
+                          }
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "{\"id\":7,\"status\":\"open\"}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "replace a note",
+              "parts": {
+                "request": {
+                  "body": {
+                    "example": "hello",
+                    "shape": "equality"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "of": {
+                          "entries": [
+                            {
+                              "example": "text/plain",
+                              "pattern": "^\\s*(?i:text)/(?:[^;]*\\+)?(?i:plain)\\s*(?:;.*)?$",
+                              "shape": "regex"
+                            }
+                          ],
+                          "shape": "array"
+                        },
+                        "shape": "optional"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "method": {
+                    "example": "PUT",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/notes/1",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "example": "<p>ok</p>",
+                    "shape": "equality"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "text/html",
+                            "shape": "http:media-type",
+                            "type": "text/html"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 202,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "body": {
+                          "content": "hello",
+                          "encoded": "text",
+                          "content-type": "text/plain"
+                        },
+                        "method": {
+                          "content": "PUT"
+                        },
+                        "path": {
+                          "content": "/notes/1"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "<p>ok</p>",
+                          "encoded": "text",
+                          "content-type": "text/html"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "text/html"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 202
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 1,
+                    "exact": true,
+                    "size": 2
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "rust-web-app-accounts-api.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "get a forbidden account",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/accounts/1",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "status": {
+                    "example": 403,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/accounts/1"
+                        }
+                      },
+                      "response": {
+                        "status": {
+                          "content": 403
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "get a missing account",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/accounts/0",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "status": {
+                    "example": 404,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/accounts/0"
+                        }
+                      },
+                      "response": {
+                        "status": {
+                          "content": 404
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "get an account",
+              "states": [
+                {
+                  "name": "an account exists",
+                  "params": {
+                    "id": "42"
+                  }
+                }
+              ],
+              "parts": {
+                "request": {
+                  "headers": {
+                    "members": {
+                      "x-account": {
+                        "entries": [
+                          {
+                            "example": "42",
+                            "generator": {
+                              "name": "pact:ProviderState",
+                              "config": {
+                                "dataType": "STRING",
+                                "expression": "${id}"
+                              }
+                            },
+                            "shape": "equality"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/accounts/42",
+                    "generator": {
+                      "name": "pact:ProviderState",
+                      "config": {
+                        "dataType": "STRING",
+                        "expression": "/accounts/${id}"
+                      }
+                    },
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": "42",
+                        "shape": "equality"
+                      },
+                      "token": {
+                        "example": "abc",
+                        "generator": {
+                          "name": "pact:Uuid"
+                        },
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "states": [
+                      {
+                        "name": "an account exists",
+                        "params": {
+                          "id": "42"
+                        }
+                      }
+                    ],
+                    "parts": {
+                      "request": {
+                        "headers": {
+                          "content": {
+                            "x-account": [
+                              "42"
+                            ]
+                          }
+                        },
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/accounts/42"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "{\"id\":\"42\",\"token\":\"abc\"}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "get an account unauthorised",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/accounts/2",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "status": {
+                    "example": 401,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/accounts/2"
+                        }
+                      },
+                      "response": {
+                        "status": {
+                          "content": 401
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "rust-web-app-catalogue-api.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "check the catalogue",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/catalogue/check",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "status": {
+                    "example": 204,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/catalogue/check"
+                        }
+                      },
+                      "response": {
+                        "status": {
+                          "content": 204
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "list the catalogue",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/catalogue",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "example": "books",
+                    "shape": "equality"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "text/plain",
+                            "shape": "http:media-type",
+                            "type": "text/plain"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/catalogue"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "books",
+                          "encoded": "text",
+                          "content-type": "text/plain"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "text/plain"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

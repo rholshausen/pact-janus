@@ -6,7 +6,8 @@
     ".rs"
   ],
   "ignore": [
-    "target"
+    "target",
+    "consumer/target"
   ],
   "layers": {
     "generated": [
@@ -37,13 +38,19 @@
     ],
     "tests": [
       "tests",
-      "release-check"
+      "release-check",
+      "consumer/tests"
+    ],
+    "facade": [
+      "src/facade.rs",
+      "consumer/src"
     ]
   },
   "budgets": {
     "idiomatic": 3100,
     "embedding": 560,
     "loopback": 180,
-    "integration": 50
+    "integration": 50,
+    "facade": 1950
   }
 }

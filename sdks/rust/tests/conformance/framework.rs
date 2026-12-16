@@ -304,7 +304,7 @@ fn check_run(case: &Case, run: &Run, failures: &mut Vec<String>) {
 }
 
 /// Each contract the case names, in the project's `contracts`: written or not, and its content.
-fn check_contracts(case: &Case, dir: &Path, failures: &mut Vec<String>) {
+pub fn check_contracts(case: &Case, dir: &Path, failures: &mut Vec<String>) {
   for (name, wanted) in case.get("expect")["contracts"].as_object().into_iter().flatten() {
     let text = std::fs::read_to_string(dir.join(name)).ok();
     match (wanted["written"].as_bool(), &text) {

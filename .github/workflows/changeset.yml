@@ -47,7 +47,7 @@ jobs:
             [engine]='^(engine/[^/]+/(src|wit)/|(engine/[^/]+|cli)/Cargo\.toml$|cli/src/|Cargo\.(toml|lock)$|plugin-bridge/(src/|Cargo\.(toml|lock)$)|corpora/|conformance/|tools/(sdk-gates|conformance|thinness|bindings)/(src/|Cargo\.toml$)|Documentation/specs/[^/]+/schemas/|Documentation/specs/sdk-specification/behavioural-spec\.json$|sdks/bindings\.json$)'
             [typescript-sdk]='^(sdks/typescript/(src/|package(-lock)?\.json$|tsconfig(\.build|\.cjs)?\.json$|scripts/commonjs-package\.ts$)|sdks/engine-release\.json$)'
             [jvm-sdk]='^(sdks/jvm/((sdk|bindings)/(src/main/|build\.gradle\.kts$)|build\.gradle\.kts$|settings\.gradle\.kts$|gradle\.properties$|gradle/)|sdks/engine-release\.json$)'
-            [rust-sdk]='^(sdks/rust/(src/|Cargo\.(toml|lock)$)|sdks/engine-release\.json$)'
+            [rust-sdk]='^(sdks/rust/(src/|consumer/(src/|Cargo\.toml$)|Cargo\.(toml|lock)$)|sdks/engine-release\.json$)'
           )
           declare -A changelog=([engine]=CHANGELOG.md [typescript-sdk]=sdks/typescript/CHANGELOG.md [jvm-sdk]=sdks/jvm/CHANGELOG.md [rust-sdk]=sdks/rust/CHANGELOG.md)
           # The packages the added change files name, one per line of their front matter.

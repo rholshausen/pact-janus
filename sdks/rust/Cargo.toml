@@ -17,6 +17,7 @@ include = ["/src/**", "/Cargo.toml", "/Cargo.lock", "/CHANGELOG.md", "/STYLE.md"
 # A workspace of its own (ADR 0124 decision 2): the SDK depends on nothing in the engine's, so that
 # graduating it into pact-reference is a move and not a rewrite.
 [workspace]
+members = [".", "consumer"]
 
 [dependencies]
 # What the generated bindings need (src/generated/, never edited by hand).

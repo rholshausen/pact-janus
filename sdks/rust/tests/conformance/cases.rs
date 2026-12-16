@@ -56,9 +56,9 @@ impl Case {
   }
 }
 
-/// Every case this SDK runs, in id order: every case that is not a facade's or a framework's (no
-/// facade ships in Rust yet), and every framework case with a subject for a Rust framework (ADR 0078
-/// decision 5).
+/// Every case this SDK runs, in id order: every case that is not a facade's or a framework's, every
+/// case of a facade `facades.json` says Rust ships (ADR 0076 decision 2), and every framework case with
+/// a subject for a Rust framework (ADR 0078 decision 5).
 pub fn load_cases() -> Vec<Case> {
   let facades = read(&suite_root().join("facades.json"));
   let frameworks = read(&suite_root().join("frameworks.json"));

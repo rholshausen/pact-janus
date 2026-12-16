@@ -1,0 +1,51 @@
+[package]
+name = "pact_janus_consumer"
+description = "pact_consumer's consumer DSL over the Pact Janus engine: the compatibility facade (ADR 0129)"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+# Its builders and patterns are pact_consumer's, which pact-reference publishes under the MIT licence,
+# whose notice is LICENSE-pact-reference.
+license = "Apache-2.0 AND MIT"
+repository = "https://github.com/rholshausen/pact-janus"
+authors = ["Pact Janus contributors"]
+# Released with the Rust SDK, from its tag (ADR 0128).
+publish = false
+
+# Named as pact_consumer's library is, so a suite moves by its manifest alone: `pact_consumer = {
+# package = "pact_janus_consumer", ... }`, and its `use pact_consumer::...` stand (ADR 0129 decision 1).
+[lib]
+name = "pact_consumer"
+
+[dependencies]
+pact_janus = { path = ".." }
+# pact_consumer's API is written in pact_models' types, which a suite names too: the model, with no
+# matching engine and no mock server (ADR 0129 decision 2).
+pact_models = "1.3"
+async-trait = "0.1"
+bytes = "1"
+itertools = "0.14"
+maplit = "1"
+regex = "1"
+# pact_consumer installs rustls' `ring` provider, on which a test's client may rely.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde_json = "1"
+tracing = "0.1"
+url = "2"
+base64 = "0.22"
+
+# pact_consumer's own tests' (tests/tests.rs), as pact-reference declares them.
+[dev-dependencies]
+anyhow = "1"
+expectest = "0.12"
+pretty_assertions = "1"
+rand = "0.8"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "blocking", "json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+test-log = { version = "0.2", features = ["trace"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+[lints.rust]
+unsafe_code = "deny"

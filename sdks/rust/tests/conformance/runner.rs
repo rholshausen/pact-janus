@@ -588,6 +588,27 @@ fn record(case: &Case, document: Option<&Value>) {
   .expect("a record");
 }
 
+/// Record mode for a subject's contracts: each file `dir` holds, recorded as [`record`] records a live
+/// case's, named `<case>-<file>`.
+pub fn record_files(case: &Case, dir: &Path) {
+  if std::env::var_os("JANUS_CONFORMANCE_RECORD").is_none() {
+    return;
+  }
+  for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+    let name = entry.file_name().to_string_lossy().to_string();
+    let document = std::fs::read_to_string(entry.path())
+      .ok()
+      .and_then(|text| serde_json::from_str::<Value>(&text).ok());
+    let named = Case {
+      id: format!("{}-{}", case.id, name.trim_end_matches(".json")),
+      category: case.category.clone(),
+      covers: Vec::new(),
+      document: Value::Null,
+    };
+    record(&named, document.as_ref());
+  }
+}
+
 /// A live case's consumer: the request the case says to send, and the status it expects back.
 fn send(base: &str, exchange: &Value) -> Result<(), String> {
   let method = exchange["method"].as_str().unwrap_or("GET");

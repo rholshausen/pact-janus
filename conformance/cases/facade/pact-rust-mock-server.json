@@ -1,0 +1,277 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "facade/pact-rust-mock-server",
+  "category": "facade",
+  "facade": "pact-rust",
+  "title": "pact_consumer's mock server serves every interaction of its pact, and as it is dropped fails a test whose requests did not match or that panicked, writing no contract.",
+  "covers": [],
+  "rows": [
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`PactBuilder::new`, `PactBuilder::new_v4`, `PactBuilderAsync::new`, `PactBuilderAsync::new_v4`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`interaction(description, type, builder)`, with an async builder on `PactBuilderAsync`, and `push_interaction`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`start_mock_server(None, config)` on a `PactBuilder`, a `PactBuilderAsync` or a `RequestResponsePact`, and `start_mock_server_async`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`url()`, `path(path)`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "A request that did not match, or an interaction never called"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "A test that panics"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`MockServerConfig`'s `address`"
+    }
+  ],
+  "why": "consumer-test-migration.md, pact_consumer (Rust): a mock server is one engine session serving every interaction of its pact, as often as the test calls each, at the address it is given; dropping it fails, with pact_consumer's heading, a test whose request did not match or whose interaction was never called, and a test that panicked fails with its own panic, and neither writes a contract.",
+  "subjects": {
+    "rust": "pact-rust-mock-server.rs"
+  },
+  "expect": {
+    "tests": [
+      {
+        "test": "serves_every_interaction"
+      },
+      {
+        "test": "listens_on_the_address_it_is_given"
+      },
+      {
+        "test": "a_request_that_does_not_match_fails",
+        "fails": [
+          "Mock server rust-web-app/billing-api failed verification",
+          "request 'get an invoice'"
+        ]
+      },
+      {
+        "test": "an_interaction_never_called_fails",
+        "fails": [
+          "Mock server rust-web-app/billing-api failed verification",
+          "request 'list the invoices' expected, but never occurred"
+        ]
+      },
+      {
+        "test": "a_test_that_panics_fails",
+        "fails": [
+          "the client read the invoice wrongly"
+        ]
+      }
+    ],
+    "contracts": {
+      "rust-web-app-stock-api.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "count one item's stock",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/stock/book",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "example": "3",
+                    "shape": "equality"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "text/plain",
+                            "shape": "http:media-type",
+                            "type": "text/plain"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/stock/book"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "3",
+                          "encoded": "text",
+                          "content-type": "text/plain"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "text/plain"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "count the stock",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/stock",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "example": "12",
+                    "shape": "equality"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "text/plain",
+                            "shape": "http:media-type",
+                            "type": "text/plain"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/stock"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "12",
+                          "encoded": "text",
+                          "content-type": "text/plain"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "text/plain"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "rust-web-app-billing-api.janus.json": {
+        "written": false
+      }
+    }
+  }
+}

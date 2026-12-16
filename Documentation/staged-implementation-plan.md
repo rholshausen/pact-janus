@@ -1556,6 +1556,19 @@ SDK implements it, and the SDK specification covers only the consumer side.
     `100.0`, `100`, `100.00` and `1e2`, with mutations, and has no entry in either ledger. Before the
     change it had three disagreements.
   - `OkHttpTest` runs on the facade, and its contract matches `janus upgrade` of pact-jvm's pact.
+- **S1.39 A map's `eachKey` and `eachValue` together** — **S**, found by S6.1a6a's `object_matching!`
+  case. A v1–v4 map may carry both rules on one path, as pact_consumer's `object_matching!` writes them
+  with `each_key` and `each_value`. `janus upgrade` and the legacy compiler (`object_shape` in
+  `engine/kernel/src/legacy/upgrade.rs`) convert only the first map-entry rule in the list and discard the
+  rest. With `eachKey` first, the `eachValue` rule is dropped under `eachKey`'s own `lossy` finding, which
+  does not say so. With `eachValue` first, the `eachKey` rule is dropped with no finding at all, so the
+  contract admits any key and nothing reports it. `each-entry` has both `keys` and `values`, so the two
+  rules convert together: the keys from `eachKey`, the values from `eachValue`, and `eachKey`'s finding
+  only where no rule reaches the values. The legacy compiler applies both as today's verifier does, and a
+  map-entry rule that still cannot be converted is a `lossy` finding naming it. An ADR decides it if the
+  conversion is not one-for-one.
+  *Exit:* corpus cases with both rules in either order, an S1.1 fixture with no entry, and
+  `consumer-test-migration.md`'s `object_matching!` `each_key` row re-read against the conversion.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -3857,6 +3870,38 @@ content component exists written by someone outside the core team.
       over the `Verifier`. Each primitive's verdict is a row in the migration notes, and every `kept`
       row is a `facade` case (ADR 0076), under a `pact-rust` facade in `conformance/facades.json`.
       *Exit:* S6.1a's.
+      Split into four on 2026-12-16 ([ADR 0129](decisions/0129-port-pact-consumers-builders-over-pact-models-and-serve-their-pact-from-an-engine-session.md)
+      decision 6), as S2.5 was:
+      - **S6.1a6a pact_consumer's HTTP builders** — **M**. `PactBuilder` and `PactBuilderAsync`, the
+        interaction, request and response builders, the patterns, and the mock server, as
+        `pact_janus_consumer`, whose library is `pact_consumer`.
+        *Exit:* pact_consumer's own HTTP tests run on it, and its `kept` rows are cases.
+        *Done 2026-12-16* (ADR 0129):
+        - The builders and patterns are pact_consumer's, ported from pact-reference at `e441f98c`, over
+          pact_models, which the facade depends on; pact_matching, pact_mock_server and the plugin
+          driver are not in its build. A suite moves by renaming its dependency.
+        - A mock server is an engine session, its pact added as `add-pact-interaction` calls, and
+          dropping it reports the test's verdict and merges the contract into `target/pacts`, or
+          `PACT_OUTPUT_DIR`, as `<consumer>-<provider>.janus.json`.
+        - Not foreseen: pact_models keeps a `json_pattern!`'s members, headers, query parameters and rules
+          in hash maps, so the same test recorded different bytes on each run and a second run's merge
+          was a `contract-conflict`. The facade sends them in name order, as pact_consumer's JSON wrote
+          them.
+        - pact_consumer's 9 HTTP tests (`sdks/rust/consumer/tests/tests.rs`) pass, changed only where
+          they read back the pact, and its 26 doctests, and three `pact-rust` cases cover the section's
+          20 `kept` rows. `object_matching!` with `each_key` converts with the values left open, and
+          is `dropped`; given `each_value` too, one of the two rules is lost, and in one order with no finding:
+          S1.39.
+      - **S6.1a6b pact_consumer's messages** — **S**. `message_interaction`,
+        `synchronous_message_interaction`, `new_v3_message` and the message iterators, a message handed
+        to the test as S2.5c and S2.5b hand one. *Exit:* pact_consumer's `tests/messages.rs` runs on it.
+      - **S6.1a6c pact_consumer's plugins** — **S**. `using_plugin`, `contents` with a plugin's content
+        type, `PluginRule`, and a plugin transport's mock server, through `janus-plugin-bridge` as S5.2f's
+        facades reach it. *Exit:* pact_consumer's gRPC test runs on it.
+      - **S6.1a6d pact_verifier's provider API** — **M**. `verify_provider_async`, `ProviderInfo`, its
+        pact sources, filters and options, and `ProviderStateExecutor`, over the SDK's `Verifier`, as
+        `pact_janus_verifier`, whose library is `pact_verifier`; its rows in `provider-test-migration.md`.
+        *Exit:* pact_verifier's own provider examples run on it.
     - **S6.1a7 A linked embedding** — **M**, only if users ask: the kernel linked in-process behind
       decision 1's trait, as a cargo feature. Its tripwire is ADR 0124's.
 - **S6.2 Message brokers for consumer-side message interactions**, as components: delivering an

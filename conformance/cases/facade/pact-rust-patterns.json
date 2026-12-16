@@ -1,0 +1,246 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "facade/pact-rust-patterns",
+  "category": "facade",
+  "facade": "pact-rust",
+  "title": "pact_consumer's patterns are recorded as the rules they write convert.",
+  "covers": [],
+  "rows": [
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`like!`, `Like`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`each_like!`, `EachLike`, and their `min`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`term!`, `matching_regex!`, `Term`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`json_pattern!`, `JsonPattern`, `StringPattern`, `strip_null_fields`, and a value with no pattern"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`DateTime`, `datetime!`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`object_matching!`, `ObjectMatching`, with `each_value`"
+    }
+  ],
+  "why": "consumer-test-migration.md, pact_consumer (Rust): each pattern writes pact_consumer's rule, which converts with nothing lost: `like!` to `type`, `each_like!` to `each-like` with its minimum, `term!` to an anchored `regex`, `datetime!` to `datetime` with its format, `each_value` to `each-entry`'s values, and a value with no pattern, its members in name order, to `equality`.",
+  "subjects": {
+    "rust": "pact-rust-patterns.rs"
+  },
+  "expect": {
+    "tests": [
+      {
+        "test": "records_each_pattern"
+      }
+    ],
+    "contracts": {
+      "rust-web-app-catalogue-api.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "search the catalogue",
+              "parts": {
+                "request": {
+                  "headers": {
+                    "members": {
+                      "x-trace": {
+                        "items": {
+                          "example": "trace-1",
+                          "shape": "type"
+                        },
+                        "min": 1,
+                        "shape": "each-like"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/books/dune",
+                    "pattern": "^(?:^/books/[a-z-]+$)$",
+                    "shape": "regex"
+                  },
+                  "query": {
+                    "members": {
+                      "since": {
+                        "entries": [
+                          {
+                            "example": "2026-12-01",
+                            "format": "yyyy-MM-dd",
+                            "shape": "datetime"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "members": {
+                      "editions": {
+                        "items": {
+                          "members": {
+                            "year": {
+                              "example": 1965,
+                              "shape": "type"
+                            }
+                          },
+                          "shape": "object"
+                        },
+                        "min": 2,
+                        "shape": "each-like"
+                      },
+                      "isbn": {
+                        "example": "978-0441013593",
+                        "pattern": "^(?:^[0-9-]+$)$",
+                        "shape": "regex"
+                      },
+                      "notes": {
+                        "members": {
+                          "kept": {
+                            "example": "yes",
+                            "shape": "equality"
+                          }
+                        },
+                        "shape": "object"
+                      },
+                      "prices": {
+                        "min": 0,
+                        "shape": "each-entry",
+                        "values": {
+                          "example": 9,
+                          "shape": "type"
+                        }
+                      },
+                      "published": {
+                        "example": "1965-08-01T00:00:00",
+                        "format": "yyyy-MM-dd'T'HH:mm:ss",
+                        "shape": "datetime"
+                      },
+                      "tags": {
+                        "items": {
+                          "example": "classic",
+                          "shape": "type"
+                        },
+                        "min": 1,
+                        "shape": "each-like"
+                      },
+                      "title": {
+                        "example": "Dune",
+                        "shape": "type"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "headers": {
+                          "content": {
+                            "x-trace": [
+                              "trace-1"
+                            ]
+                          }
+                        },
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/books/dune"
+                        },
+                        "query": {
+                          "content": {
+                            "since": [
+                              "2026-12-01"
+                            ]
+                          }
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "{\"editions\":[{\"year\":1965},{\"year\":1965}],\"isbn\":\"978-0441013593\",\"notes\":{\"kept\":\"yes\"},\"prices\":{\"gbp\":9},\"published\":\"1965-08-01T00:00:00\",\"tags\":[\"classic\"],\"title\":\"Dune\"}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 4,
+                    "exact": true,
+                    "size": 16
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

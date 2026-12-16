@@ -15,6 +15,12 @@
         "Documentation/consumer-test-migration.md": "pact-jvm (JUnit 5)",
         "Documentation/provider-test-migration.md": "pact-jvm (JUnit 5)"
       }
+    },
+    "pact-rust": {
+      "language": "rust",
+      "notes": {
+        "Documentation/consumer-test-migration.md": "pact_consumer (Rust)"
+      }
     }
   }
 }

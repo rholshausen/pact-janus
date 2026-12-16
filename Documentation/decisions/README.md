@@ -145,6 +145,7 @@ superseding ADR instead.
 | [0126](0126-a-rust-verification-runs-on-a-thread-of-its-own-and-its-handlers-on-the-callers.md) | A Rust verification runs on a thread of its own, and its handlers on the caller's | accepted |
 | [0127](0127-a-rust-suite-is-a-test-files-shared-janus-finalised-when-its-process-exits.md) | A Rust suite is a test file's shared `Janus`, finalised when its process exits | accepted |
 | [0128](0128-release-the-rust-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md) | Release the Rust SDK on a GitHub release of its own, depended on through its tag | accepted |
+| [0129](0129-port-pact-consumers-builders-over-pact-models-and-serve-their-pact-from-an-engine-session.md) | Port pact_consumer's builders over pact_models, and serve their pact from an engine session | accepted |
 
 ## Decision backlog
 

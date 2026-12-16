@@ -474,6 +474,13 @@ Three sources are the source of truth and take precedence over this file when th
 > (`cargo add --dev pact_janus --git <repository> --tag rust-sdk/v<version>`); never crates.io until it
 > graduates. `sdks/rust/release-check/` depends on it by git, outside the repository, before publishing;
 > 0.1.0 is released.
+> S6.1a6 is split into four (ADR 0129: a pact_consumer's HTTP builders, b its messages, c its plugins,
+> d pact_verifier's provider API). S6.1a6a: `pact_janus_consumer` (`sdks/rust/consumer/`), whose library
+> is `pact_consumer`, is pact_consumer's builders and patterns ported over `pact_models`, so a suite moves
+> by renaming its dependency. A mock server is an engine session, its pact added as `add-pact-interaction`
+> calls, sent in name order since pact_models keeps them in hash maps; dropping it reports the verdict and
+> merges `<consumer>-<provider>.janus.json` into `target/pacts`. pact_consumer's HTTP tests run on it, and
+> the `pact-rust` facade's cases cover its `kept` rows.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -515,7 +522,9 @@ sdks/rust/       Rust SDK (S6.1a, ADR 0124): a Cargo workspace of its own, depen
                  through typify, linked, and prettyplease; src/engine/pin.rs its copy of the engine
                  pin, which tools/engine-pin writes; tests/conformance/ its conformance driver, and
                  tests/provider.rs its provider side under an async runtime (ADR 0126);
-                 release-check/ depends on it by git and uses it, as a release does (ADR 0128)
+                 release-check/ depends on it by git and uses it, as a release does (ADR 0128);
+                 consumer/, pact_janus_consumer, its pact_consumer facade, a workspace member
+                 whose library is pact_consumer and whose tests are pact_consumer's (ADR 0129)
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)
@@ -628,7 +637,8 @@ npm run lint         # ESLint
 `Documentation/specs/sdk-specification/behavioural-spec.json` — change it there first; `STYLE.md`
 records how the TypeScript spelling expresses it.
 
-Rust (from `sdks/rust/`, its own workspace): `cargo test`, `cargo clippy --all-targets`, `cargo fmt`.
+Rust (from `sdks/rust/`, its own workspace): `cargo test --workspace`, `cargo clippy --workspace --all-targets`,
+`cargo fmt --all`. The facade's tests (`consumer/tests/`) run against `JANUS_ENGINE`, else the pinned release.
 `cargo test` runs the conformance suite against `JANUS_ENGINE`, or builds this tree's `janus-engine` when
 it is not set, and builds each Rust subject's tests in `target/conformance-subjects` (ADR 0125).
 
@@ -655,7 +665,8 @@ A conformance id in `behavioural-spec.json` with no case fails the lint, and a c
 either language fails CI. So does a row of `consumer-test-migration.md` or `provider-test-migration.md`
 whose verdict is `kept` and which no `facade` case names (ADR 0076): the lint matches a row by its first
 cell, verbatim, so rewording one means changing the cases that name it. A facade case's subject is a
-test in the facade's language (`.ts` beside the JSON for pact-js, a JUnit class for pact-jvm); its
+test in the facade's language (`.ts` beside the JSON for pact-js, a JUnit class for pact-jvm, a `.rs`
+file for pact_consumer, depending on it as `pact_consumer`); its
 pinned contracts are captured with `JANUS_CONFORMANCE_RECORD=<dir>` and read against the row first.
 A `framework` case's subjects are keyed by framework (ADR 0078): a `.test.cjs`, `.test.mjs` or
 `.test.ts` file Jest or Vitest runs, a JUnit class, or a Spock specification, each written as that

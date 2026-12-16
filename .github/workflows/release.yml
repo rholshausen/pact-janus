@@ -674,7 +674,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Rust SDK
         working-directory: sdks/rust
-        run: cargo test --locked
+        run: cargo test --locked --workspace
 
   propose-pin:
     # The pin goes to main as a pull request, reviewed like any other change to what the SDKs run.

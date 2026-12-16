@@ -39,7 +39,7 @@ jobs:
       # generated modules are `#[rustfmt::skip]`: prettyplease writes them.
       - name: Format (Rust SDK)
         working-directory: sdks/rust
-        run: cargo fmt -- --check
+        run: cargo fmt --all -- --check
       - name: Spec schema lint
         run: cargo run --package pact_janus_schema_compat -- lint Documentation/specs
       # Plan task 6.4: the conformance corpus against its own schema, and against the behavioural
@@ -602,12 +602,13 @@ jobs:
           echo "JANUS_ENGINE=$GITHUB_WORKSPACE/target/debug/janus-engine${{ runner.os == 'Windows' && '.exe' || '' }}" >> "$GITHUB_ENV"
       # Staged plan S6.1a, ADR 0124: the Rust SDK, a workspace of its own. Its bindings read every
       # example frame and corpus contract and write each back unchanged, and its suite runs the
-      # conformance corpus (S6.1a2, ADR 0125) against the engine above, writing rust.json.
+      # conformance corpus (S6.1a2, ADR 0125) against the engine above, writing rust.json. The
+      # workspace's other member is its pact_consumer facade, whose tests are pact_consumer's (ADR 0129).
       - name: Rust SDK
         working-directory: sdks/rust
         run: |
-          cargo clippy --locked --all-targets -- -D warnings
-          cargo test --locked
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked --workspace
       - uses: actions/upload-artifact@v4
         with:
           name: conformance-rust-${{ runner.os }}
