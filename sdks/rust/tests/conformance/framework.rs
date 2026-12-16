@@ -152,6 +152,9 @@ fn cargo_test(project: &Path, file: &str, failures: &mut Vec<String>) -> Option<
       .current_dir(project)
       .env("CARGO_TARGET_DIR", frameworks_dir().join("target"))
       .env("JANUS_ENGINE", engine_command())
+      // What cargo prints is read here, so it is plain text whatever the run's terminal asks for:
+      // CI's `CARGO_TERM_COLOR=always` wraps cargo's own lines in escapes `suite` would not know.
+      .env("CARGO_TERM_COLOR", "never")
       .env_remove("RUST_LOG");
     command
   };
