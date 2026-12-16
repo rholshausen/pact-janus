@@ -11,7 +11,9 @@
     "jest-esm": "withheld-contract.test.mjs",
     "vitest": "withheld-contract.test.ts",
     "junit5": "WithheldContractTest.java",
-    "spock": "WithheldContractSpec.groovy"
+    "spock": "WithheldContractSpec.groovy",
+    "libtest": "withheld_contract.rs",
+    "tokio": "withheld_contract_tokio.rs"
   },
   "expect": {
     "tests": [

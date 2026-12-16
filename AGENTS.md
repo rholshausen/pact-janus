@@ -465,6 +465,10 @@ Three sources are the source of truth and take precedence over this file when th
 > case it runs. A verification is driven on a thread of its own and each hook call is handed back to the
 > caller, so `verify_async` awaits async handlers on the test's task and leaves its runtime free for a
 > provider served on it; `verify` runs them on the test's thread. Its loopback endpoint is on `std::net`.
+> S6.1a4 (ADR 0127): a Rust suite is a test file's tests sharing a `static` `Janus` built with
+> `finalise_at_exit`, which an `atexit` hook finalises after libtest's last test, failing the run (101) on
+> a withheld contract; the crate's only `unsafe` is there (`src/exit.rs`). The framework cases run under
+> `libtest` and `tokio`, each subject in a crate of its own by `cargo test`.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

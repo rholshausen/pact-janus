@@ -54,7 +54,9 @@ pub fn run_case(case: &Case) -> CaseResult {
   let mut failures = Vec::new();
   let mut digest = None;
   let ran = catch_unwind(AssertUnwindSafe(|| {
-    if case.document.get("subjects").is_some() {
+    if case.category == "framework" {
+      digest = crate::framework::run(case, &mut failures);
+    } else if case.document.get("subjects").is_some() {
       crate::subject::run(case, &mut failures);
     } else if case.document.get("verifier").is_some() {
       crate::provider::run(case, &mut failures);

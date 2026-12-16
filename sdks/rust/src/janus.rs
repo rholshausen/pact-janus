@@ -273,13 +273,20 @@ struct Names {
 }
 
 /// One consumer and provider's tests (behavioural spec 'janus'): one engine, started at the first
-/// `execute`, and one session, ended by `finalise`. It may be shared by a suite's tests.
-pub struct Janus {
+/// `execute`, and one session, ended by `finalise`. It may be shared by a suite's tests: held in a
+/// `static` with [`finalise_at_exit`](Janus::finalise_at_exit), every test in the file is one suite
+/// (ADR 0127).
+pub struct Janus(Arc<Session>);
+
+/// What a `Janus` is, shared with the exit hook that finalises it.
+struct Session {
   consumer: String,
   provider: String,
   config: Mutex<Config>,
   state: Mutex<State>,
   names: Arc<Mutex<Names>>,
+  /// Held while the engine and session are opened, so tests that start together open one of each.
+  opening: Mutex<()>,
 }
 
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -294,13 +301,35 @@ impl Janus {
 
   /// As [`Janus::new`], with options.
   pub fn with_config(consumer: impl Into<String>, provider: impl Into<String>, config: Config) -> Janus {
-    Janus {
+    Janus(Arc::new(Session {
       consumer: consumer.into(),
       provider: provider.into(),
       config: Mutex::new(config),
       state: Mutex::new(State::default()),
       names: Arc::new(Mutex::new(Names::default())),
-    }
+      opening: Mutex::new(()),
+    }))
+  }
+
+  /// Finalises this `Janus` when the test process exits, after its last test, unless a test
+  /// finalised it first; a `finalise` that fails there is written to standard error and fails the run
+  /// (ADR 0127). It is the after-all hook Rust's test harness does not have, for a `Janus` that a
+  /// test file's tests share:
+  ///
+  /// ```no_run
+  /// use std::sync::LazyLock;
+  /// use pact_janus::Janus;
+  ///
+  /// static JANUS: LazyLock<Janus> = LazyLock::new(|| Janus::new("web-app", "orders-api").finalise_at_exit());
+  /// ```
+  pub fn finalise_at_exit(self) -> Janus {
+    crate::exit::finalise_at_exit(Janus(self.0.clone()));
+    self
+  }
+
+  /// `consumer and provider`, as a message names the parties.
+  pub(crate) fn parties(&self) -> String {
+    format!("{} and {}", self.0.consumer, self.0.provider)
   }
 
   /// Begins an HTTP interaction.
@@ -373,26 +402,12 @@ impl Janus {
       Some(&quoted),
     )?;
     let handle = added.handle.to_string();
-    lock(&self.names)
+    lock(&self.0.names)
       .descriptions
       .insert(handle.clone(), description.clone());
-    let mock = if interaction.is_message() {
-      None
-    } else {
-      let started = lock(&self.state).mock.clone();
-      match started {
-        Some(mock) => Some(mock),
-        None => {
-          let started: StartTransportResult = engine.call(
-            "consumer-session/start-transport",
-            json!({ "session": session, "transport": "http" }),
-            None,
-          )?;
-          let mock = mock_for(started)?;
-          lock(&self.state).mock = Some(mock.clone());
-          Some(mock)
-        }
-      }
+    let mock = match interaction.is_message() {
+      true => None,
+      false => Some(self.mock(&engine, &session)?),
     };
     let selected: VariantsResult = engine.call(
       "consumer-session/variants",
@@ -400,7 +415,7 @@ impl Janus {
       Some(&quoted),
     )?;
     let variants: Vec<Variant> = selected.variants.into_iter().map(Variant).collect();
-    lock(&self.names)
+    lock(&self.0.names)
       .selected
       .insert(handle.clone(), variants.clone());
     Ok(Begun {
@@ -448,7 +463,7 @@ impl Janus {
   /// one (ADR 0065); [`Error::ContractWithheld`] otherwise. Safe to call with nothing executed.
   pub fn finalise(&self) -> Result<Finalised, Error> {
     let (engine, session) = {
-      let mut state = lock(&self.state);
+      let mut state = lock(&self.0.state);
       let engine = state.engine.take();
       state.stream = None;
       state.mock = None;
@@ -474,7 +489,7 @@ impl Janus {
 
   fn write(&self, engine: &Engine, session: &str) -> Result<Finalised, Error> {
     let (dir, overwrite) = {
-      let config = lock(&self.config);
+      let config = lock(&self.0.config);
       (
         config
           .contract_dir
@@ -483,7 +498,7 @@ impl Janus {
         config.overwrite_contract,
       )
     };
-    let path = absolute(&dir.join(format!("{}-{}.janus.json", self.consumer, self.provider)));
+    let path = absolute(&dir.join(format!("{}-{}.janus.json", self.0.consumer, self.0.provider)));
     let write = json!({ "path": path, "mode": if overwrite { "overwrite" } else { "merge" } });
     let answer: FinaliseResult = engine.call(
       "consumer-session/finalise",
@@ -498,7 +513,7 @@ impl Janus {
           .to_string(),
       )),
       None => {
-        let names = lock(&self.names);
+        let names = lock(&self.0.names);
         Err(Error::ContractWithheld(ContractWithheld::new(answer.results, answer.refused, |handle| {
           names.descriptions.get(handle).cloned()
         })))
@@ -507,31 +522,49 @@ impl Janus {
   }
 
   fn engine(&self) -> Result<Arc<Engine>, Error> {
-    if let Some(engine) = &lock(&self.state).engine {
+    if let Some(engine) = &lock(&self.0.state).engine {
       return Ok(engine.clone());
     }
     // Started outside the state's lock: a handshake is a round trip. A failed start is not kept, so
     // the next execute tries again and reports its own failure.
     let engine = {
-      let mut config = lock(&self.config);
+      let mut config = lock(&self.0.config);
       let Config {
         engine, subprocess, ..
       } = &mut *config;
       Arc::new(start_engine(engine.as_mut(), subprocess)?)
     };
-    let mut state = lock(&self.state);
+    let mut state = lock(&self.0.state);
     Ok(state.engine.get_or_insert(engine).clone())
+  }
+
+  /// The session's HTTP mock: started the first time.
+  fn mock(&self, engine: &Engine, session: &str) -> Result<Mock, Error> {
+    let _opening = lock(&self.0.opening);
+    if let Some(mock) = &lock(&self.0.state).mock {
+      return Ok(mock.clone());
+    }
+    let started: StartTransportResult = engine.call(
+      "consumer-session/start-transport",
+      json!({ "session": session, "transport": "http" }),
+      None,
+    )?;
+    let mock = mock_for(started)?;
+    lock(&self.0.state).mock = Some(mock.clone());
+    Ok(mock)
   }
 
   /// The engine, and the session: `create`d with the configured parties the first time.
   fn open(&self) -> Result<(Arc<Engine>, String), Error> {
+    let _opening = lock(&self.0.opening);
     let engine = self.engine()?;
-    if let Some(session) = &lock(&self.state).session {
+    if let Some(session) = &lock(&self.0.state).session {
       return Ok((engine, session.clone()));
     }
-    let mut config = json!({ "consumer": { "name": self.consumer }, "provider": { "name": self.provider } });
+    let mut config =
+      json!({ "consumer": { "name": self.0.consumer }, "provider": { "name": self.0.provider } });
     {
-      let options = lock(&self.config);
+      let options = lock(&self.0.config);
       if let Some(components) = &options.components {
         config["components"] = Value::Array(
           components
@@ -550,7 +583,7 @@ impl Janus {
       json!({ "events": true, "config": config }),
       None,
     )?;
-    let mut state = lock(&self.state);
+    let mut state = lock(&self.0.state);
     state.session = Some(created.session.to_string());
     state.stream = created.stream.map(|stream| stream.to_string());
     Ok((engine, created.session.to_string()))
@@ -561,13 +594,13 @@ impl Janus {
   /// never held; one that fails ends the watch, said at warn, and is not the test's verdict.
   fn watch(&self) -> Watch {
     let (engine, stream) = {
-      let state = lock(&self.state);
+      let state = lock(&self.0.state);
       match (&state.engine, &state.stream) {
         (Some(engine), Some(stream)) => (engine.clone(), stream.clone()),
         _ => return Watch(None),
       }
     };
-    let names = self.names.clone();
+    let names = self.0.names.clone();
     let (stop, stopped) = mpsc::channel::<()>();
     let thread = std::thread::Builder::new().name("pact-janus-events".to_string()).spawn(move || {
       loop {
@@ -590,7 +623,7 @@ impl Janus {
   }
 }
 
-impl Drop for Janus {
+impl Drop for Session {
   /// An engine still running is ended (its stdin closed), with no contract written: `finalise` writes it.
   fn drop(&mut self) {
     if let Some(engine) = lock(&self.state).engine.take() {

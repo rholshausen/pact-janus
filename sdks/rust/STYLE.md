@@ -172,13 +172,33 @@ it implements the consumer side (S6.1a2) and the provider side (S6.1a3,
 
 ## Test-framework integration
 
-- Rust's built-in test harness has no dynamic tests, so `execute` runs every variant inside the one
-  `#[test]` and its `VariantsFailed` names each that failed. A variant is still a test of its own to
-  the engine, which reports each by its id; `Variant::display_name()` is the label and id a test prints.
-- There is no fixture hook to run `finalise` for you: a test calls it, and dropping a `Janus` that has
-  not finalised ends its engine without writing anything. A file whose tests share one `Janus` holds it
-  in a `static` (`LazyLock<Janus>`) and finalises in the last test, or writes one `Janus` per test, whose
-  contracts the engine merges into one file (ADR 0065).
+The frameworks are libtest's `#[test]` and tokio's `#[tokio::test]`, which `cargo test` runs alike
+([ADR 0127](../../Documentation/decisions/0127-a-rust-suite-is-a-test-files-shared-janus-finalised-when-its-process-exits.md));
+the `framework` conformance cases run a subject under each.
+
+- **A suite is a test file's tests**, sharing one `Janus` in a `static`, which `finalise_at_exit`
+  finalises when the test process exits, after the last of them:
+
+  ```rust
+  static JANUS: LazyLock<Janus> = LazyLock::new(|| Janus::new("web-app", "orders-api").finalise_at_exit());
+  ```
+
+  libtest has no after-all hook, but its process ends when its last test has, passing or not, and a
+  test target is one file. A `finalise` that fails there, a withheld contract above all, is written to
+  standard error after libtest's summary, and the run exits 101, as a failed test's does. A test may
+  still call `finalise` itself, and the hook then has nothing left to do. Under cargo-nextest, which
+  runs each test in a process of its own, each test is its own suite, whose contracts the engine
+  merges (ADR 0065).
+- **A variant runs inside the test that called `execute`**: the harness has no tests registered at run
+  time, so `execute` runs every variant in the one `#[test]`, and its `VariantsFailed` names each that
+  failed. A variant is still a test of its own to the engine, which reports each by its id;
+  `Variant::display_name()` is the label and id a test prints.
+- **Tests run in parallel**, on threads of libtest's, so a shared `Janus` is `Sync`: its tests open one
+  engine, one session and one mock between them, whichever starts first.
+- Under `#[tokio::test]`, `execute_async` awaits the closure on the test's runtime, and `verify_async` a
+  provider served on it.
+- A `Janus` that is not finalised at exit and not finalised by a test ends its engine when dropped,
+  writing nothing.
 
 ## Logging
 

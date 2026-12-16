@@ -11,7 +11,9 @@
     "jest-esm": "provider-verification.test.mjs",
     "vitest": "provider-verification.test.ts",
     "junit5": "ProviderVerificationTest.java",
-    "spock": "ProviderVerificationSpec.groovy"
+    "spock": "ProviderVerificationSpec.groovy",
+    "libtest": "provider_verification.rs",
+    "tokio": "provider_verification_tokio.rs"
   },
   "project": {
     "pacts/web-app-orders-api.json": {

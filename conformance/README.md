@@ -194,7 +194,8 @@ A **framework case** (`category: "framework"`) is a scenario a test-framework in
 such as "a withheld contract fails the suite" (ADR 0078). Its `subjects` are keyed by framework, each a
 name [`frameworks.json`](frameworks.json) gives, and each file is a test file that framework runs, with
 the suffix the list gives it: `.test.cjs` for `jest-commonjs`, `.test.mjs` for `jest-esm`, `.test.ts`
-for `vitest`, a `.java` JUnit Jupiter class for `junit5`, and a `.groovy` specification for `spock`.
+for `vitest`, a `.java` JUnit Jupiter class for `junit5`, a `.groovy` specification for `spock`, and a
+`.rs` test file for `libtest` (`#[test]`) and `tokio` (`#[tokio::test]`, `_tokio.rs`).
 A subject is written against the SDK's public entry points, as that framework's users write a test, and
 configures nothing a user's test would not: it names no contract directory, so its contract goes where
 the SDK writes one by default.
@@ -210,6 +211,12 @@ for a provider test).
 - **JVM**: the subject is compiled against the test class path, by `javac` or by Groovy's compiler with
   Spock's transforms, and a forked JVM runs the JUnit Platform's launcher on it, whose Jupiter and Spock
   engines discover it, as Gradle's test worker does.
+- **Rust**: the subject is a test target of a crate of its own that depends on the SDK by path, with
+  its lockfile, and `cargo test --test <file> -- --show-output` runs it, from the crate's directory. A
+  test's outcome is its `test <name> ... ok` line, a failed one's message its section of the output,
+  and the suite's failure what the run wrote to standard error that is not cargo's own
+  ([ADR 0127](../Documentation/decisions/0127-a-rust-suite-is-a-test-files-shared-janus-finalised-when-its-process-exits.md)).
+  A test is named as the case names it, in snake case (`gets an order` is `gets_an_order`).
 
 Every subject's run is held to the case's one expectation, so a case's subjects name their tests alike:
 a JUnit test by `@DisplayName`, as its users name a test in words. A case names a subject for every

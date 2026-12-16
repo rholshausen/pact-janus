@@ -30,7 +30,7 @@ pub fn suite_root() -> PathBuf {
   spec_root().join("conformance")
 }
 
-fn read(path: &Path) -> Value {
+pub fn read(path: &Path) -> Value {
   let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
   serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
@@ -57,7 +57,8 @@ impl Case {
 }
 
 /// Every case this SDK runs, in id order: every case that is not a facade's or a framework's (no
-/// facade ships in Rust yet, and no framework is Rust's until S6.1a4).
+/// facade ships in Rust yet), and every framework case with a subject for a Rust framework (ADR 0078
+/// decision 5).
 pub fn load_cases() -> Vec<Case> {
   let facades = read(&suite_root().join("facades.json"));
   let frameworks = read(&suite_root().join("frameworks.json"));

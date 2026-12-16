@@ -32,6 +32,8 @@ base64 = "0.22"
 getrandom = "0.2"
 # What a shape recorder reads a response from: the `http` crate's, which `ureq` already uses (ADR 0086).
 http = "1"
+# The exit hook that finalises a suite's `Janus` after its last test (ADR 0127): `atexit` and `_exit`.
+libc = "0.2"
 
 [dev-dependencies]
 # The conformance driver's (tests/conformance/): a subject's logging, the pattern type a subject passes
@@ -41,7 +43,11 @@ regex = "1"
 syn = { version = "2", features = ["full"] }
 prettyplease = "0.2"
 # tests/provider.rs: a provider and async handlers on the test's own runtime (ADR 0126).
-tokio = { version = "1", features = ["rt", "macros", "net", "io-util", "time"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "net", "io-util", "time"] }
+# The framework cases' subjects (ADR 0127), written as Rust users write a test: a provider served with
+# axum, and an async test's client reqwest (a blocking one's is ureq, above).
+axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "json"] }
+reqwest = { version = "0.13", default-features = false, features = ["json"] }
 
 [lints.rust]
 unsafe_code = "deny"

@@ -11,7 +11,9 @@
     "jest-esm": "consumer-suite.test.mjs",
     "vitest": "consumer-suite.test.ts",
     "junit5": "ConsumerSuiteTest.java",
-    "spock": "ConsumerSuiteSpec.groovy"
+    "spock": "ConsumerSuiteSpec.groovy",
+    "libtest": "consumer_suite.rs",
+    "tokio": "consumer_suite_tokio.rs"
   },
   "expect": {
     "tests": [{ "test": "gets an order" }, { "test": "deletes an order" }],

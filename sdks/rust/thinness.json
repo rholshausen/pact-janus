@@ -32,6 +32,9 @@
     "loopback": [
       "src/loopback.rs"
     ],
+    "integration": [
+      "src/exit.rs"
+    ],
     "tests": [
       "tests"
     ]
@@ -39,6 +42,7 @@
   "budgets": {
     "idiomatic": 3100,
     "embedding": 560,
-    "loopback": 180
+    "loopback": 180,
+    "integration": 50
   }
 }

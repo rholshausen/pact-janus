@@ -198,10 +198,12 @@ fn a_report_is_not_held_to_the_cases_of_primitives_it_does_not_implement() {
     std::fs::write(&path, serde_json::to_vec(&document).unwrap()).unwrap();
     path
   };
-  let every_sdks = |case: &&pact_janus_conformance::Case| languages_of(&suite, case).is_none();
+  let rusts = |case: &&pact_janus_conformance::Case| {
+    languages_of(&suite, case).is_none_or(|languages| languages.iter().any(|l| l == "rust"))
+  };
   let consumer: Vec<&str> = cases
     .iter()
-    .filter(every_sdks)
+    .filter(rusts)
     .filter(|case| !case.covers.iter().any(|id| id.starts_with("verification.")))
     .map(|case| case.id.as_str())
     .collect();

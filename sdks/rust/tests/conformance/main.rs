@@ -11,6 +11,7 @@
 mod cases;
 mod compare;
 mod dsl;
+mod framework;
 mod provider;
 mod recorder;
 mod report;

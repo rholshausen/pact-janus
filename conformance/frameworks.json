@@ -32,6 +32,16 @@
         "guide": "sdks/jvm/STYLE.md",
         "sections": ["Test-framework integration", "Provider test-framework integration"]
       }
+    },
+    "libtest": {
+      "language": "rust",
+      "subject": ".rs",
+      "style": { "guide": "sdks/rust/STYLE.md", "sections": ["Test-framework integration"] }
+    },
+    "tokio": {
+      "language": "rust",
+      "subject": "_tokio.rs",
+      "style": { "guide": "sdks/rust/STYLE.md", "sections": ["Test-framework integration"] }
     }
   }
 }

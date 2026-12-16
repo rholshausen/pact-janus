@@ -3820,6 +3820,18 @@ content component exists written by someone outside the core team.
       a variant runs inside the test that called `execute`, as under Jest from CommonJS. `framework`
       cases for `#[test]` and `#[tokio::test]`, each in a scratch crate run by `cargo test` (ADR 0078).
       *Exit:* the consumer suite, the suite whose contract is withheld, and the provider test pass in both.
+      *Done 2026-12-16* ([ADR 0127](decisions/0127-a-rust-suite-is-a-test-files-shared-janus-finalised-when-its-process-exits.md)):
+      the three cases pass under `libtest` and `tokio`, and the consumer suite's contract is the bytes
+      the other SDKs write.
+      - Not foreseen: libtest has no after-all hook, so a suite is a test file's tests sharing a `Janus`
+        in a `static`, which `finalise_at_exit` finalises from an `atexit` hook after the last test; a
+        withheld contract is written to standard error and ends the process with 101. Those two `libc`
+        calls are the crate's only `unsafe`, in the thinness audit's new `integration` layer (37 code
+        lines, budget 50). Under cargo-nextest each test is its own suite.
+      - The tokio subject's two tests, started together, found that each could create a session of its
+        own on a shared `Janus`; opening the engine, session and mock is now serialised.
+      - The subjects serve their provider with axum and call the mock with ureq or reqwest, new
+        dev-dependencies of the SDK, so they build offline from its lockfile.
     - **S6.1a5 Releasing it** — **S**. A `rust-sdk` knope package, tagged `rust-sdk/v<version>`
       (ADR 0060). It decides between files on a GitHub release and crates.io, whose trusted publishing
       needs no credential that outlives a run (ADR 0028 decision 8).
