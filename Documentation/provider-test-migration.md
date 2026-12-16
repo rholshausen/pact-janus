@@ -1,8 +1,9 @@
 # Moving a provider test to Janus
 
 How a provider that verifies inside its test suite moves to Janus: pact-js's `Verifier` and
-`MessageProviderPact`, and pact-jvm's JUnit 5 provider runner. Staged plan S1.15 built both
-integrations, and [ADR 0056](decisions/0056-provider-test-integrations-message-producers-a-junit-extension-and-a-pact-js-shaped-verifier.md)
+`MessageProviderPact`, pact-jvm's JUnit 5 provider runner, and pact_verifier's provider API in Rust
+(S6.1a6d, [ADR 0132](decisions/0132-port-pact-verifiers-provider-api-over-the-rust-sdks-verifier.md)).
+Staged plan S1.15 built the first two integrations, and [ADR 0056](decisions/0056-provider-test-integrations-message-producers-a-junit-extension-and-a-pact-js-shaped-verifier.md)
 decides them. A provider that verifies with the CLI has its own table:
 [`verifier-migration.md`](verifier-migration.md).
 
@@ -160,6 +161,79 @@ class ContractTest {
 | A request changed in the template (`request.addHeader`), `@TargetRequestFilter` | A request filter on the verifier: `requestFilter(request -> …)` receives the request's slots and returns the ones it changes, the headers by default | adapted |
 | `@IgnoreNoPactsToVerify` | A broker source's `require-pacts: false` | adapted |
 | pact-jvm's logs, through SLF4J | The engine's, through SLF4J too, to the logger `io.pact.janus.engine`, whose level is how much the engine logs: `logging.level.io.pact.janus.engine=debug` under Spring Boot ([ADR 0061](decisions/0061-the-engines-logs-are-the-runtimes-own-set-and-shown-by-its-logging-configuration.md)) | kept |
+
+## pact_verifier (Rust)
+
+Rename the dependency, and nothing else for most tests. The facade's crate is `pact_janus_verifier`, from
+the Rust SDK's release, and its library is named `pact_verifier`, so a suite's `use pact_verifier::...`
+stand ([ADR 0132](decisions/0132-port-pact-verifiers-provider-api-over-the-rust-sdks-verifier.md)):
+
+```toml
+[dev-dependencies]
+# before
+pact_verifier = "1.5"
+# after
+pact_verifier = { package = "pact_janus_verifier", git = "https://github.com/rholshausen/pact-janus", tag = "rust-sdk/v<version>" }
+```
+
+```rust
+use pact_verifier::*;
+use pact_verifier::callback_executors::HttpRequestProviderStateExecutor;
+
+let provider = ProviderInfo {
+  name: "UserProvider".to_string(),
+  host: "127.0.0.1".to_string(),
+  transports: vec![ProviderTransport { port: Some(8080), ..ProviderTransport::default() }],
+  ..ProviderInfo::default()
+};
+let result = verify_provider_async(
+  provider,
+  vec![PactSource::File("pacts/UserConsumer-UserProvider.json".to_string())],
+  FilterInfo::None,
+  vec![],
+  &VerificationOptions::<NullRequestFilterExecutor>::default(),
+  None,
+  &Arc::new(HttpRequestProviderStateExecutor::default()),
+  None,
+).await?;
+assert!(result.result);
+```
+
+Its types are pact_verifier's, with their names, and what a verification does is the engine's: one run
+of the Rust SDK's `Verifier`, which starts the engine (`JANUS_ENGINE`, else the one the SDK was released
+with) and prints the run's report as it goes, as `janus verify` does. A state executor and a request
+filter are served on the SDK's loopback endpoint, as its own handlers are. The facade depends on
+`pact_models`, whose types its API is written in, and on neither `pact_matching` nor the plugin driver.
+pact_verifier's own tests run on it (`sdks/rust/verifier/tests/tests.rs`), changed where they pinned its
+broker client's requests, which are now the engine's.
+
+| pact_verifier | Janus | Verdict |
+|---|---|---|
+| `verify_provider_async(provider, sources, filter, consumers, options, publish, executor, metrics)`, `verify_provider` | One run. `result` is whether the run verified, `interaction_results` each interaction's result, and `errors` each failure under its result's description (`pending_errors` when the broker said its pact is pending) | kept |
+| `ProviderInfo`'s `host` and its HTTP `transports` entry, else its deprecated `protocol`, `port` and `path` | The HTTP transport's `base-url`, as `ProviderTransport::base_url` writes it | kept |
+| A message interaction | Asked of the provider as today's verifier asks: POSTed to the `transports` entry the pact names for it, else to the HTTP base URL ([ADR 0046](decisions/0046-ask-a-provider-for-a-message-through-produce-message-and-let-the-transport-name-its-parts.md)) | kept |
+| `PactSource::File`, `PactSource::Dir`, `PactSource::String` | Read by the facade, a directory's `.json` files in name order, and sent inline | kept |
+| `PactSource::BrokerWithDynamicConfiguration` | A `broker` source: its `selectors` as written, `enable_pending`, `include_wip_pacts_since`, `provider_branch`, `provider_tags` and `auth`. The engine POSTs to the pacts-for-verification link the index advertises, without GETting it first | kept |
+| `PactSource::BrokerUrl` | A `broker` source with no selectors: the broker's default, each consumer's latest pact, from the pacts-for-verification endpoint rather than the latest-pacts one | adapted |
+| `PactSource::URL`, `PactSource::WebhookCallbackUrl` | A `urls` source. Every URL is fetched with the same credentials, so URLs with different ones are verified in runs of their own | adapted |
+| Sources of more than one kind: files, URLs and a broker, or two brokers | Refused, an `Err`: one kind of source per run, as the other facades refuse it | adapted |
+| `PublishOptions` | The run's `publish` option, for pacts fetched from a broker or by URL; a pact read from a file is not published, as today. Without `provider_version`, an `Err`. The result is published by `Pact Janus` | kept |
+| `consumers`, `FilterInfo::Description`, `FilterInfo::State`, `FilterInfo::DescriptionAndState` | The run's `filter`, as `janus verify`'s filters: a pattern found in the description or a state's name, an empty state pattern meaning no state. A filter that admits no interaction is refused, and a filtered run is not published ([ADR 0041](decisions/0041-refuse-a-filter-that-names-no-recorded-variant-and-report-a-narrowed-run-as-filtered.md)) | adapted |
+| `FilterInfo::InteractionIds` | By description only, matched whole; an `InteractionId` or `InteractionKey` is refused, an `Err` | adapted |
+| `custom_headers`, `request_timeout`, `disable_ssl_verification`, `follow_redirects` | The HTTP transport's `headers`, and the client options `timeouts.request-ms`, `tls.insecure` and `follow-redirects`. The timeout bounds each hook call too | kept |
+| `no_pacts_is_error: false`, `broker_request_retries` | The broker source's `require-pacts: false`, and its client's `retries` | kept |
+| `exit_on_first_failure` | The run's `stop-on-first-failure` | kept |
+| `run_last_failed_only` | Refused, an `Err`: the engine keeps no record of a previous run. Filter the interactions instead | dropped |
+| `coloured_output`, `metrics_data` | Accepted, no effect. The report is printed without colour, and no usage metrics are sent | dropped |
+| `ProviderStateExecutor` | Called for each of an interaction's provider states at setup, with its parameters, and at teardown when `teardown()` says so; what it returns is the provider-state values a `ProviderState` generator reads, and an `Err` fails the interaction. It is not called for an interaction with no state, and its `interaction_id` and `client` are `None` | adapted |
+| `HttpRequestProviderStateExecutor` | The state change requests are the engine's, as [`janus verify -s`](verifier-migration.md) sends them: a body or a query, teardown when asked, retried as `retries` says. With no URL, nothing is set up | kept |
+| `RequestFilterExecutor` | A request filter, given the request's method, path, query and headers as an `HttpRequest`. What it returns of those reaches the provider; its body is not changed, and `call_non_http` is not called. A plugin transport's request is filtered with the SDK's own `Verifier` | adapted |
+| A run that verifies nothing: a broker that refuses the request, or cannot be reached | `result: false`, with the engine's error in `errors` under `Failed to load pact`, the broker's own words included | kept |
+| `VerificationInteractionResult` | The engine's result: `consumer`, `provider`, `interaction_description` (with the variant when it is not the base), `provider_states`, `description` (`Verifying a pact between … Given … - …`), `pending`, `duration`. `output` and `notices` are empty: the run's report is printed | adapted |
+| `MismatchResult`, `VerificationMismatchResult`, `pact_matching::Mismatch` | `MismatchResult::Mismatches` carries the engine's mismatches, `pact_verifier::Mismatch`: where (`$.response.body.id`), what it says, and the action that found it. There is no `expected` and `actual` interaction | adapted |
+| A V4 pact's pending interaction, read from a file | Verified as any other: pending is the broker's to decide ([ADR 0051](decisions/0051-leave-pending-out-of-the-contract-and-let-upgrade-exclude-pending-interactions.md)). `verify_pact_internal` still marks its result pending | adapted |
+| `verify_pact_internal` | The pact written as its JSON and verified as a file is | adapted |
+| `pact_broker`'s client functions, `provider_client`, `interaction_mismatch_output` | Not provided: the engine's broker client fetches and publishes, and the engine sends every request | dropped |
 
 ## Pacts that need a pact plugin
 

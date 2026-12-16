@@ -1,7 +1,8 @@
 //! A case with a subject (conformance/README.md §3.1, ADR 0076 decision 5): a test written in Rust,
 //! beside the case, run as a user's test runs, by `cargo test` in a crate of its own that depends on
 //! this SDK, in a process of its own. Its expectation is the case's. A facade's subject depends on the
-//! facade as a suite that moved to it does, `pact_consumer = { package = "pact_janus_consumer" }`, and
+//! facades as a suite that moved to them does, `pact_consumer = { package = "pact_janus_consumer" }` and
+//! `pact_verifier = { package = "pact_janus_verifier" }` (ADR 0132), and
 //! writes its contracts where pact_consumer wrote its pacts, `PACT_OUTPUT_DIR`, one directory for all of
 //! a case's tests (ADR 0129).
 //!
@@ -173,6 +174,7 @@ publish = false
 [dev-dependencies]
 pact_janus = {{ path = {sdk:?} }}
 pact_consumer = {{ package = "pact_janus_consumer", path = {consumer:?} }}
+pact_verifier = {{ package = "pact_janus_verifier", path = {verifier:?} }}
 bytes = "1"
 pact_models = "1.3"
 regex = "1"
@@ -182,7 +184,8 @@ tracing-subscriber = {{ version = "0.3", features = ["env-filter", "fmt"] }}
 ureq = {{ version = "3", default-features = false }}
 "#,
     sdk = sdk.to_string_lossy(),
-    consumer = sdk.join("consumer").to_string_lossy()
+    consumer = sdk.join("consumer").to_string_lossy(),
+    verifier = sdk.join("verifier").to_string_lossy()
   );
   std::fs::write(project.join("Cargo.toml"), manifest).expect("the subjects' manifest");
   std::fs::write(project.join("src/lib.rs"), "").expect("the subjects' library");

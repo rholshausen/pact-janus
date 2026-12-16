@@ -59,6 +59,11 @@
           "description": "'1.1' speaks HTTP/1.1 only (the default, today's verifier's); '2' speaks HTTP/2 only, by ALPN over TLS and with prior knowledge in the clear; 'negotiate' offers both by ALPN over TLS and speaks HTTP/1.1 in the clear.",
           "x-known-values": ["1.1", "2", "negotiate"]
         },
+        "follow-redirects": {
+          "type": "boolean",
+          "default": true,
+          "description": "Follow a redirect, as today's verifier does. False answers with the redirect itself, as pact_verifier's follow_redirects: false does (ADR 0132)."
+        },
         "retries": {
           "type": "integer",
           "minimum": 0,

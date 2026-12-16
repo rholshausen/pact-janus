@@ -148,6 +148,7 @@ superseding ADR instead.
 | [0129](0129-port-pact-consumers-builders-over-pact-models-and-serve-their-pact-from-an-engine-session.md) | Port pact_consumer's builders over pact_models, and serve their pact from an engine session | accepted |
 | [0130](0130-hand-pact-consumers-messages-to-the-test-as-the-engine-serves-them.md) | Hand pact_consumer's messages to the test as the engine serves them | accepted |
 | [0131](0131-set-up-pact-consumers-plugin-contents-in-the-engine-as-pact-consumer-does.md) | Set up pact_consumer's plugin contents in the engine, as pact_consumer does | accepted |
+| [0132](0132-port-pact-verifiers-provider-api-over-the-rust-sdks-verifier.md) | Port pact_verifier's provider API over the Rust SDK's `Verifier` | accepted |
 
 ## Decision backlog
 

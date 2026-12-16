@@ -1,0 +1,43 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "facade/pact-rust-verify-broker",
+  "category": "facade",
+  "facade": "pact-rust",
+  "title": "pact_verifier's verify_provider_async fetches a Pact Broker's pacts by selectors and publishes their results, passes a selection of no pacts when asked, and fails a run the broker refuses, in the broker's words.",
+  "covers": [],
+  "rows": [
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`PactSource::BrokerWithDynamicConfiguration`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`PublishOptions`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`no_pacts_is_error: false`, `broker_request_retries`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "A run that verifies nothing: a broker that refuses the request, or cannot be reached"
+    }
+  ],
+  "why": "provider-test-migration.md, pact_verifier (Rust): a BrokerWithDynamicConfiguration is a broker source with its selectors, pending and provider branch; PublishOptions publishes each fetched pact's result; no_pacts_is_error: false passes a selection of no pacts; and a run that verifies nothing is result: false with the engine's error under 'Failed to load pact', the broker's own words included.",
+  "subjects": {
+    "rust": "pact-rust-verify-broker.rs"
+  },
+  "expect": {
+    "tests": [
+      {
+        "test": "verifies_and_publishes_a_brokers_pacts"
+      },
+      {
+        "test": "a_selection_of_no_pacts_passes_when_asked"
+      },
+      {
+        "test": "a_broker_that_refuses_fails_the_run_in_its_own_words"
+      }
+    ]
+  }
+}

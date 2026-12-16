@@ -1,0 +1,61 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "facade/pact-rust-verify-provider",
+  "category": "facade",
+  "facade": "pact-rust",
+  "title": "pact_verifier's verify_provider_async verifies pacts from files, a directory and JSON against a provider, sets its states up through a state change URL, passes its options to the provider, asks it for a message, and fails a run with a failed interaction.",
+  "covers": [],
+  "rows": [
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`verify_provider_async(provider, sources, filter, consumers, options, publish, executor, metrics)`, `verify_provider`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`ProviderInfo`'s `host` and its HTTP `transports` entry, else its deprecated `protocol`, `port` and `path`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "A message interaction"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`PactSource::File`, `PactSource::Dir`, `PactSource::String`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`custom_headers`, `request_timeout`, `disable_ssl_verification`, `follow_redirects`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`exit_on_first_failure`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`HttpRequestProviderStateExecutor`"
+    }
+  ],
+  "why": "provider-test-migration.md, pact_verifier (Rust): a verification is one run, whose result is whether it verified, each interaction's result described as pact_verifier describes it, and each failure under its description; the provider is where ProviderTransport::base_url says; files, a directory's .json files and JSON are sent inline; a message is POSTed to the provider as today's verifier asks for one; custom headers reach the provider and a redirect is the answer when it is not followed; the run ends at its first failure when asked; and an HttpRequestProviderStateExecutor's state change requests are sent by the engine.",
+  "subjects": {
+    "rust": "pact-rust-verify-provider.rs"
+  },
+  "expect": {
+    "tests": [
+      {
+        "test": "verifies_pacts_from_files_a_directory_and_json"
+      },
+      {
+        "test": "a_failed_interaction_fails_the_run"
+      },
+      {
+        "test": "state_change_requests_go_to_the_url"
+      },
+      {
+        "test": "the_options_reach_the_provider"
+      },
+      {
+        "test": "a_message_is_asked_of_the_provider"
+      }
+    ]
+  }
+}

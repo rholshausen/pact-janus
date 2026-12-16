@@ -522,20 +522,29 @@ fn payload(request: &PublishRequest<'_>) -> Value {
   payload
 }
 
-/// An engine mismatch (`{ path, message }`) in the broker's terms: which part of the response
-/// (`attribute`), where in it (`identifier`), and what was wrong (`description`).
+/// An engine mismatch (`{ path, message }`) in the broker's terms: which part of the response or
+/// message (`attribute`), where in it (`identifier`), and what was wrong (`description`), as today's
+/// verifier publishes one.
 fn broker_mismatch(mismatch: &Value) -> Value {
   let path = mismatch["path"].as_str().unwrap_or_default();
   let description = mismatch["message"].as_str().unwrap_or_default();
-  let part = path.strip_prefix("$.response").unwrap_or(path);
+  let part = path
+    .strip_prefix("$.response")
+    .or_else(|| path.strip_prefix("$.message"))
+    .unwrap_or(path);
+  let member = |rest: &str| {
+    rest
+      .trim_start_matches('.')
+      .trim_start_matches("['")
+      .trim_end_matches("']")
+      .to_string()
+  };
   if part == ".status" {
     json!({ "attribute": "status", "description": description })
   } else if let Some(header) = part.strip_prefix(".headers") {
-    let name = header
-      .trim_start_matches('.')
-      .trim_start_matches("['")
-      .trim_end_matches("']");
-    json!({ "attribute": "header", "identifier": name, "description": description })
+    json!({ "attribute": "header", "identifier": member(header), "description": description })
+  } else if let Some(key) = part.strip_prefix(".metadata") {
+    json!({ "attribute": "metadata", "identifier": member(key), "description": description })
   } else {
     let within = part.strip_prefix(".body").unwrap_or(part);
     json!({ "attribute": "body", "identifier": format!("${within}"), "description": description })
@@ -815,11 +824,14 @@ fn refused(
   note: &str,
 ) -> ComponentError {
   // The broker's own explanation, when it gave one, is the most useful thing to show.
+  // Today's verifier also reads a body that is the messages alone, a list or a string (issue #351).
   let said: Option<String> = serde_json::from_str::<Value>(body).ok().and_then(|value| {
     errors(&value["errors"])
       .or_else(|| value["error"]["message"].as_str().map(str::to_string))
       .or_else(|| value["error"].as_str().map(str::to_string))
       .or_else(|| value["title"].as_str().map(str::to_string))
+      .or_else(|| errors(&value))
+      .or_else(|| value.as_str().filter(|said| !said.is_empty()).map(str::to_string))
   });
   let answered = format!("the Pact Broker answered {method} {url} with {status}{note}");
   error(broker, "broker-refused", answered, json!({ "status": status })).caused_by(

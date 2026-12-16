@@ -613,7 +613,8 @@ jobs:
       # Staged plan S6.1a, ADR 0124: the Rust SDK, a workspace of its own. Its bindings read every
       # example frame and corpus contract and write each back unchanged, and its suite runs the
       # conformance corpus (S6.1a2, ADR 0125) against the engine above, writing rust.json. The
-      # workspace's other member is its pact_consumer facade, whose tests are pact_consumer's (ADR 0129).
+      # workspace's other members are its pact_consumer facade, whose tests are pact_consumer's (ADR 0129),
+      # and its pact_verifier facade, whose tests are pact_verifier's (ADR 0132).
       # Its plugin tests, a workspace of their own, are linted here and run where the plugins are (ADR 0131).
       - name: Rust SDK
         working-directory: sdks/rust

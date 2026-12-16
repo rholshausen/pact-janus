@@ -3936,6 +3936,26 @@ content component exists written by someone outside the core team.
         pact sources, filters and options, and `ProviderStateExecutor`, over the SDK's `Verifier`, as
         `pact_janus_verifier`, whose library is `pact_verifier`; its rows in `provider-test-migration.md`.
         *Exit:* pact_verifier's own provider examples run on it.
+        *Done 2026-12-17* ([ADR 0132](decisions/0132-port-pact-verifiers-provider-api-over-the-rust-sdks-verifier.md)):
+        - pact_verifier's types are ported from pact-reference at `e441f98c` over pact_models, and a call
+          is one run of the SDK's `Verifier`. Its executors are hooks: a `ProviderStateExecutor` is one
+          loopback state handler for every state, an `HttpRequestProviderStateExecutor` is the
+          `state-change-url` hook `janus verify -s` writes, and a `RequestFilterExecutor` is a request
+          filter over the method, path, query and headers. Sources map one kind to a run, and a mismatch
+          is the engine's, with no expected and actual interaction.
+        - Not foreseen: pact_verifier's `follow_redirects: false`, which its tests use, had no counterpart,
+          since the engine's HTTP client always followed. The HTTP client options take `follow-redirects`
+          (component-interfaces spec §5.6).
+        - Not foreseen: two bugs in the engine's broker client, which pact_verifier's tests found. A
+          message's published mismatches were under `$$.message.body`. A broker refusal whose body is
+          only its messages, as an array or a string, lost them (pact_verifier's issue #351). Both are
+          fixed in `engine/broker-client`.
+        - pact_verifier's 14 tests (`sdks/rust/verifier/tests/tests.rs`) pass. They are changed where they
+          pinned what is now the engine's: the broker requests, the result's publisher, and the
+          mismatches' order. `facade/pact-rust-verify-provider` and `facade/pact-rust-verify-broker`
+          cover the section's 11 `kept` rows. `run_last_failed_only`, a filter by interaction ID or
+          key, and pact_verifier's broker client functions are refused or not provided, and are
+          `dropped`.
     - **S6.1a7 A linked embedding** — **M**, only if users ask: the kernel linked in-process behind
       decision 1's trait, as a cargo feature. Its tripwire is ADR 0124's.
 - **S6.2 Message brokers for consumer-side message interactions**, as components: delivering an

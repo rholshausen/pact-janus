@@ -236,6 +236,11 @@ the `framework` conformance cases run a subject under each.
   does not build it. It reaches the engine through `pact_janus::__facade`, a hidden module the thinness
   audit counts in its layer
   ([ADR 0129](../../Documentation/decisions/0129-port-pact-consumers-builders-over-pact-models-and-serve-their-pact-from-an-engine-session.md)).
+- **pact_verifier's facade is another**, `pact_janus_verifier` in `sdks/rust/verifier/`, whose library is
+  named `pact_verifier`, released the same way. A call to `verify_provider_async` is one run of the SDK's
+  `Verifier`, through `__facade`'s verifier functions. Its executors are the run's hooks, and a mismatch is
+  the engine's
+  ([ADR 0132](../../Documentation/decisions/0132-port-pact-verifiers-provider-api-over-the-rust-sdks-verifier.md)).
 
 ## Deviations from the behavioural specification
 

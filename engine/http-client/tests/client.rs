@@ -307,3 +307,39 @@ fn the_document_reads_as_the_options_it_names() {
   assert_eq!(options.proxy, Proxy::None);
   assert_eq!(options.http_version, HttpVersion::Http2);
 }
+
+/// A server answering `/moved` with a redirect to `/here`, and `/here` with 200, on plain HTTP.
+fn redirecting() -> String {
+  let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
+  let base = format!("http://{}", listener.local_addr().expect("its address"));
+  thread::spawn(move || {
+    for stream in listener.incoming().flatten() {
+      let mut stream = stream;
+      let mut read = [0u8; 4096];
+      let n = std::io::Read::read(&mut stream, &mut read).unwrap_or_default();
+      let answer = if String::from_utf8_lossy(&read[..n]).starts_with("GET /moved") {
+        "HTTP/1.1 302 Found\r\nLocation: /here\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      } else {
+        "HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nhere"
+      };
+      let _ = std::io::Write::write_all(&mut stream, answer.as_bytes());
+    }
+  });
+  base
+}
+
+/// A redirect is followed, as today's verifier follows one, unless `follow-redirects` is false, when
+/// it is the answer (pact_verifier's `follow_redirects`, ADR 0132).
+#[test]
+fn a_redirect_is_followed_unless_asked_not_to() {
+  let base = redirecting();
+  let followed = client(json!({}))
+    .run(get(&format!("{base}/moved")), None)
+    .expect("an answer");
+  assert_eq!(followed.status(), 200);
+  let stayed = client(json!({ "follow-redirects": false }))
+    .run(get(&format!("{base}/moved")), None)
+    .expect("an answer");
+  assert_eq!(stayed.status(), 302);
+  assert_eq!(stayed.headers()["location"], "/here");
+}

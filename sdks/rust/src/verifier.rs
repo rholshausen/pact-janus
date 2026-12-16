@@ -266,7 +266,7 @@ pub struct VerificationResult {
 }
 
 type Answer<'h> = Pin<Box<dyn Future<Output = Value> + 'h>>;
-type Responder<'h> = Box<dyn Fn(Map<String, Value>) -> Answer<'h> + 'h>;
+pub(crate) type Responder<'h> = Box<dyn Fn(Map<String, Value>) -> Answer<'h> + 'h>;
 
 /// A declared handler: its point, its entry without `run`, and what answers its hook calls.
 struct Declared<'h> {
@@ -321,6 +321,7 @@ impl<'h> Verifier<'h> {
       engine: None,
       subprocess: SubprocessOptions::default(),
       entries: Vec::new(),
+      amend: Vec::new(),
     };
     Verifier {
       run,
@@ -534,14 +535,20 @@ impl<'h> Verifier<'h> {
   }
 
   /// `<prefix>-<n>`, the n-th handler declared at `point`, counting from 1.
-  fn named(&self, point: &str, prefix: &str) -> String {
+  /// Changes the `verification/verify` request before it is sent (a facade's, ADR 0132).
+  pub(crate) fn amend(mut self, amend: impl Fn(&mut Value) + Send + 'static) -> Verifier<'h> {
+    self.run.amend.push(Box::new(amend));
+    self
+  }
+
+  pub(crate) fn named(&self, point: &str, prefix: &str) -> String {
     format!(
       "{prefix}-{}",
       self.declared.iter().filter(|d| d.point == point).count() + 1
     )
   }
 
-  fn declare(mut self, point: &'static str, entry: Value, respond: Responder<'h>) -> Verifier<'h> {
+  pub(crate) fn declare(mut self, point: &'static str, entry: Value, respond: Responder<'h>) -> Verifier<'h> {
     let Value::Object(entry) = entry else {
       unreachable!("an entry is an object")
     };
@@ -610,7 +617,14 @@ fn synchronous<'h, R: Handled>(handler: impl Fn(Map<String, Value>) -> R + 'h) -
 fn asynchronous<'h, R: Handled, F: Future<Output = R> + 'h>(
   handler: impl Fn(Map<String, Value>) -> F + 'h,
 ) -> Responder<'h> {
-  Box::new(move |context| match shielded(|| handler(params(&context))) {
+  responder(move |context| handler(params(&context)))
+}
+
+/// The same, `handler` given the whole hook context.
+pub(crate) fn responder<'h, R: Handled, F: Future<Output = R> + 'h>(
+  handler: impl Fn(Map<String, Value>) -> F + 'h,
+) -> Responder<'h> {
+  Box::new(move |context| match shielded(|| handler(context)) {
     Ok(running) => Box::pin(async move {
       answered(
         caught(running)
@@ -731,6 +745,8 @@ fn block_on<F: Future>(future: F) -> F::Output {
   }
 }
 
+type Amend = Box<dyn Fn(&mut Value) + Send>;
+
 /// Everything the run's thread needs: the verification, its handlers' entries but not the handlers.
 struct Run {
   provider_url: String,
@@ -743,6 +759,8 @@ struct Run {
   engine: Option<PipeFactory>,
   subprocess: SubprocessOptions,
   entries: Vec<(&'static str, Map<String, Value>)>,
+  /// Changes to the `verification/verify` request before it is sent: a facade's (ADR 0132).
+  pub(crate) amend: Vec<Amend>,
 }
 
 impl Run {
@@ -824,11 +842,9 @@ impl Run {
     {
       options.insert("plugin-bridge".to_string(), bridge);
     }
-    let started: VerifyResult = engine.call(
-      "verification/verify",
-      json!({ "source": self.source, "target": target, "options": options }),
-      None,
-    )?;
+    let mut request = json!({ "source": self.source, "target": target, "options": options });
+    self.amend.iter().for_each(|amend| amend(&mut request));
+    let started: VerifyResult = engine.call("verification/verify", request, None)?;
     poll(engine, &started.stream)
   }
 

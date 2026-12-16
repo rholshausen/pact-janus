@@ -88,6 +88,9 @@ pub struct ClientOptions {
   pub http_version: HttpVersion,
   /// How many times a client that retries tries again. A provider request is never retried.
   pub retries: Option<u32>,
+  /// Answer a redirect with the response it is, rather than follow it (`follow-redirects: false`,
+  /// today's verifier's `follow_redirects`).
+  pub stay_on_redirect: bool,
 }
 
 impl ClientOptions {
@@ -190,6 +193,13 @@ impl ClientOptions {
       options.retries = Some(count);
     }
 
+    if let Some(follow) = document.get("follow-redirects") {
+      let follow = follow
+        .as_bool()
+        .ok_or_else(|| error("/follow-redirects", "must be true or false"))?;
+      options.stay_on_redirect = !follow;
+    }
+
     Ok(options)
   }
 }
@@ -253,6 +263,7 @@ mod tests {
       "timeouts": { "request-ms": 1500, "connect-ms": 200 },
       "http-version": "negotiate",
       "retries": 4,
+      "follow-redirects": false,
       "a-member-from-a-later-version": true
     })))
     .unwrap();
@@ -273,6 +284,7 @@ mod tests {
         connect_timeout: Some(Duration::from_millis(200)),
         http_version: HttpVersion::Negotiate,
         retries: Some(4),
+        stay_on_redirect: true,
       }
     );
   }

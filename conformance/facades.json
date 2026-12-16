@@ -19,7 +19,8 @@
     "pact-rust": {
       "language": "rust",
       "notes": {
-        "Documentation/consumer-test-migration.md": "pact_consumer (Rust)"
+        "Documentation/consumer-test-migration.md": "pact_consumer (Rust)",
+        "Documentation/provider-test-migration.md": "pact_verifier (Rust)"
       }
     }
   }

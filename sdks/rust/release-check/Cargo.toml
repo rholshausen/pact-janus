@@ -1,7 +1,8 @@
 # A crate outside the SDK that depends on a Rust SDK release and uses it as a user would (ADR 0060
 # decision 7, ADR 0128): release-sdk.yml copies it out of the repository and adds the dependency with
 # `cargo add --dev pact_janus --git <repository> --rev <commit>` (or `--tag rust-sdk/v<version>` once
-# published), as a user adds it, and its pact_consumer facade under pact_consumer's name (ADR 0129). Nothing here is the SDK's, and it has no lockfile: a user's resolves fresh.
+# published), as a user adds it, and its facades under the names of the crates they stand for, pact_consumer's
+# (ADR 0129) and pact_verifier's (ADR 0132). Nothing here is the SDK's, and it has no lockfile: a user's resolves fresh.
 [package]
 name = "pact-janus-release-check"
 version = "0.0.0"

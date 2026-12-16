@@ -1,0 +1,53 @@
+[package]
+name = "pact_janus_verifier"
+description = "pact_verifier's provider API over the Pact Janus engine: the compatibility facade (ADR 0132)"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+# Its types and their docs are pact_verifier's, which pact-reference publishes under the MIT licence,
+# whose notice is LICENSE-pact-reference.
+license = "Apache-2.0 AND MIT"
+repository = "https://github.com/rholshausen/pact-janus"
+authors = ["Pact Janus contributors"]
+# Released with the Rust SDK, from its tag (ADR 0128).
+publish = false
+
+# Named as pact_verifier's library is, so a suite moves by its manifest alone: `pact_verifier = {
+# package = "pact_janus_verifier", ... }`, and its `use pact_verifier::...` stand (ADR 0129 decision 1).
+[lib]
+name = "pact_verifier"
+
+[dependencies]
+pact_janus = { path = ".." }
+# pact_verifier's API is written in pact_models' types (a request, a provider state, a pact, a broker's
+# credentials), with no matching engine (ADR 0129 decision 2).
+pact_models = "1.3"
+anyhow = "1"
+# What its traits' signatures name: an async state executor, the client pact_verifier handed it, and
+# a plugin's request filter's metadata.
+async-trait = "0.1"
+reqwest = { version = "0.13", default-features = false }
+bytes = "1"
+itertools = "0.14"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# `verify_provider` blocks on a runtime of its own, as pact_verifier's does, so an executor may use tokio.
+tokio = { version = "1", features = ["rt-multi-thread"] }
+tracing = "0.1"
+
+# pact_verifier's own tests' (tests/tests.rs), as pact-reference declares them, its pact_consumer the
+# Rust SDK's facade of it.
+[dev-dependencies]
+pact_consumer = { package = "pact_janus_consumer", path = "../consumer" }
+base64 = "0.22"
+chrono = "0.4"
+expectest = "0.12"
+maplit = "1"
+reqwest = { version = "0.13", default-features = false }
+test-log = { version = "0.2", features = ["trace"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+[lints.rust]
+unsafe_code = "deny"

@@ -238,6 +238,9 @@ fn a_broker_nobody_answers_for_is_unreachable() {
 #[case(json!({ "path": "$.response.headers['x-a.b']", "message": "m" }), json!({ "attribute": "header", "identifier": "x-a.b", "description": "m" }))]
 #[case(json!({ "path": "$.response.body", "message": "m" }), json!({ "attribute": "body", "identifier": "$", "description": "m" }))]
 #[case(json!({ "path": "$.response.body.items[0].id", "message": "m" }), json!({ "attribute": "body", "identifier": "$.items[0].id", "description": "m" }))]
+#[case(json!({ "path": "$.message.body", "message": "m" }), json!({ "attribute": "body", "identifier": "$", "description": "m" }))]
+#[case(json!({ "path": "$.message.body.id", "message": "m" }), json!({ "attribute": "body", "identifier": "$.id", "description": "m" }))]
+#[case(json!({ "path": "$.message.metadata.contentType", "message": "m" }), json!({ "attribute": "metadata", "identifier": "contentType", "description": "m" }))]
 fn a_mismatch_is_put_in_the_brokers_terms(#[case] mismatch: Value, #[case] expected: Value) {
   assert_eq!(broker_mismatch(&mismatch), expected);
 }
@@ -681,6 +684,32 @@ fn selectors_the_broker_will_not_take_are_refused_in_its_own_words() {
     err
       .message
       .ends_with("with 400: consumerVersionSelectors.0: mainBranch must be true"),
+    "{}",
+    err.message
+  );
+}
+
+/// Today's verifier shows a broker's messages when the body is only those, a list or a string (its
+/// issue #351), and so does this client.
+#[rstest]
+#[case(r#"["consumerVersionSelectors: cannot specify the fields branch/latest with the field deployedOrReleased (at index 0)"]"#)]
+#[case(r#""consumerVersionSelectors: cannot specify the fields branch/latest with the field deployedOrReleased (at index 0)""#)]
+fn a_refusal_that_is_only_its_messages_is_said_in_its_own_words(#[case] body: &'static str) {
+  let (url, _) = routes(vec![
+    ("/", 200, "application/hal+json", INDEX),
+    (
+      "/pacts/provider/order%20api/for-verification",
+      400,
+      "application/json",
+      body,
+    ),
+  ]);
+  let err = fetch_from(&url).unwrap_err();
+  assert_eq!(err.code, "broker-refused");
+  assert!(
+    err.message.ends_with(
+      "with 400: consumerVersionSelectors: cannot specify the fields branch/latest with the field deployedOrReleased (at index 0)"
+    ),
     "{}",
     err.message
   );

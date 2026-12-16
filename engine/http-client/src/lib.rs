@@ -4,7 +4,7 @@
 //! ([`ClientOptions`], component-interfaces spec §5.6).
 //!
 //! It is today's verifier's client: reqwest on rustls with the ring provider and the platform
-//! verifier, proxies from the environment, redirects followed, HTTP/1.1 unless asked otherwise, so
+//! verifier, proxies from the environment, redirects followed unless asked otherwise, HTTP/1.1 unless asked otherwise, so
 //! a provider moving to Janus is reached the way it was before.
 //!
 //! **Async and thread-free, behind an executor seam** (ADR 0035 decision 2). [`HttpClient::send`]
@@ -298,6 +298,9 @@ impl HttpClient {
       .tls_danger_accept_invalid_certs(options.insecure);
     if let Some(timeout) = options.connect_timeout {
       builder = builder.connect_timeout(timeout);
+    }
+    if options.stay_on_redirect {
+      builder = builder.redirect(reqwest::redirect::Policy::none());
     }
 
     for (index, pem) in options.ca_certificates.iter().enumerate() {

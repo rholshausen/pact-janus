@@ -489,6 +489,11 @@ Three sources are the source of truth and take precedence over this file when th
 > pact-rust`, pact_consumer's set-up (`legacy/builder/pact_rust.rs`); a catalogue entry starts the plugin's
 > mock. `sdks/rust/plugin-tests` runs pact-plugins' Rust examples on it, comparing each contract with
 > `janus upgrade` of pact_consumer's pact.
+> S6.1a6d (ADR 0132): `pact_janus_verifier` (`sdks/rust/verifier/`), whose library is `pact_verifier`,
+> is pact_verifier's provider API over the SDK's `Verifier`, a call one run. A `ProviderStateExecutor`
+> is a loopback state handler, an `HttpRequestProviderStateExecutor` the `state-change-url` hook
+> `janus verify -s` writes, and a mismatch the engine's. The HTTP client options take `follow-redirects`.
+> pact_verifier's own tests run on it, and `provider-test-migration.md` has its rows.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -533,6 +538,8 @@ sdks/rust/       Rust SDK (S6.1a, ADR 0124): a Cargo workspace of its own, depen
                  release-check/ depends on it by git and uses it, as a release does (ADR 0128);
                  consumer/, pact_janus_consumer, its pact_consumer facade, a workspace member
                  whose library is pact_consumer and whose tests are pact_consumer's (ADR 0129);
+                 verifier/, pact_janus_verifier, its pact_verifier facade over the SDK's Verifier,
+                 whose library is pact_verifier and whose tests are pact_verifier's (ADR 0132);
                  plugin-tests/, in no release, a workspace of its own running pact-plugins' Rust
                  examples on the facade against the real plugins (ADR 0131)
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from

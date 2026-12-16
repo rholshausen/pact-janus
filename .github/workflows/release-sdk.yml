@@ -164,10 +164,11 @@ jobs:
               echo
               echo "which writes \`pact_janus = { git = \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag = \"$TAG\" }\` under \`[dev-dependencies]\`. \`pact_janus-$VERSION.crate\` is the same sources as \`cargo package\` wrote them, for a build that vendors its dependencies. It is not on crates.io (ADR 0128)."
               echo
-              echo 'A suite written with pact_consumer moves to its facade by renaming the dependency (ADR 0129):'
+              echo 'A suite written with pact_consumer or pact_verifier moves to its facade by renaming the dependency (ADR 0129, ADR 0132):'
               echo
               echo '```toml'
               echo "pact_consumer = { package = \"pact_janus_consumer\", git = \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag = \"$TAG\" }"
+              echo "pact_verifier = { package = \"pact_janus_verifier\", git = \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag = \"$TAG\" }"
               echo '```'
             else
               echo 'Gradle reads the release in place:'
@@ -274,6 +275,7 @@ jobs:
             cd "$RUNNER_TEMP/release-check"
             cargo add --dev pact_janus --git "file:///${repository#/}" --rev "$GITHUB_SHA"
             cargo add --dev pact_janus_consumer --rename pact_consumer --git "file:///${repository#/}" --rev "$GITHUB_SHA"
+            cargo add --dev pact_janus_verifier --rename pact_verifier --git "file:///${repository#/}" --rev "$GITHUB_SHA"
             cargo test
           else
             # Laid out as the release serves it: <base>/jvm-sdk/v<version>/<file>.
@@ -358,6 +360,7 @@ jobs:
             # By its tag, as the release's notes say.
             cargo add --dev pact_janus --git "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --tag "$TAG"
             cargo add --dev pact_janus_consumer --rename pact_consumer --git "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --tag "$TAG"
+            cargo add --dev pact_janus_verifier --rename pact_verifier --git "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --tag "$TAG"
             cargo test
           else
             ../../jvm/gradlew -p . test --no-daemon -PjanusVersion="$VERSION" -PjanusRelease="$download"

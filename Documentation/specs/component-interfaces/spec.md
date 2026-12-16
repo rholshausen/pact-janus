@@ -542,6 +542,9 @@ does not know is ignored, as in every open document.
   (default 2), and so does an `http` hook (lifecycle-hooks spec §8.4: default 2 at the state points, 0
   elsewhere). A provider request is never retried, because a verification observes the provider's
   first answer.
+- `follow-redirects`: `true` (the default, today's verifier's) follows a redirect; `false` answers with
+  the redirect itself, so a pact that records a `302` verifies against it, as pact_verifier's
+  `follow_redirects: false` has it ([ADR 0132](../../decisions/0132-port-pact-verifiers-provider-api-over-the-rust-sdks-verifier.md)).
 
 ```json http-client-options
 { "tls": { "ca-certificates": ["-----BEGIN CERTIFICATE-----\nMIIB…\n-----END CERTIFICATE-----\n"],

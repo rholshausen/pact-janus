@@ -8,6 +8,7 @@
   "ignore": [
     "target",
     "consumer/target",
+    "verifier/target",
     "plugin-tests/target"
   ],
   "layers": {
@@ -41,11 +42,13 @@
       "tests",
       "release-check",
       "consumer/tests",
+      "verifier/tests",
       "plugin-tests"
     ],
     "facade": [
       "src/facade.rs",
-      "consumer/src"
+      "consumer/src",
+      "verifier/src"
     ]
   },
   "budgets": {
@@ -53,6 +56,6 @@
     "embedding": 560,
     "loopback": 180,
     "integration": 50,
-    "facade": 3100
+    "facade": 4400
   }
 }
