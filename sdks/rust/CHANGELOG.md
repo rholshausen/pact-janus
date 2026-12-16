@@ -1,8 +1,8 @@
----
-rust-sdk: minor
----
+## 0.1.0 (2026-12-16)
 
-# The Rust SDK is released, and fetches the engine it was released with
+### Features
+
+#### The Rust SDK is released, and fetches the engine it was released with
 
 The Rust SDK, `pact_janus`, is released as a GitHub release of its own, tagged `rust-sdk/v<version>`
 (ADR 0128). A test crate depends on it through that tag:

@@ -1,3 +1,146 @@
+## 0.8.3 (2026-12-16)
+
+### Features
+
+#### The built-in components answer `component/hello`, and `engine/hello` lists them
+
+Each component compiled into the engine now answers `component/hello` with the handshake a WASM
+component would give (ADR 0122). The engine reads everything it knows about a built-in from that
+handshake, and checks it as it checks a declared component's. The built-ins are `json`, `xml`, `text`,
+`form`, `multipart`, `http`, `oauth2` and `pact`, each at version 1.0.0.
+
+`engine/hello`'s `components` capability gains `in-tree`, listing each built-in by the name, version and
+interfaces its handshake declares, in name order. A host can see which components answer a requirement
+without declaring them. `janus-engine.wasm` lists `http` as a matcher alone, because it has no HTTP
+transport.
+
+A `content-types` entry in a handshake may now be a structured syntax suffix pattern, such as
+`application/*+json`. It matches any subtype of the type that ends in that suffix (RFC 6839).
+
+Two behaviours change:
+
+- The JSON component reads `application/json`, any `application/*+json` type and `application/graphql`.
+  A type whose subtype only begins with `json`, such as `application/json-seq`, is no longer decoded as
+  JSON.
+- A declared component named `pact` is refused as `component-conflict`, because `pact` is a built-in's
+  name. Before, it was refused only when it contributed generators.
+
+#### A conformance report may name the primitives its SDK does not implement
+
+`janus-sdk-gates conformance check` reads a report's `sdk.not-implemented`, a list of the behavioural
+specification's primitive ids, and does not hold the report to a case that covers any of them (ADR 0125).
+It holds the report to every other case, as before, and prints how many cases each report left out and
+for which primitives. A name that is no primitive is refused. A report without the member is checked as
+it always was. It is for an SDK built a side at a time: the Rust SDK names the provider side's nine
+primitives until it implements them.
+
+A conformance case's `subjects` may name a Rust test file (`.rs`), and the two cases with subjects,
+`translation/regex-flags-refused` and `live/exchange-events-logged`, have one. An SDK that runs the corpus
+and is not written in Rust is unaffected. `janus-spec.tar.gz` carries the new files.
+
+#### A declared component can contribute generators and variant dimensions
+
+A handshake that contributes `generators`, or declares an operator's `variant-facet`, now loads, where it
+was refused as `component-invalid` (ADR 0119). A shape's `generator` can name a declared component's
+generator. Its value is fresh each time, and the contract records the example. A value the shape does not
+admit is not used.
+
+`matcher/variant-space` is asked about each node of an operator with a facet. A point's `members` narrow
+the operator, its `value` is what is served, and a verification holds the provider to the recorded point.
+A variant that records a point its component no longer declares fails. The component author guide has a
+section on each.
+
+In the SDKs, the generated binding for a variant-space point has `members`.
+
+#### A declared component can be a hook
+
+A component a project declares may implement the `hook` interface, over the WASM binding or the
+subprocess binding (ADR 0121), so a signing or authorisation hook can be versioned, pinned and signed
+like any other component. A hook entry's `run: { kind: component, component: <name> }` finds it by its
+name. Before, a declared component that implemented `hook` failed to load as `component-invalid`.
+
+The engine reads what a hook component's handshake declares in `contributes.hook-points`:
+
+- It runs the component only at the points the handshake declares. A configuration with an entry at any
+  other point is refused before the run as `hook-unavailable`, whose `details` name the component and
+  its points.
+- It applies a change only if the handshake declares it at the point, as well as the entry listing it.
+  Anything else is `hook-change-refused`.
+- A handshake that implements `hook` and declares no hook point fails to load.
+
+The built-in `oauth2` hook is held to the same rules. It runs at `before-verification` and
+`before-request`, so a configuration that names it at another point is now refused, where before it was
+skipped. `engine/hello` lists it among the in-tree components, and a declared component can no longer
+take its name.
+
+A component hook's call is bounded by the hook's deadline, not the component's `limits.deadline-ms`. A
+call past it is reported as `timed-out`, not `errored`.
+
+#### A pact plugin's generators are recorded in a contract
+
+`janus upgrade` and a consumer session no longer drop a pact plugin's generators (ADR 0120). The bridge
+contributes them as generators: a field-level one is `pact-plugin-<name>:generate-field` on its value,
+and a content generator is `pact-plugin-<name>:generate-content` on the body. A verifier fills a
+contract's request with them, and a mock fills its replies, so a field-level generator's value is fresh
+in every reply too. An interaction that uses a plugin only for a generator in its response now names the
+plugin.
+
+A generator on a body carried as octets fills the whole body. A verifier now fills only the request, and
+no longer reports a reply generator it could not fill.
+
+`janus-plugin-bridge`'s handshake now lists these generators, so a contract that names them needs a
+bridge from this release or later.
+
+#### A Janus contract can have protobuf bodies, read with the descriptors the consumer recorded
+
+A release now carries `janus-protobuf.wasm`, the protobuf content component (ADR 0123). It is listed in
+`SHA256SUMS` and attested like every other file. A project declares it in its `components` as a `file`
+source with that digest. It reads `application/protobuf`, `application/x-protobuf` and
+`application/vnd.google.protobuf`, and the content type's `message` parameter names the message:
+`application/protobuf; message=.acme.Order`. It compiles the `.proto` files under the directories its `fs`
+grant names. A message decodes to the proto3 JSON mapping, with three differences: fields keep their
+`.proto` names, a field with presence is a member only when it is set, and 64-bit integers are numbers.
+
+`content/compile` may now answer `schemas`. A contract records each one once in a new top-level
+`content-schemas` member, keyed by the SHA-256 of its octets, and the interaction lists those digests
+in its own `content-schemas`. Every later `decode`, `encode`, `compile` and `label` call for that
+interaction's slots carries them as `schemas`. A verifier therefore reads a provider's protobuf with the
+consumer's descriptors and needs no `.proto` files. A digest with no value, or a value that does not
+match its digest, is `contract-invalid`. A contract with no such content is written as before.
+
+A relative `fs` grant path in a project's configuration is now resolved against the configuration file,
+as a `file` source's path already is. Before, it was relative to wherever the run started.
+
+`janus derive <file.proto> --provider <name> --message <name>... [--import-path <dir>]...` writes a
+message producer's shape with one entry per named message, each selected by its metadata's
+`contentType`. Its body is the shape of the document the component decodes the message to. It reports
+the losses `cardinality-unstated`, `cardinality-assumed`, `oneof-unexclusive` and `recursion-cut`. An
+import is found under each `--import-path` (`-I`) and then the file's own directory. The option is named
+for any format that imports others, but only a `.proto` file reads it today; given with an OpenAPI or
+AsyncAPI document, it is a usage error.
+
+#### `janus-sdk-gates bindings` generates Rust bindings
+
+`janus-sdk-gates bindings generate` takes `--only rust`. It writes the Rust SDK's protocol bindings to
+`src/generated/` under `--sdk`, a module per schema set, from the same normalised schemas the TypeScript
+and JVM bindings are generated from (ADR 0124). The generator, typify, is linked into the binary, so
+nothing else needs installing. Without `--only`, `generate` now writes all three SDKs' bindings.
+
+`sdks/bindings.json` names a `rust` module for each set. A manifest that does not name one is refused.
+
+A generated Rust type keeps the members its schema does not name in a flattened `extra` map, so a
+document read and written back is unchanged.
+
+### Fixes
+
+#### The framework cases run under Rust's `#[test]` and `#[tokio::test]`
+
+`conformance/frameworks.json` names two Rust frameworks, `libtest` and `tokio`, and the three framework
+cases that are not one framework's alone (`framework/consumer-suite`,
+`framework/withheld-contract-fails-the-suite` and `framework/provider-verifies-in-a-test`) have a `.rs`
+subject for each (ADR 0127). An SDK that runs the corpus and is not written in Rust runs the same cases as
+before. `janus-spec.tar.gz` carries the new files.
+
 ## 0.8.2 (2026-12-01)
 
 ### Features
