@@ -3,40 +3,20 @@
 //! the mock server is dropped, the test's verdict reported for each and the contract merged into its
 //! file.
 
-use std::env;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use pact_janus::__facade::Engine;
 use pact_models::pact::Pact;
-use serde_json::{Value, json};
+use serde_json::json;
 use url::Url;
 
 use crate::calls;
 use crate::mock_server::{MockServerConfig, ValidatingMockServer};
-
-/// An interaction armed on the mock: its handle, its variant and its description.
-struct Armed {
-  handle: String,
-  variant: String,
-  description: String,
-}
+use crate::session::{Added, Session};
 
 pub(crate) struct ValidatingHttpMockServer {
-  /// `<consumer>/<provider>`, as pact_consumer's message names the mock server.
-  description: String,
-  contract: String,
   url: Url,
-  engine: Engine,
-  session: String,
-  armed: Vec<Armed>,
-  output_dir: Option<PathBuf>,
-}
-
-/// What a call the engine refused says, as pact_consumer panics when its mock server cannot start.
-fn call(engine: &Engine, op: &str, body: Value) -> Value {
-  engine
-    .call(op, body)
-    .unwrap_or_else(|e| panic!("pact-janus: '{op}' failed: {e}"))
+  session: Session,
+  armed: Vec<Added>,
 }
 
 impl ValidatingHttpMockServer {
@@ -73,73 +53,25 @@ impl ValidatingHttpMockServer {
         options = json!({ "host": host.trim_start_matches('[').trim_end_matches(']'), "port": port });
       }
     }
-    let engine = Engine::start().unwrap_or_else(|e| panic!("pact-janus: the engine did not start: {e}"));
-    let (consumer, provider) = (pact.consumer().name, pact.provider().name);
-    let created = call(
-      &engine,
-      "consumer-session/create",
-      json!({ "config": { "consumer": { "name": consumer }, "provider": { "name": provider } } }),
-    );
-    let session = created["session"].as_str().unwrap_or_default().to_string();
-    let started = call(
-      &engine,
+    let session = Session::open(&pact.consumer().name, &pact.provider().name, output_dir);
+    let started = session.call(
       "consumer-session/start-transport",
-      json!({ "session": session, "transport": "http", "options": options }),
+      json!({ "session": session.id, "transport": "http", "options": options }),
     );
     let base = started["endpoint"]["base-url"].as_str().unwrap_or_default();
     let url = base
       .parse()
       .unwrap_or_else(|_| panic!("pact-janus: the mock's URL '{base}' is not a URL"));
     let specification = calls::specification(pact.specification_version());
-    let mut armed = Vec::new();
-    for interaction in pact.interactions() {
-      let steps = calls::http(interaction.as_ref()).unwrap_or_else(|e| panic!("pact-janus: {e}"));
-      let description = interaction.description();
-      let added = call(
-        &engine,
-        "consumer-session/add-pact-interaction",
-        json!({ "session": session, "pact": { "specification": specification, "steps": steps } }),
-      );
-      let handle = added["handle"].as_str().unwrap_or_default().to_string();
-      for finding in added["findings"].as_array().into_iter().flatten() {
-        if finding["kind"] == "lossy" {
-          eprintln!(
-            "pact-janus: '{description}' {}: {}",
-            finding["path"].as_str().unwrap_or_default(),
-            finding["message"].as_str().unwrap_or_default()
-          );
-        }
-      }
-      // A converted interaction's one variant is its example, `base`, as an upgraded pact's is.
-      let variants = call(
-        &engine,
-        "consumer-session/variants",
-        json!({ "session": session, "handle": handle }),
-      );
-      let variant = variants["variants"][0]["id"]
-        .as_str()
-        .unwrap_or("base")
-        .to_string();
-      call(
-        &engine,
-        "consumer-session/serve-variant",
-        json!({ "session": session, "handle": handle, "variant": variant }),
-      );
-      armed.push(Armed {
-        handle,
-        variant,
-        description,
-      });
-    }
-    Box::new(ValidatingHttpMockServer {
-      description: format!("{consumer}/{provider}"),
-      contract: format!("{consumer}-{provider}.janus.json"),
-      url,
-      engine,
-      session,
-      armed,
-      output_dir,
-    })
+    let armed = pact
+      .interactions()
+      .iter()
+      .map(|interaction| {
+        let steps = calls::http(interaction.as_ref()).unwrap_or_else(|e| panic!("pact-janus: {e}"));
+        session.add(specification, steps, interaction.description()).0
+      })
+      .collect();
+    Box::new(ValidatingHttpMockServer { url, session, armed })
   }
 
   /// Reports the test's verdict for every armed variant, then has the engine write the contract.
@@ -148,18 +80,9 @@ impl ValidatingHttpMockServer {
     let failed = std::thread::panicking();
     let mut problems = String::new();
     for armed in &self.armed {
-      let mut report = json!({
-        "session": self.session, "handle": armed.handle, "variant": armed.variant,
-        "status": if failed { "failed" } else { "passed" }
-      });
-      if failed {
-        report["reason"] = json!("the test panicked");
-      }
-      let reported = self
-        .engine
-        .call("consumer-session/report-variant", report)
-        .map_err(|e| e.to_string())?;
-      let result = &reported["result"];
+      let result = self
+        .session
+        .report(armed, failed.then_some("the test panicked"))?;
       for mismatch in result["mismatches"].as_array().into_iter().flatten() {
         let at = match (mismatch["path"].as_str(), mismatch["at"].as_str()) {
           (Some(path), Some(at)) => format!("{path} ({at}): "),
@@ -179,49 +102,20 @@ impl ValidatingHttpMockServer {
         ));
       }
     }
-    let path = absolute(&self.contract_dir().join(&self.contract));
-    let overwrite = env::var("PACT_OVERWRITE").is_ok_and(|v| v == "true");
-    let finalised = self
-      .engine
-      .call(
-        "consumer-session/finalise",
-        json!({ "session": self.session, "write": { "path": path, "mode": if overwrite { "overwrite" } else { "merge" } } }),
-      )
-      .map_err(|e| e.to_string())?;
+    let written = self.session.finalise()?;
     if !problems.is_empty() {
       return Err(format!(
         "Mock server {} failed verification:\n{problems}",
-        self.description
+        self.session.name()
       ));
     }
-    if !failed && finalised["written"].is_null() {
+    if !failed && !written {
       return Err(format!(
-        "The engine withheld the contract between {}: {}",
-        self.description, finalised["results"]
+        "The engine withheld the contract between {}",
+        self.session.name()
       ));
     }
     Ok(())
-  }
-
-  /// Where the contract is written: the builder's directory, else `PACT_OUTPUT_DIR`, else
-  /// `target/pacts`, as pact_consumer writes its pact.
-  fn contract_dir(&self) -> PathBuf {
-    self
-      .output_dir
-      .clone()
-      .filter(|dir| !dir.as_os_str().is_empty())
-      .or_else(|| env::var_os("PACT_OUTPUT_DIR").map(PathBuf::from))
-      .unwrap_or_else(|| PathBuf::from("target/pacts"))
-  }
-}
-
-fn absolute(path: &Path) -> PathBuf {
-  if path.is_absolute() {
-    path.to_path_buf()
-  } else {
-    env::current_dir()
-      .map(|dir| dir.join(path))
-      .unwrap_or_else(|_| path.to_path_buf())
   }
 }
 

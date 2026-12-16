@@ -16,6 +16,8 @@
 //! interaction as the `pact_ffi` calls that build it (`add-pact-interaction`), converts it as `janus
 //! upgrade` converts a pact, and serves it. Dropping the mock server reports the test's verdict and
 //! writes a Janus contract, `<consumer>-<provider>.janus.json`, where pact_consumer wrote its pact.
+//! A message iterator is a session too: it hands the test each message as the engine serves it, and
+//! dropping it does the same (ADR 0130).
 //! `Documentation/consumer-test-migration.md` gives each spelling's verdict.
 
 #[macro_use]
@@ -24,6 +26,7 @@ pub mod patterns;
 pub mod builders;
 mod calls;
 pub mod mock_server;
+mod session;
 pub mod util;
 
 /// A module to let `use pact_consumer::prelude::*` import the commonly used items, as

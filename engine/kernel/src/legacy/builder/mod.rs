@@ -805,19 +805,22 @@ impl Step {
       },
       (
         Step::WithBinaryBody {
-          content_type, body, ..
+          content_type,
+          body,
+          header,
+          ..
         },
         Building::Asynchronous(message),
-      ) => message_binary_body(&mut message.contents, content_type, body),
+      ) => message_binary_body(&mut message.contents, content_type, body, header),
       (
         Step::WithBinaryBody {
           part,
           content_type,
           body,
-          ..
+          header,
         },
         Building::Synchronous(message),
-      ) => message_binary_body(synchronous_part(message, part), content_type, body),
+      ) => message_binary_body(synchronous_part(message, part), content_type, body, header),
       (Step::WithGenerators { generators, .. }, Building::Asynchronous(message)) => {
         match read_generators(generators) {
           Ok(generators) => message.contents.generators.add_generators(generators),
@@ -1023,13 +1026,21 @@ fn with_binary_body<P: Fields>(http: &mut P, content_type: Option<String>, body:
 }
 
 /// `pactffi_with_binary_body` for a message's contents: the octets as they stand, and their type
-/// in the metadata.
-fn message_binary_body(contents: &mut MessageContents, content_type: Option<String>, body: Vec<u8>) {
+/// in the metadata unless `metadata` is false, the message's counterpart of an HTTP part's header,
+/// which types the octets without it, as pact_consumer's `json_body` does (ADR 0130).
+fn message_binary_body(
+  contents: &mut MessageContents,
+  content_type: Option<String>,
+  body: Vec<u8>,
+  metadata: bool,
+) {
   let (body, content_type) = binary_body(content_type, body);
   contents.contents = body;
-  contents
-    .metadata
-    .insert(MESSAGE_CONTENT_TYPE.to_string(), json!(content_type));
+  if metadata {
+    contents
+      .metadata
+      .insert(MESSAGE_CONTENT_TYPE.to_string(), json!(content_type));
+  }
 }
 
 /// A synchronous message's part a body goes to: its request, or one more response, as the FFI adds

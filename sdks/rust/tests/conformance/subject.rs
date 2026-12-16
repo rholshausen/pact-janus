@@ -173,6 +173,7 @@ publish = false
 [dev-dependencies]
 pact_janus = {{ path = {sdk:?} }}
 pact_consumer = {{ package = "pact_janus_consumer", path = {consumer:?} }}
+bytes = "1"
 pact_models = "1.3"
 regex = "1"
 serde_json = "1"

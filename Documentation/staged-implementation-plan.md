@@ -3895,6 +3895,21 @@ content component exists written by someone outside the core team.
       - **S6.1a6b pact_consumer's messages** — **S**. `message_interaction`,
         `synchronous_message_interaction`, `new_v3_message` and the message iterators, a message handed
         to the test as S2.5c and S2.5b hand one. *Exit:* pact_consumer's `tests/messages.rs` runs on it.
+        *Done 2026-12-16* ([ADR 0130](decisions/0130-hand-pact-consumers-messages-to-the-test-as-the-engine-serves-them.md)):
+        - The message builders are pact_consumer's, ported without their plugin code. Each iterator is an
+          engine session for its kind of message, and hands the test each message as `serve-variant`
+          answers it, generated values filled. Dropping it reports each message's verdict and merges the
+          contract. A message the test never took fails, where pact_consumer wrote it.
+        - Not foreseen: the FFI's body calls put a message's type into its metadata, and pact_consumer's
+          `json_body` does not, so the contract required a `contentType` that `janus upgrade` of
+          pact_consumer's pact leaves optional. On a message, `with_binary_body`'s `content_type_header:
+          false` now types the body without it, and the facade sends that.
+        - Not foreseen: pact_consumer's two message tests describe an asynchronous and a synchronous
+          message alike, which a contract's identity (contract-file spec §4.2) does not tell apart, so
+          the second merge was a `contract-conflict`. The port renames one, and the identity stays.
+        - Both of pact_consumer's message tests pass, and `facade/pact-rust-messages` covers the
+          section's 5 `kept` rows. A synchronous message's metadata, which the FFI does not set, and its
+          responses after the first are `dropped`.
       - **S6.1a6c pact_consumer's plugins** — **S**. `using_plugin`, `contents` with a plugin's content
         type, `PluginRule`, and a plugin transport's mock server, through `janus-plugin-bridge` as S5.2f's
         facades reach it. *Exit:* pact_consumer's gRPC test runs on it.

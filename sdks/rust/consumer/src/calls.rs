@@ -11,6 +11,8 @@ use pact_models::generators::{Generators, generators_to_json};
 use pact_models::http_parts::HttpPart;
 use pact_models::interaction::Interaction;
 use pact_models::matchingrules::{MatchingRules, matchers_to_json};
+use pact_models::prelude::ProviderState;
+use pact_models::v4::message_parts::MessageContents;
 use serde_json::{Map, Value, json};
 
 /// The specification the engine builds a pact of `spec` to: V2 at the least, as the FFI's builder.
@@ -31,14 +33,7 @@ pub(crate) fn http(interaction: &dyn Interaction) -> Result<Vec<Value>, String> 
     ));
   };
   let mut calls = vec![json!({ "call": "upon_receiving", "description": http.description })];
-  for state in &http.provider_states {
-    if state.params.is_empty() {
-      calls.push(json!({ "call": "given", "description": state.name }));
-    } else {
-      let params: Map<String, Value> = state.params.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
-      calls.push(json!({ "call": "given_with_params", "description": state.name, "params": sorted(Value::Object(params)) }));
-    }
-  }
+  states(&mut calls, &http.provider_states);
   let request = &http.request;
   calls.push(json!({ "call": "with_request", "method": request.method, "path": request.path }));
   let mut query: Vec<_> = request.query.iter().flatten().collect();
@@ -54,6 +49,74 @@ pub(crate) fn http(interaction: &dyn Interaction) -> Result<Vec<Value>, String> 
   calls.push(json!({ "call": "response_status_v2", "status": http.response.status.to_string() }));
   part(&mut calls, "response", &http.response);
   Ok(calls)
+}
+
+/// The calls for one message, asynchronous or synchronous, or what makes it one this facade cannot
+/// submit. A synchronous message's first response is the one a contract records (ADR 0068), and the
+/// FFI sets no metadata on a synchronous message's request.
+pub(crate) fn message(interaction: &dyn Interaction) -> Result<Vec<Value>, String> {
+  if interaction.is_v4_async_message() {
+    let message = interaction.as_v4_async_message().expect("it is one");
+    let mut calls = vec![json!({ "call": "new_async_message", "description": message.description })];
+    states(&mut calls, &message.provider_states);
+    contents(&mut calls, "request", &message.contents, true);
+    Ok(calls)
+  } else if interaction.is_v4_sync_message() {
+    let message = interaction.as_v4_sync_message().expect("it is one");
+    let mut calls =
+      vec![json!({ "call": "new_sync_message_interaction", "description": message.description })];
+    states(&mut calls, &message.provider_states);
+    contents(&mut calls, "request", &message.request, false);
+    if let Some(response) = message.response.first() {
+      contents(&mut calls, "response", response, false);
+    }
+    Ok(calls)
+  } else if let Some(message) = interaction.as_message().filter(|_| interaction.is_message()) {
+    let mut calls = vec![json!({ "call": "new_message", "description": message.description })];
+    states(&mut calls, &message.provider_states);
+    contents(&mut calls, "request", &message.as_message_content(), true);
+    Ok(calls)
+  } else {
+    Err(format!("'{}' is not a message", interaction.description()))
+  }
+}
+
+/// Each provider state, with its parameters when it has any.
+fn states(calls: &mut Vec<Value>, states: &[ProviderState]) {
+  for state in states {
+    if state.params.is_empty() {
+      calls.push(json!({ "call": "given", "description": state.name }));
+    } else {
+      let params: Map<String, Value> = state.params.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+      calls.push(json!({ "call": "given_with_params", "description": state.name, "params": sorted(Value::Object(params)) }));
+    }
+  }
+}
+
+/// A message's contents: its octets typed as the message types them, with no type added to its
+/// metadata, which has the one the builder gave it (ADR 0130); its metadata by name when the FFI can
+/// set it; then its rules and generators.
+fn contents(calls: &mut Vec<Value>, name: &str, contents: &MessageContents, metadata: bool) {
+  let content_type = contents.message_content_type().map(|t| t.to_string());
+  let octets = match &contents.contents {
+    OptionalBody::Present(bytes, ..) => Some(BASE64.encode(bytes)),
+    OptionalBody::Empty => Some(String::new()),
+    _ => None,
+  };
+  if let Some(octets) = octets {
+    calls.push(json!({
+      "call": "with_binary_body", "part": name, "content_type": content_type, "content_type_header": false,
+      "body": octets
+    }));
+  }
+  if metadata {
+    let mut entries: Vec<_> = contents.metadata.iter().collect();
+    entries.sort_by(|a, b| a.0.cmp(b.0));
+    for (key, value) in entries {
+      calls.push(json!({ "call": "message_with_metadata_v2", "name": key, "value": sorted(value.clone()).to_string() }));
+    }
+  }
+  rules_and_generators(calls, name, &contents.matching_rules, &contents.generators);
 }
 
 /// A part's headers, body, rules and generators.

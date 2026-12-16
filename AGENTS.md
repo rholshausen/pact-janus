@@ -481,6 +481,9 @@ Three sources are the source of truth and take precedence over this file when th
 > calls, sent in name order since pact_models keeps them in hash maps; dropping it reports the verdict and
 > merges `<consumer>-<provider>.janus.json` into `target/pacts`. pact_consumer's HTTP tests run on it, and
 > the `pact-rust` facade's cases cover its `kept` rows.
+> S6.1a6b (ADR 0130): its message iterators hand the test each message as `serve-variant` answers it, and
+> dropping one fails a message the test never took. On a message, `with_binary_body`'s
+> `content_type_header: false` keeps the body's type out of the metadata, which the facade sends.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

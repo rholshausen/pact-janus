@@ -667,7 +667,10 @@ Schema: [`schemas/v1/consumer-session.schema.json`](schemas/v1/consumer-session.
   one more response, and its `response` rules and generators reach every response so far.
   `with_binary_body` sets the octets as they stand, with no rule and no integration JSON read from
   them, and gives an HTTP part with no `Content-Type` header one, as the FFI does, unless
-  `content_type_header` is `false`, which types the body without one. `with_generators` merges generators by category as a pact writes them, so a library
+  `content_type_header` is `false`, which types the body without one. So it gives a message's
+  metadata the body's `contentType`, unless `content_type_header` is `false`, which types the body
+  without it, as pact_consumer's builders do
+  ([ADR 0130](../../decisions/0130-hand-pact-consumers-messages-to-the-test-as-the-engine-serves-them.md)). `with_generators` merges generators by category as a pact writes them, so a library
   that builds its own rules, as pact-jvm's DSL does, sends what it built
   ([ADR 0070](../../decisions/0070-port-pact-jvms-java-dsl-into-the-facade-and-submit-what-it-builds-as-ffi-calls.md)). `message_with_contents` and `message_with_metadata_v2` apply
   to an asynchronous message, and a call for another kind of interaction is refused, but for

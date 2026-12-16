@@ -394,7 +394,6 @@ or response carries, as the pact's reader checks it
 | `path_from_provider_state`, `header_from_provider_state`, `body_generator` | The example, with the generator a verifier fills from the state's values, or the one named, which the mock fills fresh | kept |
 | `contents(content_type, definition)` | As pact_consumer's without its `plugins` feature: a string, or an object's `contents`, is the body. A plugin's content type is staged plan S6.1a6c | adapted |
 | `using_plugin`, `contents_for_plugin`, `PluginInteractionBuilder`, `PluginRule`, `plugin_rule` | Not provided yet: staged plan S6.1a6c | dropped |
-| `message_interaction`, `synchronous_message_interaction`, `new_v3_message`, `messages()`, `v3_messages()`, `synchronous_messages()` | Not provided yet: staged plan S6.1a6b | dropped |
 
 ### The mock server
 
@@ -409,6 +408,28 @@ or response carries, as the pact's reader checks it
 | A catalogue entry, `MockServerConfig`'s `cors_preflight`, `transport_config`, TLS | Refused by name: the mock serves plain HTTP and answers no CORS pre-flight. A plugin's transport is staged plan S6.1a6c | dropped |
 | `MockServerConfig`'s `pact_specification`, `mockserver_id`, `keep_alive` | Accepted, no effect: the pact's own specification is used | dropped |
 | `with_output_dir`, `PACT_OUTPUT_DIR`, else `target/pacts`; `PACT_OVERWRITE` | Where the contract is written, as `<consumer>-<provider>.janus.json`: a Janus contract, not a pact, so a test that reads the pact back reads the contract instead. Tests recording one pair merge into one file, as pact_consumer's do, and an interaction recorded two ways is a `contract-conflict` ([ADR 0065](decisions/0065-let-the-engines-host-write-and-merge-contract-files-in-identity-order.md)). `PACT_OVERWRITE=true` replaces it | adapted |
+
+### The messages
+
+A message is handed to the test by the builder's iterators, as pact_consumer hands it. Each iterator
+opens an engine session, adds the messages of its kind, and hands the test each one as the engine serves
+it: its contents and metadata the engine's, with each generator's value filled, and the rest as the
+builder built it. Dropping the iterator reports the test's verdict for each message and writes the
+contract ([ADR 0130](decisions/0130-hand-pact-consumers-messages-to-the-test-as-the-engine-serves-them.md)).
+pact_consumer's own message tests run on the facade (`sdks/rust/consumer/tests/messages.rs`), with one
+description changed.
+
+| pact_consumer | Janus | Verdict |
+|---|---|---|
+| `PactBuilder::new_v3_message`, `message_interaction`, `synchronous_message_interaction`, with an async builder on `PactBuilderAsync` | The same: an asynchronous message, in a V3 message pact or a V4 pact, or a synchronous one, each converted as `janus upgrade` converts that pact's ([ADR 0067](decisions/0067-record-a-message-as-an-emissive-interaction-and-hand-it-to-the-test-when-nothing-delivers-it.md)) | kept |
+| `given`, `given_with_params`, `metadata`, `json_body`, `body`, `contents_from` on a message | The same. A body's type is not added to the metadata, so a provider whose message has no `contentType` passes, as it does today. A plugin's content type is staged plan S6.1a6c | kept |
+| `request_json_body`, `request_body`, `request_contents`, `response_json_body`, `response_body`, `response_contents` | The same, for the request and the first response | kept |
+| `messages()`, `v3_messages()`, `synchronous_messages()` | The same: each message as the engine serves it, its generators' values filled | kept |
+| A test that panics while it processes a message | Its panic is the test's failure, the engine is told the test failed, and no contract is written, as pact_consumer writes no pact | kept |
+| A message the test did not take from the iterator | Dropping the iterator panics, "Messages <consumer>/<provider> failed verification", naming each one, and no contract is written: a message no test processed is not recorded as tested. pact_consumer wrote the pact | adapted |
+| `request_metadata`, and a `response_body`'s or `response_contents`' metadata | Ignored: the FFI sets no metadata on a synchronous message, so a contract records none | dropped |
+| A synchronous message's second and later responses | Not recorded or handed to the test: a contract records a synchronous message's first response, and the test prints that it has more ([ADR 0067](decisions/0067-record-a-message-as-an-emissive-interaction-and-hand-it-to-the-test-when-nothing-delivers-it.md)) | dropped |
+| An asynchronous and a synchronous message with one description and the same states, between one consumer and provider | A contract identifies an interaction by its description and its states, whatever its kind (contract-file spec §4.2), so the second test to write the contract fails with `contract-conflict`. Describe them apart | dropped |
 
 ### The patterns
 

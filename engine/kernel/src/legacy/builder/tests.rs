@@ -565,6 +565,37 @@ fn a_message_takes_a_binary_body_and_generators() {
 }
 
 #[test]
+fn a_message_body_can_be_typed_without_its_type_in_the_metadata() {
+  let built = built_message(
+    "V4",
+    json!([
+      { "call": "new_async_message", "description": "an event" },
+      { "call": "with_binary_body", "part": "request", "content_type": "application/json",
+        "content_type_header": false, "body": BASE64.encode(r#"{"id":1}"#) }
+    ]),
+  );
+  assert_eq!(built["contents"]["content"], json!({ "id": 1 }));
+  assert_eq!(built["contents"]["contentType"], json!("application/json"));
+  assert_eq!(built["metadata"], Value::Null);
+  let built = built_message(
+    "V4",
+    json!([
+      { "call": "new_sync_message_interaction", "description": "a question" },
+      { "call": "with_binary_body", "part": "request", "content_type": "application/json",
+        "content_type_header": false, "body": BASE64.encode(r#"{"id":1}"#) },
+      { "call": "with_binary_body", "part": "response", "content_type": "application/json",
+        "content_type_header": false, "body": BASE64.encode(r#"{"id":2}"#) }
+    ]),
+  );
+  assert_eq!(
+    built["request"]["contents"]["contentType"],
+    json!("application/json")
+  );
+  assert_eq!(built["request"]["metadata"], Value::Null);
+  assert_eq!(built["response"][0]["metadata"], Value::Null);
+}
+
+#[test]
 fn each_problem_points_at_its_step() {
   let problems = build_plain(&json!({ "steps": [
     { "call": "upon_receiving", "description": "broken" },

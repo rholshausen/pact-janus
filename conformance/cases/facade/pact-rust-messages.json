@@ -1,0 +1,739 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "facade/pact-rust-messages",
+  "category": "facade",
+  "facade": "pact-rust",
+  "title": "pact_consumer's message builders and iterators hand the test each message as the engine serves it, and as the iterator is dropped fail a test that panicked or left a message untaken, writing no contract.",
+  "covers": [],
+  "rows": [
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`PactBuilder::new_v3_message`, `message_interaction`, `synchronous_message_interaction`, with an async builder on `PactBuilderAsync`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`given`, `given_with_params`, `metadata`, `json_body`, `body`, `contents_from` on a message"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`request_json_body`, `request_body`, `request_contents`, `response_json_body`, `response_body`, `response_contents`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`messages()`, `v3_messages()`, `synchronous_messages()`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "A test that panics while it processes a message"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "A message the test did not take from the iterator"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`PactBuilder::new`, `PactBuilder::new_v4`, `PactBuilderAsync::new`, `PactBuilderAsync::new_v4`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`interaction(description, type, builder)`, with an async builder on `PactBuilderAsync`, and `push_interaction`"
+    }
+  ],
+  "why": "consumer-test-migration.md, pact_consumer (Rust): a message built with pact_consumer's builders converts as `janus upgrade` converts that pact's, its body's type left out of its metadata as pact_consumer leaves it; each iterator hands the test every message of its kind as the engine serves it, a generator's value filled; and dropping it fails, writing no contract, a test that panicked or left a message untaken.",
+  "subjects": {
+    "rust": "pact-rust-messages.rs"
+  },
+  "expect": {
+    "tests": [
+      {
+        "test": "hands_each_message_to_the_test"
+      },
+      {
+        "test": "hands_a_synchronous_message_its_request_and_response"
+      },
+      {
+        "test": "reads_a_v3_message_pact"
+      },
+      {
+        "test": "builds_messages_with_the_async_builder"
+      },
+      {
+        "test": "hands_the_test_a_generated_value"
+      },
+      {
+        "test": "a_message_the_test_did_not_take_fails",
+        "fails": [
+          "Messages rust-worker/audit-events failed verification",
+          "message 'an order was archived' was not taken from the iterator"
+        ]
+      },
+      {
+        "test": "a_test_that_panics_fails",
+        "fails": [
+          "the worker read the audit wrongly"
+        ]
+      }
+    ],
+    "contracts": {
+      "rust-worker-orders-events.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "an order was noted",
+              "states": [
+                {
+                  "name": "an order exists"
+                }
+              ],
+              "parts": {
+                "message": {
+                  "body": {
+                    "example": "deliver after six",
+                    "shape": "equality"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "example": "text/plain",
+                        "shape": "http:media-type",
+                        "type": "text/plain"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "states": [
+                      {
+                        "name": "an order exists"
+                      }
+                    ],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "deliver after six",
+                          "encoded": "text",
+                          "content-type": "text/plain"
+                        },
+                        "metadata": {
+                          "content": {
+                            "contentType": "text/plain"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "an order was shipped",
+              "states": [
+                {
+                  "name": "an order exists",
+                  "params": {
+                    "id": 42
+                  }
+                }
+              ],
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": 42,
+                        "shape": "type"
+                      },
+                      "lines": {
+                        "items": {
+                          "members": {
+                            "sku": {
+                              "example": "book",
+                              "shape": "type"
+                            }
+                          },
+                          "shape": "object"
+                        },
+                        "min": 1,
+                        "shape": "each-like"
+                      },
+                      "status": {
+                        "example": "SHIPPED",
+                        "pattern": "^(?:^(SHIPPED|DELIVERED)$)$",
+                        "shape": "regex"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "topic": {
+                        "example": "orders",
+                        "shape": "equality"
+                      },
+                      "contentType": {
+                        "of": {
+                          "example": "application/json",
+                          "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:json)\\s*(?:;.*)?$",
+                          "shape": "regex"
+                        },
+                        "shape": "optional"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "states": [
+                      {
+                        "name": "an order exists",
+                        "params": {
+                          "id": 42
+                        }
+                      }
+                    ],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"id\":42,\"lines\":[{\"sku\":\"book\"}],\"status\":\"SHIPPED\"}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "metadata": {
+                          "content": {
+                            "topic": "orders"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 2,
+                    "exact": true,
+                    "size": 4
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "rust-worker-orders-rpc.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "ask for an order",
+              "states": [
+                {
+                  "name": "an order exists"
+                }
+              ],
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": 42,
+                        "shape": "type"
+                      },
+                      "status": {
+                        "example": "SHIPPED",
+                        "shape": "type"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "of": {
+                          "example": "application/json",
+                          "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:json)\\s*(?:;.*)?$",
+                          "shape": "regex"
+                        },
+                        "shape": "optional"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                },
+                "request": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": 42,
+                        "shape": "type"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "of": {
+                          "example": "application/json",
+                          "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:json)\\s*(?:;.*)?$",
+                          "shape": "regex"
+                        },
+                        "shape": "optional"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "states": [
+                      {
+                        "name": "an order exists"
+                      }
+                    ],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"id\":42,\"status\":\"SHIPPED\"}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        }
+                      },
+                      "request": {
+                        "body": {
+                          "content": "{\"id\":42}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 2,
+                    "exact": true,
+                    "size": 4
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "rust-worker-legacy-events.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "a customer was renamed",
+              "states": [
+                {
+                  "name": "a customer exists"
+                }
+              ],
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "name": {
+                        "example": "Mai",
+                        "shape": "type"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "example": "application/json",
+                        "shape": "http:media-type",
+                        "type": "application/json"
+                      },
+                      "topic": {
+                        "example": "customers",
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "states": [
+                      {
+                        "name": "a customer exists"
+                      }
+                    ],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"name\":\"Mai\"}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "metadata": {
+                          "content": {
+                            "contentType": "application/json",
+                            "topic": "customers"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "rust-worker-stock-events.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "ask for the stock",
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "count": {
+                        "example": 12,
+                        "shape": "type"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "of": {
+                          "example": "application/json",
+                          "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:json)\\s*(?:;.*)?$",
+                          "shape": "regex"
+                        },
+                        "shape": "optional"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                },
+                "request": {
+                  "body": {
+                    "members": {
+                      "sku": {
+                        "example": "book",
+                        "shape": "type"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "of": {
+                          "example": "application/json",
+                          "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:json)\\s*(?:;.*)?$",
+                          "shape": "regex"
+                        },
+                        "shape": "optional"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"count\":12}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        }
+                      },
+                      "request": {
+                        "body": {
+                          "content": "{\"sku\":\"book\"}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 2,
+                    "exact": true,
+                    "size": 4
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "stock was counted",
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "count": {
+                        "example": 12,
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "of": {
+                          "example": "application/json",
+                          "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:json)\\s*(?:;.*)?$",
+                          "shape": "regex"
+                        },
+                        "shape": "optional"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"count\":12}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 1,
+                    "exact": true,
+                    "size": 2
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "rust-worker-billing-events.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "an invoice was raised",
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": "00000000-0000-4000-8000-000000000000",
+                        "generator": {
+                          "name": "pact:Uuid"
+                        },
+                        "shape": "equality"
+                      },
+                      "total": {
+                        "example": 10,
+                        "shape": "type"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "of": {
+                          "example": "application/json",
+                          "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:json)\\s*(?:;.*)?$",
+                          "shape": "regex"
+                        },
+                        "shape": "optional"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"id\":\"00000000-0000-4000-8000-000000000000\",\"total\":10}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 1,
+                    "exact": true,
+                    "size": 2
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "rust-worker-audit-events.janus.json": {
+        "written": false
+      }
+    }
+  }
+}

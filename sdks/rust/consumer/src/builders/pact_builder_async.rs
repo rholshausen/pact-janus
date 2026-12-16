@@ -9,7 +9,13 @@ use pact_models::v4::pact::V4Pact;
 use pact_models::{Consumer, Provider};
 use tracing::trace;
 
+use pact_models::v4::async_message::AsynchronousMessage;
+use pact_models::v4::sync_message::SynchronousMessage;
+
 use super::interaction_builder::InteractionBuilder;
+use super::message_builder::MessageInteractionBuilder;
+use super::message_iter::{MessageIterator, asynchronous_messages_iter, synchronous_messages_iter};
+use super::sync_message_builder::SyncMessageInteractionBuilder;
 use crate::PACT_CONSUMER_VERSION;
 use crate::mock_server::StartMockServerAsync;
 use crate::mock_server::http_mock_server::ValidatingHttpMockServer;
@@ -104,6 +110,43 @@ impl PactBuilderAsync {
   pub fn output_dir<D: Into<PathBuf>>(&mut self, dir: D) -> &mut Self {
     self.output_dir = Some(dir.into());
     self
+  }
+
+  /// Add a new Asynchronous message `Interaction` to the `Pact`. Needs to return a clone of the builder
+  /// that is passed in.
+  pub async fn message_interaction<D, F, O>(&mut self, description: D, build_fn: F) -> &mut Self
+  where
+    D: Into<String>,
+    F: FnOnce(MessageInteractionBuilder) -> O,
+    O: Future<Output = MessageInteractionBuilder> + Send,
+  {
+    let interaction = MessageInteractionBuilder::new(description.into());
+    let interaction = build_fn(interaction).await;
+    self.push_interaction(&interaction.build())
+  }
+
+  /// Add a new synchronous message `Interaction` to the `Pact`. Needs to return a clone of the builder
+  /// that is passed in.
+  pub async fn synchronous_message_interaction<D, F, O>(&mut self, description: D, build_fn: F) -> &mut Self
+  where
+    D: Into<String>,
+    F: FnOnce(SyncMessageInteractionBuilder) -> O,
+    O: Future<Output = SyncMessageInteractionBuilder> + Send,
+  {
+    let interaction = SyncMessageInteractionBuilder::new(description.into());
+    let interaction = build_fn(interaction).await;
+    self.push_interaction(&interaction.build())
+  }
+
+  /// Returns an iterator over the asynchronous messages in the Pact, each as the engine serves it.
+  pub fn messages(&self) -> MessageIterator<AsynchronousMessage> {
+    asynchronous_messages_iter(self.pact.as_v4_pact().unwrap(), &self.output_dir)
+  }
+
+  /// Returns an iterator over the synchronous req/res messages in the Pact, each as the engine serves
+  /// it.
+  pub fn synchronous_messages(&self) -> MessageIterator<SynchronousMessage> {
+    synchronous_messages_iter(self.pact.as_v4_pact().unwrap(), &self.output_dir)
   }
 }
 

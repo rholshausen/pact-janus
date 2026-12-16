@@ -9,7 +9,17 @@ use pact_models::v4::pact::V4Pact;
 use pact_models::{Consumer, Provider};
 use tracing::trace;
 
+use pact_models::message::Message;
+use pact_models::message_pact::MessagePact;
+use pact_models::v4::async_message::AsynchronousMessage;
+use pact_models::v4::sync_message::SynchronousMessage;
+
 use super::interaction_builder::InteractionBuilder;
+use super::message_builder::MessageInteractionBuilder;
+use super::message_iter::{
+  MessageIterator, asynchronous_messages_iter, messages_iter, synchronous_messages_iter,
+};
+use super::sync_message_builder::SyncMessageInteractionBuilder;
 use crate::PACT_CONSUMER_VERSION;
 use crate::mock_server::http_mock_server::ValidatingHttpMockServer;
 use crate::prelude::*;
@@ -49,6 +59,30 @@ impl PactBuilder {
   {
     crate::util::install_crypto_provider();
     let mut pact = RequestResponsePact::default();
+    pact.consumer = Consumer {
+      name: consumer.into(),
+    };
+    pact.provider = Provider {
+      name: provider.into(),
+    };
+    if let Some(version) = PACT_CONSUMER_VERSION {
+      pact.add_md_version("consumer", version);
+    }
+    PactBuilder {
+      pact: pact.boxed(),
+      output_dir: None,
+    }
+  }
+
+  /// Create a new `PactBuilder`, specifying the names of the service consuming the API and the
+  /// service providing it. This creates a V3 message pact, and only message interactions can be added.
+  pub fn new_v3_message<C, P>(consumer: C, provider: P) -> Self
+  where
+    C: Into<String>,
+    P: Into<String>,
+  {
+    crate::util::install_crypto_provider();
+    let mut pact = MessagePact::default();
     pact.consumer = Consumer {
       name: consumer.into(),
     };
@@ -133,6 +167,46 @@ impl PactBuilder {
   pub fn output_dir<D: Into<PathBuf>>(&mut self, dir: D) -> &mut Self {
     self.output_dir = Some(dir.into());
     self
+  }
+
+  /// Add a new Asynchronous message `Interaction` to the `Pact`
+  pub fn message_interaction<D, F>(&mut self, description: D, build_fn: F) -> &mut Self
+  where
+    D: Into<String>,
+    F: FnOnce(MessageInteractionBuilder) -> MessageInteractionBuilder,
+  {
+    let interaction = MessageInteractionBuilder::new(description.into());
+    let interaction = build_fn(interaction);
+    self.push_interaction(&interaction.build())
+  }
+
+  /// Add a new synchronous message `Interaction` to the `Pact`
+  pub fn synchronous_message_interaction<D, F>(&mut self, description: D, build_fn: F) -> &mut Self
+  where
+    D: Into<String>,
+    F: FnOnce(SyncMessageInteractionBuilder) -> SyncMessageInteractionBuilder,
+  {
+    let interaction = SyncMessageInteractionBuilder::new(description.into());
+    let interaction = build_fn(interaction);
+    self.push_interaction(&interaction.build())
+  }
+
+  /// Returns an iterator over the asynchronous messages in the Pact, each as the engine serves it.
+  /// Dropping it reports the test's verdict for each message and writes the contract.
+  pub fn messages(&self) -> MessageIterator<AsynchronousMessage> {
+    asynchronous_messages_iter(self.pact.as_v4_pact().unwrap(), &self.output_dir)
+  }
+
+  /// Returns an iterator over the asynchronous messages in a V3 Message Pact, each as the engine
+  /// serves it.
+  pub fn v3_messages(&self) -> MessageIterator<Message> {
+    messages_iter(self.pact.as_message_pact().unwrap(), &self.output_dir)
+  }
+
+  /// Returns an iterator over the synchronous req/res messages in the Pact, each as the engine serves
+  /// it.
+  pub fn synchronous_messages(&self) -> MessageIterator<SynchronousMessage> {
+    synchronous_messages_iter(self.pact.as_v4_pact().unwrap(), &self.output_dir)
   }
 }
 
