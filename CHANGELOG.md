@@ -1,3 +1,53 @@
+## 0.8.4 (2026-12-16)
+
+### Features
+
+#### The HTTP client options take `follow-redirects`
+
+`follow-redirects: false` in the HTTP client options makes the client answer with a redirect itself
+instead of following it. A pact that records a `302` then verifies against the provider's `302`. The
+default is `true`, as before. pact_verifier's facade sets it for `follow_redirects: false` (ADR 0132).
+
+#### `interaction_contents` can set a plugin's contents up as pact_consumer does
+
+In `consumer-session/add-pact-interaction`, `interaction_contents` takes `library: pact-rust`, beside
+`pact-jvm` (ADR 0131). It sets the contents up as pact_consumer's builders do:
+
+- An HTTP part takes the contents that name it, else those that name no part. Its `Content-Type` is the
+  type the step names, and its configuration is kept under the part's name.
+- An asynchronous message keeps the configuration of the contents it took, and no metadata rules.
+- A synchronous message's responses take the request's generators.
+- A type no plugin claims is set up as each pact_consumer builder's core does.
+
+A library that sends no `library`, or `pact-jvm`, records what it did.
+
+#### `with_binary_body` can type a message's body without its metadata `contentType`
+
+In `consumer-session/add-pact-interaction`, `with_binary_body` with `content_type_header: false` on a
+message now types the body without writing its type into the message's metadata as `contentType`, as it
+already types an HTTP body without a `Content-Type` header (ADR 0130). The default is unchanged, so a
+library that does not send the argument records what it did.
+
+The conformance suite has a new facade case, `facade/pact-rust-messages`, with a Rust subject. An SDK not
+written in Rust runs the same cases as before. `janus-spec.tar.gz` carries the new files.
+
+### Fixes
+
+#### A message's published mismatches and a broker's refusal are reported correctly
+
+When a verification result is published, a message mismatch's `identifier` is now the member under the
+message (`$.id`), not `$$.message.body.id`. A metadata mismatch is now reported as attribute `metadata`.
+
+A broker that refuses a request is now reported in its own words when its body is an array of messages
+or a plain string, as pact_verifier reports it. Before, those words were dropped (ADR 0132).
+
+#### The conformance suite has cases for pact_consumer's facade
+
+`conformance/facades.json` names a third facade, `pact-rust`, shipped by the Rust SDK, and three facade
+cases (`facade/pact-rust-builders`, `facade/pact-rust-patterns` and `facade/pact-rust-mock-server`) have
+a `.rs` subject each (ADR 0129). An SDK that is not written in Rust runs the same cases as before.
+`janus-spec.tar.gz` carries the new files.
+
 ## 0.8.3 (2026-12-16)
 
 ### Features
