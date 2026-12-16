@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797382204015,
+  "lastUpdate": 1797382206159,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -85206,6 +85206,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 68.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "b052b82d1f97ec4186e9a798046fe3a56a1cac5f",
+          "message": "feat: S6.1a5, the Rust SDK is released on a GitHub release of its own, depended on through its tag (ADR 0128)\n\nThe Rust SDK is the `rust-sdk` knope package, released by release-sdks.yml\nas the TypeScript and JVM SDKs are (ADR 0060): a GitHub release tagged\n`rust-sdk/v<version>`, carrying the `.crate` `cargo package` writes, with\nSHA256SUMS and attestations. Cargo cannot depend on a file by URL, so a\nuser depends on the tag:\n\n  cargo add --dev pact_janus --git <repository> --tag rust-sdk/v<version>\n\nNot crates.io: a name there is permanent, and both the codename and the\ngraduation into pact-reference would leave it behind. `publish = false`\nstays, and moving there with trusted publishing is the tripwire.\n\nBefore publishing, the SDK's suite runs against its pinned engine (its\ntests now read JANUS_ENGINE_RELEASE, as the other SDKs' do), and on each\noperating system sdks/rust/release-check/, copied out of the repository,\nadds the SDK by git at the commit to be tagged, names no engine, and\nrecords a contract and verifies it; after publishing it does the same by\nthe tag. knope refreshes sdks/rust/Cargo.lock, which CI's lockfile check\nnow covers. An engine release runs the Rust SDK's suite against its new\npin and gives it a change file. The first release takes\n`--override-version rust-sdk=0.1.0`.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T11:43:27+11:00",
+          "tree_id": "09c18f8828e13b78cbf3be0e7cb8108eb62b0586",
+          "url": "https://github.com/rholshausen/pact-janus/commit/b052b82d1f97ec4186e9a798046fe3a56a1cac5f"
+        },
+        "date": 1797382205720,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 67818,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 35075,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 65.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 46.9,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 154.6,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 117.2,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
