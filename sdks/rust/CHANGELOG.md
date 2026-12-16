@@ -1,5 +1,7 @@
 ## 0.1.0 (2026-12-16)
 
+The SDK runs janus-engine 0.8.3, where it ran 0.8.2: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.8.3) says what changed.
+
 ### Features
 
 #### The Rust SDK is released, and fetches the engine it was released with
