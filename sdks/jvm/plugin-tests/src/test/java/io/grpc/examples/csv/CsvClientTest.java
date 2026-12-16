@@ -121,7 +121,10 @@ class CsvClientTest {
     Random random = new Random();
     CsvClient client = new CsvClient(mockServer.getUrl());
     List<String[]> data = new ArrayList<>();
-    int rows = random.nextInt(100);
+    // pact-plugins' test sends nextInt(100) rows, so one run in a hundred posts an empty CSV, in which
+    // the CSV plugin finds no row to compare and fails the request ("Could not read the actual content"),
+    // under pact-jvm as here. At least one row keeps what the test checks.
+    int rows = 1 + random.nextInt(99);
     for (int i = 0; i < rows; i++) {
         data.add(new String[]{
           faker.name().fullName(),
