@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797383397948,
+  "lastUpdate": 1797383400419,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -85740,6 +85740,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 117.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "ef9ee71fbc9f4df7f7c200fa6207fc1cc6c6e8ca",
+          "message": "fix: plain cargo output for the Rust framework cases\n\nThe Rust conformance driver runs each framework subject with `cargo test`\nand reads cargo's output, telling cargo's own lines from what the test\nprocess wrote after its tests, the suite's failure. CI and the Rust\ntoolchain action set CARGO_TERM_COLOR=always, which wraps cargo's\n`Finished` and `Running` lines in escapes the driver did not recognise,\nso both passing suites read as failed beyond their tests. The driver now\nruns cargo with CARGO_TERM_COLOR=never: it reads the output as data.\n\nNo-Changeset: a test driver of the Rust SDK; nothing a release ships.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T11:50:08+11:00",
+          "tree_id": "9ae92627da412e9a34311a46cfba2d78f812053e",
+          "url": "https://github.com/rholshausen/pact-janus/commit/ef9ee71fbc9f4df7f7c200fa6207fc1cc6c6e8ca"
+        },
+        "date": 1797383399792,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 19664,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 13282,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 43.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 30.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 101,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 70.1,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
