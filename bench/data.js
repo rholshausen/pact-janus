@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797463521266,
+  "lastUpdate": 1797463523802,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -90012,6 +90012,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 117.4,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "8f67b5ee1cec3124428d47cd1baad6f06f7de6bd",
+          "message": "feat: S6.1a6d, pact_verifier's provider API runs on the engine through the pact_janus_verifier facade (ADR 0132)\n\npact_janus_verifier (sdks/rust/verifier), whose library is pact_verifier, is pact_verifier's provider API\nover the Rust SDK's Verifier: verify_provider_async and verify_provider, ProviderInfo, PactSource,\nFilterInfo, VerificationOptions, PublishOptions, the result types and the executor traits. A call is one\nrun, its arguments written as verification/verify's source, target and options as janus verify writes its\nflags, and its events read back into VerificationExecutionResult. A ProviderStateExecutor is one loopback\nstate handler for every state; an HttpRequestProviderStateExecutor is the state-change-url hook janus\nverify -s writes, so the engine sends its requests; a RequestFilterExecutor is a request filter over the\nmethod, path, query and headers. Sources map one kind to a run, and a mismatch is the engine's, with no\nexpected and actual interaction. pact_janus::__facade gains verifier, hook, binding and every_state, over\none crate-private amendment to the Verifier's request.\n\npact_verifier's 14 tests run on it, changed where they pinned what is now the engine's (marked\n`Janus:`). They found what the engine lacked:\n- the HTTP client options take `follow-redirects` (component-interfaces spec §5.6), for\n  pact_verifier's follow_redirects: false;\n- the broker client published a message's mismatches under `$$.message.body`, and lost a refusal's\n  words when its body is only the broker's messages, an array or a string (pact_verifier issue #351).\n\nprovider-test-migration.md has a \"pact_verifier (Rust)\" section, and facade/pact-rust-verify-provider\nand facade/pact-rust-verify-broker cover its 11 kept rows. The release check depends on the facade by\ngit, as a user does, and knope versions it with the SDK.\n\nProvenance: sdks/rust/verifier's types and their docs are ported from pact-reference at e441f98c\n(pact_verifier 1.5.0, MIT, LICENSE-pact-reference): src/lib.rs, callback_executors.rs,\nverification_result.rs, pact_broker.rs, selectors.rs and metrics.rs. tests/tests.rs and its pact\nfixtures are pact_verifier's tests/ at the same commit.\n\nThinness: the Rust SDK's facade budget is raised from 3100 to 4400 (4294 used). The growth is\npact_verifier's ported types (about 1230 lines in verifier/src); the verification itself is the engine's.\nThe idiomatic layer stays inside its 3100.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-17T10:17:27+11:00",
+          "tree_id": "d174ee512731f8d740a1ef3c6883b281712f8087",
+          "url": "https://github.com/rholshausen/pact-janus/commit/8f67b5ee1cec3124428d47cd1baad6f06f7de6bd"
+        },
+        "date": 1797463523116,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 32467,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 26561,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 52.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 36.9,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 134.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 93.2,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
