@@ -1,7 +1,9 @@
 //! pact_consumer's own tests (pact-reference `e441f98c`, `rust/pact_consumer/tests/tests.rs`), run on the
 //! facade with nothing changed but what reads the pact back: the facade writes a Janus contract,
 //! `<consumer>-<provider>.janus.json`, where pact_consumer wrote a pact, so those assertions read the
-//! contract (each marked `Janus:`). The gRPC plugin's test is staged plan S6.1a6c's.
+//! contract (each marked `Janus:`). Its protobuf plugin test, ignored there, is left out: it writes the built
+//! pact with pact_models' `write_pact` and reads that back, and here the plugin sets the contents up in the
+//! engine. `sdks/rust/plugin-tests` runs pact-plugins' examples on the facade instead (ADR 0131).
 
 // As pact_consumer's own tests are written: an environment variable set in `unsafe`, and the rustls
 // provider they install.

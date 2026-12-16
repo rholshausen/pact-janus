@@ -192,7 +192,10 @@ impl InteractionBuilder {
       response: self.response.build_v4(),
       comments,
       pending: self.pending.unwrap_or(false),
-      plugin_config: Default::default(),
+      plugin_config: crate::calls::carried(&[
+        ("request", self.request.plugin_contents()),
+        ("response", self.response.plugin_contents()),
+      ]),
       interaction_markup: markup,
       transport: self.transport.clone(),
     }

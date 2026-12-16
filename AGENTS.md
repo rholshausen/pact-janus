@@ -484,6 +484,11 @@ Three sources are the source of truth and take precedence over this file when th
 > S6.1a6b (ADR 0130): its message iterators hand the test each message as `serve-variant` answers it, and
 > dropping one fails a message the test never took. On a message, `with_binary_body`'s
 > `content_type_header: false` keeps the body's type out of the metadata, which the facade sends.
+> S6.1a6c (ADR 0131): the facade loads no plugin. `using_plugin` names it, the session's bridge is
+> `JANUS_PLUGIN_BRIDGE`'s, and a builder's `contents` is sent as `interaction_contents` with `library:
+> pact-rust`, pact_consumer's set-up (`legacy/builder/pact_rust.rs`); a catalogue entry starts the plugin's
+> mock. `sdks/rust/plugin-tests` runs pact-plugins' Rust examples on it, comparing each contract with
+> `janus upgrade` of pact_consumer's pact.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -527,7 +532,9 @@ sdks/rust/       Rust SDK (S6.1a, ADR 0124): a Cargo workspace of its own, depen
                  tests/provider.rs its provider side under an async runtime (ADR 0126);
                  release-check/ depends on it by git and uses it, as a release does (ADR 0128);
                  consumer/, pact_janus_consumer, its pact_consumer facade, a workspace member
-                 whose library is pact_consumer and whose tests are pact_consumer's (ADR 0129)
+                 whose library is pact_consumer and whose tests are pact_consumer's (ADR 0129);
+                 plugin-tests/, in no release, a workspace of its own running pact-plugins' Rust
+                 examples on the facade against the real plugins (ADR 0131)
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)
@@ -644,6 +651,9 @@ Rust (from `sdks/rust/`, its own workspace): `cargo test --workspace`, `cargo cl
 `cargo fmt --all`. The facade's tests (`consumer/tests/`) run against `JANUS_ENGINE`, else the pinned release.
 `cargo test` runs the conformance suite against `JANUS_ENGINE`, or builds this tree's `janus-engine` when
 it is not set, and builds each Rust subject's tests in `target/conformance-subjects` (ADR 0125).
+`cd plugin-tests && cargo test` runs the facade against the real plugins when `JANUS_PLUGIN_BRIDGE` and
+`PACT_PLUGIN_DIR` are set, and skips otherwise, unless `JANUS_PLUGINS_REQUIRED` is set. Name this tree's
+engine with `JANUS_ENGINE`: the pinned release may predate what they need.
 
 JVM (from `sdks/jvm/`, JDK 17): `./gradlew build test`. `./gradlew :plugin-tests:check` also runs the facade
 against the real plugins, when `JANUS_PLUGIN_BRIDGE`, `PACT_PLUGIN_DIR` and `JANUS_AREA_CALCULATOR` are

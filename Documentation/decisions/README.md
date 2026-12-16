@@ -147,6 +147,7 @@ superseding ADR instead.
 | [0128](0128-release-the-rust-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md) | Release the Rust SDK on a GitHub release of its own, depended on through its tag | accepted |
 | [0129](0129-port-pact-consumers-builders-over-pact-models-and-serve-their-pact-from-an-engine-session.md) | Port pact_consumer's builders over pact_models, and serve their pact from an engine session | accepted |
 | [0130](0130-hand-pact-consumers-messages-to-the-test-as-the-engine-serves-them.md) | Hand pact_consumer's messages to the test as the engine serves them | accepted |
+| [0131](0131-set-up-pact-consumers-plugin-contents-in-the-engine-as-pact-consumer-does.md) | Set up pact_consumer's plugin contents in the engine, as pact_consumer does | accepted |
 
 ## Decision backlog
 

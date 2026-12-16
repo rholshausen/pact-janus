@@ -3913,6 +3913,25 @@ content component exists written by someone outside the core team.
       - **S6.1a6c pact_consumer's plugins** — **S**. `using_plugin`, `contents` with a plugin's content
         type, `PluginRule`, and a plugin transport's mock server, through `janus-plugin-bridge` as S5.2f's
         facades reach it. *Exit:* pact_consumer's gRPC test runs on it.
+        *Done 2026-12-16* ([ADR 0131](decisions/0131-set-up-pact-consumers-plugin-contents-in-the-engine-as-pact-consumer-does.md)):
+        - The facade loads no plugin. `using_plugin` names it in the pact, the session is given the bridge
+          from `JANUS_PLUGIN_BRIDGE`, and each interaction's calls begin by naming the pact's plugins. A
+          builder's `contents` or `contents_from` sets the contents up as no plugin would and carries what
+          it was given to the calls, which send it as `interaction_contents` when the pact names a plugin.
+          A catalogue entry starts the plugin's own mock once every interaction is armed on it.
+        - Not foreseen: pact_consumer sets a plugin's contents up as neither the FFI nor pact-jvm does. It
+          takes an HTTP part's contents by part name and types the body with the test's content type, keys
+          the part's configuration without merging the contents, and keeps an asynchronous message's own.
+          So `interaction_contents` takes `library: pact-rust`
+          (`engine/kernel/src/legacy/builder/pact_rust.rs`), and the facade sends it.
+        - The exit's test is pact-plugins' gRPC example, since pact_consumer's own protobuf test writes and
+          reads back the built pact through pact_models. pact-plugins' CSV, gRPC, protobuf and creditcard
+          Rust consumer examples run on the facade (`sdks/rust/plugin-tests`, in CI's `verifier-diff`
+          job). Each contract is `janus upgrade` of the pact pact_consumer 1.4.11 wrote running the same
+          test. The CSV example's post sends at least one row, as pact-jvm's does (`9c7cada`).
+        - The plugin rows of `consumer-test-migration.md`'s pact_consumer section are `adapted`: the
+          plugin is loaded by the engine when the mock starts, and `build()` has the contents no plugin set
+          up.
       - **S6.1a6d pact_verifier's provider API** — **M**. `verify_provider_async`, `ProviderInfo`, its
         pact sources, filters and options, and `ProviderStateExecutor`, over the SDK's `Verifier`, as
         `pact_janus_verifier`, whose library is `pact_verifier`; its rows in `provider-test-migration.md`.

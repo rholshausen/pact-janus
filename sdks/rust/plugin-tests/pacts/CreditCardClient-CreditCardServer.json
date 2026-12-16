@@ -1,0 +1,97 @@
+{
+  "consumer": {
+    "name": "CreditCardClient"
+  },
+  "interactions": [
+    {
+      "description": "a request for a Visa card",
+      "pending": false,
+      "request": {
+        "method": "GET",
+        "path": "/cards/visa"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "card": {
+              "brand": "visa",
+              "expiry": "04/28",
+              "number": "4111111111111111"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "body": {
+            "$.card.number": {
+              "brand": "visa",
+              "type": "creditcard"
+            }
+          }
+        },
+        "headers": {
+          "content-type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.card.expiry": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{2}/\\d{2}$"
+                }
+              ]
+            },
+            "$.card.number": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "brand": "visa",
+                  "match": "creditcard"
+                }
+              ]
+            }
+          },
+          "header": {
+            "content-type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^application/json; charset=(utf|UTF)-8$"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "consumer": "1.4.11",
+      "mockserver": "2.2.6",
+      "models": "1.3.17"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    },
+    "plugins": [
+      {
+        "configuration": {},
+        "name": "creditcard",
+        "version": "0.0.0"
+      }
+    ]
+  },
+  "provider": {
+    "name": "CreditCardServer"
+  }
+}

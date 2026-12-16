@@ -22,6 +22,8 @@ use crate::util::GetDefaulting;
 pub struct RequestBuilder {
   request: HttpRequest,
   interaction_markup: InteractionMarkup,
+  /// The contents `contents` was last given, which a plugin the pact uses may set up (ADR 0131).
+  plugin_contents: Option<Value>,
 }
 
 impl RequestBuilder {
@@ -156,10 +158,31 @@ impl RequestBuilder {
 
   /// Set the request body using the JSON data. If the body is being supplied by a plugin,
   /// this is what is sent to the plugin to setup the body.
+  ///
+  /// Janus: they are set up here as no plugin sets them up, and again by the engine, as pact_consumer
+  /// sets them up, when the pact uses a plugin, which sets them up when it claims `content_type`.
   pub async fn contents(&mut self, content_type: ContentType, definition: Value) -> &mut Self {
+    self.plugin_contents = Some(crate::calls::plugin_contents(
+      &content_type.to_string(),
+      &definition,
+      None,
+    ));
     self.setup_core_matcher(&content_type, definition);
 
     self
+  }
+
+  /// Configure the interaction contents from a plugin builder
+  pub async fn contents_for_plugin<B: PluginInteractionBuilder>(
+    &mut self,
+    content_type: ContentType,
+    builder: B,
+  ) -> &mut Self {
+    self.contents(content_type, builder.build()).await
+  }
+
+  pub(crate) fn plugin_contents(&self) -> Option<Value> {
+    self.plugin_contents.clone()
   }
 
   pub(crate) fn interaction_markup(&self) -> InteractionMarkup {

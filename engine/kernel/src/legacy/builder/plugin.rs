@@ -10,7 +10,7 @@
 //! process has loaded. A plugin's claim comes before the core's (ADR 0116 decision 3). And a pact's
 //! configuration is merged over this interaction alone (ADR 0115 decision 4).
 
-use super::{Building, CONTENT_TYPE, Part, pact_jvm};
+use super::{Building, CONTENT_TYPE, Part, pact_jvm, pact_rust};
 use crate::legacy::plugins::Bridges;
 use crate::plan::{ActionApplier, NodeResult, RuntimeValue};
 use base64::Engine as _;
@@ -90,6 +90,8 @@ pub enum Library {
   Ffi,
   /// [`pact_jvm`]'s.
   PactJvm,
+  /// [`pact_rust`]'s: pact_consumer's.
+  PactRust,
 }
 
 /// What an `interaction_contents` step asks for.
@@ -117,11 +119,14 @@ pub(super) fn contents(
     serde_json::from_str(&asked.contents).map_err(|err| format!("Contents is not a valid JSON - {err}"))?;
   let names: Vec<String> = used.plugin_data().into_iter().map(|data| data.name).collect();
   let Some((plugin, action)) = plugins.bridges.configures(&names, &content_type.to_string()) else {
-    if asked.library == Library::PactJvm {
-      pact_jvm::core(built, part, &asked.content_type, &content_type, &definition);
-      return Ok(());
-    }
-    return core(built, part, &content_type, &definition);
+    return match asked.library {
+      Library::PactJvm => {
+        pact_jvm::core(built, part, &asked.content_type, &content_type, &definition);
+        Ok(())
+      }
+      Library::PactRust => pact_rust::core(built, part, &content_type, &definition),
+      Library::Ffi => core(built, part, &content_type, &definition),
+    };
   };
   let action = action.ok_or_else(|| {
     format!(
@@ -178,6 +183,25 @@ pub(super) fn contents(
     );
     return Ok(());
   }
+  if asked.library == Library::PactRust {
+    let top = answer
+      .get("plugin-configuration")
+      .map(|configuration| pact_rust::Configurations {
+        interaction: members(configuration, "interaction"),
+        pact: members(configuration, "pact"),
+      });
+    pact_rust::set_up(
+      built,
+      used,
+      part,
+      asked.header,
+      &content_type,
+      (plugin, version),
+      configured,
+      top,
+    );
+    return Ok(());
+  }
   set_up(built, part, asked.header, &content_type, plugin, configured);
   if let Some(configuration) = answer.get("plugin-configuration") {
     used
@@ -195,15 +219,15 @@ pub(super) struct Configured {
   /// The type the plugin gave the body, empty or not, as it wrote it.
   pub content_type: Option<String>,
   pub rules: Option<MatchingRuleCategory>,
-  metadata_rules: Option<MatchingRuleCategory>,
+  pub metadata_rules: Option<MatchingRuleCategory>,
   pub generators: Option<Generators>,
-  metadata: HashMap<String, Value>,
+  pub metadata: HashMap<String, Value>,
   pub interaction: HashMap<String, Value>,
   pub pact: HashMap<String, Value>,
   /// Whether the plugin gave a configuration, whether or not it holds any.
   pub described: bool,
   /// Whether the plugin gave any configuration, for the interaction or for the pact.
-  configured: bool,
+  pub configured: bool,
 }
 
 impl Configured {
@@ -426,7 +450,7 @@ fn set_up_http<P: HttpPart>(http: &mut P, header: bool, content_type: &ContentTy
 }
 
 /// `setup_core_matcher`, for a type no plugin claims: text is the body, and an object's `contents` is.
-fn core(
+pub(super) fn core(
   built: &mut Building,
   part: Part,
   content_type: &ContentType,

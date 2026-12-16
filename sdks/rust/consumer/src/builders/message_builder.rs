@@ -19,7 +19,7 @@ use serde_json::{Map, Value, json};
 use tracing::debug;
 
 use crate::patterns::JsonPattern;
-use crate::prelude::Pattern;
+use crate::prelude::{Pattern, PluginInteractionBuilder};
 
 #[derive(Clone, Debug, Default)]
 /// Struct that stores the interaction contents for the message
@@ -63,6 +63,9 @@ pub struct MessageInteractionBuilder {
   /// Contents of the message. This will include the payload as well as any metadata
   pub message_contents: InteractionContents,
   references: Option<BTreeMap<String, BTreeMap<String, Value>>>,
+  /// The contents `contents_from` was last given with a content type, which a plugin the pact uses may set
+  /// up (ADR 0131).
+  plugin_contents: Option<Value>,
 }
 
 impl MessageInteractionBuilder {
@@ -78,6 +81,7 @@ impl MessageInteractionBuilder {
       pending: None,
       message_contents: Default::default(),
       references: None,
+      plugin_contents: None,
     }
   }
 
@@ -221,7 +225,7 @@ impl MessageInteractionBuilder {
       },
       comments,
       pending: self.pending.unwrap_or(false),
-      plugin_config: Default::default(),
+      plugin_config: crate::calls::carried(&[("request", self.plugin_contents.clone())]),
       interaction_markup: InteractionMarkup::default(),
       transport: None,
     }
@@ -268,6 +272,11 @@ impl MessageInteractionBuilder {
     if let Some(content_type) = contents_map.get("pact:content-type") {
       let ct = ContentType::parse(json_to_string(content_type).as_str()).unwrap();
 
+      self.plugin_contents = Some(crate::calls::plugin_contents(
+        &json_to_string(content_type),
+        &contents,
+        None,
+      ));
       self.message_contents = InteractionContents {
         body: if let Some(contents) = contents_hashmap.get("contents") {
           OptionalBody::Present(Bytes::from(contents.to_string()), Some(ct.clone()), None)
@@ -284,6 +293,11 @@ impl MessageInteractionBuilder {
     }
 
     self
+  }
+
+  /// Configure the interaction contents from a plugin builder
+  pub async fn contents_for_plugin<B: PluginInteractionBuilder>(&mut self, builder: B) -> &mut Self {
+    self.contents_from(builder.build()).await
   }
 
   /// Specify the body as `JsonPattern`, possibly including special matching

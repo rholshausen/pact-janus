@@ -820,21 +820,9 @@ impl Run {
     let mut options = Map::from_iter([("report".to_string(), json!({}))]);
     options.extend(self.options.clone());
     if !options.contains_key("plugin-bridge")
-      && let Some(program) = self.plugin_bridge.clone().or_else(|| {
-        std::env::var_os("JANUS_PLUGIN_BRIDGE")
-          .filter(|p| !p.is_empty())
-          .map(PathBuf::from)
-      })
+      && let Some(bridge) = plugin_bridge(self.plugin_bridge.clone())
     {
-      let reference = resolved_path(&program).to_string_lossy().into_owned();
-      options.insert(
-        "plugin-bridge".to_string(),
-        json!({
-          "source": { "kind": "subprocess", "reference": reference },
-          "grants": { "env": ["PACT_PLUGIN_DIR", "HOME", "USERPROFILE", "PACT_DO_NOT_TRACK", "RUST_LOG"] },
-          "limits": { "deadline-ms": 30_000 },
-        }),
-      );
+      options.insert("plugin-bridge".to_string(), bridge);
     }
     let started: VerifyResult = engine.call(
       "verification/verify",
@@ -911,6 +899,22 @@ fn text(value: &Value) -> String {
 }
 
 /// `path` against the working directory when it has no root (the rule `janus` states for a component).
+/// How the engine starts `janus-plugin-bridge` (ADR 0112): `program`, else `JANUS_PLUGIN_BRIDGE`, as a
+/// subprocess component that may read the plugins' directory and nothing else of the environment.
+pub(crate) fn plugin_bridge(program: Option<PathBuf>) -> Option<Value> {
+  let program = program.or_else(|| {
+    std::env::var_os("JANUS_PLUGIN_BRIDGE")
+      .filter(|p| !p.is_empty())
+      .map(PathBuf::from)
+  })?;
+  let reference = resolved_path(&program).to_string_lossy().into_owned();
+  Some(json!({
+    "source": { "kind": "subprocess", "reference": reference },
+    "grants": { "env": ["PACT_PLUGIN_DIR", "HOME", "USERPROFILE", "PACT_DO_NOT_TRACK", "RUST_LOG"] },
+    "limits": { "deadline-ms": 30_000 },
+  }))
+}
+
 fn resolved_path(path: &Path) -> PathBuf {
   if has_root(&path.to_string_lossy()) {
     path.to_path_buf()

@@ -33,6 +33,7 @@
 pub mod form;
 pub mod integration;
 mod pact_jvm;
+mod pact_rust;
 pub mod plugin;
 pub mod xml;
 
@@ -690,11 +691,12 @@ impl Step {
         library: match args.optional_string("library")?.as_deref() {
           None => plugin::Library::Ffi,
           Some("pact-jvm") => plugin::Library::PactJvm,
+          Some("pact-rust") => plugin::Library::PactRust,
           Some(other) => {
             return Err(problem(
               &format!("{at}/library"),
               &format!(
-                "'{other}' is not a library whose set-up this engine makes: 'pact-jvm' is the only one"
+                "'{other}' is not a library whose set-up this engine makes: 'pact-jvm' and 'pact-rust' are"
               ),
             ));
           }

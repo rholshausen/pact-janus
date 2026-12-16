@@ -654,7 +654,7 @@ Schema: [`schemas/v1/consumer-session.schema.json`](schemas/v1/consumer-session.
   | `message_with_contents` | `content_type?` (default `text/plain`), `body` or `contents` (base64) |
   | `message_with_metadata_v2` | `name`, `value` |
   | `using_plugin` | `plugin`, `version?` (default the newest installed) |
-  | `interaction_contents` | `part`, `content_type`, `contents`, `library?` (`pact-jvm`), `content_type_header?` (default `true`) |
+  | `interaction_contents` | `part`, `content_type`, `contents`, `library?` (`pact-jvm`, `pact-rust`), `content_type_header?` (default `true`) |
   | `create_mock_server_for_transport` | `transport` |
 
   The steps build an HTTP interaction unless the first is one of the three that begin a message
@@ -706,7 +706,21 @@ Schema: [`schemas/v1/consumer-session.schema.json`](schemas/v1/consumer-session.
     content matcher for it, and no header. With no such matcher, it is all the contents, as JSON. A
     synchronous message ignores both.
 
-  Any other `library` is `interaction-invalid`. With either set-up, no header is added when
+  With `library: pact-rust`, they are set up as pact_consumer's builders set them up
+  ([ADR 0131](../../decisions/0131-set-up-pact-consumers-plugin-contents-in-the-engine-as-pact-consumer-does.md)):
+  - An HTTP part takes the contents that name it, else the contents that name no part. Its `Content-Type`,
+    when the part has none, is `content_type` as the step names it. Its plugin configuration is kept under
+    the part's name, deep-merged with the other part's.
+  - An asynchronous message is the first contents, with the body's rules and not the metadata's, and
+    records that contents' own configuration.
+  - A synchronous message's request and responses are the contents that name them, each response with the
+    request's generators, and it records the request's configuration.
+  - The pact configuration is the part's with the answer's, and a synchronous message's the answer's alone.
+  - A type no plugin claims is set up as each builder's core does: an HTTP part as the FFI's core does; a
+    message's `contents`, as JSON, is its body; a synchronous message's `request` is its request's body
+    and its `response`, or each element of it, a response's.
+
+  Any other `library` is `interaction-invalid`. With any set-up, no header is added when
   `content_type_header` is `false`.
 
   `create_mock_server_for_transport` does what that FFI call does to an interaction: gives it the

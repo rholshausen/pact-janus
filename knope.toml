@@ -82,6 +82,11 @@ command = "cargo update --manifest-path plugin-bridge/Cargo.toml --workspace"
 type = "Command"
 command = "cargo update --manifest-path sdks/rust/Cargo.toml --workspace"
 
+# Its plugin tests are a workspace of their own (ADR 0131) whose lockfile names the SDK and its facade.
 [[workflows.steps]]
 type = "Command"
-command = "git add Cargo.lock benchmarks/janus/Cargo.lock plugin-bridge/Cargo.lock sdks/rust/Cargo.lock"
+command = "cargo update --manifest-path sdks/rust/plugin-tests/Cargo.toml --package pact_janus --package pact_janus_consumer"
+
+[[workflows.steps]]
+type = "Command"
+command = "git add Cargo.lock benchmarks/janus/Cargo.lock plugin-bridge/Cargo.lock sdks/rust/Cargo.lock sdks/rust/plugin-tests/Cargo.lock"

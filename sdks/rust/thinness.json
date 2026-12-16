@@ -7,7 +7,8 @@
   ],
   "ignore": [
     "target",
-    "consumer/target"
+    "consumer/target",
+    "plugin-tests/target"
   ],
   "layers": {
     "generated": [
@@ -39,7 +40,8 @@
     "tests": [
       "tests",
       "release-check",
-      "consumer/tests"
+      "consumer/tests",
+      "plugin-tests"
     ],
     "facade": [
       "src/facade.rs",
@@ -51,6 +53,6 @@
     "embedding": 560,
     "loopback": 180,
     "integration": 50,
-    "facade": 2900
+    "facade": 3100
   }
 }

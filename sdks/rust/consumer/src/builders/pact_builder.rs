@@ -130,6 +130,25 @@ impl PactBuilder {
     self
   }
 
+  /// Add a plugin to be used by the test.
+  ///
+  /// Panics:
+  /// Plugins only work with V4 specification pacts. This method will panic if the pact
+  /// being built is V3 format. Use `PactBuilder::new_v4` to create a builder with a V4 format
+  /// pact.
+  ///
+  /// Janus: the plugin is loaded by the engine, through `janus-plugin-bridge`, which
+  /// `JANUS_PLUGIN_BRIDGE` names, when the mock server starts or the messages are served (ADR 0131). With
+  /// no version, the newest installed is loaded, and the contract records which it was.
+  pub async fn using_plugin(self, name: &str, version: Option<String>) -> PactBuilderAsync {
+    if !self.pact.is_v4() {
+      panic!("Plugins require V4 specification pacts. Use PactBuilder::new_v4");
+    }
+    let mut pact = self.pact.boxed();
+    name_plugin(pact.as_mut(), name, version);
+    PactBuilderAsync::from_builder(pact, self.output_dir.clone())
+  }
+
   /// Add a new HTTP `Interaction` to the `Pact`. Needs to return a clone of the builder that is
   /// passed in.
   pub fn interaction<D, F>(&mut self, description: D, interaction_type: D, build_fn: F) -> &mut Self
@@ -229,4 +248,12 @@ impl Debug for PactBuilder {
   fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
     write!(f, "PactBuilder({:?}, {:?})", self.pact, self.output_dir)
   }
+}
+
+/// Names `name` in the pact's plugins, at `version` when it has one, for the engine to load: an empty
+/// version is the newest installed.
+pub(crate) fn name_plugin(pact: &mut (dyn Pact + Send + Sync), name: &str, version: Option<String>) {
+  pact
+    .add_plugin(name, version.as_deref().unwrap_or_default(), None)
+    .expect("Could not add plugin to pact");
 }

@@ -28,11 +28,12 @@ impl Session {
   /// Starts the engine and opens a session for `consumer` and `provider`.
   pub(crate) fn open(consumer: &str, provider: &str, output_dir: Option<PathBuf>) -> Session {
     let engine = Engine::start().unwrap_or_else(|e| panic!("pact-janus: the engine did not start: {e}"));
-    let created = call(
-      &engine,
-      "consumer-session/create",
-      json!({ "config": { "consumer": { "name": consumer }, "provider": { "name": provider } } }),
-    );
+    let mut config = json!({ "consumer": { "name": consumer }, "provider": { "name": provider } });
+    // The bridge loads a plugin the pact names, as `using_plugin` loaded it in pact_consumer (ADR 0131).
+    if let Some(bridge) = pact_janus::__facade::plugin_bridge() {
+      config["plugin-bridge"] = bridge;
+    }
+    let created = call(&engine, "consumer-session/create", json!({ "config": config }));
     Session {
       id: created["session"].as_str().unwrap_or_default().to_string(),
       engine,

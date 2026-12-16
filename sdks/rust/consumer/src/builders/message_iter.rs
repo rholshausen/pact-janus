@@ -89,6 +89,7 @@ fn serve<MT: Interaction>(
 ) -> MessageIterator<MT> {
   let session = Session::open(&pact.consumer().name, &pact.provider().name, output_dir.clone());
   let specification = calls::specification(pact.specification_version());
+  let plugins = calls::plugins(pact);
   let messages = messages
     .into_iter()
     .map(|message| {
@@ -102,7 +103,7 @@ fn serve<MT: Interaction>(
             .unwrap_or_default()
         );
       }
-      let steps = calls::message(&message).unwrap_or_else(|e| panic!("pact-janus: {e}"));
+      let steps = calls::message(&message, &plugins).unwrap_or_else(|e| panic!("pact-janus: {e}"));
       let (added, served) = session.add(specification, steps, message.description());
       let message = configure(message, &served["parts"]);
       (added, message)

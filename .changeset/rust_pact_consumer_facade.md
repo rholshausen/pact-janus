@@ -20,5 +20,5 @@ an engine session. Dropping it reports the test's verdict, and panics as pact_co
 request did not match or an interaction was never called. Otherwise it writes a Janus contract,
 `<consumer>-<provider>.janus.json`, where pact_consumer wrote its pact.
 
-Plugins, and the mock server's `status()` and `metrics()`, are not provided yet.
+The mock server's `status()` and `metrics()` are not provided.
 `Documentation/consumer-test-migration.md` gives every spelling's verdict.

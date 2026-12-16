@@ -371,6 +371,11 @@ for a test's own client. pact_consumer's own HTTP tests run on the facade
 (`sdks/rust/consumer/tests/tests.rs`), with only what reads the written pact back changed to read the
 contract.
 
+A plugin is loaded by the engine, through `janus-plugin-bridge`, which `JANUS_PLUGIN_BRIDGE` names, and
+sets up the contents a builder was given as pact_consumer's builders have it set them up ([ADR 0131](decisions/0131-set-up-pact-consumers-plugin-contents-in-the-engine-as-pact-consumer-does.md)).
+pact-plugins' Rust consumer examples run on the facade (`sdks/rust/plugin-tests`), and each contract is
+what `janus upgrade` writes from the pact pact_consumer wrote.
+
 A `Content-Type` the test wrote without a pattern is compared as a media type, as pact_consumer's mock
 compared it (S2.16, [ADR 0071](decisions/0071-compare-a-content-type-as-a-media-type-with-the-http-components-http-media-type.md)).
 Any other header the test wrote without a pattern is compared as written. A body given a type by `body2`
@@ -392,8 +397,8 @@ or response carries, as the pact's reader checks it
 | `status`, `ok`, `created`, `no_content`, `unauthorized`, `forbidden`, `not_found` | The same | kept |
 | `body`, `body2`, `json_body`, `body_matching`, `body_matching2` | The same. A body is served as the octets the test wrote, and a pattern's rules are the body's | kept |
 | `path_from_provider_state`, `header_from_provider_state`, `body_generator` | The example, with the generator a verifier fills from the state's values, or the one named, which the mock fills fresh | kept |
-| `contents(content_type, definition)` | As pact_consumer's without its `plugins` feature: a string, or an object's `contents`, is the body. A plugin's content type is staged plan S6.1a6c | adapted |
-| `using_plugin`, `contents_for_plugin`, `PluginInteractionBuilder`, `PluginRule`, `plugin_rule` | Not provided yet: staged plan S6.1a6c | dropped |
+| `contents(content_type, definition)` | When the pact names a plugin, the engine sets the contents up as pact_consumer does: the plugin's, when one claims the type, with the type the test named as the `Content-Type`. Otherwise a string, or an object's `contents`, is the body. `build()` has the contents no plugin set up, so a test that reads a plugin's body back from it fails ([ADR 0131](decisions/0131-set-up-pact-consumers-plugin-contents-in-the-engine-as-pact-consumer-does.md)) | adapted |
+| `using_plugin`, `contents_for_plugin`, `PluginInteractionBuilder`, `PluginRule`, `plugin_rule` | The same, through `janus-plugin-bridge`, which `JANUS_PLUGIN_BRIDGE` names. The engine loads the plugin when the mock starts or the messages are served, so one it cannot load fails the test then, and with no version the newest installed. A field's `plugin_rule` and `Generator::Plugin` are its plugin's, and `build()` names no plugin for them: name it with `using_plugin`, as pact-plugins' example does | adapted |
 
 ### The mock server
 
@@ -405,7 +410,8 @@ or response carries, as the pact's reader checks it
 | A test that panics | Its panic is the test's failure, the engine is told the test failed, and no contract is written ([ADR 0064](decisions/0064-report-each-variants-test-verdict-to-the-engine-and-answer-with-its-result.md)) | kept |
 | `MockServerConfig`'s `address` | The mock's address | kept |
 | `status()`, `metrics()` | Not provided: the engine says what its mock found as the test ends, not while it runs | dropped |
-| A catalogue entry, `MockServerConfig`'s `cors_preflight`, `transport_config`, TLS | Refused by name: the mock serves plain HTTP and answers no CORS pre-flight. A plugin's transport is staged plan S6.1a6c | dropped |
+| A catalogue entry, with `MockServerConfig`'s `address` and `transport_config` | The plugin's own mock, through `janus-plugin-bridge`, started once every interaction of the pact is armed on it, with the configuration as the plugin's test context. Dropping it panics, "plugin mock server failed verification", naming what it found wanting, and no contract is written ([ADR 0131](decisions/0131-set-up-pact-consumers-plugin-contents-in-the-engine-as-pact-consumer-does.md)) | adapted |
+| `MockServerConfig`'s `cors_preflight`, TLS, and a `transport_config` for the HTTP mock | Refused by name: the mock serves plain HTTP and answers no CORS pre-flight | dropped |
 | `MockServerConfig`'s `pact_specification`, `mockserver_id`, `keep_alive` | Accepted, no effect: the pact's own specification is used | dropped |
 | `with_output_dir`, `PACT_OUTPUT_DIR`, else `target/pacts`; `PACT_OVERWRITE` | Where the contract is written, as `<consumer>-<provider>.janus.json`: a Janus contract, not a pact, so a test that reads the pact back reads the contract instead. Tests recording one pair merge into one file, as pact_consumer's do, and an interaction recorded two ways is a `contract-conflict` ([ADR 0065](decisions/0065-let-the-engines-host-write-and-merge-contract-files-in-identity-order.md)). `PACT_OVERWRITE=true` replaces it | adapted |
 
@@ -422,7 +428,7 @@ description changed.
 | pact_consumer | Janus | Verdict |
 |---|---|---|
 | `PactBuilder::new_v3_message`, `message_interaction`, `synchronous_message_interaction`, with an async builder on `PactBuilderAsync` | The same: an asynchronous message, in a V3 message pact or a V4 pact, or a synchronous one, each converted as `janus upgrade` converts that pact's ([ADR 0067](decisions/0067-record-a-message-as-an-emissive-interaction-and-hand-it-to-the-test-when-nothing-delivers-it.md)) | kept |
-| `given`, `given_with_params`, `metadata`, `json_body`, `body`, `contents_from` on a message | The same. A body's type is not added to the metadata, so a provider whose message has no `contentType` passes, as it does today. A plugin's content type is staged plan S6.1a6c | kept |
+| `given`, `given_with_params`, `metadata`, `json_body`, `body`, `contents_from` on a message | The same. A body's type is not added to the metadata, so a provider whose message has no `contentType` passes, as it does today. A plugin's content type is set up by the engine, as `contents` is ([ADR 0131](decisions/0131-set-up-pact-consumers-plugin-contents-in-the-engine-as-pact-consumer-does.md)) | kept |
 | `request_json_body`, `request_body`, `request_contents`, `response_json_body`, `response_body`, `response_contents` | The same, for the request and the first response | kept |
 | `messages()`, `v3_messages()`, `synchronous_messages()` | The same: each message as the engine serves it, its generators' values filled | kept |
 | A test that panics while it processes a message | Its panic is the test's failure, the engine is told the test failed, and no contract is written, as pact_consumer writes no pact | kept |

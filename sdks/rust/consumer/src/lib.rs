@@ -17,7 +17,9 @@
 //! upgrade` converts a pact, and serves it. Dropping the mock server reports the test's verdict and
 //! writes a Janus contract, `<consumer>-<provider>.janus.json`, where pact_consumer wrote its pact.
 //! A message iterator is a session too: it hands the test each message as the engine serves it, and
-//! dropping it does the same (ADR 0130).
+//! dropping it does the same (ADR 0130). A plugin is loaded by the engine, through `janus-plugin-bridge`,
+//! which `JANUS_PLUGIN_BRIDGE` names, and sets up the contents a builder was given as pact_consumer's
+//! builders have it set them up (ADR 0131).
 //! `Documentation/consumer-test-migration.md` gives each spelling's verdict.
 
 #[macro_use]
@@ -32,7 +34,7 @@ pub mod util;
 /// A module to let `use pact_consumer::prelude::*` import the commonly used items, as
 /// pact_consumer's does.
 pub mod prelude {
-  pub use crate::builders::{HttpPartBuilder, PactBuilder, PactBuilderAsync};
+  pub use crate::builders::{HttpPartBuilder, PactBuilder, PactBuilderAsync, PluginInteractionBuilder};
   pub use crate::mock_server::{MockServerConfig, StartMockServer, ValidatingMockServer};
   pub use crate::patterns::{
     DateTime, EachKey, EachLike, EachValue, JsonPattern, Like, ObjectMatching, Pattern, PluginRule,

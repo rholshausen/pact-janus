@@ -25,3 +25,9 @@ impl Drop for Engine {
     let _ = self.0.close();
   }
 }
+
+/// How the engine starts `janus-plugin-bridge`, from `JANUS_PLUGIN_BRIDGE`, as this SDK's verifier declares
+/// it: a session's `config.plugin-bridge`, or `None` when the variable names no program.
+pub fn plugin_bridge() -> Option<Value> {
+  crate::verifier::plugin_bridge(None)
+}

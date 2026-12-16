@@ -18,7 +18,7 @@ use pact_models::v4::message_parts::MessageContents;
 use pact_models::v4::sync_message::SynchronousMessage;
 
 use crate::builders::message_builder::InteractionContents;
-use crate::prelude::{JsonPattern, Pattern};
+use crate::prelude::{JsonPattern, Pattern, PluginInteractionBuilder};
 
 #[derive(Clone, Debug)]
 /// Synchronous message interaction builder. Normally created via PactBuilder::sync_message_interaction.
@@ -34,6 +34,9 @@ pub struct SyncMessageInteractionBuilder {
   /// Response contents of the message. This will include the payloads as well as any metadata
   pub response_contents: Vec<InteractionContents>,
   references: Option<BTreeMap<String, BTreeMap<String, Value>>>,
+  /// The contents `contents_from` was last given with a content type, which a plugin the pact uses may set
+  /// up, and how many responses there were before (ADR 0131).
+  plugin_contents: Option<Value>,
 }
 
 impl SyncMessageInteractionBuilder {
@@ -49,6 +52,7 @@ impl SyncMessageInteractionBuilder {
       request_contents: Default::default(),
       response_contents: vec![],
       references: None,
+      plugin_contents: None,
     }
   }
 
@@ -222,7 +226,7 @@ impl SyncMessageInteractionBuilder {
         .collect(),
       comments,
       pending: self.pending.unwrap_or(false),
-      plugin_config: Default::default(),
+      plugin_config: crate::calls::carried(&[("request", self.plugin_contents.clone())]),
       interaction_markup: InteractionMarkup::default(),
       transport: None,
     }
@@ -238,6 +242,11 @@ impl SyncMessageInteractionBuilder {
     if let Some(content_type) = contents_map.get("pact:content-type") {
       let ct = ContentType::parse(json_to_string(content_type).as_str()).unwrap();
 
+      self.plugin_contents = Some(crate::calls::plugin_contents(
+        &json_to_string(content_type),
+        &contents,
+        Some(self.response_contents.len()),
+      ));
       self.setup_core_matcher(Some(ct.clone()), &contents_hashmap);
     } else {
       debug!("No content type provided, will use the internal implementation");
@@ -246,6 +255,11 @@ impl SyncMessageInteractionBuilder {
     }
 
     self
+  }
+
+  /// Configure the interaction contents from a plugin builder
+  pub async fn contents_for_plugin<B: PluginInteractionBuilder>(&mut self, builder: B) -> &mut Self {
+    self.contents_from(builder.build()).await
   }
 
   fn setup_core_matcher(&mut self, content_type: Option<ContentType>, config: &HashMap<String, Value>) {

@@ -803,3 +803,136 @@ fn a_plugin_may_be_named_without_its_version() {
   let refused = add(&mut engine, &session, message("other", Some("2.0.0")));
   assert_eq!(refused["error"]["details"]["why"], "version", "{refused}");
 }
+
+/// `contents`, set up as pact_consumer sets them up.
+fn rust_contents(part: &str, plugin: &str, definition: Value) -> Value {
+  let mut step = contents(part, plugin, definition);
+  step["library"] = json!("pact-rust");
+  step
+}
+
+/// ADR 0131 decision 2, for an HTTP interaction: a part takes the contents that name it, else the contents
+/// that name none; each body is compared with its own part's configuration; and its `Content-Type` is the
+/// type the test named, whatever the plugin answered.
+#[test]
+fn pact_rusts_set_up_keeps_each_http_parts_configuration_and_the_type_the_test_named() {
+  let mut engine = engine(&Arc::default());
+  let session = session(&mut engine, true);
+  let mock = start_mock(&mut engine, &session);
+  let mut steps = http("both", "toy", "ask", "answer");
+  steps[3] = rust_contents("request", "toy", json!({ "": "ask" }));
+  steps[5] = rust_contents(
+    "response",
+    "toy",
+    json!({ "response": "listed", "request": "not this" }),
+  );
+  let added = add(&mut engine, &session, steps);
+  let handle = added["ok"]["handle"].clone();
+  assert!(handle.is_string(), "{added}");
+  arm(&mut engine, &session, &handle);
+  assert_eq!(post(&format!("{mock}/ask"), "toy", "ask").0, 200);
+  let interactions = recorded(&mut engine, &session, &[&handle]);
+  let parts = &interactions[0]["parts"];
+  let configured = |part: &str| parts[part]["body"]["plugin-configuration"]["interaction"].clone();
+  assert_eq!(configured("request"), json!({ "for": "ask" }));
+  assert_eq!(
+    configured("response"),
+    json!({ "for": "listed", "each": ["listed"] })
+  );
+  let values = &interactions[0]["selection"]["variants"][0]["parts"];
+  for part in ["request", "response"] {
+    assert_eq!(
+      values[part]["headers"]["content"]["content-type"],
+      json!(["application/toy"]),
+      "{values}"
+    );
+  }
+}
+
+/// ADR 0131 decision 2, for messages: a synchronous message records its request's configuration, and an
+/// asynchronous message its contents', neither merged with anything; an asynchronous message keeps no
+/// metadata rules.
+#[test]
+fn pact_rusts_set_up_records_a_messages_own_configuration_and_no_asynchronous_metadata_rules() {
+  let mut engine = engine(&Arc::default());
+  let session = session(&mut engine, true);
+  let mut handles = Vec::new();
+  for (call, definition) in [
+    (
+      "new_sync_message_interaction",
+      json!({ "request": "listed?", "response": "listed!" }),
+    ),
+    ("new_async_message", json!({ "message": "listed" })),
+  ] {
+    let added = add(
+      &mut engine,
+      &session,
+      vec![
+        json!({ "call": call, "description": call }),
+        using("toy"),
+        rust_contents("request", "toy", definition),
+      ],
+    );
+    let handle = added["ok"]["handle"].clone();
+    assert!(handle.is_string(), "{added}");
+    arm(&mut engine, &session, &handle);
+    handles.push(handle);
+  }
+  let interactions = recorded(&mut engine, &session, &[&handles[0], &handles[1]]);
+  let [asynchronous, synchronous] = interactions.as_slice() else {
+    panic!("{interactions:?}");
+  };
+  let configured = |interaction: &Value| {
+    interaction["parts"]["message"]["body"]["plugin-configuration"]["interaction"].clone()
+  };
+  assert_eq!(
+    configured(synchronous),
+    json!({ "for": "listed?", "each": ["listed?"] })
+  );
+  assert_eq!(
+    configured(asynchronous),
+    json!({ "for": "listed", "each": ["listed"] })
+  );
+  let metadata = &asynchronous["parts"]["message"]["metadata"];
+  assert_ne!(metadata["members"]["of"]["shape"], "type", "{metadata}");
+}
+
+/// ADR 0131 decision 2: a type no plugin claims is set up as each of pact_consumer's builders sets one up.
+/// A message's `contents` is its body, as JSON, and a synchronous message's `request` and `response` are.
+#[test]
+fn pact_rusts_set_up_reads_a_core_types_message_as_its_builders_do() {
+  let mut engine = engine(&Arc::default());
+  let session = session(&mut engine, true);
+  let mut served = Vec::new();
+  let mut handles = Vec::new();
+  for (call, definition) in [
+    ("new_async_message", json!({ "contents": { "as": "written" } })),
+    (
+      "new_sync_message_interaction",
+      json!({ "request": { "q": 1 }, "response": [ { "r": 2 } ] }),
+    ),
+  ] {
+    let mut step = rust_contents("request", "toy", definition);
+    step["content_type"] = json!("application/other");
+    let added = add(
+      &mut engine,
+      &session,
+      vec![json!({ "call": call, "description": call }), using("toy"), step],
+    );
+    let handle = added["ok"]["handle"].clone();
+    assert!(handle.is_string(), "{added}");
+    served.push(arm(&mut engine, &session, &handle)["parts"].clone());
+    handles.push(handle);
+  }
+  assert_eq!(text_of(&served[0]["message"]["body"]), r#"{"as":"written"}"#);
+  assert_eq!(
+    served[0]["message"]["metadata"]["content"]["contentType"],
+    "application/other"
+  );
+  assert_eq!(text_of(&served[1]["request"]["body"]), r#"{"q":1}"#);
+  assert_eq!(text_of(&served[1]["message"]["body"]), r#"{"r":2}"#);
+  let handles: Vec<&Value> = handles.iter().collect();
+  for interaction in recorded(&mut engine, &session, &handles) {
+    assert_eq!(interaction.get("plugins"), None, "{interaction}");
+  }
+}

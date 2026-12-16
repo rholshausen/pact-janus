@@ -350,6 +350,16 @@ jobs:
         env:
           JANUS_PLUGINS_REQUIRED: "1"
           PACT_DO_NOT_TRACK: "true"
+      - name: pact-plugins' Rust examples, recorded
+        # S6.1a6c (ADR 0131): pact-plugins' CSV, gRPC, protobuf and creditcard consumer tests on pact_consumer's
+        # facade, with the engine, the bridge and the pinned plugins. Each contract is compared with janus
+        # upgrade of the pact pact_consumer wrote. The tests skip where they are not set, so
+        # JANUS_PLUGINS_REQUIRED makes one fail here instead.
+        working-directory: sdks/rust/plugin-tests
+        run: JANUS_ENGINE="$GITHUB_WORKSPACE/target/debug/janus-engine" cargo test --locked
+        env:
+          JANUS_PLUGINS_REQUIRED: "1"
+          PACT_DO_NOT_TRACK: "true"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -604,10 +614,12 @@ jobs:
       # example frame and corpus contract and write each back unchanged, and its suite runs the
       # conformance corpus (S6.1a2, ADR 0125) against the engine above, writing rust.json. The
       # workspace's other member is its pact_consumer facade, whose tests are pact_consumer's (ADR 0129).
+      # Its plugin tests, a workspace of their own, are linted here and run where the plugins are (ADR 0131).
       - name: Rust SDK
         working-directory: sdks/rust
         run: |
           cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo clippy --locked --manifest-path plugin-tests/Cargo.toml --all-targets -- -D warnings
           cargo test --locked --workspace
       - uses: actions/upload-artifact@v4
         with:

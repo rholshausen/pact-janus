@@ -78,6 +78,28 @@ impl PactBuilderAsync {
     }
   }
 
+  pub(crate) fn from_builder(pact: Box<dyn Pact + Send + Sync>, output_dir: Option<PathBuf>) -> Self {
+    PactBuilderAsync { pact, output_dir }
+  }
+
+  /// Add a plugin to be used by the test.
+  ///
+  /// Panics:
+  /// Plugins only work with V4 specification pacts. This method will panic if the pact
+  /// being built is V3 format. Use `PactBuilderAsync::new_v4` to create a builder with a V4 format
+  /// pact.
+  ///
+  /// Janus: the plugin is loaded by the engine, through `janus-plugin-bridge`, which
+  /// `JANUS_PLUGIN_BRIDGE` names, when the mock server starts or the messages are served (ADR 0131). With
+  /// no version, the newest installed is loaded, and the contract records which it was.
+  pub async fn using_plugin(&mut self, name: &str, version: Option<String>) -> &mut Self {
+    if !self.pact.is_v4() {
+      panic!("Plugins require V4 specification pacts. Use PactBuilder::new_v4");
+    }
+    crate::builders::pact_builder::name_plugin(self.pact.as_mut(), name, version);
+    self
+  }
+
   /// Add a new HTTP `Interaction` to the `Pact`.
   pub async fn interaction<D, F, O>(&mut self, description: D, interaction_type: D, build_fn: F) -> &mut Self
   where
