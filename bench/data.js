@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797404510397,
+  "lastUpdate": 1797404512662,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -89478,6 +89478,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 118.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "6176a7649df5a259ddf7d8fb6854587e9afc8041",
+          "message": "feat: S6.1a6c, pact_consumer's plugins run on the engine through the facade (ADR 0131)\n\nThe facade loads no plugin. `using_plugin` names it in the pact, the session is given janus-plugin-bridge\nfrom JANUS_PLUGIN_BRIDGE (the SDK's verifier's declaration, now shared), and each interaction's calls begin\nby naming the pact's plugins. `contents`, `contents_for_plugin` and a message's `contents_from` set the\ncontents up as no plugin would and carry what they were given, which the calls send as\n`interaction_contents` when the pact names a plugin. A catalogue entry starts the plugin's own mock once\nevery interaction is armed on it.\n\npact_consumer sets a plugin's contents up as neither the FFI nor pact-jvm does, so `interaction_contents`\ntakes `library: pact-rust` (engine/kernel/src/legacy/builder/pact_rust.rs), specified in engine-protocol\nspec §8.2.\n\nsdks/rust/plugin-tests, a workspace of its own in no release, runs pact-plugins' CSV, gRPC, protobuf and\ncreditcard Rust consumer examples on the facade, in CI's verifier-diff job, and compares each contract with\njanus upgrade of the pact pact_consumer 1.4.11 wrote running the same test (pacts/).\n\nProvenance: engine/kernel/src/legacy/builder/pact_rust.rs is ported from pact-reference at e441f98c\n(pact_consumer 1.4.11, MIT): RequestBuilder/ResponseBuilder::contents, InteractionBuilder::plugin_config,\nMessageInteractionBuilder and SyncMessageInteractionBuilder's contents_from, build and setup_core_matcher.\nThe facade's PluginInteractionBuilder is pact_consumer's plugin_builder.rs at the same commit.\nsdks/rust/plugin-tests' tests, its src/lib.rs and its protos are pact-plugins' at d8d4230 (MIT,\nLICENSE-pact-plugins): examples/{csv/csv-consumer-rust, gRPC/area_calculator/consumer-rust,\nprotobuf/protobuf-consumer-rust, creditcard/creditcard-consumer-rust}, proto/plugin.proto and\nexamples/gRPC/area_calculator/proto/area_calculator.proto. Changes are marked `Janus:`.\n\nThinness: the Rust SDK's facade budget is raised from 2900 to 3100 (3042 used). The growth is the plugin\ncalls, carrying a builder's contents to the calls, and starting a plugin's mock; the set-up itself is the\nengine's.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T17:54:24+11:00",
+          "tree_id": "a116c46d0c4020fdcdc19aa6c5880edcfa0f3241",
+          "url": "https://github.com/rholshausen/pact-janus/commit/6176a7649df5a259ddf7d8fb6854587e9afc8041"
+        },
+        "date": 1797404512171,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 51633,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 47135,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 54.6,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 44.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 149.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 117.4,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
