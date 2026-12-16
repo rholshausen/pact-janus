@@ -472,7 +472,8 @@ Three sources are the source of truth and take precedence over this file when th
 > S6.1a5 (ADR 0128): the Rust SDK is the `rust-sdk` knope package, released by `release-sdks.yml` on a
 > GitHub release tagged `rust-sdk/v<version>` with its `.crate`, and depended on through the tag
 > (`cargo add --dev pact_janus --git <repository> --tag rust-sdk/v<version>`); never crates.io until it
-> graduates. `sdks/rust/release-check/` depends on it by git, outside the repository, before publishing.
+> graduates. `sdks/rust/release-check/` depends on it by git, outside the repository, before publishing;
+> 0.1.0 is released.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

@@ -3837,9 +3837,9 @@ content component exists written by someone outside the core team.
       needs no credential that outlives a run (ADR 0028 decision 8).
       *Exit:* a crate outside the repository depends on a released version and runs a consumer test
       against the pinned engine.
-      *Built 2026-12-16* ([ADR 0128](decisions/0128-release-the-rust-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md));
-      its exit waits on the first release, made by merging the release pull request that takes
-      `knope prepare-release --override-version rust-sdk=0.1.0`.
+      *Done 2026-12-16* ([ADR 0128](decisions/0128-release-the-rust-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md)):
+      `rust-sdk/v0.1.0` was released with engine 0.8.3, and after it was tagged `release-check` depended on
+      it by the tag and recorded and verified a contract against the pinned engine 0.8.3.
       - Files on a GitHub release, not crates.io: a crates.io name is permanent, and the codename and the
         graduation into pact-reference would both leave it behind. Cargo cannot depend on a file by URL,
         so a user depends on the tag, `cargo add --dev pact_janus --git <repository> --tag
