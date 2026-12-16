@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797400148554,
+  "lastUpdate": 1797400151489,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -87876,6 +87876,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 91.6,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "391d1e220b67b20ea05567d4e29d25832e58ccf0",
+          "message": "feat: S6.1a6a, pact_consumer's HTTP builders run on the engine through the pact_janus_consumer facade (ADR 0129)\n\npact_janus_consumer (sdks/rust/consumer/), a member of the Rust SDK's workspace whose library is\nnamed pact_consumer, so a suite moves by renaming its dependency. Its builders and patterns are\npact_consumer's, over pact_models; a mock server is an engine session whose pact is added as\nadd-pact-interaction calls, and dropping it reports the test's verdict and merges\n<consumer>-<provider>.janus.json into PACT_OUTPUT_DIR, else target/pacts. pact_models keeps headers,\nquery parameters, rules and a json_pattern!'s members in hash maps, so they are sent in name order,\nor a second run's merge is a contract-conflict.\n\nProvenance: the builders (src/builders/{interaction,http_part,request,response}_builder.rs), the\npatterns (src/patterns/), src/util.rs, and tests/tests.rs are copied from pact-reference at e441f98c\n(rust/pact_consumer, version 1.4.11), MIT licensed (LICENSE-pact-reference), with the plugin and\ncolour features, the unit tests and PluginConfiguration removed, an object pattern's example written\nin member-name order, and the tests changed only where they read back the pact. pact_builder.rs,\npact_builder_async.rs and the mock server keep pact_consumer's API and are rewritten over the engine.\n\nThinness: a new `facade` layer, src/facade.rs (the hidden pact_janus::__facade module the facade\nreaches the engine through) and consumer/src, budgeted at 1950 lines (about 1917 used), almost all\nof it pact_consumer's own builders and patterns.\n\nThe pact-rust facade's three conformance cases cover the pact_consumer section's 20 kept rows; the\nRust driver gives a subject the facade as pact_consumer and one PACT_OUTPUT_DIR. S6.1a6 is split\ninto four in the plan. S1.39 is new: a map's eachKey and eachValue together lose one rule, and in\none order with no finding.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T16:29:32+11:00",
+          "tree_id": "23d76f12c1df79cc88cdf28e9137016af2f31d97",
+          "url": "https://github.com/rholshausen/pact-janus/commit/391d1e220b67b20ea05567d4e29d25832e58ccf0"
+        },
+        "date": 1797400150628,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 23301,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 21017,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 42.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 29.9,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 108.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 74.2,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
