@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797402147718,
+  "lastUpdate": 1797402150055,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -88944,6 +88944,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 79.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "b200e26c8dbe6e9c61e3150476e51cd6fefd8c20",
+          "message": "feat: S6.1a6b, pact_consumer's messages run on the engine through the facade (ADR 0130)\n\npact_janus_consumer has pact_consumer's message builders (new_v3_message, message_interaction,\nsynchronous_message_interaction, on PactBuilder and PactBuilderAsync) and its iterators (messages(),\nv3_messages(), synchronous_messages()). Each iterator is an engine session for its kind of message,\nhanding the test each message as serve-variant answers it, generated values filled; dropping it\nreports each message's verdict, failing one the test never took, and merges the contract. The\nsession the mock server used is now src/session.rs, shared by both.\n\nOn a message, with_binary_body's content_type_header: false now types the body without writing its\ntype into the metadata, as it types an HTTP body without a header; the default is unchanged. The\nfacade sends it, so a message's contentType is held as `janus upgrade` holds pact_consumer's pact's,\nand a provider sending none passes as it does today.\n\npact_consumer's two message tests describe an asynchronous and a synchronous message alike, which a\ncontract's identity (description and states) does not tell apart, so the port renames one.\n\nProvenance: src/builders/message_builder.rs, sync_message_builder.rs and tests/messages.rs are copied\nfrom pact-reference at e441f98c (rust/pact_consumer, version 1.4.11), MIT licensed, with their plugin\ncode removed and clippy's fixes applied; message_iter.rs keeps pact_consumer's API and is rewritten\nover the engine.\n\nThinness: the Rust SDK's facade budget rises from 1950 to 2900 code lines (2861 used), almost all of\nit pact_consumer's two message builders.\n\nThe facade/pact-rust-messages case covers the pact_consumer section's 5 new kept rows; the Rust\ndriver's scratch crate gains bytes.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T17:15:06+11:00",
+          "tree_id": "cf3006b1de3bedc7c193d6794f84fe94a2ebf950",
+          "url": "https://github.com/rholshausen/pact-janus/commit/b200e26c8dbe6e9c61e3150476e51cd6fefd8c20"
+        },
+        "date": 1797402149465,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 71181,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 55438,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 56.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 44.8,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 144.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 118.5,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
