@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797380979238,
+  "lastUpdate": 1797380981648,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -84672,6 +84672,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 69.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "b5fb00b1bee438cd3413e6e7085afd74b7f11564",
+          "message": "feat: S6.1a4, Rust test-framework integration: a suite's Janus finalised at exit (ADR 0127)\n\nlibtest has no after-all hook, so a Rust suite is a test file's tests\nsharing a `static` `Janus` built with `finalise_at_exit`. An `atexit`\nhook finalises it after the last test, passing or not; a `finalise` that\nfails there, a withheld contract above all, is written to standard error\nafter libtest's summary and ends the process with 101, libtest's own\nstatus for a failure. The two `libc` calls are the crate's only `unsafe`,\nallowed in `src/exit.rs` alone, which is the thinness audit's new\n`integration` layer (37 code lines, budget 50), as the other SDKs'\nframework integrations are. No budget is raised.\n\n`conformance/frameworks.json` names `libtest` and `tokio`, and the three\nframework cases that are not one framework's alone have a `.rs` subject\nfor each. The driver runs each in a crate of its own with `cargo test`,\nreading libtest's output; the consumer suite's contract is the bytes\nthe TypeScript and JVM SDKs write. The subjects serve their provider with\naxum and call the mock with ureq or reqwest, new dev-dependencies.\n\nFixes a race since S6.1a2: two tests starting together on a shared\n`Janus` could each create a session, and one test's interactions went to\na session never finalised. Opening the engine, session and mock is now\nserialised. The tokio consumer subject found it.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T11:20:12+11:00",
+          "tree_id": "93031312a4efd722d8c4093264dbed37eacdb4b4",
+          "url": "https://github.com/rholshausen/pact-janus/commit/b5fb00b1bee438cd3413e6e7085afd74b7f11564"
+        },
+        "date": 1797380981148,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 27292,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 19810,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 41.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 29,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 98.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 68.3,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
