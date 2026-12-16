@@ -1,5 +1,7 @@
 ## 0.2.8 (2026-12-16)
 
+The SDK runs janus-engine 0.8.3, where it ran 0.8.2: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.8.3) says what changed.
+
 ### Fixes
 
 #### A declared component can contribute generators and variant dimensions
