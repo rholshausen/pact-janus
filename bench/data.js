@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797551855642,
+  "lastUpdate": 1797551858139,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -91614,6 +91614,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 68.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "7af7d606d18d1dc89fb575dca26fddce186bf9e9",
+          "message": "fix: S6.11, a multipart arrival is split at the boundary it is labelled with (ADR 0133)\n\nThe Drift team's bundle contract (Documentation/feedback/drift-pact-8291.md, item 11) declared its\nmessage body as multipart/form-data with a boundary, and every bundle produced with another failed as\n`incomplete multipart stream`, whatever its label said. ADR 0047 decision 2 had already decided that a\nboundary frames the octets and is not part of what a type declares, but applied it only to a declared\ntype that names none. A consumer mock whose contract named a boundary refused its own HTTP client's form\ndata the same way.\n\nThe multipart component now splits a slot at the boundary its label names whenever the label is a\nmultipart type that names one, and at the declared boundary otherwise. A body that does not split says\nwhich boundary it was split at, and which its first delimiter line names when that is another. The\nkernel and the component interface are unchanged. A consumer that relies on one boundary pins it on the\nmessage's contentType or the Content-Type header, which a new test shows fails a message with another.\n\nADR 0133 supersedes ADR 0047 decision 2's \"a declared boundary is still the one used\"; contract-file\nspec §5.5 says a boundary is the arrival's own. New: corpora/components/multipart/\ndecode-at-the-labels-boundary.json, engine/kernel/tests/multipart_messages.rs (Drift's case end to end),\nand a consumer-side case in multipart_part_types.rs; each fails without the fix.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-18T10:43:41+11:00",
+          "tree_id": "1644b53c3003d5e669567841a2f02136f452c13b",
+          "url": "https://github.com/rholshausen/pact-janus/commit/7af7d606d18d1dc89fb575dca26fddce186bf9e9"
+        },
+        "date": 1797551857529,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 67291,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 46966,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 65.6,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 48.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 159,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 119.5,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
