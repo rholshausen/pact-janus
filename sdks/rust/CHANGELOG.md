@@ -1,5 +1,7 @@
 ## 0.1.1 (2026-12-16)
 
+The SDK runs janus-engine 0.8.4, where it ran 0.8.3: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.8.4) says what changed.
+
 ### Features
 
 #### pact_consumer's HTTP builders run on the engine, through the `pact_janus_consumer` facade
