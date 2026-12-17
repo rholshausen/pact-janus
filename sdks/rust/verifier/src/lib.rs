@@ -17,6 +17,21 @@
 //! loopback endpoint (ADR 0055), and messages asked of the provider as today's verifier asks
 //! (ADR 0046). The results are the engine's, in pact_verifier's types. As it runs, it prints the run's
 //! report. `Documentation/provider-test-migration.md` gives each spelling's verdict.
+//!
+//! Like pact_verifier, it has no in-process message producer: a message is POSTed to an endpoint the
+//! provider serves. A test that would rather produce the message itself uses the Rust SDK's own
+//! `pact_janus::Verifier::message`, which hands each message's request to a closure and reads back a
+//! `ProducedMessage`, with no HTTP endpoint:
+//!
+//! ```no_run
+//! use pact_janus::{ProducedMessage, Source, Verifier};
+//!
+//! let result = Verifier::new("http://127.0.0.1:1", Source::pacts(["orders.janus.json"]))
+//!   .message("an order was placed", |_request| ProducedMessage::json(serde_json::json!({ "id": 42 })))
+//!   .verify()?;
+//! assert_eq!(result.status, "verified");
+//! # Ok::<(), pact_janus::Error>(())
+//! ```
 
 use std::fmt::{self, Display, Formatter};
 use std::panic::RefUnwindSafe;

@@ -104,6 +104,23 @@ the same reason; `problems` is the one member promoted to a typed accessor, beca
   its own class, and `RequestParts.body`/`ResponseParts.body` are the only members typed to accept
   one (`Template | Content`). Anywhere else the type checker refuses it, and `compile` refuses it at
   run time for a caller that cast around the types (behavioural spec `content`, ADR 0019).
+- **A multipart body** is `content` with the multipart component's document: an object of part names,
+  each an array of parts, each part its `headers` (names lower-case), `filename` and `body` (ADR 0040).
+  A part's `body` is read by its own `content-type` header. A mock or a test's message is written at the
+  boundary the type names; an arrival is split at the boundary its label names (ADR 0133), so a
+  consumer whose parser needs one boundary pins it, here on the message's `contentType`. A producer
+  returns the octets labelled with their type, boundary included. `live/multipart-message` is this case.
+
+  ```ts
+  const bundle = janus.message("a test case bundle").contents({
+    metadata: { contentType: "multipart/form-data; boundary=BUNDLE" },
+    body: content("multipart/form-data; boundary=BUNDLE", {
+      testcase: [{ headers: { "content-type": "text/plain" }, filename: "cases.yaml", body: regex(/marker:\s*v1/, "marker: v1") }],
+    }),
+  });
+  // The provider's test:
+  verifier.message("a test case bundle", () => ({ body: bundleOctets, contentType: "multipart/form-data; boundary=BUNDLE" }));
+  ```
 - `headerList(...elements)` returns a `HeaderList`, for the same reason: it describes a header's field
   lines, so `RequestParts.headers` and `ResponseParts.headers` are the only members typed to accept one
   (`HeaderValue`, which is `MultiValue | HeaderList`). Its elements are rest parameters, as `anyOf`'s

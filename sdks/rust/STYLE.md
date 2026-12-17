@@ -169,6 +169,30 @@ it implements the consumer side (S6.1a2) and the provider side (S6.1a3,
   Header names are lower-cased; query names are kept as written. `header_list([...])` (ADR 0082) is
   `http:list`, and only a header takes one.
 - `content(media_type, document)` returns a `Content`, which converts into a `Body` and into nothing else.
+- **A multipart body** is `content` with the multipart component's document: an object of part names,
+  each an array of parts, each part its `headers` (names lower-case), `filename` and `body` (ADR 0040).
+  A part's `body` is read by its own `content-type` header. A mock or a test's message is written at the
+  boundary the type names; an arrival is split at the boundary its label names (ADR 0133), so a
+  consumer whose parser needs one boundary pins it, here on the message's `contentType`. A producer
+  returns the octets labelled with their type, boundary included. `live/multipart-message` is this case,
+  and the pact_consumer facade's `body(bytes, content_type)` cannot carry its shapes.
+
+  ```rust
+  let bundle = janus.message("a test case bundle").contents(|m| {
+    m.metadata("contentType", "multipart/form-data; boundary=BUNDLE").body(content(
+      "multipart/form-data; boundary=BUNDLE",
+      template!({ "testcase": [{
+        "headers": { "content-type": "text/plain" },
+        "filename": "cases.yaml",
+        "body": regex("marker:\\s*v1", "marker: v1"),
+      }] }),
+    ))
+  });
+  // The provider's test:
+  verifier.message("a test case bundle", move |_| {
+    ProducedMessage::bytes(octets.clone()).content_type("multipart/form-data; boundary=BUNDLE")
+  });
+  ```
 
 ## Test-framework integration
 

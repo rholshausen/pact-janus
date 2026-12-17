@@ -117,6 +117,26 @@ SDK (plan task 6.3); what that turned up is in
   rule refuse it with an `IllegalArgumentException` naming where it was written (behavioural spec
   `content`, ADR 0019). It cannot be refused at compile time without overloading `body`, and one
   `Object` parameter is what every other slot takes.
+- **A multipart body** is `Shapes.content` with the multipart component's document: an object of part
+  names, each a list of parts, each part its `headers` (names lower-case), `filename` and `body`
+  (ADR 0040). A part's `body` is read by its own `content-type` header. A mock or a test's message is
+  written at the boundary the type names; an arrival is split at the boundary its label names
+  (ADR 0133), so a consumer whose parser needs one boundary pins it, here on the message's
+  `contentType`. A producer returns the octets labelled with their type, boundary included.
+  `live/multipart-message` is this case.
+
+  ```java
+  MessageInteraction bundle = janus.message("a test case bundle").contents(m -> m
+      .metadata("contentType", "multipart/form-data; boundary=BUNDLE")
+      .body(content("multipart/form-data; boundary=BUNDLE", map(
+          "testcase", List.of(map(
+              "headers", map("content-type", "text/plain"),
+              "filename", "cases.yaml",
+              "body", regex("marker:\\s*v1", "marker: v1")))))));
+  // The provider's test:
+  verifier.message("a test case bundle",
+      request -> Message.of(bundleOctets).withContentType("multipart/form-data; boundary=BUNDLE"));
+  ```
 - `Shapes.headerList(Object... elements)` returns a `HeaderList`, for the same reason: it describes a
   header's field lines, so `header(name, value)` is the only member that accepts one, and a query
   value or the literal rules refuse it with an `IllegalArgumentException` naming where it was written

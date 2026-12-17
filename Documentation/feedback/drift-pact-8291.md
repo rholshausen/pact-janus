@@ -48,15 +48,18 @@ in Janus, works as designed, or is solved already, and what follows from it.
    `shapes::content(media_type, document)`, as TypeScript's `content(...)` does:
    `janus.message(d).contents(|m| m.body(content("multipart/form-data; boundary=…", template!({ … }))))`.
    It needs no `pact_models` dependency and no knowledge of the `$.<part>.<field>` paths.
-4. **The facade asks for a message over HTTP** — *a documentation gap.* The facade is faithful:
-   pact_verifier has no in-process producer either. But nothing points from it to
-   `pact_janus::Verifier::message` and `ProducedMessage`. The facade's crate documentation and
-   [provider-test-migration.md](../provider-test-migration.md)'s message row should, and the Rust SDK
-   has no README at all.
-5. **Message plus multipart is not documented** — *a gap.* No conformance case describes a multipart
-   body with the native DSL (the only one is pact-js's facade case), and neither SDK's `STYLE.md`
-   shows the `{ "<part>": [{ headers, filename, body }] }` document. A conformance case and an
-   example in each `STYLE.md` close it.
+4. **The facade asks for a message over HTTP** — *a documentation gap, closed.* The facade is
+   faithful: pact_verifier has no in-process producer either. The facade's crate documentation now
+   shows `pact_janus::Verifier::message` and `ProducedMessage`, with an example, and so does
+   [provider-test-migration.md](../provider-test-migration.md)'s message row. No SDK has a README of
+   its own yet; each has its `STYLE.md`.
+5. **Message plus multipart is not documented** — *a gap, closed.* The conformance case
+   `live/multipart-message` records a bundle-like message, its body written with `content` over the
+   `{ "<part>": [{ headers, filename, body }] }` document and its boundary pinned on `contentType`, and
+   pins the bytes the test is handed and the contract written; all three SDKs pass it. Each SDK's
+   `STYLE.md` has the same example, consumer and producer side, in its own spelling
+   ([TypeScript](../../sdks/typescript/STYLE.md#builder-ergonomics),
+   [JVM](../../sdks/jvm/STYLE.md#builder-ergonomics), [Rust](../../sdks/rust/STYLE.md#builder-ergonomics)).
 6. **`regex()` refuses flags** — *as designed; could be relaxed.* `i`, `m` and `s` could be written
    into the pattern as `(?ims)` without changing what it means, and `g` and `y` dropped, since neither
    changes whether a value matches. That is a change to the behavioural specification first. Low
@@ -97,4 +100,4 @@ in Janus, works as designed, or is solved already, and what follows from it.
 14. **A git dependency** — *as designed until the Rust SDK graduates into pact-reference*
     ([ADR 0128](../decisions/0128-release-the-rust-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md)).
 
-What follows, in order: 11, then 5 and 4, then 12; 1 and 2 need staged-plan items.
+What follows, in order: 11, then 5 and 4 (all three done), then 12; 1 and 2 need staged-plan items.

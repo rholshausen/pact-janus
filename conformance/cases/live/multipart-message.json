@@ -1,0 +1,175 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "live/multipart-message",
+  "category": "live",
+  "title": "A message whose body is multipart, written with 'content', is handed to the closure as the multipart component writes it, and recorded part by part.",
+  "covers": [
+    "session.message-contents.content-declares-type",
+    "shape.content.declares-slot-type"
+  ],
+  "why": "behavioural spec 'message-contents': 'body' declares the media type 'content' names when the body is written with it, and the engine encodes the body it hands the test by the declared type; 'content': 'document' is the body's shape over the document the content component decodes the octets to, which for a multipart type is an object of part names, each an array of parts with 'headers', 'filename' and 'body' (ADR 0040). The boundary the type names frames the octets, so a consumer that relies on it pins it on the 'contentType' metadata (ADR 0133). The Drift team's feedback (Documentation/feedback/drift-pact-8291.md, item 5) asked for this example.",
+  "steps": [
+    {
+      "execute": {
+        "interaction": {
+          "description": "a test case bundle",
+          "message": {
+            "metadata": {
+              "contentType": "multipart/form-data; boundary=BUNDLE"
+            },
+            "body": {
+              "$": "content",
+              "args": [
+                "multipart/form-data; boundary=BUNDLE",
+                {
+                  "testcase": [
+                    {
+                      "headers": {
+                        "content-type": "text/plain"
+                      },
+                      "filename": "cases.yaml",
+                      "body": {
+                        "$": "regex",
+                        "args": [
+                          "marker:\\s*v1",
+                          "marker: v1"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "outcome": "ok",
+        "received": [
+          {
+            "text": "--BUNDLE\r\ncontent-disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\ncontent-type: text/plain\r\n\r\nmarker: v1\r\n--BUNDLE--\r\n",
+            "content-type": "multipart/form-data; boundary=BUNDLE",
+            "metadata": {
+              "contentType": "multipart/form-data; boundary=BUNDLE"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "finalise": {},
+      "expect": {
+        "outcome": "ok",
+        "contract": {
+          "written": true,
+          "content": {
+            "interactions": [
+              {
+                "description": "a test case bundle",
+                "parts": {
+                  "message": {
+                    "body": {
+                      "members": {
+                        "testcase": {
+                          "entries": [
+                            {
+                              "members": {
+                                "headers": {
+                                  "members": {
+                                    "content-type": {
+                                      "example": "text/plain",
+                                      "shape": "equality"
+                                    }
+                                  },
+                                  "shape": "object"
+                                },
+                                "filename": {
+                                  "example": "cases.yaml",
+                                  "shape": "equality"
+                                },
+                                "body": {
+                                  "example": "marker: v1",
+                                  "pattern": "marker:\\s*v1",
+                                  "shape": "regex"
+                                }
+                              },
+                              "shape": "object"
+                            }
+                          ],
+                          "shape": "array"
+                        }
+                      },
+                      "shape": "object"
+                    },
+                    "metadata": {
+                      "members": {
+                        "contentType": {
+                          "example": "multipart/form-data; boundary=BUNDLE",
+                          "shape": "equality"
+                        }
+                      },
+                      "shape": "object"
+                    }
+                  }
+                },
+                "selection": {
+                  "variants": [
+                    {
+                      "id": "base",
+                      "origin": "base",
+                      "assignment": [],
+                      "parts": {
+                        "message": {
+                          "body": {
+                            "content": {
+                              "testcase": [
+                                {
+                                  "headers": {
+                                    "content-type": "text/plain"
+                                  },
+                                  "filename": "cases.yaml",
+                                  "body": "marker: v1"
+                                }
+                              ]
+                            },
+                            "content-type": "multipart/form-data; boundary=BUNDLE"
+                          },
+                          "metadata": {
+                            "content": {
+                              "contentType": "multipart/form-data; boundary=BUNDLE"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "report": {
+                    "algorithm": "janus-ipog-v1",
+                    "boundaries": true,
+                    "budgets": {
+                      "exhaustive-threshold": 8,
+                      "max-variants": 50
+                    },
+                    "coverage": {
+                      "covered": 0,
+                      "dropped": 0,
+                      "removed": 0,
+                      "targets": 0
+                    },
+                    "selected": 1,
+                    "space": {
+                      "dimensions": 0,
+                      "exact": true,
+                      "size": 1
+                    },
+                    "strategy": "exhaustive"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
