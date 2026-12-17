@@ -1,0 +1,52 @@
+{
+  "name": "multipart/decode-at-the-labels-boundary",
+  "component": "multipart",
+  "interface": "content",
+  "calls": [
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "multipart/form-data; boundary=recorded",
+        "value": {
+          "content": "--arrived\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nx\r\n--arrived--\r\n",
+          "encoded": "text",
+          "content-type": "multipart/form-data; boundary=arrived"
+        }
+      },
+      "expect": {
+        "ok": {
+          "document": {
+            "a": [
+              {
+                "headers": {
+                  "content-disposition": "form-data; name=\"a\""
+                },
+                "body": "x"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "multipart/form-data; boundary=recorded",
+        "value": {
+          "content": "--arrived\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nx\r\n--arrived--\r\n",
+          "encoded": "text",
+          "content-type": "application/octet-stream"
+        }
+      },
+      "expect": {
+        "error": {
+          "code": "decode-failed",
+          "category": "document",
+          "details": {
+            "content-type": "multipart/form-data; boundary=recorded"
+          }
+        }
+      }
+    }
+  ]
+}

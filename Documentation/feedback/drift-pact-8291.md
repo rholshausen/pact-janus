@@ -81,10 +81,13 @@ in Janus, works as designed, or is solved already, and what follows from it.
     `content-type-differs` warning compares types without their parameters, so a boundary that
     differs is neither used nor reported. A v1–v4 pact already decodes a reply under its own label,
     "because its boundary is its own" ([ADR 0040](../decisions/0040-read-multipart-bodies-by-part-name-through-a-built-in-multipart-component.md)
-    decision 5). Being fixed: the declared type chooses the component, and an arrival labelled with
-    the same type is decoded with its own parameters. Drift's test then passes with another boundary;
-    to keep the boundary fixed, pin the message's `contentType` metadata, which also fails more
-    clearly.
+    decision 5). Fixed by S6.11
+    ([ADR 0133](../decisions/0133-split-a-multipart-arrival-at-the-boundary-it-is-labelled-with.md)):
+    a multipart slot labelled with a boundary is split at it, and an unlabelled one that does not split
+    says which boundary it was split at and which its body has. Drift's provider test labels the bundle
+    (`ProducedMessage::content_type`), so it now passes with another boundary. To keep the boundary
+    fixed, as PactFlow's parser needs, pin it in the consumer test, on the message's `contentType`
+    metadata.
 12. **A missing part gives a cascade of errors** — *worth fixing, in the report.* The engine's report
     (`engine/kernel/src/protocol/report.rs`) can say once that the part is absent and how many members
     under it were not checked. Matching is unchanged.

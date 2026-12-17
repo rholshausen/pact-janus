@@ -274,10 +274,10 @@ fn a_type_with_no_boundary_does_not_decode(#[case] content_type: &str) {
   assert!(result.is_err(), "{result:?}");
 }
 
-/// A declared type with no boundary decodes octets labelled with one at that boundary (ADR 0047): a
-/// contract declares the type, and a reply names its own boundary.
+/// Octets labelled with a boundary are split at it, whether the declared type names none (ADR 0047)
+/// or another (ADR 0133): a contract declares the type, and an arrival names its own boundary.
 #[test]
-fn a_declared_type_with_no_boundary_reads_the_labels() {
+fn a_labelled_boundary_is_the_one_used() {
   let decoded = |declared: &str, label: &str| {
     built_ins().decode(Decode {
       content_type: declared.to_string(),
@@ -291,9 +291,54 @@ fn a_declared_type_with_no_boundary_reads_the_labels() {
     decoded("multipart/mixed", MIXED_TYPE).expect("decodes").document,
     decode(MIXED.as_bytes(), MIXED_TYPE)
   );
-  // A declared boundary is the one used, and a label with none gives none.
-  assert!(decoded("multipart/mixed; boundary=other", MIXED_TYPE).is_err());
+  assert_eq!(
+    decoded("multipart/mixed; boundary=other", MIXED_TYPE)
+      .expect("decodes")
+      .document,
+    decode(MIXED.as_bytes(), MIXED_TYPE)
+  );
+  // A label with no boundary, or one that is not multipart, leaves the declared type's, or none.
   assert!(decoded("multipart/mixed", "multipart/mixed").is_err());
+  assert!(decoded("multipart/mixed; boundary=other", "multipart/mixed").is_err());
+  assert!(
+    decoded(
+      "multipart/mixed; boundary=other",
+      "text/plain; boundary=gc0p4Jq0M2Yt08jU534c0p"
+    )
+    .is_err()
+  );
+  assert_eq!(
+    decoded(
+      "multipart/mixed; boundary=gc0p4Jq0M2Yt08jU534c0p",
+      "application/octet-stream"
+    )
+    .expect("decodes")
+    .document,
+    decode(MIXED.as_bytes(), MIXED_TYPE)
+  );
+}
+
+/// A body split at a boundary it does not have says which it was split at, and which its first
+/// delimiter line names (ADR 0133), not only that the stream was incomplete.
+#[rstest]
+#[case::another_boundary(
+  "multipart/mixed; boundary=other",
+  "split at the boundary 'other', but the body's first delimiter names 'gc0p4Jq0M2Yt08jU534c0p'"
+)]
+#[case::its_own_boundary_unclosed(
+  "multipart/mixed; boundary=gc0p4Jq0M2Yt08jU534c0p",
+  "split at the boundary 'gc0p4Jq0M2Yt08jU534c0p'"
+)]
+fn a_body_that_does_not_split_names_its_boundary(#[case] declared: &str, #[case] says: &str) {
+  let body = if declared.ends_with("=other") {
+    MIXED.to_string()
+  } else {
+    MIXED.replace("--gc0p4Jq0M2Yt08jU534c0p--", "")
+  };
+  let error = built_ins()
+    .decode(Decode::of(declared, octets(body.as_bytes(), declared)))
+    .expect_err("does not split");
+  assert!(error.message.ends_with(says), "{}", error.message);
 }
 
 #[rstest]

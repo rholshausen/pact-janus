@@ -4035,6 +4035,16 @@ content component exists written by someone outside the core team.
   embedding ADR 0092 decides on, so a broker writes no prose of its own (notes §7).
   *Exit:* with the feature on, both brokers render a Janus contract's interactions from the engine's
   text, and with it off they render it as they do today.
+- **S6.11 A multipart arrival is split at its own boundary** — **S**. Added 2026-12-18 by the Drift
+  team's feedback ([`feedback/drift-pact-8291.md`](feedback/drift-pact-8291.md), item 11), the first
+  Janus contract written outside this repository. A contract whose multipart type names a boundary
+  refused every arrival with another, a consumer's own HTTP client's included, and said only
+  `incomplete multipart stream`. The multipart component splits a slot at the boundary its label names,
+  else at the declared one, and a body that does not split says which boundary it was split at and which
+  its first delimiter names
+  ([ADR 0133](decisions/0133-split-a-multipart-arrival-at-the-boundary-it-is-labelled-with.md)).
+  *Exit:* a message recorded with one boundary verifies against a producer that labels another, and a
+  mock whose contract names one serves a client that draws its own. Done.
 
 **Done when** it never is. Each SDK has its own exit: conformance passing, and the old SDK's example
 suites, consumer and provider, running on its compatibility facade.

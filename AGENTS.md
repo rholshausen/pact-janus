@@ -494,6 +494,9 @@ Three sources are the source of truth and take precedence over this file when th
 > is a loopback state handler, an `HttpRequestProviderStateExecutor` the `state-change-url` hook
 > `janus verify -s` writes, and a mismatch the engine's. The HTTP client options take `follow-redirects`.
 > pact_verifier's own tests run on it, and `provider-test-migration.md` has its rows.
+> S6.11 (ADR 0133), from the Drift team's feedback (`Documentation/feedback/`): a multipart slot labelled
+> with a boundary is split at it, whatever boundary the contract declares, and a body that does not split
+> names the boundary it was split at and the one its first delimiter names.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

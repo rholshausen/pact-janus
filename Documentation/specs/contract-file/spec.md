@@ -498,6 +498,11 @@ bytes were spelled. So the type is declared beside the parts, nested the same wa
   the pact recorded it, `text` when it is UTF-8 and `base64` otherwise, with the pact's type, so a
   replay sends the bytes the pact's verification sends; and it declares a multipart type without its
   boundary, which a reply names for itself (§8.2).
+- **A boundary is the arrival's own.** A multipart slot labelled with a boundary is split at it, whatever
+  boundary its declared type names, since a boundary frames the octets it labels and says nothing of the
+  document; an unlabelled one is split at the declared boundary. A consumer that relies on one boundary
+  pins it where it is a value, on a message's `contentType` or a `Content-Type` header
+  ([ADR 0133](../../decisions/0133-split-a-multipart-arrival-at-the-boundary-it-is-labelled-with.md)).
 - **A declared type needs a component.** An interaction declaring `text/csv` cannot be matched by an
   engine with no `text/csv` content component, and SHOULD say so in `requires` (§7) so the union check
   fails the run before it starts rather than at the first body.

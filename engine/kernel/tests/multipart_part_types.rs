@@ -69,6 +69,11 @@ fn upload(addr: &str, part_type: Option<&str>, content: &str) -> (u16, String) {
 /// The status of one upload to a mock serving a contract whose `file` part's body is a `content-type`
 /// of `expected`, as `janus upgrade` writes a v1–v4 `contentType` rule on a part.
 fn served(expected: &str, part_type: Option<&str>, content: &str) -> (u16, String) {
+  served_as("multipart/form-data", expected, part_type, content)
+}
+
+/// [`served`], with the request body declared as `declared`.
+fn served_as(declared: &str, expected: &str, part_type: Option<&str>, content: &str) -> (u16, String) {
   let mut engine = engine();
   let created = send(
     &mut engine,
@@ -82,7 +87,7 @@ fn served(expected: &str, part_type: Option<&str>, content: &str) -> (u16, Strin
     json!({ "session": session, "interaction": {
       "description": "an upload",
       "transport": { "kind": "http", "mode": "passive" },
-      "content-types": { "request": { "body": "multipart/form-data" } },
+      "content-types": { "request": { "body": declared } },
       "parts": {
         "request": { "method": { "shape": "equality", "example": "POST" },
                      "path": { "shape": "equality", "example": "/upload" },
@@ -138,4 +143,17 @@ fn a_part_with_no_type_of_its_own_is_detected_from_its_content() {
     status, 500,
     "text is not detected from its octets (component-interfaces spec §6.5): {reply}"
   );
+}
+
+/// ADR 0133: a contract that recorded a boundary still reads a request at the boundary its client
+/// chose, as an HTTP client's form data draws one per request.
+#[test]
+fn a_request_is_split_at_its_own_boundary_whatever_the_contract_recorded() {
+  let (status, reply) = served_as(
+    "multipart/form-data; boundary=recorded",
+    "text/plain",
+    Some("text/plain"),
+    "some text",
+  );
+  assert_eq!(status, 204, "{reply}");
 }

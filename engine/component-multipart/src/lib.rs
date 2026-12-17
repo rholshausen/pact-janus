@@ -225,6 +225,32 @@ pub fn split(body: &[u8], boundary: &str) -> Result<Vec<RawPart>, String> {
   Ok(parts)
 }
 
+/// Why a body did not split, with the boundary it was split at, and the one its first delimiter line
+/// names when that is another (ADR 0133): a body with another boundary fails as an incomplete stream,
+/// which on its own does not say why.
+fn misframed(error: String, body: &[u8], boundary: &str) -> String {
+  match first_delimiter(body) {
+    Some(found) if found != boundary => {
+      format!("{error}: split at the boundary '{boundary}', but the body's first delimiter names '{found}'")
+    }
+    _ => format!("{error}: split at the boundary '{boundary}'"),
+  }
+}
+
+/// The boundary the body's first delimiter line names: the first line that starts with `--` and has
+/// more after it, without a closing delimiter's trailing `--`. A hint for a message, not a parse.
+fn first_delimiter(body: &[u8]) -> Option<String> {
+  body
+    .split(|byte| *byte == b'\n')
+    .map(|line| line.strip_suffix(b"\r").unwrap_or(line))
+    .find_map(|line| line.strip_prefix(b"--").filter(|rest| !rest.is_empty()))
+    .map(|rest| {
+      let rest = rest.strip_suffix(b"--").unwrap_or(rest);
+      String::from_utf8_lossy(rest).trim_end().to_string()
+    })
+    .filter(|found| !found.is_empty())
+}
+
 /// `future`'s output, when it needs no waiting. `multer` reads a body handed to it whole, so every
 /// future it returns is ready when first polled; no executor, and so no thread or runtime, is needed.
 fn ready<F: Future>(future: F) -> Result<F::Output, String> {
@@ -243,7 +269,8 @@ impl MultipartContent {
     let mut names: IndexMap<String, Vec<RuntimeValue>> = IndexMap::new();
     let mut asking = Vec::new();
     let mut degradations = Vec::new();
-    for (index, part) in split(body, &boundary)?.into_iter().enumerate() {
+    let parts = split(body, &boundary).map_err(|error| misframed(error, body, &boundary))?;
+    for (index, part) in parts.into_iter().enumerate() {
       let mut members: IndexMap<String, RuntimeValue> = IndexMap::new();
       let headers = part
         .headers
@@ -601,13 +628,14 @@ fn slot_document(
   }
 }
 
-/// The type a slot's octets are split by: the declared one, or, when it names no boundary, the
-/// multipart type the slot is labelled with that does (ADR 0047).
+/// The type a slot's octets are split by: the multipart type the slot is labelled with, when it names
+/// a boundary, else the declared one (ADR 0047, ADR 0133). The boundary frames the octets it labels,
+/// so an arrival's own is the one its octets are split at, whatever boundary the contract recorded.
 fn framing_type<'a>(content_type: &'a str, value: &'a SlotValue) -> &'a str {
   value
     .content_type
     .as_deref()
-    .filter(|label| boundary(content_type).is_err() && boundary(label).is_ok() && is_multipart(label))
+    .filter(|label| is_multipart(label) && boundary(label).is_ok())
     .unwrap_or(content_type)
 }
 
@@ -616,9 +644,9 @@ impl ContentComponent for MultipartContent {
     is_multipart(content_type)
   }
 
-  /// A declared type that names no boundary takes the one the slot is labelled with: the boundary
-  /// frames these octets, and is not part of what the type declares (ADR 0047). A `janus upgrade`d
-  /// contract declares `multipart/form-data`, and a reply names its own boundary.
+  /// A slot labelled with a boundary is split at it, whatever boundary the declared type names: the
+  /// boundary frames these octets, and is not part of what the type declares (ADR 0047, ADR 0133). A
+  /// `janus upgrade`d contract declares `multipart/form-data`, and a reply names its own boundary.
   ///
   /// Each typed part's body is asked of the registry first (spec §6.6, ADR 0103): the first request is
   /// answered with what it needs, and the repeated one, carrying the registry's answers, with the
