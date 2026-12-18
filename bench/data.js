@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797553761177,
+  "lastUpdate": 1797553763776,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -92682,6 +92682,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 68.8,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "3dd166d46fd9260e57d6b7dd1595ffebd9231f84",
+          "message": "feat: S6.12, an absent value is one mismatch (ADR 0134)\n\nThe Drift team's item 12 (Documentation/feedback/drift-pact-8291.md): a multipart part left out of a\nmessage gave one mismatch for every node of its shape, about 25 lines of report saying the value was\nabsent. Like a flow:or's failed alternatives (S2.18), the checks under an absent value do not decide\nanything the first did not.\n\nplan::outcome now folds every error whose value under test (its node's first child's value) is absent\nat or under the path where another found it absent into that one. The one kept is the shallowest, first\nin the walk, in the place of the first it stands for, and its new `folded` counts the rest; the report\nprints `(4 more checks under it failed for the same reason)`. Every node still runs, the executed plan\nkeeps every error, and no verdict moves. An error a component located with `at` is never folded.\n\nThe protocol's Mismatch and the corpus format gain `folded` (additive; schema-compat lint and diff\npass), and the bindings are regenerated. corpora/legacy/v3-xml-body-mismatch's item[1].#trimmed now\nfolds into item[1]; corpora/shapes/absent-subtree-folds pins two folds beside a mismatch that is not\none. plan-grammar spec §2.4 and the engine-protocol spec say so.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-18T11:08:20+11:00",
+          "tree_id": "990d230b9d63e322b2857922f5adb38feea4c518",
+          "url": "https://github.com/rholshausen/pact-janus/commit/3dd166d46fd9260e57d6b7dd1595ffebd9231f84"
+        },
+        "date": 1797553763154,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 46160,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 36177,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 47.6,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 37.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 124.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 99.1,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
