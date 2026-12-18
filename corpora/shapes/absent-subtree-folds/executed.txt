@@ -1,0 +1,83 @@
+(
+  :"a test case bundle" (
+    :response (
+      :body (
+        %expect:object (
+          $.response.body => {'testcase': [{'filename': 'other.yaml', 'body': 'marker: v1'}]}
+        ) => BOOL(true),
+        :"$.coverage" (
+          %expect:array (
+            $.response.body.coverage => ABSENT
+          ) => ERROR(Expected an array but got <absent>),
+          %expect:count (
+            $.response.body.coverage => ABSENT,
+            1
+          ) => ERROR(Expected a countable value but got <absent>),
+          :"$.coverage[0]" (
+            %expect:object (
+              $.response.body.coverage[0] => ABSENT
+            ) => ERROR(Expected an object but got <absent>),
+            :"$.coverage[0].body" (
+              %expect:object (
+                $.response.body.coverage[0].body => ABSENT
+              ) => ERROR(Expected an object but got <absent>),
+              :"$.coverage[0].body.covered" (
+                %match:integer (
+                  $.response.body.coverage[0].body.covered => ABSENT
+                ) => ERROR(Expected an integer but got <absent>)
+              ) => BOOL(false),
+              :"$.coverage[0].body.operations" (
+                %match:integer (
+                  $.response.body.coverage[0].body.operations => ABSENT
+                ) => ERROR(Expected an integer but got <absent>)
+              ) => BOOL(false)
+            ) => BOOL(false),
+            :"$.coverage[0].filename" (
+              %match:equality (
+                $.response.body.coverage[0].filename => ABSENT,
+                'coverage.json'
+              ) => ERROR(Expected <absent> to equal 'coverage.json')
+            ) => BOOL(false)
+          ) => BOOL(false)
+        ) => BOOL(false),
+        :"$.summary" (
+          %expect:object (
+            $.response.body.summary => ABSENT
+          ) => ERROR(Expected an object but got <absent>),
+          :"$.summary.passed" (
+            %match:type (
+              $.response.body.summary.passed => ABSENT,
+              true
+            ) => ERROR(Expected a boolean but got <absent>)
+          ) => BOOL(false)
+        ) => BOOL(false),
+        :"$.testcase" (
+          %expect:array (
+            $.response.body.testcase => [{'filename': 'other.yaml', 'body': 'marker: v1'}]
+          ) => BOOL(true),
+          %expect:count (
+            $.response.body.testcase => [{'filename': 'other.yaml', 'body': 'marker: v1'}],
+            1
+          ) => BOOL(true),
+          :"$.testcase[0]" (
+            %expect:object (
+              $.response.body.testcase[0] => {'filename': 'other.yaml', 'body': 'marker: v1'}
+            ) => BOOL(true),
+            :"$.testcase[0].body" (
+              %match:regex (
+                $.response.body.testcase[0].body => 'marker: v1',
+                'marker:\\s*v1'
+              ) => BOOL(true)
+            ) => BOOL(true),
+            :"$.testcase[0].filename" (
+              %match:equality (
+                $.response.body.testcase[0].filename => 'other.yaml',
+                'cases.yaml'
+              ) => ERROR(Expected 'other.yaml' to equal 'cases.yaml')
+            ) => BOOL(false)
+          ) => BOOL(false)
+        ) => BOOL(false)
+      ) => BOOL(false)
+    ) => BOOL(false)
+  ) => BOOL(false)
+)

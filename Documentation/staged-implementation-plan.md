@@ -4045,6 +4045,13 @@ content component exists written by someone outside the core team.
   ([ADR 0133](decisions/0133-split-a-multipart-arrival-at-the-boundary-it-is-labelled-with.md)).
   *Exit:* a message recorded with one boundary verifies against a producer that labels another, and a
   mock whose contract names one serves a client that draws its own. Done.
+- **S6.12 An absent value is one mismatch** — **S**. Added 2026-12-18 by the same feedback, item 12. A
+  part left out of a multipart message gave one mismatch for every node of its shape, about 25 lines of
+  report saying one thing. An error whose value under test is absent at or under the path where another
+  found it absent is folded into that one, which counts them as `folded`, and the report says so in
+  one line; the executed plan keeps every error
+  ([ADR 0134](decisions/0134-report-an-absent-value-once-whatever-its-shape-checks-under-it.md)).
+  *Exit:* a message with a part left out fails with one mismatch, one line of the report. Done.
 
 **Done when** it never is. Each SDK has its own exit: conformance passing, and the old SDK's example
 suites, consumer and provider, running on its compatibility facade.

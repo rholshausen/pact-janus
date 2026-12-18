@@ -150,6 +150,7 @@ superseding ADR instead.
 | [0131](0131-set-up-pact-consumers-plugin-contents-in-the-engine-as-pact-consumer-does.md) | Set up pact_consumer's plugin contents in the engine, as pact_consumer does | accepted |
 | [0132](0132-port-pact-verifiers-provider-api-over-the-rust-sdks-verifier.md) | Port pact_verifier's provider API over the Rust SDK's `Verifier` | accepted |
 | [0133](0133-split-a-multipart-arrival-at-the-boundary-it-is-labelled-with.md) | Split a multipart arrival at the boundary it is labelled with | accepted |
+| [0134](0134-report-an-absent-value-once-whatever-its-shape-checks-under-it.md) | Report an absent value once, whatever its shape checks under it | accepted |
 
 ## Decision backlog
 

@@ -91,13 +91,17 @@ in Janus, works as designed, or is solved already, and what follows from it.
     (`ProducedMessage::content_type`), so it now passes with another boundary. To keep the boundary
     fixed, as PactFlow's parser needs, pin it in the consumer test, on the message's `contentType`
     metadata.
-12. **A missing part gives a cascade of errors** — *worth fixing, in the report.* The engine's report
-    (`engine/kernel/src/protocol/report.rs`) can say once that the part is absent and how many members
-    under it were not checked. Matching is unchanged.
+12. **A missing part gives a cascade of errors** — *fixed by S6.12*
+    ([ADR 0134](../decisions/0134-report-an-absent-value-once-whatever-its-shape-checks-under-it.md)).
+    An absent value is one mismatch, whose `folded` counts the checks under it that found it absent
+    too, and the report says it in one line: `$.message.body.coverage: Expected an array but got
+    <absent> (10 more checks under it failed for the same reason)`. The verdict and the executed plan
+    are unchanged. The fix is in the mismatch list, not only the report, so every SDK's result and a
+    published verification carry one mismatch too.
 13. **The contract reaches the provider by hand** — *solved already.* `janus publish *.janus.json
     --broker-base-url …` publishes it, and the provider test reads it with
     `Source::broker(json!({ "broker-url": …, "provider": …, … }))`.
 14. **A git dependency** — *as designed until the Rust SDK graduates into pact-reference*
     ([ADR 0128](../decisions/0128-release-the-rust-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md)).
 
-What follows, in order: 11, then 5 and 4 (all three done), then 12; 1 and 2 need staged-plan items.
+What follows, in order: 11, then 5 and 4, then 12 (all four done); 1 and 2 need staged-plan items.

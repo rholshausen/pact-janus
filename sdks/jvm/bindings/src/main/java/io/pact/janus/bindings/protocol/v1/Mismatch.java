@@ -30,6 +30,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
     "message",
     "action",
     "at",
+    "folded",
     "message-segments"
 })
 public class Mismatch {
@@ -62,6 +63,13 @@ public class Mismatch {
     @JsonProperty("at")
     @JsonPropertyDescription("Where the action that found it locates it inside the value at 'path', in its own words, when it found several (plan-grammar spec \u00a72.3, ADR 0110): a pact plugin's location in a body only the plugin decodes. Not a path.")
     private String at;
+    /**
+     * How many other errors this one stands for: checks at or under 'path' that found the same value absent, which are not mismatches of their own (plan-grammar spec §2.4, ADR 0134). Absent when it stands for none.
+     * 
+     */
+    @JsonProperty("folded")
+    @JsonPropertyDescription("How many other errors this one stands for: checks at or under 'path' that found the same value absent, which are not mismatches of their own (plan-grammar spec \u00a72.4, ADR 0134). Absent when it stands for none.")
+    private Long folded;
     /**
      * Segments
      * <p>
@@ -149,6 +157,24 @@ public class Mismatch {
     }
 
     /**
+     * How many other errors this one stands for: checks at or under 'path' that found the same value absent, which are not mismatches of their own (plan-grammar spec §2.4, ADR 0134). Absent when it stands for none.
+     * 
+     */
+    @JsonProperty("folded")
+    public Long getFolded() {
+        return folded;
+    }
+
+    /**
+     * How many other errors this one stands for: checks at or under 'path' that found the same value absent, which are not mismatches of their own (plan-grammar spec §2.4, ADR 0134). Absent when it stands for none.
+     * 
+     */
+    @JsonProperty("folded")
+    public void setFolded(Long folded) {
+        this.folded = folded;
+    }
+
+    /**
      * Segments
      * <p>
      * A display member's segments, sent as '<member>-segments' beside it ('text-segments', 'message-segments') when the host declared the 'segments' capability: the pieces of the display string, in order. Their texts, joined, are exactly the string; a host that finds otherwise prints the string. Flat: a piece is never inside another.
@@ -200,6 +226,10 @@ public class Mismatch {
         sb.append('=');
         sb.append(((this.at == null)?"<null>":this.at));
         sb.append(',');
+        sb.append("folded");
+        sb.append('=');
+        sb.append(((this.folded == null)?"<null>":this.folded));
+        sb.append(',');
         sb.append("messageSegments");
         sb.append('=');
         sb.append(((this.messageSegments == null)?"<null>":this.messageSegments));
@@ -225,6 +255,7 @@ public class Mismatch {
         result = ((result* 31)+((this.action == null)? 0 :this.action.hashCode()));
         result = ((result* 31)+((this.additionalProperties == null)? 0 :this.additionalProperties.hashCode()));
         result = ((result* 31)+((this.message == null)? 0 :this.message.hashCode()));
+        result = ((result* 31)+((this.folded == null)? 0 :this.folded.hashCode()));
         return result;
     }
 
@@ -237,7 +268,7 @@ public class Mismatch {
             return false;
         }
         Mismatch rhs = ((Mismatch) other);
-        return (((((((this.path == rhs.path)||((this.path!= null)&&this.path.equals(rhs.path)))&&((this.at == rhs.at)||((this.at!= null)&&this.at.equals(rhs.at))))&&((this.messageSegments == rhs.messageSegments)||((this.messageSegments!= null)&&this.messageSegments.equals(rhs.messageSegments))))&&((this.action == rhs.action)||((this.action!= null)&&this.action.equals(rhs.action))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.message == rhs.message)||((this.message!= null)&&this.message.equals(rhs.message))));
+        return ((((((((this.path == rhs.path)||((this.path!= null)&&this.path.equals(rhs.path)))&&((this.at == rhs.at)||((this.at!= null)&&this.at.equals(rhs.at))))&&((this.messageSegments == rhs.messageSegments)||((this.messageSegments!= null)&&this.messageSegments.equals(rhs.messageSegments))))&&((this.action == rhs.action)||((this.action!= null)&&this.action.equals(rhs.action))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.message == rhs.message)||((this.message!= null)&&this.message.equals(rhs.message))))&&((this.folded == rhs.folded)||((this.folded!= null)&&this.folded.equals(rhs.folded))));
     }
 
 }

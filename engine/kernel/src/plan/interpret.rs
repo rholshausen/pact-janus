@@ -188,21 +188,100 @@ pub struct Mismatch {
   /// Where the node that found it locates it inside the value under test, when that node found several
   /// (ADR 0110): a pact plugin's own words for a place in a body only it decodes.
   pub at: Option<String>,
+  /// How many other errors this one stands for: checks at or under its path that found the same
+  /// value absent (spec §2.4, ADR 0134). Zero when it stands for none.
+  pub folded: usize,
 }
 
 /// Extract the matched/mismatched verdict and every mismatch from an executed plan.
 pub fn outcome(executed: &Executed) -> (Status, Vec<Mismatch>) {
-  let mut mismatches = Vec::new();
-  collect_mismatches(executed, None, &mut mismatches);
-  let status = if mismatches.is_empty() {
+  let mut collected = Vec::new();
+  collect_mismatches(executed, None, &mut collected);
+  let status = if collected.is_empty() {
     Status::Matched
   } else {
     Status::Mismatched
   };
-  (status, mismatches)
+  (status, fold_absent(collected))
 }
 
-fn collect_mismatches(executed: &Executed, enclosing_action: Option<&str>, out: &mut Vec<Mismatch>) {
+/// A mismatch as it is collected, and whether the value its node tested was absent.
+struct Collected {
+  mismatch: Mismatch,
+  absent: bool,
+}
+
+/// Every error that found a value absent at or under the path where another found it absent is that
+/// one's, not a mismatch of its own (spec §2.4, ADR 0134): a missing part is one mismatch, not one per
+/// member its shape describes. The one kept is the shallowest, first collected, in the place the first
+/// of those it stands for was, and counts the rest as `folded`. The executed plan keeps every error.
+fn fold_absent(collected: Vec<Collected>) -> Vec<Mismatch> {
+  let mut kept: Vec<Collected> = Vec::with_capacity(collected.len());
+  for mut next in collected {
+    let path = match (&next.mismatch.path, next.absent, &next.mismatch.at) {
+      (Some(path), true, None) => path.clone(),
+      _ => {
+        kept.push(next);
+        continue;
+      }
+    };
+    let folds_into = |kept: &Collected| {
+      kept.absent
+        && kept.mismatch.at.is_none()
+        && kept
+          .mismatch
+          .path
+          .as_deref()
+          .is_some_and(|above| within(&path, above))
+    };
+    if let Some(above) = kept.iter_mut().find(|kept| folds_into(kept)) {
+      above.mismatch.folded += 1 + next.mismatch.folded;
+      continue;
+    }
+    // Collected before the error above them: the deeper ones are this one's.
+    let mut place = None;
+    let mut index = 0;
+    while index < kept.len() {
+      let below = &kept[index];
+      let under = below.absent
+        && below.mismatch.at.is_none()
+        && below
+          .mismatch
+          .path
+          .as_deref()
+          .is_some_and(|below| within(below, &path));
+      if under {
+        let below = kept.remove(index);
+        next.mismatch.folded += 1 + below.mismatch.folded;
+        place.get_or_insert(index);
+      } else {
+        index += 1;
+      }
+    }
+    match place {
+      Some(index) => kept.insert(index, next),
+      None => kept.push(next),
+    }
+  }
+  kept.into_iter().map(|kept| kept.mismatch).collect()
+}
+
+/// Whether absolute path `path` is `above` or lies under it, segment by segment.
+fn within(path: &str, above: &str) -> bool {
+  path
+    .strip_prefix(above)
+    .is_some_and(|rest| rest.is_empty() || rest.starts_with(['.', '[']))
+}
+
+/// Whether the value an action tested was absent: its first child's value (spec §2.3, §4.2).
+fn tested_absent(executed: &Executed) -> bool {
+  matches!(&executed.kind, ExecutedKind::Action { .. })
+    && children_of(executed)
+      .first()
+      .is_some_and(|first| matches!(first.result, Some(NodeResult::Value(RuntimeValue::Absent))))
+}
+
+fn collect_mismatches(executed: &Executed, enclosing_action: Option<&str>, out: &mut Vec<Collected>) {
   let action_name = match &executed.kind {
     ExecutedKind::Action { name, .. } => Some(name.as_str()),
     _ => enclosing_action,
@@ -215,21 +294,29 @@ fn collect_mismatches(executed: &Executed, enclosing_action: Option<&str>, out: 
   }) = &executed.result
   {
     if found.is_empty() {
-      out.push(Mismatch {
-        path: path.clone(),
-        message: message.clone(),
-        marks: marks.clone(),
-        action: action_name.map(str::to_string),
-        at: None,
+      out.push(Collected {
+        mismatch: Mismatch {
+          path: path.clone(),
+          message: message.clone(),
+          marks: marks.clone(),
+          action: action_name.map(str::to_string),
+          at: None,
+          folded: 0,
+        },
+        absent: tested_absent(executed),
       });
     } else {
       // ADR 0110: each mismatch the node found is a mismatch of its own, at the node's path.
-      out.extend(found.iter().map(|found| Mismatch {
-        path: path.clone(),
-        message: found.message.clone(),
-        marks: None,
-        action: action_name.map(str::to_string),
-        at: found.at.clone(),
+      out.extend(found.iter().map(|found| Collected {
+        mismatch: Mismatch {
+          path: path.clone(),
+          message: found.message.clone(),
+          marks: None,
+          action: action_name.map(str::to_string),
+          at: found.at.clone(),
+          folded: 0,
+        },
+        absent: false,
       }));
     }
   }

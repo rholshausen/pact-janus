@@ -1683,6 +1683,10 @@ export interface Mismatch {
    * Where the action that found it locates it inside the value at 'path', in its own words, when it found several (plan-grammar spec §2.3, ADR 0110): a pact plugin's location in a body only the plugin decodes. Not a path.
    */
   at?: string;
+  /**
+   * How many other errors this one stands for: checks at or under 'path' that found the same value absent, which are not mismatches of their own (plan-grammar spec §2.4, ADR 0134). Absent when it stands for none.
+   */
+  folded?: number;
   "message-segments"?: Segments;
   [k: string]: unknown;
 }

@@ -1,0 +1,83 @@
+(
+  :"a test case bundle" (
+    :response (
+      :body (
+        %expect:object (
+          $.response.body
+        ),
+        :"$.coverage" (
+          %expect:array (
+            $.response.body.coverage
+          ),
+          %expect:count (
+            $.response.body.coverage,
+            1
+          ),
+          :"$.coverage[0]" (
+            %expect:object (
+              $.response.body.coverage[0]
+            ),
+            :"$.coverage[0].body" (
+              %expect:object (
+                $.response.body.coverage[0].body
+              ),
+              :"$.coverage[0].body.covered" (
+                %match:integer (
+                  $.response.body.coverage[0].body.covered
+                )
+              ),
+              :"$.coverage[0].body.operations" (
+                %match:integer (
+                  $.response.body.coverage[0].body.operations
+                )
+              )
+            ),
+            :"$.coverage[0].filename" (
+              %match:equality (
+                $.response.body.coverage[0].filename,
+                'coverage.json'
+              )
+            )
+          )
+        ),
+        :"$.summary" (
+          %expect:object (
+            $.response.body.summary
+          ),
+          :"$.summary.passed" (
+            %match:type (
+              $.response.body.summary.passed,
+              true
+            )
+          )
+        ),
+        :"$.testcase" (
+          %expect:array (
+            $.response.body.testcase
+          ),
+          %expect:count (
+            $.response.body.testcase,
+            1
+          ),
+          :"$.testcase[0]" (
+            %expect:object (
+              $.response.body.testcase[0]
+            ),
+            :"$.testcase[0].body" (
+              %match:regex (
+                $.response.body.testcase[0].body,
+                'marker:\\s*v1'
+              )
+            ),
+            :"$.testcase[0].filename" (
+              %match:equality (
+                $.response.body.testcase[0].filename,
+                'cases.yaml'
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+)

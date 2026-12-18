@@ -404,6 +404,10 @@ pub(crate) fn mismatch_json(mismatch: &Mismatch, segments: bool) -> Value {
   if let Some(at) = &mismatch.at {
     json["at"] = serde_json::json!(at);
   }
+  // The checks under it that found the same value absent, which it stands for (ADR 0134).
+  if mismatch.folded > 0 {
+    json["folded"] = serde_json::json!(mismatch.folded);
+  }
   // The values it quotes, marked, for a host that asked (spec §2.7, ADR 0054). A message that quotes
   // none is one plain segment.
   if segments {

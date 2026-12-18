@@ -114,6 +114,11 @@
         "action": {
           "type": "string",
           "description": "The action whose node produced the error, when one did."
+        },
+        "folded": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many other errors this mismatch stands for: checks at or under its path that found the same value absent (spec §2.4, ADR 0134). Absent when it stands for none."
         }
       }
     }

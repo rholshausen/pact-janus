@@ -98,10 +98,21 @@ fn contract(engine: &mut Engine, pinned: bool) -> Value {
 /// The `interaction-result` of verifying `contract` against a producer whose body is split at
 /// `boundary`, labelled `label` when it is one.
 fn verified(engine: &mut Engine, contract: &Value, boundary: &str, label: Option<&str>) -> Value {
+  let events = run(engine, contract, boundary, label, "testcase");
+  events
+    .into_iter()
+    .find(|event| event["kind"] == json!("verification/interaction-result"))
+    .map(|event| event["payload"].clone())
+    .expect("an interaction result")
+}
+
+/// Every event of verifying `contract`, with its report, against a producer whose one part is named
+/// `part`, its body split at `boundary` and labelled `label` when it is one.
+fn run(engine: &mut Engine, contract: &Value, boundary: &str, label: Option<&str>, part: &str) -> Vec<Value> {
   let label = label.map_or_else(String::new, |label| format!(", 'content-type': '{label}'"));
   let source = format!(
     "function hook(ctx) {{ \
-       const body = '--{boundary}\\r\\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\\r\\n\
+       const body = '--{boundary}\\r\\nContent-Disposition: form-data; name=\"{part}\"; filename=\"cases.yaml\"\\r\\n\
 Content-Type: text/plain\\r\\n\\r\\nmarker: v1\\r\\n--{boundary}--\\r\\n'; \
        return {{ outcome: 'ok', changes: {{ parts: {{ message: {{ \
          metadata: {{ content: {{}} }}, body: {{ content: body, encoded: 'text'{label} }} }} }} }} }}; \
@@ -114,7 +125,7 @@ Content-Type: text/plain\\r\\n\\r\\nmarker: v1\\r\\n--{boundary}--\\r\\n'; \
     engine,
     "verification/verify",
     json!({ "source": { "kind": "inline", "contracts": [contract] },
-            "target": { "transports": [], "hooks": hooks } }),
+            "target": { "transports": [], "hooks": hooks }, "options": { "report": true } }),
   );
   let stream = ok(&started, "verify")["stream"].as_str().unwrap().to_string();
   let mut events: Vec<Value> = Vec::new();
@@ -127,10 +138,6 @@ Content-Type: text/plain\\r\\n\\r\\nmarker: v1\\r\\n--{boundary}--\\r\\n'; \
     events.extend(ok(&polled, "events/poll")["events"].as_array().unwrap().clone());
   }
   events
-    .into_iter()
-    .find(|event| event["kind"] == json!("verification/interaction-result"))
-    .map(|event| event["payload"].clone())
-    .expect("an interaction result")
 }
 
 #[test]
@@ -190,5 +197,35 @@ fn a_boundary_pinned_on_the_content_type_fails_a_message_with_another() {
   assert_eq!(
     result["mismatches"][0]["path"], "$.message.metadata.contentType",
     "{result}"
+  );
+}
+
+/// ADR 0134, the Drift team's item 12: a part left out is one mismatch, which counts the checks under it
+/// that found it absent too, and the report says it in one line.
+#[test]
+fn a_missing_part_is_one_mismatch_and_one_line_of_the_report() {
+  let mut engine = engine();
+  let contract = contract(&mut engine, false);
+  let events = run(&mut engine, &contract, "RECORDED", Some(RECORDED), "coverage");
+  let result = events
+    .iter()
+    .find(|event| event["kind"] == json!("verification/interaction-result"))
+    .map(|event| &event["payload"])
+    .expect("an interaction result");
+  assert_eq!(
+    result["mismatches"],
+    json!([{ "path": "$.message.body.testcase", "message": "Expected an array but got <absent>",
+             "action": "expect:array", "folded": 4 }])
+  );
+  let report: String = events
+    .iter()
+    .filter(|event| event["kind"] == json!("verification/report"))
+    .filter_map(|event| event["payload"]["text"].as_str())
+    .collect();
+  assert!(
+    report.contains(
+      "$.message.body.testcase: Expected an array but got <absent> (4 more checks under it failed for the same reason)"
+    ),
+    "{report}"
   );
 }

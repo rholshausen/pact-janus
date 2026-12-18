@@ -2660,6 +2660,13 @@ pub struct Mismatch {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub at: ::std::option::Option<::std::string::String>,
+    ///How many other errors this one stands for: checks at or under 'path' that found the same value absent, which are not mismatches of their own (plan-grammar spec §2.4, ADR 0134). Absent when it stands for none.
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub folded: ::std::option::Option<::std::num::NonZeroU64>,
     pub message: ::std::string::String,
     #[serde(
         rename = "message-segments",

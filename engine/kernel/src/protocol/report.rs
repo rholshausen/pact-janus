@@ -137,6 +137,16 @@ impl Reporter {
       }
       text.text_plain(": ");
       text.append(marked(mismatch, "message"));
+      // What it stands for: the checks under it that found the same value absent (ADR 0134).
+      if let Some(folded) = mismatch["folded"].as_u64().filter(|folded| *folded > 0) {
+        text.text_as(
+          Kind::Quiet,
+          format!(
+            " ({} under it failed for the same reason)",
+            count(folded, "more check", "more checks")
+          ),
+        );
+      }
     }
     // A credential the contract recorded redacted was sent as its placeholder (ADR 0074 decision 6).
     for path in payload["redacted"].as_array().into_iter().flatten() {

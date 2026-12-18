@@ -1,0 +1,83 @@
+{
+  "description": "An absent value is one mismatch, standing for every check under it that found it absent too (plan-grammar spec §2.4, ADR 0134): a bundle with its coverage part and its summary left out is two mismatches, each counting the checks it folded, and a wrong value in a part that is there is reported as itself",
+  "input": {
+    "kind": "spec",
+    "spec": {
+      "description": "a test case bundle",
+      "parts": {
+        "response": {
+          "body": {
+            "shape": "object",
+            "members": {
+              "testcase": {
+                "shape": "array",
+                "entries": [
+                  {
+                    "shape": "object",
+                    "members": {
+                      "filename": { "shape": "equality", "example": "cases.yaml" },
+                      "body": { "shape": "regex", "pattern": "marker:\\s*v1", "example": "marker: v1" }
+                    }
+                  }
+                ]
+              },
+              "coverage": {
+                "shape": "array",
+                "entries": [
+                  {
+                    "shape": "object",
+                    "members": {
+                      "filename": { "shape": "equality", "example": "coverage.json" },
+                      "body": {
+                        "shape": "object",
+                        "members": {
+                          "operations": { "shape": "integer", "example": 3 },
+                          "covered": { "shape": "integer", "example": 2 }
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "summary": {
+                "shape": "object",
+                "members": {
+                  "passed": { "shape": "type", "example": true }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "values": {
+    "$.response.body": {
+      "testcase": [
+        { "filename": "other.yaml", "body": "marker: v1" }
+      ]
+    }
+  },
+  "result": {
+    "status": "mismatched",
+    "mismatches": [
+      {
+        "path": "$.response.body.coverage",
+        "message": "Expected an array but got <absent>",
+        "action": "expect:array",
+        "folded": 6
+      },
+      {
+        "path": "$.response.body.summary",
+        "message": "Expected an object but got <absent>",
+        "action": "expect:object",
+        "folded": 1
+      },
+      {
+        "path": "$.response.body.testcase[0].filename",
+        "message": "Expected 'other.yaml' to equal 'cases.yaml'",
+        "action": "match:equality"
+      }
+    ]
+  }
+}

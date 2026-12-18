@@ -183,6 +183,15 @@ stay in the executed plan, with their `error` results, so a reader sees what was
 **not mismatches**: the interaction's mismatches are the `error` results that decided its verdict, and
 these did not. A `flow:or` that fails reports every alternative's (staged plan S2.18).
 
+An absent value is **one mismatch**, however many nodes test it. When a node's value under test (its
+first child's value, §4.2) is absent, every other `error` whose value under test is absent at that path
+or under it is that one's, and not a mismatch of its own: a missing member is one mismatch, not one per
+member its shape describes. The one kept is the shallowest, first in the walk where two share a path,
+reported in the place of the first error it stands for, and its `folded` counts the others. Every node
+still runs, and the executed plan keeps every `error`; only the list of mismatches is folded. An error
+that a node located with `at` (§2.3) is never folded
+([ADR 0134](../../decisions/0134-report-an-absent-value-once-whatever-its-shape-checks-under-it.md)).
+
 Values reach the plan through **resolvers**. A `resolve` node holds a path — `$.query`,
 `$.body.items`, `$.headers.content-type` — resolved against the interaction context by the transport
 and content components that own those parts. The kernel does not know what a header is; it knows how
@@ -617,7 +626,7 @@ directory holding four files:
 
 | File | Holds | On a diff |
 |---|---|---|
-| `case.json` | the input, the captured values, and the expected verdict with every expected mismatch | its `result` is an **assertion** — a diff is a bug |
+| `case.json` | the input, the captured values, and the expected verdict with every expected mismatch, a folded one with its `folded` count (§2.4) | its `result` is an **assertion** — a diff is a bug |
 | `plan.txt` | the compiled plan, pretty form (§3.1) | **snapshot** — regenerate and review |
 | `executed.txt` | the executed plan, executed form (§3.2) | **snapshot** — regenerate and review |
 | `README.md` | what the case is evidence for, when the one-line `description` is not enough | — |

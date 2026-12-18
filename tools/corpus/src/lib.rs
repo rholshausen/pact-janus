@@ -114,6 +114,9 @@ struct ExpectedMismatch {
   path: String,
   message: String,
   action: Option<String>,
+  /// The errors under it that found the same value absent, which it stands for (ADR 0134).
+  #[serde(default)]
+  folded: usize,
 }
 
 // --- discovery ---
@@ -460,6 +463,7 @@ fn check_result(status: Status, mismatches: &[Mismatch], expected: &ExpectedResu
       path: m.path.clone().unwrap_or_default(),
       message: m.message.clone(),
       action: m.action.clone(),
+      folded: m.folded,
     })
     .collect();
   if actual != expected.mismatches {

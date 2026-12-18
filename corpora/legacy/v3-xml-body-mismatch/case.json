@@ -94,14 +94,10 @@
         "action": "match:equality"
       },
       {
-        "path": "$.request.body.order.item[1].#trimmed",
-        "message": "Expected <absent> to equal 'pear'",
-        "action": "match:equality"
-      },
-      {
         "path": "$.request.body.order.item[1]",
         "message": "Expected an object but got <absent>",
-        "action": "legacy:only-entries"
+        "action": "legacy:only-entries",
+        "folded": 1
       },
       {
         "path": "$.request.body.order",
