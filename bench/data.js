@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797554353121,
+  "lastUpdate": 1797554355892,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -93216,6 +93216,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 99.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "911b31ed028f335415ab9ed3e8bbb7a4b9364c9b",
+          "message": "docs: a README for each SDK\n\nThe TypeScript, JVM and Rust SDKs had a STYLE.md, written for whoever implements the specification in\nthat language, and nothing for someone using one. Each README says what the SDK is and that it\nincubates here, how to install it from its GitHub release (the spellings release-sdk.yml writes into\neach release's notes), how it finds its engine and the variables that change that, a consumer test and\na provider test, how today's pact-js, pact-jvm or pact_consumer/pact_verifier suite moves to its facade,\nlogging, and how to develop it.\n\nEach example was run before it was written down: the consumer tests against this tree's engine, writing\ntheir contracts, and the provider tests compiled. The feedback document's answers to items 1, 2 and 4\npoint to the new plan items and the READMEs.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-18T11:26:17+11:00",
+          "tree_id": "0ac73bed9ee488e53d161442f7def26fb6d23348",
+          "url": "https://github.com/rholshausen/pact-janus/commit/911b31ed028f335415ab9ed3e8bbb7a4b9364c9b"
+        },
+        "date": 1797554355019,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 48459,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 37237,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 40.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 32.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 100,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 77.7,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
