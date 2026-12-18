@@ -31,17 +31,19 @@ Status is one of **open** (nothing done on our side to avoid it), **worked aroun
 Reviewed against the repository at `8f67b5e` (2026-12-18). Each answer says whether the item is a gap
 in Janus, works as designed, or is solved already, and what follows from it.
 
-1. **No Ruby SDK** — *a gap, not yet planned.* S6.1 lists Ruby among the SDKs the community may
-   build, but only the Rust SDK (S6.1a) has a numbered item. `engine/wasm/hosts/ruby` runs the engine
-   inside a Ruby process, but it is the host a Pact Broker writes (ADR 0092), not an SDK. If PactFlow
-   needs a Ruby consumer test, a Ruby SDK needs a staged-plan item of its own.
-2. **No YAML content component** — *a gap, not yet planned.* YAML can be a declared component today,
+1. **No Ruby SDK** — *a gap, now planned as S6.1b.* S6.1 listed Ruby among the SDKs the community may
+   build, but only the Rust SDK (S6.1a) had a numbered item. `engine/wasm/hosts/ruby` runs the engine
+   inside a Ruby process, but it is the host a Pact Broker writes (ADR 0092), not an SDK. S6.1b in the
+   [staged plan](../staged-implementation-plan.md) is a Ruby SDK built as the Rust one was, with a
+   facade for pact-ruby, and its exit includes a Ruby consumer test of a multipart message.
+2. **No YAML content component** — *a gap, now planned as S6.13 and S6.14.* YAML can be a declared component today,
    written from the [component author guide](../component-author-guide.md), or one this project
    ships, as it ships protobuf ([ADR 0123](../decisions/0123-a-protobuf-body-is-read-by-a-declared-component-with-the-descriptors-the-consumers-contract-records.md)).
    A YAML component only decodes the part into a document, though: the part is then described with
    shapes. No shape operator reads a JSON Schema, so checking a part against
    `drift.testcases.v1.schema.json` would need the schema imported into shapes, as `janus derive`
-   imports OpenAPI, which is a separate item.
+   imports OpenAPI, which is a separate item. S6.13 is the YAML component, and S6.14 a consumer's shape
+   from a JSON Schema, moving `janus derive`'s mapping into the engine so an SDK can reach it.
 3. **No matching rules on a non-JSON body in the Rust facade** — *as designed; use the native SDK.*
    `pact_janus_consumer` is pact_consumer's API, and pact_consumer's `MessageInteractionBuilder` has
    the same limit. The native SDK, `pact_janus`, describes any body with
@@ -51,8 +53,9 @@ in Janus, works as designed, or is solved already, and what follows from it.
 4. **The facade asks for a message over HTTP** — *a documentation gap, closed.* The facade is
    faithful: pact_verifier has no in-process producer either. The facade's crate documentation now
    shows `pact_janus::Verifier::message` and `ProducedMessage`, with an example, and so does
-   [provider-test-migration.md](../provider-test-migration.md)'s message row. No SDK has a README of
-   its own yet; each has its `STYLE.md`.
+   [provider-test-migration.md](../provider-test-migration.md)'s message row. Each SDK now has a README
+   too ([TypeScript](../../sdks/typescript/README.md), [JVM](../../sdks/jvm/README.md),
+   [Rust](../../sdks/rust/README.md)), saying how to install it and with a consumer and a provider test.
 5. **Message plus multipart is not documented** — *a gap, closed.* The conformance case
    `live/multipart-message` records a bundle-like message, its body written with `content` over the
    `{ "<part>": [{ headers, filename, body }] }` document and its boundary pinned on `contentType`, and
@@ -104,4 +107,4 @@ in Janus, works as designed, or is solved already, and what follows from it.
 14. **A git dependency** — *as designed until the Rust SDK graduates into pact-reference*
     ([ADR 0128](../decisions/0128-release-the-rust-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md)).
 
-What follows, in order: 11, then 5 and 4, then 12 (all four done); 1 and 2 need staged-plan items.
+What follows, in order: 11, then 5 and 4, then 12 (all four done); 1 and 2 are staged-plan items S6.1b, S6.13 and S6.14.
