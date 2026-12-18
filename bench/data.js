@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797552534086,
+  "lastUpdate": 1797552536617,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -92148,6 +92148,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 119.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "62d08ea00551d6692f7bc798464d78004001e3ac",
+          "message": "docs: a multipart message as a conformance case and in every SDK's style guide, and the facade's pointer to in-process producers\n\nFrom the Drift team's feedback (Documentation/feedback/drift-pact-8291.md), items 4 and 5.\n\nItem 5: no case or guide showed a multipart body written with the native DSL, so the Drift team found\nthe document by experiment. live/multipart-message records a bundle-like message, its body `content`\nover the multipart component's document ({ \"<part>\": [{ headers, filename, body }] }, ADR 0040) and its\nboundary pinned on the message's contentType (ADR 0133). It pins the bytes the test is handed and the\ncontract the engine writes, captured with the TypeScript driver's record mode and reviewed. TypeScript,\nthe JVM and Rust pass it, with one contract digest. Each STYLE.md has the same example, consumer and\nproducer side, in its own spelling; the TypeScript and Rust ones were compiled.\n\nItem 4: pact_janus_verifier, like pact_verifier, asks for a message over HTTP. Its crate documentation\nand provider-test-migration.md's message row now point to pact_janus::Verifier::message and\nProducedMessage, the crate documentation with a doc test. The row's first cell is unchanged, so the\nfacade cases that name it stand.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-18T10:57:04+11:00",
+          "tree_id": "71bce9dbf12ae8a3edfd7e2f730627849d82093d",
+          "url": "https://github.com/rholshausen/pact-janus/commit/62d08ea00551d6692f7bc798464d78004001e3ac"
+        },
+        "date": 1797552536206,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 27422,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 18569,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 43.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 29.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 92.8,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 68.8,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
