@@ -3958,6 +3958,28 @@ content component exists written by someone outside the core team.
           `dropped`.
     - **S6.1a7 A linked embedding** — **M**, only if users ask: the kernel linked in-process behind
       decision 1's trait, as a cargo feature. Its tripwire is ADR 0124's.
+  - **S6.1b Ruby** — **L**. Added 2026-12-18 by the Drift team's feedback
+    ([`feedback/drift-pact-8291.md`](feedback/drift-pact-8291.md), item 1): PactFlow is a Ruby
+    application, so its consumer test of Drift's bundle stands in a TypeScript reader for the Ruby one
+    (`DriftResultParser`) the contract is meant to hold. Today's Ruby users have pact-ruby, its DSL
+    (`Pact.service_consumer`, `has_pact_with`, `Pact.like`) and its provider verification over Rake. The
+    SDK spawns `janus-engine` as the other three do, and incubates in `sdks/ruby/` until it graduates into
+    pact-ruby. It is S6.1a's parts in Ruby's terms:
+    - An ADR first, on what generates its bindings. `tools/bindings` has no Ruby target, and Ruby has no
+      typify. The candidates are quicktype's Ruby output, or plain hashes checked against the schemas
+      at the boundary; either way the bindings are generated and never edited (ADR 0017).
+    - Both sides from `behavioural-spec.json`: `Janus`, interactions, messages and shapes, `execute` with a
+      block, `finalise`, a `Verifier` with state handlers, request filters and message producers as
+      loopback hooks (ADR 0055, ADR 0056), a `ShapeRecorder`, `STYLE.md` and `thinness.json`.
+    - Test-framework integration: RSpec (`describe`/`it`, a variant as an example of its own) and
+      Minitest, as `framework` cases (ADR 0078).
+    - Releasing it as the others are (ADR 0060): a `ruby-sdk` knope package whose `.gem` is a file on a
+      GitHub release tagged `ruby-sdk/v<version>`, which Bundler depends on by that tag, and never
+      RubyGems until it graduates. CI already sets up Ruby (3.4) for the broker's WASM host.
+    - A facade for pact-ruby's consumer DSL and its provider verification, with rows in both migration
+      notes, as S2.5 and S6.1a6 did for the others.
+    *Exit:* stage 6's for an SDK: conformance passes on both sides, pact-ruby's example suites run on the
+    facade, and a Ruby consumer test of a multipart message exercises a reader as PactFlow's would.
 - **S6.2 Message brokers for consumer-side message interactions**, as components: delivering an
   emissive interaction's message through a real broker rather than to the test. The contract form,
   `upgrade` and verification of a contract's messages moved to S2.12; the provider side landed in
@@ -4052,6 +4074,31 @@ content component exists written by someone outside the core team.
   one line; the executed plan keeps every error
   ([ADR 0134](decisions/0134-report-an-absent-value-once-whatever-its-shape-checks-under-it.md)).
   *Exit:* a message with a part left out fails with one mismatch, one line of the report. Done.
+- **S6.13 YAML bodies** — **S**. Added 2026-12-18 by the same feedback, item 2: Drift's bundle carries
+  its test cases as `application/vnd.smartbear.drift.testcase+yaml` parts, which reach the engine as
+  bytes, so a consumer can pin their type, file name and a marker, and nothing in them. A content
+  component reads YAML into the document model and writes it back. An ADR decides first:
+  - Built in, beside JSON and XML, or shipped and declared, as protobuf is (ADR 0123). YAML is common
+    (OpenAPI, Kubernetes, CI files) and its parser is small and builds for `wasm32-wasip2`, which argues
+    for built in; it would claim `application/yaml` (RFC 9512), `application/x-yaml`, `text/yaml` and
+    `*/*+yaml` (S5.11), registered before `text`.
+  - What a YAML document is in the model: the core schema's scalars, a number's kind read from how it
+    is written (ADR 0072), anchors and aliases resolved, mapping keys kept in order (ADR 0037). A key that
+    is not a scalar, a tag the core schema does not know, and a stream of several documents each have to
+    be refused, degraded (ADR 0101) or given a reading. Comments are not part of the document.
+  - `janus upgrade` leaves a v1–v4 YAML body as it is: today's verifier compares it as text.
+  *Exit:* the multipart message of `live/multipart-message` with a YAML part, whose members a shape
+  describes and a verifier checks, in every SDK.
+- **S6.14 A consumer's shape from a JSON Schema** — **M**. Added 2026-12-18 by the same feedback, item 2:
+  Drift's test cases have a JSON Schema (`drift.testcases.v1.schema.json`), and its consumer would hold a
+  part to it rather than write the schema again as shapes. `janus derive` already maps JSON Schema to
+  shapes for OpenAPI and AsyncAPI (`cli/src/derive/schema.rs`, ADR 0088 decision 5), but in the CLI,
+  which an SDK cannot reach. The mapping moves into the engine behind an operation, and the behavioural
+  specification gains a primitive that names a schema where a shape goes, which the engine expands when
+  the interaction is added, reporting what the mapping loses as `derive` does. An ADR decides whether the
+  contract records the expanded shape or the schema too, and how a `$ref` outside the document is found.
+  *Exit:* Drift's testcase part is described by its schema in a consumer test, and a test case that
+  breaks the schema fails verification at the member that breaks it.
 
 **Done when** it never is. Each SDK has its own exit: conformance passing, and the old SDK's example
 suites, consumer and provider, running on its compatibility facade.
