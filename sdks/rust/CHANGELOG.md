@@ -1,3 +1,24 @@
+## 0.1.2 (2026-12-18)
+
+### Fixes
+
+#### The protocol bindings carry a mismatch's `folded` count
+
+The generated `Mismatch` type has `folded`, the number of checks under its path that found the same
+value absent, which an engine with ADR 0134 reports. Nothing the SDK does changes.
+
+#### pact_janus_verifier's documentation points to the SDK's in-process message producer
+
+The facade, like pact_verifier, asks for a message over HTTP. Its crate documentation now shows the
+Rust SDK's own `pact_janus::Verifier::message` and `ProducedMessage`, which produce a message in the
+test with no HTTP endpoint. Nothing else changed.
+
+#### The SDK has a README
+
+The package now carries a README: how to install it from its GitHub release, how it finds its engine
+(`JANUS_ENGINE`, `JANUS_ENGINE_CACHE`, `JANUS_ENGINE_MIRROR`), a consumer and a provider test, how a
+pact-js or pact_consumer/pact_verifier suite moves to it, and logging. Nothing the SDK does changed.
+
 ## 0.1.1 (2026-12-16)
 
 The SDK runs janus-engine 0.8.4, where it ran 0.8.3: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.8.4) says what changed.

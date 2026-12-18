@@ -1,3 +1,36 @@
+## 0.8.5 (2026-12-18)
+
+### Features
+
+#### An absent value is one mismatch
+
+A value that is absent is now reported as one mismatch, however many checks its shape has under it.
+Before, a part, member or element left out gave one mismatch for every node of its shape: a missing
+multipart part with a few members was a dozen lines saying the same thing. The mismatch kept is the
+shallowest, and its new `folded` member counts the checks it stands for, which the report prints as
+`(4 more checks under it failed for the same reason)`.
+
+The verdict is unchanged, and so is the executed plan, which keeps every error. A host that counts
+mismatches, or lists them, sees fewer. `folded` is an additive member of `Mismatch` (ADR 0134).
+
+### Fixes
+
+#### A multipart body is split at the boundary it is labelled with
+
+A multipart body whose content type names a boundary is now split at it, whatever boundary the contract
+declares. Before, a contract that named a boundary refused every arrival with another, including a
+consumer's own HTTP client sending form data, and said only `incomplete multipart stream`. A body that
+still does not split now says which boundary it was split at, and which its first delimiter line names.
+A consumer that relies on one boundary pins it on the message's `contentType` metadata or the
+`Content-Type` header (ADR 0133).
+
+#### The conformance suite has a case for a multipart message
+
+`live/multipart-message` records a message whose body is `multipart/form-data`, written with `content`
+over the multipart component's document, and pins the bytes the test is handed and the contract the
+engine writes. Every SDK runs it, and must pass it to stay conformant against this engine.
+`janus-spec.tar.gz` carries the new case.
+
 ## 0.8.4 (2026-12-16)
 
 ### Features

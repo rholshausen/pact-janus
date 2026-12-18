@@ -1,3 +1,16 @@
+## 0.2.9 (2026-12-18)
+
+### Fixes
+
+#### The SDK runs janus-engine 0.8.4
+
+The SDK runs janus-engine 0.8.4, where it ran 0.8.3: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.8.4) says what changed.
+
+#### The protocol bindings carry a mismatch's `folded` count
+
+The generated `Mismatch` type has `folded`, the number of checks under its path that found the same
+value absent, which an engine with ADR 0134 reports. Nothing the SDK does changes.
+
 ## 0.2.8 (2026-12-16)
 
 The SDK runs janus-engine 0.8.3, where it ran 0.8.2: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.8.3) says what changed.
