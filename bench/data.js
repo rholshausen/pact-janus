@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797807452405,
+  "lastUpdate": 1797807454351,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -94818,6 +94818,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 123,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "fe5aacb1ccebbd55771a123b43a0f0f2026b652b",
+          "message": "docs: a user guide, built with mdBook and published to GitHub Pages\n\nDocumentation/guide/ is the guide a user of Janus reads: installing it, writing consumer tests from\nscratch (shapes, variants, messages, test frameworks, the contract file), verifying a provider with the\nCLI or from a test (provider states, hooks, messages), the Pact Broker, provider shapes and janus check,\ndebugging, components and plugins, moving from Pact, the project's status, and a reference for the CLI,\nthe configuration file and the environment variables. Each example is in TypeScript, Java and Rust.\n\nIts pages are plain Markdown that reads on GitHub; mdBook builds them into a site, and the Guide workflow\npublishes it at the root of the gh-pages branch, beside the benchmark chart in bench/.\n\nThe README, the SDK READMEs and the contributor docs no longer describe the project as a prototype, and\npoint to the guide.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-21T09:50:00+11:00",
+          "tree_id": "4d5b576645d3a710764e94ede346d500c72df455",
+          "url": "https://github.com/rholshausen/pact-janus/commit/fe5aacb1ccebbd55771a123b43a0f0f2026b652b"
+        },
+        "date": 1797807453980,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 48608,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 53287,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 55.8,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 43.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 148,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 115,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
