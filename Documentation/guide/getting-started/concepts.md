@@ -13,12 +13,12 @@ it meets it. This is consumer-driven contract testing, as in Pact.
 
 ```text
   consumer test                         provider verification
- ┌───────────────┐   contract file   ┌───────────────────────┐
- │ your client   │ ───────────────▶ │ janus verify, or your  │
- │ vs. a mock    │  *.janus.json    │ provider test, replays │
+ ┌───────────────┐   contract file   ┌────────────────────────┐
+ │ your client   │ ───────────────▶  │ janus verify, or your  │
+ │ vs. a mock    │  *.janus.json     │ provider test, replays │
  └───────────────┘                   │ each variant at the    │
                                      │ running provider       │
-                                     └───────────────────────┘
+                                     └────────────────────────┘
 ```
 
 ## Interactions
