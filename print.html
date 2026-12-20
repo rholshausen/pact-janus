@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-7c46078b.js";
+            window.path_to_searchindex_js = "searchindex-0da78560.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1cb43fd5.js"></script>
@@ -248,12 +248,12 @@ queue. The <strong>provider</strong> is the side that answers, or sends the mess
 <p>The consumer writes the contract, because it knows what it relies on. The provider then proves that
 it meets it. This is consumer-driven contract testing, as in Pact.</p>
 <pre><code class="language-text">  consumer test                         provider verification
- ┌───────────────┐   contract file   ┌───────────────────────┐
- │ your client   │ ───────────────▶ │ janus verify, or your  │
- │ vs. a mock    │  *.janus.json    │ provider test, replays │
+ ┌───────────────┐   contract file   ┌────────────────────────┐
+ │ your client   │ ───────────────▶  │ janus verify, or your  │
+ │ vs. a mock    │  *.janus.json     │ provider test, replays │
  └───────────────┘                   │ each variant at the    │
                                      │ running provider       │
-                                     └───────────────────────┘
+                                     └────────────────────────┘
 </code></pre>
 <h2 id="interactions"><a class="header" href="#interactions">Interactions</a></h2>
 <p>An <strong>interaction</strong> is one exchange the consumer relies on: a request and its response, or a message.
