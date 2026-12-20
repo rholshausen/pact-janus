@@ -1,0 +1,95 @@
+name: Guide
+
+# The user guide, Documentation/guide/: plain Markdown that reads on GitHub, built with mdBook into a site
+# and published at the root of GitHub Pages:
+#
+#   https://rholshausen.github.io/pact-janus/
+#
+# A pull request that touches it builds it, so a page SUMMARY.md names and nobody wrote fails before it
+# lands. A merge to main publishes it. The gh-pages branch is shared: the Benchmarks workflow owns bench/
+# there, and this one owns everything else but the branch's README.md and .nojekyll, which it leaves
+# alone.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Documentation/guide/**
+      - .github/workflows/guide.yml
+  pull_request:
+    paths:
+      - Documentation/guide/**
+      - .github/workflows/guide.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guide-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # mdBook, pinned by version and by the SHA-256 of its release asset.
+  MDBOOK_VERSION: v0.5.4
+  MDBOOK_SHA256: 3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # To push the site to the gh-pages branch, on main only.
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install mdBook
+        run: |
+          asset="mdbook-${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$asset" "https://github.com/rust-lang/mdBook/releases/download/${MDBOOK_VERSION}/$asset"
+          echo "${MDBOOK_SHA256}  $RUNNER_TEMP/$asset" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Build the guide
+        working-directory: Documentation/guide
+        run: |
+          mdbook build
+          # The book's sources sit beside book.toml, which mdBook copies as it copies any other file.
+          rm -f ../../target/guide/book.toml
+
+      - name: Publish to GitHub Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          site="$GITHUB_WORKSPACE/target/guide"
+          pages="$RUNNER_TEMP/gh-pages"
+          # The Benchmarks workflow pushes to the same branch: on a rejected push, start again from
+          # what it pushed.
+          for attempt in 1 2 3 4 5; do
+            cd "$GITHUB_WORKSPACE"
+            git worktree remove --force "$pages" 2>/dev/null || true
+            git fetch --no-tags origin +gh-pages:refs/remotes/origin/gh-pages
+            git worktree add --detach "$pages" origin/gh-pages
+            cd "$pages"
+            find . -mindepth 1 -maxdepth 1 ! -name .git ! -name bench ! -name README.md ! -name .nojekyll \
+              -exec rm -rf {} +
+            cp -R "$site"/. .
+            touch .nojekyll
+            git add --all
+            if git diff --cached --quiet; then
+              echo "The published guide is this one"
+              exit 0
+            fi
+            git -c user.name="github-actions[bot]" \
+                -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                commit -m "Publish the user guide from ${GITHUB_SHA}"
+            if git push origin HEAD:gh-pages; then
+              exit 0
+            fi
+            echo "The push was rejected (attempt $attempt); trying again"
+            sleep $((attempt * 5))
+          done
+          exit 1

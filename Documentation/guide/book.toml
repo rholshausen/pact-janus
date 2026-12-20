@@ -1,0 +1,27 @@
+# The Pact Janus user guide, built with mdBook (https://rust-lang.github.io/mdBook/).
+#
+# Every page is plain Markdown, so the guide reads on GitHub as it is. `mdbook build` (from this
+# directory) writes the site to target/guide at the repository's root, and the `Guide` workflow
+# publishes it to GitHub Pages. SUMMARY.md is the table of contents: a page it does not list is not
+# in the site.
+
+[book]
+title = "Pact Janus"
+description = "Contract testing with Pact Janus: consumer tests, provider verification, and deciding whether you can deploy"
+authors = ["The Pact Janus contributors"]
+language = "en"
+# The pages sit beside this file, so the directory reads on GitHub with README.md as its front page.
+src = "."
+
+[build]
+build-dir = "../../target/guide"
+create-missing = false
+
+[output.html]
+site-url = "/pact-janus/"
+git-repository-url = "https://github.com/rholshausen/pact-janus"
+edit-url-template = "https://github.com/rholshausen/pact-janus/edit/main/Documentation/guide/{path}"
+no-section-label = true
+
+[output.html.search]
+limit-results = 30

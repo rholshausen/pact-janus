@@ -1,17 +1,18 @@
 # Language SDKs
 
-Thin SDK prototypes (plan Phase 6): `typescript/` and `jvm/`. An SDK is generated protocol bindings +
-an idiomatic DSL and test-framework integration + the conformance suite run. No matching logic, no
-orchestration beyond the engine-protocol operations. The
-[SDK specification](../Documentation/specs/sdk-specification/spec.md) (task 2.9) governs what goes
-here — each SDK's own `STYLE.md` is a copy of that design's style-guide skeleton, filled in once per
-language.
+The Janus SDKs: [`typescript/`](typescript/README.md), [`jvm/`](jvm/README.md) and
+[`rust/`](rust/README.md). How to use them is in the [user guide](../Documentation/guide/README.md);
+this page is about how they are built. An SDK is generated protocol bindings, an idiomatic DSL and
+test-framework integration, and the conformance suite run. No matching logic, no orchestration beyond the
+engine-protocol operations. The [SDK specification](../Documentation/specs/sdk-specification/spec.md)
+(task 2.9) governs what goes here; each SDK's own `STYLE.md` is a copy of that design's style-guide
+skeleton, filled in once per language.
 
 ## Installing a release
 
-Until they graduate into pact-js and pact-jvm (staged plan S2.9), each SDK is released from this
-repository as files on a GitHub release of its own, tagged `typescript-sdk/v<version>` or
-`jvm-sdk/v<version>`, and published to no registry
+Until they graduate into pact-js, pact-jvm and pact-reference (staged plan S2.9, S6.1a), each SDK is
+released from this repository as files on a GitHub release of its own, tagged `typescript-sdk/v<version>`,
+`jvm-sdk/v<version>` or `rust-sdk/v<version>`, and published to no registry
 ([ADR 0060](../Documentation/decisions/0060-release-each-sdk-as-files-on-a-github-release-of-its-own-and-fetch-its-pinned-engine.md)).
 Each release's notes say how to install it, with its version filled in:
 
@@ -37,6 +38,10 @@ dependencies {
 }
 ```
 
+```bash
+cargo add --dev pact_janus --git https://github.com/rholshausen/pact-janus --tag rust-sdk/v<version>
+```
+
 Neither carries the engine. Told no other one to run (`JANUS_ENGINE`), an SDK runs the
 `janus-engine` release its pin names, which it fetches on first use into `JANUS_ENGINE_CACHE` (by
 default `pact-janus/engines` in the user's cache directory), and refuses any file whose SHA-256 is not
@@ -49,7 +54,8 @@ How much the engine logs is set as the language sets any logging
 ([ADR 0061](../Documentation/decisions/0061-the-engines-logs-are-the-runtimes-own-set-and-shown-by-its-logging-configuration.md)):
 in TypeScript, the `logLevel` option or `LOG_LEVEL`, as in pact-js; on the JVM, the SLF4J logger
 `io.pact.janus.engine` (`logging.level.io.pact.janus.engine=debug` under Spring Boot), to which the
-engine's events are logged. `RUST_LOG`, when it is set, overrides either.
+engine's events are logged; in Rust, the `tracing` subscriber's level, under `pact_janus::engine`.
+`RUST_LOG`, when it is set, overrides all of them.
 
 `release-check/` in each SDK is a project outside it that installs a release and uses it as a user
 would, with nothing naming an engine. `release-sdks.yml` runs it before publishing, on each operating
@@ -80,9 +86,17 @@ the engine with cargo before the tests run. Chicory, which the superseded ADR 00
 primary, cannot host the mock server either ([Phase 9 finding 3](../Documentation/prototype/phase-9-findings.md)).
 The `io.pact.janus.sdk.engine.FramePipe` interface is where one would plug in.
 
+## Rust (S6.1a)
+
+[`rust/`](rust/) is a Cargo workspace of its own, depending on nothing in the engine's
+([ADR 0124](../Documentation/decisions/0124-incubate-a-rust-sdk-that-spawns-the-engine-with-bindings-typify-generates.md)).
+It spawns `janus-engine` as the other two do, its bindings generated with typify, and is spelled as
+[`STYLE.md`](rust/STYLE.md) records. Its workspace also holds `pact_janus_consumer` and
+`pact_janus_verifier`, pact_consumer's and pact_verifier's APIs on the engine.
+
 ## Conformance (task 6.4)
 
-Layer 3 of every SDK, and the only one that can fail a build for the right reason: both SDKs run the
+Layer 3 of every SDK, and the only one that can fail a build for the right reason: every SDK runs the
 shared corpus under [`conformance/`](../conformance) as part of their own tests — TypeScript in
 [`test/conformance.test.ts`](typescript/test/conformance.test.ts), the JVM in
 [`ConformanceTest`](jvm/sdk/src/test/java/io/pact/janus/sdk/conformance/ConformanceTest.java) — and

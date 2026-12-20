@@ -280,8 +280,8 @@ the same reason; `problems` is the one member promoted to a typed accessor, beca
 
 ## Packaging and distribution
 
-- npm, Node ≥ 22.6 (the generator script uses type stripping). Not published: this is the
-  prototype's `pact-janus` package, `private: true`.
+- npm, Node ≥ 22.6 (the generator script uses type stripping). The `pact-janus` package is
+  `private: true`: it is released as a tarball on a GitHub release (below), not published to npm.
 - ES modules, and a CommonJS build beside them: `npm run build` writes `dist/` and `dist/cjs/`
   (`tsconfig.cjs.json`), and each export gives `require` the second. pact-js is CommonJS, and Jest's
   runtime cannot `require()` an ES module before Node 24.9, so a pact-js suite moving to

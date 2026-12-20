@@ -13,7 +13,7 @@ target
 # Contains mutation testing data
 **/mutants.out*/
 
-# Node / TypeScript (SDK prototypes)
+# Node / TypeScript (the TypeScript SDK, the demo and test clients)
 node_modules/
 dist/
 # What the demo's consumer test writes when run by hand (demo/run.sh works on a copy)
@@ -27,7 +27,7 @@ demo/web-app/contracts/
 .idea/
 .vscode/
 
-# Gradle (JVM SDK prototype)
+# Gradle (the JVM SDK)
 .gradle/
 sdks/jvm/**/build/
 sdks/jvm/build/

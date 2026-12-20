@@ -1,7 +1,8 @@
 # Contributing to Pact Janus
 
 Janus is the build of the [Pact MkII RFC](https://github.com/pact-foundation/roadmap/pull/146), in the
-repository that prototyped it. Start with:
+repository that prototyped it. To use it, read the [user guide](Documentation/guide/README.md). To work
+on it, start with:
 
 - `Documentation/staged-implementation-plan.md` — the live plan. Work items reference its item ids
   (`S0.1`, `S1.4`, …), and each has an exit that says when it is done.
@@ -24,6 +25,10 @@ repository that prototyped it. Start with:
   DSL does belongs in the behavioural specification and `conformance/` first.
 - Every relative link in the repository's Markdown must resolve: `cargo run -p pact_janus_doc_links`
   (CI enforces it). Moving or renaming a document means fixing what cites it in the same commit.
+- The [user guide](Documentation/guide/README.md) is what users read. A change they would notice (a DSL
+  spelling, a CLI flag, a default) updates it in the same pull request. It is plain Markdown, built into
+  the published site with [mdBook](https://rust-lang.github.io/mdBook/): `(cd Documentation/guide && mdbook
+  serve)` previews it. Link within the guide relatively, and to anything outside it by its GitHub URL.
 - `spikes/` holds the findings of the prototype's experiments and no code. The ADRs cite those
   findings by path, so they are not moved or edited; see `spikes/README.md`.
 - Commit messages follow Conventional Changelog style: `feat:`, `fix:`, `chore:`, `docs:`,

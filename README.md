@@ -18,17 +18,15 @@ Pact is a testing framework with duality (consumer and provider looking in oppos
 </tr>
 </table>
 
-**Status:** early. This repository is where the Pact MkII engine, its specifications and its first two
-SDKs are being built, to the [staged implementation plan](Documentation/staged-implementation-plan.md).
-The work is in stage 0a, the foundations. There is a first [release](https://github.com/rholshausen/pact-janus/releases),
-of the engine and the CLI as binaries, so that the SDKs here can pin one; it is not production software.
-It is not "Pact 6" either: "Janus" is a codename, and the name is the Pact community's to choose.
+**Status:** usable, and not yet 1.0. The engine, the `janus` CLI and SDKs for TypeScript, the JVM and
+Rust are [released](https://github.com/rholshausen/pact-janus/releases) and being tried by their first
+users. `janus verify` verifies today's v1–v4 pacts as today's verifier does, so a provider can adopt it
+first. Breaking changes are still possible before 1.0, and each release's changelog says what they are.
+"Janus" is a codename: the name is the Pact community's to choose.
 
-It began as a prototype, built to test the RFC's bets against real code. That prototype is complete,
-and the real build hardens it in place rather than starting again
-([ADR 0027](Documentation/decisions/0027-build-in-the-prototype-repository-and-graduate-sdks-into-their-existing-repositories.md)).
-What the prototype found is kept as [its record](Documentation/prototype/README.md): **if you are new
-here, start with the [community report](Documentation/prototype/prototype-report.md).**
+**Documentation:** the [user guide](Documentation/guide/README.md), also published at
+[rholshausen.github.io/pact-janus](https://rholshausen.github.io/pact-janus/), covers installing it,
+writing consumer tests, verifying providers, the Pact Broker, `janus check`, and moving from Pact.
 
 ![The demo: a consumer test, verification with hooks, janus check, widening and fixing](demo/demo.gif)
 
@@ -38,21 +36,23 @@ The RFC keeps Pact's core idea: consumer-driven contracts, captured by the consu
 against the provider. It rebuilds everything underneath. Janus is that design:
 
 - **One engine, thin SDKs.** A single Rust engine behind a versioned, document-based protocol.
-  TypeScript and JVM SDKs a few hundred lines each, both held to one shared conformance suite.
+  TypeScript, JVM and Rust SDKs that hold no matching logic, all held to one shared conformance suite.
 - **Declarative interactions, compiled plans.** An interaction compiles to a matching plan that
   `janus explain` prints. Existing v1–v4 pacts compile to plans too, and verify unchanged.
-- **Everything is a component.** HTTP, JSON and OAuth2 are components behind the same interfaces a
-  third-party plugin uses. A `text/csv` plugin written from the docs alone runs as WASM, distributed
-  as an OCI artifact.
+- **Everything is a component.** HTTP, JSON, XML and OAuth2 are components behind the same interfaces a
+  third-party one uses. A `text/csv` component written from the docs alone runs as WASM, distributed
+  as an OCI artifact, and today's Pact plugins run through a bridge.
 - **Shapes with honest optionality.** `optional`, `anyOf`, `oneOf`, `eachLike`. Each declared variation
   is a variant the consumer test must pass. Providers can publish their own shapes, and `janus check`
   finds what they may send that a consumer never tested.
 - **Scriptable lifecycle.** Hooks for auth, provider state and more, declared in configuration, with
   JavaScript as the escape hatch.
 
-All of that runs today, as the prototype left it. What held, what changed and what is still open is in
-the [community report](Documentation/prototype/prototype-report.md), and in more detail in
-[RFC feedback](Documentation/prototype/rfc-feedback.md).
+It began as a prototype, built to test the RFC's bets against real code, and the real build hardened
+that prototype in place
+([ADR 0027](Documentation/decisions/0027-build-in-the-prototype-repository-and-graduate-sdks-into-their-existing-repositories.md)).
+What the prototype found is kept as [its record](Documentation/prototype/README.md), starting with the
+[community report](Documentation/prototype/prototype-report.md).
 
 ## Where the build is going
 
@@ -70,14 +70,21 @@ check. Its stages, in order:
 | **5** Plugins as the core design | The component model, opened to the ecosystem |
 | **6** Breadth | More SDKs, each written from the SDK specification and held to the conformance suite |
 
+Stages 0 to 5 are built. What remains of them waits on people outside this repository: providers
+piloting the verifier, a component written by someone outside the core team, and the Pact Broker's
+support for Janus contracts and provider shapes. Stage 6 has started, with the Rust SDK.
+
 Providers come first because a provider that can switch verifiers at no cost lets consumers adopt the
 new format without breaking anyone. The plan also says what is deliberately left open, what would
 reopen it, and which questions are the community's rather than this repository's.
 
 ## Try it
 
-You need a recent stable Rust toolchain (see `rust-toolchain.toml`), libclang (the engine embeds
-QuickJS), and Node 22.6 or later with npm.
+To use a release, follow the guide's [installation page](Documentation/guide/getting-started/installation.md)
+and [first consumer test](Documentation/guide/consumer-tests/writing-a-consumer-test.md).
+
+To run the whole loop from this repository, you need a recent stable Rust toolchain (see
+`rust-toolchain.toml`), libclang (the engine embeds QuickJS), and Node 22.6 or later with npm.
 
 ```sh
 demo/run.sh                  # the RFC's whole loop, step by step (press Enter between steps)
@@ -102,8 +109,10 @@ target/debug/janus check samples/order-service/pacts/web-app-order-service.json 
 cargo test                                    # Rust workspace: engine, CLI, tools, golden corpora
 (cd sdks/typescript && npm ci && npm test)    # TypeScript SDK, against a real janus-engine
 (cd sdks/jvm && ./gradlew build)              # JVM SDK (JDK 17)
-cargo run -p pact_janus_conformance -- check target/conformance/*.json   # both SDKs conformant
+(cd sdks/rust && cargo test --workspace)      # Rust SDK
+cargo run -p pact_janus_conformance -- check target/conformance/*.json   # every SDK conformant
 cargo run -p pact_janus_doc_links             # every relative link in the documentation resolves
+(cd Documentation/guide && mdbook build)      # the user guide, into target/guide
 ```
 
 CI runs all of that on Linux, macOS and Windows, and also clippy, rustfmt, the `wasm32-wasip2` build,
@@ -115,21 +124,32 @@ including the change file a pull request needs when it changes what a release sh
 | Path | |
 |---|---|
 | [`engine/`](engine) | The kernel (plan compiler and interpreter, shapes, variants, subsumption, the protocol), the built-in HTTP, JSON and OAuth2 components, the hooks host, the WASM component loader, and the engine itself as a WASM component for offline use |
-| [`cli/`](cli) | `janus` (`verify`, `check`, `explain`, `upgrade`, `component push/pull`) and `janus-engine`, the subprocess every SDK embeds |
-| [`sdks/`](sdks/README.md) | The TypeScript and JVM SDKs, with generated protocol bindings. Incubated here; they graduate into pact-js and pact-jvm (ADR 0027) |
-| [`conformance/`](conformance) | The shared corpus of cases both SDKs must pass |
+| [`cli/`](cli) | `janus` (`verify`, `publish`, `check`, `derive`, `explain`, `upgrade`, `component`) and `janus-engine`, the subprocess every SDK embeds |
+| [`sdks/`](sdks/README.md) | The TypeScript, JVM and Rust SDKs, with generated protocol bindings. Incubated here; they graduate into pact-js, pact-jvm and pact-reference (ADR 0027, ADR 0124) |
+| [`conformance/`](conformance) | The shared corpus of cases every SDK must pass |
 | [`corpora/`](corpora/README.md) | Golden matching corpora: input, expected plan, expected result |
 | [`samples/order-service`](samples/order-service/README.md) | The sample provider, with deliberate variance, auth and v3 provider states |
 | [`demo/`](demo/README.md) | The RFC loop as a runnable, recorded walkthrough |
-| [`third-party/janus-csv`](third-party) | A plugin written as a third party would, from the published specs only |
+| [`components/`](components/protobuf/README.md) | Components the project ships that are not built in: the protobuf content component |
+| [`plugin-bridge/`](plugin-bridge/README.md) | `janus-plugin-bridge`, which serves today's Pact plugins to the engine as components |
+| [`third-party/`](third-party) | Components written as a third party would, from the published interfaces only |
 | [`benchmarks/`](benchmarks) | The `pact_ffi` baseline and the Janus performance harness, whose numbers CI adds to a [trend chart](https://rholshausen.github.io/pact-janus/bench/) on every merge |
 | [`tools/`](tools) | The checkers CI runs: schema compatibility, the corpora, conformance, SDK thinness, binding generation, documentation links |
 | [`spikes/`](spikes/README.md) | The findings of the prototype's time-boxed experiments. Findings only: their code is gone |
-| [`Documentation/`](Documentation) | The staged plan, the specifications, the decisions (ADRs), the charter, and [the prototype's record](Documentation/prototype/README.md) |
+| [`Documentation/`](Documentation) | [The user guide](Documentation/guide/README.md), the staged plan, the specifications, the decisions (ADRs), the charter, and [the prototype's record](Documentation/prototype/README.md) |
 
 ## Key documents
 
-The real build:
+For users:
+
+- [User guide](Documentation/guide/README.md): installing, consumer tests, provider verification, the
+  Pact Broker, `janus check`, and moving from Pact. Published at
+  [rholshausen.github.io/pact-janus](https://rholshausen.github.io/pact-janus/).
+- Migration notes, option by option: [verifier](Documentation/verifier-migration.md),
+  [consumer tests](Documentation/consumer-test-migration.md),
+  [provider tests](Documentation/provider-test-migration.md).
+
+The build:
 
 - [Staged implementation plan](Documentation/staged-implementation-plan.md): what carries over from
   the prototype, the build order, the gates that could change it, and the questions for the community.
@@ -150,7 +170,8 @@ The real build:
 
 ## Get involved
 
-The design discussion happens on the [RFC pull request](https://github.com/pact-foundation/roadmap/pull/146).
+Problems and questions are welcome as [issues](https://github.com/rholshausen/pact-janus/issues). The
+design discussion happens on the [RFC pull request](https://github.com/pact-foundation/roadmap/pull/146).
 
 ## License
 

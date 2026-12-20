@@ -528,10 +528,10 @@ engine/          Rust workspace members: kernel, built-in component crates, hook
                  holding the HTTP component's matchers and kind declarations but no transport (ADR 0094);
                  its hosts/ruby is the Ruby host a Pact Broker would write (ADR 0092, S4.3a)
 cli/             `janus` CLI (verify, explain, upgrade, check, derive)
-sdks/typescript/ TypeScript SDK prototype (DSL + Jest/Vitest integration); src/generated/ holds
+sdks/typescript/ TypeScript SDK (DSL + Jest/Vitest integration); src/generated/ holds
                  its protocol bindings (task 6.1), src/engine/pin.ts its copy of the engine pin;
                  release-check/ installs a release outside the repository and uses it (S1.36)
-sdks/jvm/        JVM SDK prototype (DSL + JUnit 5 integration); the Gradle `bindings` project
+sdks/jvm/        JVM SDK (DSL + JUnit 5 integration); the Gradle `bindings` project
                  holds its protocol bindings (task 6.1), and `facade` pact-jvm's consumer DSL
                  (S2.5b, ADR 0070); plugin-tests/, in no release, its plugin DSL against the real
                  plugins (S5.2f4, ADR 0118); release-check/ as for TypeScript
@@ -624,7 +624,9 @@ tools/           Repo tooling (workspace members), e.g. tools/schema-compat — 
                  and how big it is. `knope prepare-release` consumes them (ADR 0028); knope.toml
                  configures it and CHANGELOG.md is what it writes
 Documentation/   The staged plan, ADRs, specs and the charter; prototype/ is the prototype's
-                 record — the project plan and each task's report, kept as written (S0.12)
+                 record — the project plan and each task's report, kept as written (S0.12);
+                 guide/ is the user guide, plain Markdown an mdBook (book.toml, SUMMARY.md) builds
+                 into the site the `Guide` workflow publishes to GitHub Pages, beside bench/
 ```
 
 ## Build & test commands
@@ -739,6 +741,20 @@ offline — links with a scheme are not fetched — and as part of `cargo test`:
 
 ```bash
 cargo run -p pact_janus_doc_links             # every relative link, as an exit code (CI runs this)
+```
+
+The user guide (`Documentation/guide/`) is what a user of Janus reads, as opposed to the specifications
+and ADRs a contributor reads: how to install it, write consumer tests, verify a provider, use a broker and
+`janus check`, and move from Pact, with each example in every SDK's language. A change a user would notice
+(a DSL spelling, a CLI flag, a default) updates the guide in the same pull request. Its pages are plain
+Markdown that reads on GitHub; `SUMMARY.md` is its table of contents, and a page it does not list is not
+in the site. A link inside the guide is relative; a link to anything outside it is an absolute
+`https://github.com/rholshausen/pact-janus/blob/main/...` URL, because the site holds only the guide. Build
+it with [mdBook](https://rust-lang.github.io/mdBook/), at the version `.github/workflows/guide.yml` pins:
+
+```bash
+(cd Documentation/guide && mdbook build)      # the site, into target/guide
+(cd Documentation/guide && mdbook serve)      # the same, served on localhost and rebuilt on each change
 ```
 
 Releases (S0.4, ADR 0028 and ADR 0029) are decided by **change files**, never by commit subjects.

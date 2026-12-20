@@ -142,6 +142,8 @@ match is logged under `pact_janus` at `warn`, with its mismatches.
 
 ## More
 
+- [The user guide](../../Documentation/guide/README.md), with every example in this SDK's language
+  beside the others: consumer tests, variants, messages, provider verification, the Pact Broker.
 - [`STYLE.md`](STYLE.md): how this SDK spells each primitive, its errors, test-framework integration,
   verification and packaging, and where it deviates from the specification.
 - [The behavioural specification](../../Documentation/specs/sdk-specification/behavioural-spec.json),
