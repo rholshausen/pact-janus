@@ -1194,7 +1194,7 @@ fn compile_body_object(members: &IndexMap<String, RuntimeValue>, ctx: &BodyCtx) 
 /// members to be walked by name: `pact_models`' values matchers (`is_values_matcher`: `Values`,
 /// `EachValue` and `ArrayContains`) and `EachKey`. Cascaded down to an object, none of them does
 /// anything to it, as today (`compare_maps_with_matchingrule`).
-fn is_map_entry_rule(rule: &MatchingRule) -> bool {
+pub(super) fn is_map_entry_rule(rule: &MatchingRule) -> bool {
   matches!(
     rule,
     MatchingRule::Values

@@ -1,0 +1,92 @@
+{
+  "description": "a v4 eachKey rule and an eachValue rule on one map: every key of the reply meets the one and every value the other, and the pact's own key need not be there (staged plan S1.39, ADR 0042)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "matching-rules-consumer"
+      },
+      "provider": {
+        "name": "matching-rules-provider"
+      },
+      "interactions": [
+        {
+          "type": "Synchronous/HTTP",
+          "key": "key-first",
+          "description": "prices by code, eachKey before eachValue",
+          "request": {
+            "method": "GET",
+            "path": "/prices/key-first"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": [
+                "application/json"
+              ]
+            },
+            "body": {
+              "content": {
+                "prices": {
+                  "A1": 1.5
+                }
+              },
+              "contentType": "application/json",
+              "encoded": false
+            },
+            "matchingRules": {
+              "body": {
+                "$.prices": {
+                  "combine": "AND",
+                  "matchers": [
+                    {
+                      "match": "eachKey",
+                      "rules": [
+                        {
+                          "match": "regex",
+                          "regex": "[A-Z][0-9]"
+                        }
+                      ],
+                      "value": "A1"
+                    },
+                    {
+                      "match": "eachValue",
+                      "rules": [
+                        {
+                          "match": "number"
+                        }
+                      ],
+                      "value": "1.5"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/prices/key-first",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers.content-type": "application/json",
+    "$.response.body": {
+      "prices": {
+        "B2": 3,
+        "C3": 0.25
+      }
+    }
+  },
+  "result": {
+    "status": "matched"
+  }
+}

@@ -449,4 +449,5 @@ A row's verdict is what the conversion does with the rules the pattern writes.
 | `json_pattern!`, `JsonPattern`, `StringPattern`, `strip_null_fields`, and a value with no pattern | `equality`, its members in name order, as pact_consumer wrote them | kept |
 | `DateTime`, `datetime!` | `datetime`, with the format | kept |
 | `object_matching!`, `ObjectMatching`, with `each_value` | `each-entry`, its values held to the pattern | kept |
-| `object_matching!` with `each_key` | `each-entry` with the keys held and the values open, and with both, only the keys held: today's verifier also compared each member the example names, which `each-entry` cannot say. Write the values' pattern on each member | dropped |
+| `object_matching!` with both `each_key` and `each_value` | `each-entry`, its keys held to the one and its values to the other, in either order | kept |
+| `object_matching!` with `each_key` alone | `each-entry` with the keys held and the values open: today's verifier also compared each member the example names, which `each-entry` cannot say. Give it an `each_value` too | dropped |

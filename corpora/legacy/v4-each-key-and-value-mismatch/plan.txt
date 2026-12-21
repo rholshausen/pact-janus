@@ -1,0 +1,95 @@
+(
+  :"prices by code, eachValue before eachKey" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method
+          ),
+          'GET'
+        )
+      ),
+      :path (
+        %match:equality (
+          $.request.path,
+          '/prices/value-first'
+        )
+      ),
+      :query (
+        %legacy:only-entries (
+          $.request.query
+        )
+      )
+    ),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status,
+          200
+        )
+      ),
+      :headers (
+        :"$.Content-Type" (
+          %legacy:header-value (
+            $.response.headers.content-type,
+            'application/json'
+          )
+        )
+      ),
+      :body (
+        :"$.prices" (
+          %expect:object (
+            $.response.body.prices
+          ),
+          %flow:for-each (
+            ** (
+              $.response.body.prices
+            ),
+            %flow:if (
+              %check:equals (
+                ~>.key,
+                'A1'
+              ),
+              :"$.prices.A1" (
+                %match:number (
+                  ~>.value
+                )
+              ),
+              :"$.prices{*}" (
+                %match:number (
+                  ~>.value
+                )
+              )
+            )
+          ),
+          %flow:for-each (
+            ** (
+              $.response.body.prices
+            ),
+            :"$.prices{key}" (
+              %match:regex (
+                ~>.key,
+                '^(?:[A-Z][0-9])$'
+              )
+            )
+          ),
+          %flow:if (
+            %check:exists (
+              $.response.body.prices.A1
+            ),
+            :"$.prices.A1" (
+              %flow:and (
+                %match:any (
+                  $.response.body.prices.A1
+                ),
+                %match:any (
+                  $.response.body.prices.A1
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+)

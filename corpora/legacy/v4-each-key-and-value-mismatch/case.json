@@ -1,0 +1,104 @@
+{
+  "description": "a v4 eachValue rule written before an eachKey rule on the same map: both still apply, so a key that is not a code fails, and so does a value that is not a number (staged plan S1.39, ADR 0042)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "matching-rules-consumer"
+      },
+      "provider": {
+        "name": "matching-rules-provider"
+      },
+      "interactions": [
+        {
+          "type": "Synchronous/HTTP",
+          "key": "value-first",
+          "description": "prices by code, eachValue before eachKey",
+          "request": {
+            "method": "GET",
+            "path": "/prices/value-first"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": [
+                "application/json"
+              ]
+            },
+            "body": {
+              "content": {
+                "prices": {
+                  "A1": 1.5
+                }
+              },
+              "contentType": "application/json",
+              "encoded": false
+            },
+            "matchingRules": {
+              "body": {
+                "$.prices": {
+                  "combine": "AND",
+                  "matchers": [
+                    {
+                      "match": "eachValue",
+                      "rules": [
+                        {
+                          "match": "number"
+                        }
+                      ],
+                      "value": "1.5"
+                    },
+                    {
+                      "match": "eachKey",
+                      "rules": [
+                        {
+                          "match": "regex",
+                          "regex": "[A-Z][0-9]"
+                        }
+                      ],
+                      "value": "A1"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/prices/value-first",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers.content-type": "application/json",
+    "$.response.body": {
+      "prices": {
+        "B2": "free",
+        "cheap": 0.25
+      }
+    }
+  },
+  "result": {
+    "status": "mismatched",
+    "mismatches": [
+      {
+        "path": "$.response.body.prices.B2",
+        "message": "Expected a number but got 'free'",
+        "action": "match:number"
+      },
+      {
+        "path": "$.response.body.prices.cheap",
+        "message": "Expected 'cheap' to match '^(?:[A-Z][0-9])$'",
+        "action": "match:regex"
+      }
+    ]
+  }
+}

@@ -1558,17 +1558,35 @@ SDK implements it, and the SDK specification covers only the consumer side.
   - `OkHttpTest` runs on the facade, and its contract matches `janus upgrade` of pact-jvm's pact.
 - **S1.39 A map's `eachKey` and `eachValue` together** — **S**, found by S6.1a6a's `object_matching!`
   case. A v1–v4 map may carry both rules on one path, as pact_consumer's `object_matching!` writes them
-  with `each_key` and `each_value`. `janus upgrade` and the legacy compiler (`object_shape` in
-  `engine/kernel/src/legacy/upgrade.rs`) convert only the first map-entry rule in the list and discard the
-  rest. With `eachKey` first, the `eachValue` rule is dropped under `eachKey`'s own `lossy` finding, which
-  does not say so. With `eachValue` first, the `eachKey` rule is dropped with no finding at all, so the
-  contract admits any key and nothing reports it. `each-entry` has both `keys` and `values`, so the two
-  rules convert together: the keys from `eachKey`, the values from `eachValue`, and `eachKey`'s finding
-  only where no rule reaches the values. The legacy compiler applies both as today's verifier does, and a
-  map-entry rule that still cannot be converted is a `lossy` finding naming it. An ADR decides it if the
-  conversion is not one-for-one.
+  with `each_key` and `each_value`. `janus upgrade` converted only the first map-entry rule in the list
+  and discarded the rest: with `eachKey` first, the `eachValue` rule went under `eachKey`'s own `lossy`
+  finding, which did not say so, and with `eachValue` first the `eachKey` rule went with no finding, so
+  the contract admitted any key and nothing reported it.
   *Exit:* corpus cases with both rules in either order, an S1.1 fixture with no entry, and
-  `consumer-test-migration.md`'s `object_matching!` `each_key` row re-read against the conversion.
+  `consumer-test-migration.md`'s `object_matching!` `each_key` row re-read against the conversion. Done:
+  - Every rule on the map is converted (`entries_shape` in `engine/kernel/src/legacy/upgrade.rs`):
+    `eachKey` to `each-entry`'s keys, `eachValue` or `values` to its values, and a size rule or `notEmpty`
+    beside them to its `min` and `max`. One it has no place for is a `lossy` finding naming it. `eachKey`'s
+    own finding is left where no `eachValue` or `values` rule holds the values. The conversion is
+    one-for-one, so it has no ADR.
+  - The legacy compiler already applied every rule, though this item first said it did not (ADR 0042).
+    `matching-rules/each-key-and-value`, 16 interactions and the mutations of their replies, agrees with
+    today's verifier, compiled directly and upgraded; before, 45 of the contract's verdicts did not.
+  - Not foreseen: a map the pact gives no members has its values left open, since today's verifier has
+    nothing to compare them with, and an `arrayContains` on a map converts as the `values` rule it is.
+    An `OR` of rules at the values' own path, beside both entry rules, holds only the pact's own members
+    today, and is reported as lost.
+  - Left out: a list's `eachValue` beside another rule, which is S1.40.
+- **S1.40 A list's `eachValue` beside another rule** — **S**, found by S1.39. `janus upgrade` converts an
+  `eachValue` rule on a list only when it is the list's first rule, and then only that one (`array_shape`
+  in `engine/kernel/src/legacy/upgrade.rs`). With `eachValue` before `min: 2`, the bound is dropped with no
+  finding, so the contract admits a list of one that the pact fails. With `min: 2` first, the `eachValue`
+  rule is dropped, and the finding is about an element's rules rather than the list's. The elements'
+  rules come from `eachValue` and the bounds from the size rules, as S1.39 does for a map, but a list's
+  rules are combined by its `AND` or `OR` (ADR 0042 decision 5), which a map's are not. The legacy
+  compiler agrees with today's verifier on both orders.
+  *Exit:* an S1.1 fixture with the rules in either order and no entry in either ledger, and a finding
+  that names whatever an `OR` leaves out.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -3890,8 +3908,7 @@ content component exists written by someone outside the core team.
         - pact_consumer's 9 HTTP tests (`sdks/rust/consumer/tests/tests.rs`) pass, changed only where
           they read back the pact, and its 26 doctests, and three `pact-rust` cases cover the section's
           20 `kept` rows. `object_matching!` with `each_key` converts with the values left open, and
-          is `dropped`; given `each_value` too, one of the two rules is lost, and in one order with no finding:
-          S1.39.
+          is `dropped`; given `each_value` too, one of the two rules was lost, until S1.39.
       - **S6.1a6b pact_consumer's messages** — **S**. `message_interaction`,
         `synchronous_message_interaction`, `new_v3_message` and the message iterators, a message handed
         to the test as S2.5c and S2.5b hand one. *Exit:* pact_consumer's `tests/messages.rs` runs on it.
@@ -4208,6 +4225,8 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S2.3 | Arming a variant recompiles its plan: cache per (handle, variant) | finding 28 |
 | S2.5 | The compatibility facade is an unbudgeted hand-written layer | thinness audit |
 | S1.38 | A v1–v4 `decimal` or `integer` rule decides by a number's value, not by how it is written | found by S2.5b |
+| S1.39 | `upgrade` converts one of a map's `eachKey` and `eachValue` rules and drops the other (done) | found by S6.1a6a |
+| S1.40 | `upgrade` drops the rules beside a list's `eachValue`, a size bound with no finding | found by S1.39 |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
 | S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |

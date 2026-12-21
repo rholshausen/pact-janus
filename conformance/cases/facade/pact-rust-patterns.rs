@@ -20,6 +20,10 @@ fn records_each_pattern() {
         "editions": each_like!({ "year": like!(1965) }, min = 2),
         "published": datetime!("yyyy-MM-dd'T'HH:mm:ss", "1965-08-01T00:00:00"),
         "prices": object_matching!(json!({ "gbp": 9 }), [each_value(like!(9))]),
+        "stock": object_matching!(
+          json!({ "shelf1": 3 }),
+          [each_key(matching_regex!("[a-z]+[0-9]", "shelf1")), each_value(like!(3))]
+        ),
         "notes": strip_null_fields(json!({ "kept": "yes", "dropped": null }))
       }));
       i

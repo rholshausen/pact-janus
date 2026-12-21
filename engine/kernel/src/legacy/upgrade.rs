@@ -27,9 +27,9 @@
 
 use super::compile::{
   LIST, LegacyBody, LegacyPart, MEDIA_TYPE, OPTIONAL_PART_HEADERS, STATUS_CLASS, accepts_empty_text,
-  anchored_pattern, best_rule, definition_rules, each_value_category, form_parameters, is_whole_equality,
-  list_elements, names_ruled_below, namespace_of, only_element, rerooted, rules_for, status_class,
-  type_rule_names, type_rule_reaches,
+  anchored_pattern, best_rule, definition_rules, each_value_category, form_parameters, is_map_entry_rule,
+  is_whole_equality, list_elements, names_ruled_below, namespace_of, only_element, rerooted, rules_for,
+  status_class, type_rule_names, type_rule_reaches,
 };
 use super::multipart as legacy_multipart;
 use super::pact::{
@@ -53,6 +53,7 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use pact_models::bodies::OptionalBody;
 use pact_models::generators::{Generator, Generators};
 use pact_models::http_parts::HttpPart;
+use pact_models::matchingrules::expressions::MatchingRuleDefinition;
 use pact_models::matchingrules::{MatchingRule, MatchingRuleCategory, MatchingRules, RuleList, RuleLogic};
 use pact_models::path_exp::{DocPath, PathToken};
 use pact_models::provider_states::ProviderState;
@@ -1530,70 +1531,9 @@ impl Conversion {
     ctx: &BodyCtx,
   ) -> Value {
     if let Some((list, false)) = &list
-      && let Some(rule) = list.rules.iter().find(|rule| is_map_entry_rule(rule))
+      && list.rules.iter().any(is_map_entry_rule)
     {
-      // The member first by name, not first as written: the sample decides every value's shape,
-      // and nothing is decided by member order (ADR 0037).
-      let first = members.iter().min_by(|(a, _), (b, _)| a.cmp(b));
-      let sample = first.map(|(_, value)| value.clone()).unwrap_or(Value::Null);
-      // `eachValue` matches the values by its own rules merged into the body's below the map, as the
-      // legacy compiler does (ADR 0107); the other two by the body's.
-      let own = match rule {
-        MatchingRule::EachValue(definition) => {
-          let (own, unresolved) = definition_rules(definition);
-          if !unresolved.is_empty() {
-            self.finding(Finding::at(
-              "rule-unmapped",
-              "lossy",
-              &ctx.at,
-              "an eachValue rule refers to a rule it does not define, which v1–v4 fail on; the \
-               reference was dropped"
-                .to_string(),
-            ));
-          }
-          Some(each_value_category(rules, &ctx.fragments, own))
-        }
-        _ => None,
-      };
-      // `eachKey` asks something of every key, by its own rules, and nothing of the values but the
-      // pact's own members, which v1–v4 compare only when the reply has them. `each-entry` cannot
-      // say "this member, when it is there", so the values are left open, and that is reported.
-      if let MatchingRule::EachKey(definition) = rule {
-        let (own, _) = definition_rules(definition);
-        let example = Value::String(first.map(|(name, _)| name.clone()).unwrap_or_default());
-        let list = RuleList {
-          rules: own,
-          rule_logic: RuleLogic::And,
-          cascaded: false,
-        };
-        let keys = if list.rules.is_empty() {
-          json!({ "shape": "string", "example": example })
-        } else {
-          self.shape_for(Some(list), &example, &ctx.at, Text::Yes)
-        };
-        self.finding(Finding::at(
-          "rule-unmapped",
-          "lossy",
-          &ctx.at,
-          "an eachKey rule became each-entry's keys; v1–v4 also compare each member the pact names when \
-           the reply has it, which each-entry cannot say, so the values are left open, or held to a rule \
-           that reaches them, which v1–v4 apply to the pact's members alone"
-            .to_string(),
-        ));
-        // A rule that reaches the values (`$.prices.*`) is applied to every one: stricter than v1–v4,
-        // which apply it to the pact's own members, so a false failure rather than a false pass.
-        let entry = ctx.entry_value();
-        let values = if matches!(best_rule(rules, &entry.fragments, false), Some((_, false))) {
-          self.body_shape(rules, &sample, &entry)
-        } else {
-          json!({ "shape": "any" })
-        };
-        return json!({ "shape": "each-entry", "keys": keys, "values": values, "min": 0 });
-      }
-      let values_rules = own.as_ref().or(rules);
-      let values_at = self.entry_values_at(values_rules, first.map(|(name, _)| name.as_str()), ctx);
-      let values = self.body_shape(values_rules, &sample, &values_at);
-      return json!({ "shape": "each-entry", "values": values, "min": 0 });
+      return self.entries_shape(rules, members, list, ctx);
     }
     // A bridge's field-level rule is applied to an object whole, as the legacy compiler applies it (ADR
     // 0113).
@@ -1609,6 +1549,157 @@ impl Conversion {
       shapes.insert(name.clone(), self.body_shape(rules, value, &member));
     }
     json!({ "shape": "object", "members": shapes })
+  }
+
+  /// A map whose own path carries a map-entry rule, as an `each-entry`. v1–v4 require every rule of the
+  /// list, in whatever order they are written and whatever its logic says, so each goes where
+  /// `each-entry` has a place for it: `eachKey` to the keys, `eachValue` and `values` to the values, and
+  /// a size to the bounds. One with no place there is reported by name.
+  fn entries_shape(
+    &mut self,
+    rules: Option<&MatchingRuleCategory>,
+    members: &Map<String, Value>,
+    list: &RuleList,
+    ctx: &BodyCtx,
+  ) -> Value {
+    let mut key_rules: Option<Vec<MatchingRule>> = None;
+    let mut value_rules: Option<Vec<MatchingRule>> = None;
+    let mut by_body_rules = false;
+    let (mut min, mut max) = (0, None);
+    let mut dropped = Vec::new();
+    let each_value = |rule: &MatchingRule| matches!(rule, MatchingRule::EachValue(_));
+    let has_each_value = list.rules.iter().any(each_value);
+    for rule in &list.rules {
+      match rule {
+        MatchingRule::EachKey(definition) => {
+          let own = self.entry_rules(definition, "eachKey", ctx);
+          key_rules.get_or_insert_default().extend(own);
+        }
+        MatchingRule::EachValue(definition) => {
+          let own = self.entry_rules(definition, "eachValue", ctx);
+          value_rules.get_or_insert_default().extend(own);
+        }
+        MatchingRule::Values | MatchingRule::ArrayContains(_) if !has_each_value => by_body_rules = true,
+        MatchingRule::MinType(least) => min = min.max(*least),
+        MatchingRule::MaxType(most) => max = Some(max.map_or(*most, |max: usize| max.min(*most))),
+        MatchingRule::MinMaxType(least, most) => {
+          min = min.max(*least);
+          max = Some(max.map_or(*most, |max: usize| max.min(*most)));
+        }
+        MatchingRule::NotEmpty => min = min.max(1),
+        other => dropped.push(other.name()),
+      }
+    }
+    if !dropped.is_empty() {
+      self.finding(Finding::at(
+        "rule-unmapped",
+        "lossy",
+        &ctx.at,
+        format!(
+          "each-entry holds a map's keys, its values and its size, and v1–v4 also apply the rules '{}' \
+           declared beside them; they were dropped",
+          dropped.join("', '")
+        ),
+      ));
+    }
+
+    // The member first by name, not first as written: the sample decides every value's shape, and
+    // nothing is decided by member order (ADR 0037).
+    let first = members.iter().min_by(|(a, _), (b, _)| a.cmp(b));
+    let sample = first.map(|(_, value)| value.clone()).unwrap_or(Value::Null);
+    let mut shape = Map::from_iter([("shape".to_string(), json!("each-entry"))]);
+    if let Some(own) = key_rules.clone() {
+      let example = Value::String(first.map(|(name, _)| name.clone()).unwrap_or_default());
+      let keys = if own.is_empty() {
+        json!({ "shape": "string", "example": example })
+      } else {
+        let own = RuleList {
+          rules: own,
+          rule_logic: RuleLogic::And,
+          cascaded: false,
+        };
+        self.shape_for(Some(own), &example, &ctx.at, Text::Yes)
+      };
+      shape.insert("keys".to_string(), keys);
+    }
+    let values = if value_rules.is_some() || by_body_rules {
+      // `eachValue` matches the values by its own rules merged into the body's below the map, as the
+      // legacy compiler does (ADR 0107); the others by the body's. Either compares every value, the
+      // pact's own members included, which is all `eachKey` asks of them.
+      if key_rules.is_some()
+        && value_rules.is_some()
+        && matches!(best_rule(rules, &ctx.entry_value().fragments, false), Some((list, false)) if list.rule_logic == RuleLogic::Or)
+      {
+        // `eachValue` replaces an OR of rules for the values (ADR 0107), but `eachKey` compares the
+        // pact's own members by it.
+        self.finding(Finding::at(
+          "rule-unmapped",
+          "lossy",
+          &ctx.at,
+          "an OR of rules for the map's values was dropped: beside an eachValue rule, v1–v4 apply it to \
+           the pact's own members alone, for the eachKey rule, which each-entry cannot say"
+            .to_string(),
+        ));
+      }
+      let own = value_rules.map(|own| each_value_category(rules, &ctx.fragments, own));
+      let rules = own.as_ref().or(rules);
+      if members.is_empty() {
+        // v1–v4 compare a value with the pact's, and a pact with none compares nothing.
+        json!({ "shape": "any" })
+      } else {
+        let at = self.entry_values_at(rules, first.map(|(name, _)| name.as_str()), ctx);
+        self.body_shape(rules, &sample, &at)
+      }
+    } else {
+      // `eachKey` alone asks nothing of the values but the pact's own members, which v1–v4 compare
+      // only when the reply has them. `each-entry` cannot say "this member, when it is there", so the
+      // values are left open, and that is reported.
+      self.finding(Finding::at(
+        "rule-unmapped",
+        "lossy",
+        &ctx.at,
+        "an eachKey rule became each-entry's keys; v1–v4 also compare each member the pact names when \
+         the reply has it, which each-entry cannot say, so the values are left open, or held to a rule \
+         that reaches them, which v1–v4 apply to the pact's members alone"
+          .to_string(),
+      ));
+      // A rule that reaches the values (`$.prices.*`) is applied to every one: stricter than v1–v4,
+      // which apply it to the pact's own members, so a false failure rather than a false pass.
+      let entry = ctx.entry_value();
+      if matches!(best_rule(rules, &entry.fragments, false), Some((_, false))) {
+        self.body_shape(rules, &sample, &entry)
+      } else {
+        json!({ "shape": "any" })
+      }
+    };
+    shape.insert("values".to_string(), values);
+    shape.insert("min".to_string(), json!(min));
+    if let Some(max) = max {
+      shape.insert("max".to_string(), json!(max));
+    }
+    Value::Object(shape)
+  }
+
+  /// An `eachKey` or `eachValue` rule's own rules, a reference among them that names none reported.
+  fn entry_rules(
+    &mut self,
+    definition: &MatchingRuleDefinition,
+    rule: &str,
+    ctx: &BodyCtx,
+  ) -> Vec<MatchingRule> {
+    let (own, unresolved) = definition_rules(definition);
+    if !unresolved.is_empty() {
+      self.finding(Finding::at(
+        "rule-unmapped",
+        "lossy",
+        &ctx.at,
+        format!(
+          "an {rule} rule refers to a rule it does not define, which v1–v4 fail on; the reference was \
+           dropped"
+        ),
+      ));
+    }
+    own
   }
 
   /// Where a map's `each-entry` values are converted, from the pact's first member by name: any
@@ -3223,13 +3314,6 @@ fn permutations(items: &[(String, String)]) -> Vec<Vec<(String, String)>> {
 
 fn escape_pointer(segment: &str) -> String {
   segment.replace('~', "~0").replace('/', "~1")
-}
-
-fn is_map_entry_rule(rule: &MatchingRule) -> bool {
-  matches!(
-    rule,
-    MatchingRule::Values | MatchingRule::EachKey(_) | MatchingRule::EachValue(_)
-  )
 }
 
 /// `min`/`max`/`minmax` on a collection become `each-like`'s own cardinality (spec §8.2). A bare

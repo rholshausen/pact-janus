@@ -29,9 +29,13 @@
     {
       "note": "Documentation/consumer-test-migration.md",
       "row": "`object_matching!`, `ObjectMatching`, with `each_value`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`object_matching!` with both `each_key` and `each_value`"
     }
   ],
-  "why": "consumer-test-migration.md, pact_consumer (Rust): each pattern writes pact_consumer's rule, which converts with nothing lost: `like!` to `type`, `each_like!` to `each-like` with its minimum, `term!` to an anchored `regex`, `datetime!` to `datetime` with its format, `each_value` to `each-entry`'s values, and a value with no pattern, its members in name order, to `equality`.",
+  "why": "consumer-test-migration.md, pact_consumer (Rust): each pattern writes pact_consumer's rule, which converts with nothing lost: `like!` to `type`, `each_like!` to `each-like` with its minimum, `term!` to an anchored `regex`, `datetime!` to `datetime` with its format, `each_value` to `each-entry`'s values and an `each_key` beside it to its keys, and a value with no pattern, its members in name order, to `equality`.",
   "subjects": {
     "rust": "pact-rust-patterns.rs"
   },
@@ -130,6 +134,19 @@
                         "format": "yyyy-MM-dd'T'HH:mm:ss",
                         "shape": "datetime"
                       },
+                      "stock": {
+                        "keys": {
+                          "example": "shelf1",
+                          "pattern": "^(?:[a-z]+[0-9])$",
+                          "shape": "regex"
+                        },
+                        "min": 0,
+                        "shape": "each-entry",
+                        "values": {
+                          "example": 3,
+                          "shape": "type"
+                        }
+                      },
                       "tags": {
                         "items": {
                           "example": "classic",
@@ -197,7 +214,7 @@
                       },
                       "response": {
                         "body": {
-                          "content": "{\"editions\":[{\"year\":1965},{\"year\":1965}],\"isbn\":\"978-0441013593\",\"notes\":{\"kept\":\"yes\"},\"prices\":{\"gbp\":9},\"published\":\"1965-08-01T00:00:00\",\"tags\":[\"classic\"],\"title\":\"Dune\"}",
+                          "content": "{\"editions\":[{\"year\":1965},{\"year\":1965}],\"isbn\":\"978-0441013593\",\"notes\":{\"kept\":\"yes\"},\"prices\":{\"gbp\":9},\"published\":\"1965-08-01T00:00:00\",\"stock\":{\"shelf1\":3},\"tags\":[\"classic\"],\"title\":\"Dune\"}",
                           "encoded": "text",
                           "content-type": "application/json"
                         },
@@ -230,9 +247,9 @@
                   },
                   "selected": 1,
                   "space": {
-                    "dimensions": 4,
+                    "dimensions": 5,
                     "exact": true,
-                    "size": 16
+                    "size": 32
                   },
                   "strategy": "base-only"
                 }

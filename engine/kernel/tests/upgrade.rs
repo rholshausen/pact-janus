@@ -1283,3 +1283,80 @@ fn a_rule_for_one_keys_value_below_each_value_is_reported() {
     codes(&dropped.findings)
   );
 }
+
+/// Staged plan S1.39: v1–v4 require every rule on a map, whatever their order, so an `eachKey` and an
+/// `eachValue` become one `each-entry`, with nothing lost and nothing to report.
+#[test]
+fn each_key_and_each_value_on_one_map_convert_together() {
+  let key =
+    json!({ "match": "eachKey", "rules": [{ "match": "regex", "regex": "[A-Z][0-9]" }], "value": "A1" });
+  let value = json!({ "match": "eachValue", "rules": [{ "match": "number" }], "value": "1.5" });
+  for matchers in [json!([key, value]), json!([value, key])] {
+    let upgraded = upgrade(&v4_response_body(
+      json!({ "prices": { "A1": 1.5 } }),
+      json!({ "$.prices": { "combine": "AND", "matchers": matchers } }),
+    ));
+    assert_eq!(
+      shape(&upgraded, 0, "response", "body")["members"]["prices"],
+      json!({
+        "shape": "each-entry",
+        "keys": { "shape": "regex", "pattern": "^(?:[A-Z][0-9])$", "example": "A1" },
+        "values": { "shape": "number", "example": 1.5 },
+        "min": 0
+      }),
+      "{matchers}"
+    );
+    assert!(
+      !codes(&upgraded.findings).contains(&"rule-unmapped"),
+      "{:?}",
+      upgraded.findings
+    );
+  }
+}
+
+/// The other rules a map may carry beside those two: a size is `each-entry`'s own, and one it has no
+/// place for is reported by name rather than dropped in silence.
+#[test]
+fn a_rule_beside_a_maps_entry_rules_is_converted_or_reported() {
+  let value = json!({ "match": "eachValue", "rules": [{ "match": "number" }], "value": "1.5" });
+  let prices = |beside: Value| {
+    upgrade(&v4_response_body(
+      json!({ "prices": { "A1": 1.5 } }),
+      json!({ "$.prices": { "combine": "AND", "matchers": [value, beside] } }),
+    ))
+  };
+  let bounded = prices(json!({ "match": "type", "min": 2, "max": 4 }));
+  let shaped = shape(&bounded, 0, "response", "body")["members"]["prices"].clone();
+  assert_eq!(
+    (&shaped["min"], &shaped["max"]),
+    (&json!(2), &json!(4)),
+    "{shaped}"
+  );
+  assert!(!codes(&bounded.findings).contains(&"rule-unmapped"));
+
+  let dropped = prices(json!({ "match": "equality" }));
+  let finding = find(&dropped.findings, "rule-unmapped");
+  assert_eq!(finding.kind, "lossy");
+  assert!(finding.message.contains("'equality'"), "{}", finding.message);
+}
+
+/// `eachValue` replaces an OR of rules for a map's values (ADR 0107), but `eachKey` still compares the
+/// pact's own members by it, which `each-entry` cannot say.
+#[test]
+fn an_or_of_rules_for_the_values_beside_both_entry_rules_is_reported() {
+  let key =
+    json!({ "match": "eachKey", "rules": [{ "match": "regex", "regex": "[A-Z][0-9]" }], "value": "A1" });
+  let value = json!({ "match": "eachValue", "rules": [{ "match": "number" }], "value": "1.5" });
+  let reported = |matchers: Value| {
+    let upgraded = upgrade(&v4_response_body(
+      json!({ "prices": { "A1": 1.5 } }),
+      json!({
+        "$.prices": { "combine": "AND", "matchers": matchers },
+        "$.prices.*": { "combine": "OR", "matchers": [{ "match": "integer" }, { "match": "decimal" }] }
+      }),
+    ));
+    codes(&upgraded.findings).contains(&"rule-unmapped")
+  };
+  assert!(reported(json!([key, value])));
+  assert!(!reported(json!([value])), "eachValue alone replaces it, as today");
+}

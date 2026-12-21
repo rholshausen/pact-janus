@@ -1,0 +1,900 @@
+{
+  "consumer": {
+    "name": "matching-rules-consumer"
+  },
+  "provider": {
+    "name": "matching-rules-provider"
+  },
+  "interactions": [
+    {
+      "type": "Synchronous/HTTP",
+      "key": "key-first",
+      "description": "prices by code, eachKey before eachValue",
+      "request": {
+        "method": "GET",
+        "path": "/prices/key-first"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                },
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "number"
+                    }
+                  ],
+                  "value": "1.5"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "key-first-bad-key",
+      "description": "prices by code, eachKey before eachValue, a key that is not a code",
+      "request": {
+        "method": "GET",
+        "path": "/prices/key-first-bad-key"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                },
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "number"
+                    }
+                  ],
+                  "value": "1.5"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "key-first-bad-value",
+      "description": "prices by code, eachKey before eachValue, a value that is not a number",
+      "request": {
+        "method": "GET",
+        "path": "/prices/key-first-bad-value"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                },
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "number"
+                    }
+                  ],
+                  "value": "1.5"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "value-first",
+      "description": "prices by code, eachValue before eachKey",
+      "request": {
+        "method": "GET",
+        "path": "/prices/value-first"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "number"
+                    }
+                  ],
+                  "value": "1.5"
+                },
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "value-first-bad-key",
+      "description": "prices by code, eachValue before eachKey, a key that is not a code",
+      "request": {
+        "method": "GET",
+        "path": "/prices/value-first-bad-key"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "number"
+                    }
+                  ],
+                  "value": "1.5"
+                },
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "value-first-bad-value",
+      "description": "prices by code, eachValue before eachKey, a value that is not a number",
+      "request": {
+        "method": "GET",
+        "path": "/prices/value-first-bad-value"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "number"
+                    }
+                  ],
+                  "value": "1.5"
+                },
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "objects",
+      "description": "prices by code, each an object",
+      "request": {
+        "method": "GET",
+        "path": "/prices/objects"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": {
+                "amount": 1.5,
+                "currency": "gbp"
+              }
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                },
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "type"
+                    }
+                  ],
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "objects-bad-member",
+      "description": "prices by code, each an object, one without a member",
+      "request": {
+        "method": "GET",
+        "path": "/prices/objects-bad-member"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": {
+                "amount": 1.5,
+                "currency": "gbp"
+              }
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                },
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "type"
+                    }
+                  ],
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "values",
+      "description": "prices by code, a values rule beside eachKey",
+      "request": {
+        "method": "GET",
+        "path": "/prices/values"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "values"
+                },
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                }
+              ]
+            },
+            "$.prices.*": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "values-bad-key",
+      "description": "prices by code, a values rule beside eachKey, a key that is not a code",
+      "request": {
+        "method": "GET",
+        "path": "/prices/values-bad-key"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "values"
+                },
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                }
+              ]
+            },
+            "$.prices.*": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "two-values",
+      "description": "prices by code, two eachValue rules",
+      "request": {
+        "method": "GET",
+        "path": "/prices/two-values"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                },
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "number"
+                    }
+                  ],
+                  "value": "1.5"
+                },
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "number"
+                    }
+                  ],
+                  "value": "1.5"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "bounded",
+      "description": "at least two prices by code",
+      "request": {
+        "method": "GET",
+        "path": "/prices/bounded"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 2
+                },
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                },
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "number"
+                    }
+                  ],
+                  "value": "1.5"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "bounded-short",
+      "description": "at least two prices by code, one given",
+      "request": {
+        "method": "GET",
+        "path": "/prices/bounded-short"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 2
+                },
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                },
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "number"
+                    }
+                  ],
+                  "value": "1.5"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "contains",
+      "description": "prices by code, an arrayContains rule, which on a map is a values rule",
+      "request": {
+        "method": "GET",
+        "path": "/prices/contains"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "arrayContains",
+                  "variants": []
+                }
+              ]
+            },
+            "$.prices.*": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "not-empty",
+      "description": "prices by code, never none",
+      "request": {
+        "method": "GET",
+        "path": "/prices/not-empty"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {
+              "A1": 1.5
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "notEmpty"
+                },
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                },
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "number"
+                    }
+                  ],
+                  "value": "1.5"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "empty-example",
+      "description": "prices by code, none in the pact",
+      "request": {
+        "method": "GET",
+        "path": "/prices/empty-example"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "prices": {}
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.prices": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "eachKey",
+                  "rules": [
+                    {
+                      "match": "regex",
+                      "regex": "[A-Z][0-9]"
+                    }
+                  ],
+                  "value": "A1"
+                },
+                {
+                  "match": "eachValue",
+                  "rules": [
+                    {
+                      "match": "number"
+                    }
+                  ],
+                  "value": "1.5"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  }
+}
