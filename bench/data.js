@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797816288091,
+  "lastUpdate": 1797816290464,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -95886,6 +95886,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 95.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "d15b764b9ad6dc7e4666d627ab8845d780bd9d88",
+          "message": "fix: S1.39, a map's eachKey and eachValue rules convert together\n\njanus upgrade converted only the first map-entry rule on a map and discarded the rest. With eachKey first\nthe eachValue rule went under eachKey's own finding, which did not say so; with eachValue first the eachKey\nrule went with no finding, so the contract admitted any key. pact_consumer's object_matching! writes both.\n\nEvery rule on the map now converts, in either order: eachKey to each-entry's keys, eachValue or values to\nits values, and a size rule or notEmpty beside them to its bounds. A rule it has no place for is a lossy\nfinding naming it, as is an OR of rules at the values' own path, which v1-v4 apply to the pact's own members\nalone. A map the pact gives no members has its values left open, as today.\n\nThe legacy compiler already applied every rule, though the plan item said it did not. The new S1.1 fixture,\nmatching-rules/each-key-and-value, agrees with today's verifier compiled directly and upgraded, where 45 of\nthe contract's verdicts did not before. object_matching! with both rules is now `kept`, with a facade case.\n\nA list's eachValue beside another rule has the same defect: S1.40, added to the plan.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-21T12:09:28+11:00",
+          "tree_id": "bd662a2cb6e1b195f9700fc5bde6978654a7560a",
+          "url": "https://github.com/rholshausen/pact-janus/commit/d15b764b9ad6dc7e4666d627ab8845d780bd9d88"
+        },
+        "date": 1797816289862,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 53203,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 55018,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 56,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 43.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 152.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 114.7,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
