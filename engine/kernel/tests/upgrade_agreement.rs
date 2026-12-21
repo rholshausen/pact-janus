@@ -19,6 +19,8 @@ use std::path::PathBuf;
 
 /// Cases whose two verdicts differ, each with the finding the upgrade reports for it.
 const KNOWN: &[(&str, &str)] = &[
+  // An `array` has one length, and v1–v4 admit any (ADR 0135).
+  ("v4-list-by-index", "rule-narrowed"),
   // A request body's unnamed member: v1–v4 close it, shapes cannot (ADR 0007).
   ("v4-closed-request-body", "request-body-opened"),
   // A size rule on an XML element counts its children of every name, which no shape counts: the

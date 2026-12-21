@@ -1,0 +1,74 @@
+{
+  "description": "a minimum on a list the pact leaves empty checks nothing but that it is a list (staged plan S1.41, ADR 0135)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "matching-rules-consumer"
+      },
+      "provider": {
+        "name": "matching-rules-provider"
+      },
+      "interactions": [
+        {
+          "type": "Synchronous/HTTP",
+          "key": "empty-min",
+          "description": "an empty list with a minimum, one element",
+          "request": {
+            "method": "GET",
+            "path": "/labels/empty-min"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": [
+                "application/json"
+              ]
+            },
+            "body": {
+              "content": {
+                "labels": []
+              },
+              "contentType": "application/json",
+              "encoded": false
+            },
+            "matchingRules": {
+              "body": {
+                "$.labels": {
+                  "combine": "AND",
+                  "matchers": [
+                    {
+                      "match": "type",
+                      "min": 2
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/labels/empty-min",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers.content-type": "application/json",
+    "$.response.body": {
+      "labels": [
+        "blue"
+      ]
+    }
+  },
+  "result": {
+    "status": "matched"
+  }
+}

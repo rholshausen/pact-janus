@@ -144,7 +144,7 @@ they do. Its verdict is what the conversion does with the rule it writes.
 |---|---|---|
 | `like(v)` on a value, `string`, `boolean` | `type` | kept |
 | `like(v)` on an object | The object written out, `type` at each position the rule reaches, a nested list an `each-like` of its first element with `min: 0` | kept |
-| `like(v)` on a list | `each-like` of its first element with `min: 1`, where pact-js admitted an empty list. Use `atLeastLike(v, 0)` if an empty list is a case the consumer handles | adapted |
+| `like(v)` on a list | `each-like` of its first element with `min: 1`, where pact-js admitted an empty list. Use `atLeastLike(v, 0)` if an empty list is a case the consumer handles. A list whose elements differ, `like(['red', 1])`, is an `array` of that length, by position ([ADR 0135](decisions/0135-compare-a-ruled-lists-elements-by-index-and-upgrade-one-whose-elements-differ-by-position.md)) | adapted |
 | `eachLike(v, min)`, `atLeastOneLike`, `atLeastLike`, `constrainedArrayLike` | `each-like` with `min`, and `max` where given | kept |
 | `atMostLike(v, max)` | `each-like` with `min: 0` and `max` | kept |
 | `integer`, `decimal`, `number` | The kind. With no example, a random value on every reply, as pact-js's mock serves one | kept |

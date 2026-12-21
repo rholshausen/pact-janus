@@ -151,6 +151,7 @@ superseding ADR instead.
 | [0132](0132-port-pact-verifiers-provider-api-over-the-rust-sdks-verifier.md) | Port pact_verifier's provider API over the Rust SDK's `Verifier` | accepted |
 | [0133](0133-split-a-multipart-arrival-at-the-boundary-it-is-labelled-with.md) | Split a multipart arrival at the boundary it is labelled with | accepted |
 | [0134](0134-report-an-absent-value-once-whatever-its-shape-checks-under-it.md) | Report an absent value once, whatever its shape checks under it | accepted |
+| [0135](0135-compare-a-ruled-lists-elements-by-index-and-upgrade-one-whose-elements-differ-by-position.md) | Compare a ruled list's elements by index, and upgrade one whose elements differ by position | accepted |
 
 ## Decision backlog
 

@@ -1428,9 +1428,10 @@ fn a_rule_beside_a_lists_each_value_or_array_contains_is_reported() {
   );
   assert!(named(&lossy, "min-type"), "{lossy:?}");
 
-  let (shaped, lossy) = labels(json!(["red"]), "AND", json!([{ "match": "equality" }, regex]));
+  // `null` cannot match a list, and `each-like` cannot say that.
+  let (shaped, lossy) = labels(json!(["red"]), "AND", json!([{ "match": "null" }, regex]));
   assert_eq!(shaped["items"]["shape"], "regex");
-  assert!(named(&lossy, "equality"), "{lossy:?}");
+  assert!(named(&lossy, "null"), "{lossy:?}");
 
   let contains = json!({ "match": "arrayContains", "variants": [] });
   for matchers in [json!([contains, least]), json!([least, contains])] {
@@ -1447,4 +1448,93 @@ fn a_rule_beside_a_lists_each_value_or_array_contains_is_reported() {
   );
   assert_eq!(lossy[0].code, "rule-combination-or");
   assert!(named(&lossy, "min-type"), "{lossy:?}");
+}
+
+/// Staged plan S1.41: an `equality` rule on a list compares the whole of it, its length and order, so the
+/// contract's list is equal to the pact's, whatever is declared beside it.
+#[test]
+fn an_equality_rule_on_a_list_holds_the_whole_list() {
+  let equality = json!({ "match": "equality" });
+  let least = json!({ "match": "type", "min": 2 });
+  let regex = each_label(json!({ "match": "regex", "regex": "[a-z]+" }));
+  let whole = json!({ "shape": "equality", "example": ["red", "blue"] });
+  for matchers in [
+    json!([equality]),
+    json!([least, equality]),
+    json!([equality, regex]),
+  ] {
+    let (shaped, lossy) = labels(json!(["red", "blue"]), "AND", matchers);
+    assert_eq!((shaped, lossy), (whole.clone(), vec![]));
+  }
+
+  // The pact's own list breaks the rule beside it, so v1–v4 pass nothing and the contract passes one list.
+  let (shaped, lossy) = labels(json!(["red"]), "AND", json!([equality, least]));
+  assert_eq!(shaped["shape"], "equality");
+  assert_eq!(codes(&lossy), ["rule-unmapped"]);
+
+  // Of an OR, the first rule survives.
+  let (shaped, lossy) = labels(json!(["red", "blue"]), "OR", json!([equality, least]));
+  assert_eq!(shaped, whole);
+  assert_eq!(codes(&lossy), ["rule-combination-or"]);
+  let (shaped, lossy) = labels(json!(["red", "red"]), "OR", json!([least, equality]));
+  assert_eq!(
+    (&shaped["shape"], &shaped["min"]),
+    (&json!("each-like"), &json!(2))
+  );
+  assert!(codes(&lossy).contains(&"rule-combination-or"));
+}
+
+/// ADR 0135: v1–v4 compare each element with the pact's at its index, so a list whose elements are not
+/// compared alike converts by position, at one length, and says that it is narrower.
+#[test]
+fn a_list_whose_elements_differ_converts_by_position() {
+  let narrowed = |matchers: Value, example: Value| {
+    let upgraded = upgrade(&v4_response_body(
+      json!({ "labels": example }),
+      json!({ "$.labels": { "combine": "AND", "matchers": matchers } }),
+    ));
+    let narrowed = upgraded
+      .findings
+      .iter()
+      .any(|f| f.code == "rule-narrowed" && f.path.contains("labels"));
+    (
+      shape(&upgraded, 0, "response", "body")["members"]["labels"].clone(),
+      narrowed,
+    )
+  };
+  let typed = |example: Value| json!({ "shape": "type", "example": example });
+  let mixed = json!(["red", 1]);
+
+  let by_position = json!({ "shape": "array", "entries": [typed(json!("red")), typed(json!(1))] });
+  let kinds = json!([{ "match": "type" }]);
+  assert_eq!(
+    narrowed(kinds.clone(), mixed.clone()),
+    (by_position.clone(), true)
+  );
+  assert_eq!(
+    narrowed(json!([each_label(json!({ "match": "type" }))]), mixed.clone()),
+    (by_position.clone(), true)
+  );
+
+  // The nearest length the bounds allow, an element past the pact's last being compared with its first.
+  let (shaped, _) = narrowed(json!([{ "match": "type", "min": 3 }]), mixed.clone());
+  assert_eq!(
+    shaped["entries"],
+    json!([typed(json!("red")), typed(json!(1)), typed(json!("red"))])
+  );
+  // One length is all the pact admits, so nothing is lost.
+  assert_eq!(
+    narrowed(json!([{ "match": "type", "min": 2, "max": 2 }]), mixed),
+    (by_position, false)
+  );
+
+  // Elements that differ only in what a type rule does not read are alike.
+  assert_eq!(
+    narrowed(
+      kinds,
+      json!([{ "id": 1, "tags": ["a"] }, { "id": 2, "tags": ["b", "c"] }])
+    )
+    .0["shape"],
+    "each-like"
+  );
 }

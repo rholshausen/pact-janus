@@ -1,0 +1,78 @@
+{
+  "description": "a type rule on a list of a text and a number: each element is compared with the pact's at its index, and one past the pact's last with its first (staged plan S1.41, ADR 0135)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "matching-rules-consumer"
+      },
+      "provider": {
+        "name": "matching-rules-provider"
+      },
+      "interactions": [
+        {
+          "type": "Synchronous/HTTP",
+          "key": "type",
+          "description": "a type rule on a list of a text and a number",
+          "request": {
+            "method": "GET",
+            "path": "/labels/type"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": [
+                "application/json"
+              ]
+            },
+            "body": {
+              "content": {
+                "labels": [
+                  "red",
+                  1
+                ]
+              },
+              "contentType": "application/json",
+              "encoded": false
+            },
+            "matchingRules": {
+              "body": {
+                "$.labels": {
+                  "combine": "AND",
+                  "matchers": [
+                    {
+                      "match": "type"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/labels/type",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers.content-type": "application/json",
+    "$.response.body": {
+      "labels": [
+        "blue",
+        2,
+        "grey"
+      ]
+    }
+  },
+  "result": {
+    "status": "matched"
+  }
+}

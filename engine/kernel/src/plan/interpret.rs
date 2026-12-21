@@ -680,7 +680,7 @@ fn run_action(name: &str, children: &[Node], ctx: &mut Ctx) -> Executed {
   match name {
     "flow:if" => run_if(children, ctx),
     "flow:or" => run_or(children, ctx),
-    "flow:for-each" => run_for_each(children, ctx),
+    "flow:for-each" | "legacy:for-each-by-index" => run_for_each(name, children, ctx),
     "match:contains" => run_contains(children, ctx),
     "legacy:array-contains" => run_array_contains(children, ctx),
     _ => {
@@ -809,16 +809,19 @@ fn run_or(children: &[Node], ctx: &mut Ctx) -> Executed {
 /// is executed once per element, each with that element pushed as the current item
 /// (`resolve-current`'s addressee). An empty array is a vacuous success (spec's own note: the
 /// cardinality assertion beside it, not this loop, carries the "0 items" verdict).
-fn run_for_each(children: &[Node], ctx: &mut Ctx) -> Executed {
+///
+/// `legacy:for-each-by-index` (spec §4.4, ADR 0135) is the same loop with a template for each index, the
+/// last of them for every element from there on.
+fn run_for_each(name: &str, children: &[Node], ctx: &mut Ctx) -> Executed {
   let (splat_executed, items, paths) = match &children[0].kind {
     NodeKind::Splat {
       children: splat_children,
     } => {
       let Some(source) = splat_children.first() else {
         return malformed(
-          "flow:for-each",
+          name,
           children,
-          "'flow:for-each' was given a splat with nothing in it to iterate over".to_string(),
+          format!("'{name}' was given a splat with nothing in it to iterate over"),
         );
       };
       let inner = run(source, ctx);
@@ -840,10 +843,15 @@ fn run_for_each(children: &[Node], ctx: &mut Ctx) -> Executed {
     }
   };
 
-  let template = &children[1];
+  let templates = if name == "flow:for-each" {
+    &children[1..2]
+  } else {
+    &children[1..]
+  };
   let mut any_failed = false;
   let mut item_executions = Vec::with_capacity(items.len());
-  for (item, path) in items.into_iter().zip(paths) {
+  for (index, (item, path)) in items.into_iter().zip(paths).enumerate() {
+    let template = &templates[index.min(templates.len() - 1)];
     ctx.push_current(item, path);
     let executed_item = run(template, ctx);
     ctx.pop_current();
@@ -857,7 +865,7 @@ fn run_for_each(children: &[Node], ctx: &mut Ctx) -> Executed {
   all_children.extend(item_executions);
   Executed {
     kind: ExecutedKind::Action {
-      name: "flow:for-each".to_string(),
+      name: name.to_string(),
       children: all_children,
     },
     result: Some(NodeResult::Value(RuntimeValue::Bool(!any_failed))),

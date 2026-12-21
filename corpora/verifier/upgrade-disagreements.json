@@ -100,6 +100,335 @@
       "reason": "ADR 0047: each arrayContains variant became an entry of contains, which needs a distinct element per entry, where v1-v4 let one element satisfy two variants. The upgrade reports it as rule-narrowed"
     },
     {
+      "case": "matching-rules/list-elements-mixed",
+      "key": "0/2",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed",
+      "key": "0/4",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed",
+      "key": "0/18",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/0/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/0/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/1/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/1/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/2/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/2/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/3/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/3/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/4/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/4/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/5/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/5/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/6/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/6/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/7/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/7/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/8/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/8/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/9/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/9/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/12/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/12/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/13/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/13/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/14/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/14/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/16/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/16/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/16/body/$.labels/one-more",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/16/body/$.labels/one-more",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/17/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/17/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/17/body/$.labels/one-more",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/17/body/$.labels/one-more",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/18/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/18/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/19/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/19/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/20/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/20/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/21/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/21/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/22/body/$.labels/empty",
+      "key": "run",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/list-elements-mixed/mutations/0/22/body/$.labels/empty",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0135: the elements of this list are not compared alike, and each-like has one shape for them all, so the contract holds the list to the pact's own length, each element by its position; v1-v4 admit any length. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
       "case": "compatibility-suite/v4-messages/01-verifying-a-pending-message-interaction",
       "key": "run",
       "pact": "pass",

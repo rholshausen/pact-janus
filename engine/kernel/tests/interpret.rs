@@ -270,6 +270,37 @@ fn array_contains_lets_one_element_satisfy_two_variants() {
   );
 }
 
+/// `legacy:for-each-by-index` (ADR 0135) runs each element against the template at its index, and those past
+/// the last template against that one; a template with no element for it is not run.
+#[test]
+fn for_each_by_index_runs_the_template_at_each_index() {
+  let kind = |action: &str| Node::action(action, vec![Node::resolve_current("~>")]);
+  let plan = Plan {
+    grammar: GRAMMAR_VERSION,
+    root: Node::action(
+      "legacy:for-each-by-index",
+      vec![
+        Node::splat(vec![Node::resolve("$.response.body")]),
+        kind("match:string"),
+        kind("match:number"),
+        kind("match:boolean"),
+      ],
+    ),
+    variant: None,
+  };
+  let failures = |body: Value| {
+    let body = CapturedValues::from_json(&captured(&[("$.response.body", body)]));
+    let (_, mismatches) = outcome(&execute(&plan, &body));
+    mismatches.into_iter().filter_map(|m| m.path).collect::<Vec<_>>()
+  };
+  assert_eq!(failures(json!(["red", 1, true, false])), Vec::<String>::new());
+  assert_eq!(failures(json!(["red"])), Vec::<String>::new());
+  assert_eq!(
+    failures(json!([1, 1, true, "red"])),
+    ["$.response.body[0]", "$.response.body[3]"]
+  );
+}
+
 #[test]
 fn a_component_operator_is_reported_as_unavailable_not_silently_skipped() {
   let body = json!({ "shape": "protobuf:enum", "example": "SHIPPED" });
@@ -480,11 +511,11 @@ fn every_core_action_given_fewer_children_than_it_takes_is_an_error_on_the_node(
       short_nodes += 1;
     }
   }
-  // Plan-grammar spec §4.2's table, counted: 29 actions take at least one child, 16 at least two,
+  // Plan-grammar spec §4.2's table, counted: 29 actions take at least one child, 17 at least two,
   // 4 at least three and 1 four (and 5 take none), so an action added without its count shows here.
   assert_eq!(
     short_nodes,
-    29 + 16 * 2 + 4 * 3 + 4,
+    29 + 17 * 2 + 4 * 3 + 4,
     "every short form of every core action"
   );
 }

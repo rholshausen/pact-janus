@@ -64,6 +64,7 @@ const CORE: &[(&str, Option<&str>, usize)] = &[
   ("match:contains", Some("match:contains"), 1),
   ("legacy:only-entries", Some("expect:only-entries"), 1),
   ("legacy:array-contains", Some("match:array-contains"), 2),
+  ("legacy:for-each-by-index", None, 2),
   ("legacy:min-type", Some("match:min-type"), 3),
   ("legacy:max-type", Some("match:max-type"), 3),
   ("legacy:min-max-type", Some("match:min-max-type"), 4),

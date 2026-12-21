@@ -102,8 +102,9 @@ check them. Deleting containers would leave a plan that executes identically and
 `splat` is the variadic escape: an action whose argument count depends on the value being matched —
 every entry of an object, every element of an array — takes a `splat` child that expands at execution
 time. `resolve-current` is its companion, addressing whatever the enclosing construct has made
-current: the element a `flow:for-each` is on, or the running value of a `pipeline`. Those are the only two
-constructs that make anything current, and a `resolve-current` outside both is a compiler bug (§8).
+current: the element a `flow:for-each`, or another action that runs a template on an array's elements
+(`match:contains`, `legacy:array-contains`, `legacy:for-each-by-index`), is on, or the running value of a
+`pipeline`. Nothing else makes anything current, and a `resolve-current` outside them is a compiler bug (§8).
 
 There is no empty or null node kind. The forked engine has one as a Rust `Default`; it is an artifact
 of the implementation language, not a concept in the grammar, and a node that means nothing has no
@@ -351,7 +352,7 @@ set is these six, so a namespace outside it is a component's to take and stays t
 | `expect` | structural assertions | `expect:object`, `expect:array`, `expect:empty`, `expect:not-empty`, `expect:count`, `expect:size`, `expect:entries`, `expect:absent` | |
 | `check` | boolean checks | `check:exists`, `check:equals`, `check:null` | |
 | `match` | one per value operator of the shape language (§4.3) | `match:*` | |
-| `legacy` | v1–v4 semantics no shape compiles to (§4.4) | `legacy:only-entries`, `legacy:array-contains`, `legacy:min-type`, `legacy:max-type`, `legacy:min-max-type`, `legacy:header-value`, `legacy:header-text`, `legacy:body-type`, `legacy:message-type`, `legacy:xml-children`, `legacy:xml-only-children`, `legacy:parses-as`, `legacy:mime-part` | |
+| `legacy` | v1–v4 semantics no shape compiles to (§4.4) | `legacy:only-entries`, `legacy:array-contains`, `legacy:for-each-by-index`, `legacy:min-type`, `legacy:max-type`, `legacy:min-max-type`, `legacy:header-value`, `legacy:header-text`, `legacy:body-type`, `legacy:message-type`, `legacy:xml-children`, `legacy:xml-only-children`, `legacy:parses-as`, `legacy:mime-part` | |
 
 **Every core action takes at least a fixed number of children**, and a node with fewer is malformed:
 
@@ -359,7 +360,7 @@ set is these six, so a namespace outside it is a component's to take and stays t
 |---|---|
 | 0 | `flow:and`, `flow:or`, `flow:apply`, `flow:tee`, `value:join` |
 | 1 | `flow:error`; `value:join-with`, `value:length`, `value:lower-case`, `value:upper-case`, `value:to-string`; `check:exists`, `check:null`; `expect:object`, `expect:array`, `expect:empty`, `expect:not-empty`, `expect:absent`; `match:any`, `match:string`, `match:number`, `match:integer`, `match:decimal`, `match:boolean`, `match:null`, `match:datetime`, `match:date`, `match:time`, `match:semver`, `match:any-of`, `match:contains`; `legacy:only-entries`, `legacy:xml-children`, `legacy:xml-only-children` |
-| 2 | `flow:if`, `flow:for-each`; `check:equals`; `expect:count`, `expect:entries`; `match:equality`, `match:type`, `match:regex`, `match:include`, `match:content-type`; `legacy:array-contains`, `legacy:header-value`, `legacy:header-text`, `legacy:body-type`, `legacy:message-type`, `legacy:parses-as` |
+| 2 | `flow:if`, `flow:for-each`; `check:equals`; `expect:count`, `expect:entries`; `match:equality`, `match:type`, `match:regex`, `match:include`, `match:content-type`; `legacy:array-contains`, `legacy:for-each-by-index`, `legacy:header-value`, `legacy:header-text`, `legacy:body-type`, `legacy:message-type`, `legacy:parses-as` |
 | 3 | `expect:size`; `legacy:min-type`, `legacy:max-type`, `legacy:mime-part` |
 | 4 | `legacy:min-max-type` |
 
@@ -455,6 +456,7 @@ one is the shape compiler's but for a single v1–v4 use:
 |---|---|---|
 | `legacy:only-entries` | legacy only | v1–v4's request bodies are closed by default; response bodies (like every shape) are must-ignore — design 3.5 verified this asymmetry against the 803 specification test cases rather than assuming a single default, and only the request side ever emits this action. No shape compiles to it either way — ADR 0007 commitment 4 refuses closed objects, and §5.3 makes that a checkable rule rather than a convention. |
 | `legacy:array-contains` | legacy only | v4's `ArrayContains`, one variant (ADR 0042): its children are the array and a template, and it succeeds when the template succeeds for **some** element, run with that element current. Elements are not claimed, so one element may satisfy two variants, as today; the shape language's `contains` (`match:contains`) has each entry claim a distinct element instead. Optional third and fourth children, the variant's index and the pact's element, name the variant when none matched (`Variant at index 0 (…) was not found in the actual list`). The template's container is labelled with the array's path and `[?i]`, whichever element satisfies variant `i` (`$.items[?0].id`): `[i]` would name the reply's `i`th element and `[*]` every element, and this segment, being legacy-only, is not one of the shape language's (shape-language spec §6.2) |
+| `legacy:for-each-by-index` | legacy only | a list with a rule whose elements the pact does not compare alike ([ADR 0135](../../decisions/0135-compare-a-ruled-lists-elements-by-index-and-upgrade-one-whose-elements-differ-by-position.md)): `flow:for-each` with a template for each index, labelled as that element (`$.items[0]`), and a last one, labelled `[*]`, for every element past them. A template whose index the list does not reach is not run. Where every position makes the same check the legacy compiler emits `flow:for-each` |
 | `legacy:min-type`, `legacy:max-type`, `legacy:min-max-type` | legacy only | v1–v4's `MinType`/`MaxType`/`MinMaxType`: a type check plus a size bound, enforced only when the resolved value is an array — a string's characters and an object's members are not items — and never emitted bounded for a cascaded rule, which the legacy compiler reduces to `match:type` (design 3.5's write-up of exactly why). The shape language has no single operator combining the two — `type` and `each-like`'s cardinality are separate operators there. |
 | `legacy:header-value` | legacy only | v1–v4's default (no matching rule) comparison of the two headers they read as media types, `Accept` and `Content-Type` (`pact_models::headers::PARAMETERISED_HEADERS`) — not plain string equality: each comma-separated element is compared with the one at its index, and there must be as many; a MIME-shaped element compares type and parameters as a set (order- and case-insensitive on the parameter values, extra actual parameters allowed), anything else is exact and case-sensitive. A header with several values is compared as their join with `", "`. A header with a rule has no `legacy:header-value`: the rule applies to each of its values, under a `flow:for-each`, as today's verifier applies it ([ADR 0082](../../decisions/0082-compare-a-list-valued-header-as-its-elements-when-the-contract-says-it-is-a-list.md)). Shapes match a header's value with the ordinary value operators (§4.3) instead, and a `Content-Type`, or an `Accept` of one media type, with the HTTP component's `http:media-type`, which `janus upgrade` writes for one with no rule ([ADR 0071](../../decisions/0071-compare-a-content-type-as-a-media-type-with-the-http-components-http-media-type.md), [ADR 0083](../../decisions/0083-compare-accept-and-content-type-as-media-types-and-every-other-headers-parameters-as-text.md)), and a header v1–v4 compare as a list with its `http:list` (ADR 0082). |
 | `legacy:header-text` | legacy only | v1–v4's default (no matching rule) comparison of every other header: its text, exact and case-sensitive, ignoring whitespace around a comma, a parameter compared as any other text ([ADR 0083](../../decisions/0083-compare-accept-and-content-type-as-media-types-and-every-other-headers-parameters-as-text.md)). A header with several values is compared as their join with `", "`. Shapes compare such a header with `equality`, or `http:list` where v1–v4 compare it as a list (ADR 0082). |
@@ -517,7 +519,7 @@ mapping**, one name to one name:
 | `match:array-contains` | `legacy:array-contains` |
 | `match:min-type`, `match:max-type`, `match:min-max-type` | `legacy:min-type`, `legacy:max-type`, `legacy:min-max-type` |
 | `match:header-value` | `legacy:header-value` |
-| — | `legacy:body-type`, `legacy:message-type`, `legacy:xml-children`, `legacy:xml-only-children`, `legacy:parses-as` and `legacy:mime-part`, which v0 did not have |
+| — | `legacy:for-each-by-index`, `legacy:body-type`, `legacy:message-type`, `legacy:xml-children`, `legacy:xml-only-children`, `legacy:parses-as` and `legacy:mime-part`, which v0 did not have |
 | every other `expect:*`, `check:*` and `match:*` action | the same name |
 | `<component>:<name>` | the same name |
 

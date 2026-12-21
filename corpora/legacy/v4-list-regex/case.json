@@ -1,0 +1,79 @@
+{
+  "description": "a regex rule on a list asks nothing of the list, only of each element (staged plan S1.41, ADR 0135)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "matching-rules-consumer"
+      },
+      "provider": {
+        "name": "matching-rules-provider"
+      },
+      "interactions": [
+        {
+          "type": "Synchronous/HTTP",
+          "key": "regex",
+          "description": "a regex rule on a list",
+          "request": {
+            "method": "GET",
+            "path": "/labels/regex"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": [
+                "application/json"
+              ]
+            },
+            "body": {
+              "content": {
+                "labels": [
+                  "red",
+                  "blue"
+                ]
+              },
+              "contentType": "application/json",
+              "encoded": false
+            },
+            "matchingRules": {
+              "body": {
+                "$.labels": {
+                  "combine": "AND",
+                  "matchers": [
+                    {
+                      "match": "regex",
+                      "regex": "[a-z]+"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/labels/regex",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers.content-type": "application/json",
+    "$.response.body": {
+      "labels": [
+        "grey",
+        "green",
+        "pink"
+      ]
+    }
+  },
+  "result": {
+    "status": "matched"
+  }
+}

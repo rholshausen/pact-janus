@@ -204,8 +204,25 @@
                   "body": {
                     "entries": [
                       {
-                        "items": { "items": { "example": "A-1", "shape": "type" }, "min": 2, "shape": "each-like" },
+                        "items": { "items": { "example": "A-1", "shape": "type" }, "min": 0, "shape": "each-like" },
                         "min": 0,
+                        "shape": "each-like"
+                      },
+                      {
+                        "items": { "items": { "example": "B-2", "shape": "type" }, "min": 0, "shape": "each-like" },
+                        "min": 2,
+                        "shape": "each-like"
+                      },
+                      {
+                        "items": { "items": { "example": "C-3", "shape": "type" }, "min": 0, "shape": "each-like" },
+                        "max": 3,
+                        "min": 0,
+                        "shape": "each-like"
+                      },
+                      {
+                        "items": { "items": { "example": "D-4", "shape": "type" }, "min": 0, "shape": "each-like" },
+                        "max": 2,
+                        "min": 1,
                         "shape": "each-like"
                       }
                     ],

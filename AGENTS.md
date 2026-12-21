@@ -193,7 +193,11 @@ Three sources are the source of truth and take precedence over this file when th
 > integer; equality still holds `100` and `100.0` to be one value. S1.39:
 > `janus upgrade` converts every rule on a map, an `eachKey` and an `eachValue` in either order as one
 > `each-entry`, and reports by name any it has no place for. S1.40: so it does a list's, an `eachValue`
-> as `each-like`'s items and the size rules beside it as its bounds. S2.13 (ADR 0069): a transport holds every arming of its kind until its variant is reported, and an
+> as `each-like`'s items and the size rules beside it as its bounds.
+> S1.41 (ADR 0135): a v1–v4 list with a rule is compared index by index, as today, an element past the
+> pact's last with its first, by `legacy:for-each-by-index` where the positions differ; `janus upgrade`
+> writes such a list as an `array` of the pact's length, reported as `rule-narrowed`.
+> S2.13 (ADR 0069): a transport holds every arming of its kind until its variant is reported, and an
 > arrival goes to the arming it matches best (most plan actions passed, then first armed), or fails
 > the closest; the facade's `executeTest` serves every interaction pact-js would serve.
 > S2.5b (ADR 0070): `janus-facade` (`sdks/jvm/facade`) is pact-jvm's Java DSL and JUnit 5 consumer

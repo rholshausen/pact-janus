@@ -27,9 +27,9 @@
 
 use super::compile::{
   LIST, LegacyBody, LegacyPart, MEDIA_TYPE, OPTIONAL_PART_HEADERS, STATUS_CLASS, accepts_empty_text,
-  anchored_pattern, best_rule, definition_rules, each_value_category, form_parameters, is_map_entry_rule,
-  is_whole_equality, list_elements, names_ruled_below, namespace_of, only_element, rerooted, rules_for,
-  status_class, type_rule_names, type_rule_reaches,
+  admits_itself, anchored_pattern, best_rule, definition_rules, each_value_category, elements_alike,
+  form_parameters, is_map_entry_rule, is_whole_equality, list_elements, names_ruled_below, namespace_of,
+  only_element, rerooted, rules_for, status_class, type_rule_names, type_rule_reaches,
 };
 use super::multipart as legacy_multipart;
 use super::pact::{
@@ -1796,7 +1796,9 @@ impl Conversion {
 
   /// An array: a rule reaching this path (exactly or cascaded) makes it an `each-like` over a
   /// template compiled from the first element — the same switch design 3.5 makes between
-  /// `expect:count` and `for-each`. Without one, the pact asserted an exact list, which is `array`.
+  /// `expect:count` and `for-each` ([`Self::elements_shape`]). Without one, the pact asserted an exact
+  /// list, which is `array`; an `equality` rule asserts one too, whatever is declared beside it. A pact's
+  /// empty list is checked against no rule, a size included, so the contract admits any (ADR 0135).
   fn array_shape(
     &mut self,
     rules: Option<&MatchingRuleCategory>,
@@ -1812,6 +1814,9 @@ impl Conversion {
         .collect();
       return json!({ "shape": "array", "entries": entries });
     };
+    if items.is_empty() {
+      return json!({ "shape": "each-like", "items": { "shape": "any" }, "min": 0 });
+    }
     let mut list = without_unmatched_alternatives(list);
     if let Some((name, values)) = plugin_rule(&list) {
       return self.plugin_rule_shape(name, values, &Value::Array(items.to_vec()), &ctx.at);
@@ -1822,7 +1827,15 @@ impl Conversion {
       MatchingRule::EachValue(_) => !cascaded,
       _ => false,
     };
-    if list.rules.iter().any(entry_rule) {
+    // Of an OR, the first rule survives, so it is a whole list's `equality` only when that is the first.
+    let whole = |list: &RuleList| {
+      let asked = match list.rule_logic {
+        RuleLogic::And => &list.rules[..],
+        RuleLogic::Or => &list.rules[..list.rules.len().min(1)],
+      };
+      asked.contains(&MatchingRule::Equality)
+    };
+    if whole(&list) || list.rules.iter().any(entry_rule) {
       if list.rule_logic == RuleLogic::Or && list.rules.len() > 1 {
         let others: Vec<String> = list.rules[1..].iter().map(MatchingRule::name).collect();
         self.finding(Finding::at(
@@ -1838,6 +1851,9 @@ impl Conversion {
         ));
         list.rules.truncate(1);
       }
+      if whole(&list) {
+        return self.whole_list(rules, items, &list, ctx);
+      }
       if let Some(shape) = self.entry_ruled_array(rules, items, &list, cascaded, ctx) {
         return shape;
       }
@@ -1848,14 +1864,77 @@ impl Conversion {
     // cascaded one to `match:type`, admitting any length. `min: 0` is what agrees with both.
     // A bare `type` names no bound either, so v1–v4 admit any length, `[]` included, and the
     // contract does too (ADR 0079 decision 3).
-    let (min, max) = if cascaded { (0, None) } else { cardinality(&list) };
-    let template = items.first().cloned().unwrap_or(Value::Null);
-    let items_shape = self.body_shape(rules, &template, &ctx.template_item());
-    let mut shape = json!({ "shape": "each-like", "items": items_shape, "min": min });
-    if let Some(max) = max {
-      shape["max"] = json!(max);
+    let bounds = if cascaded { (0, None) } else { cardinality(&list) };
+    self.elements_shape(rules, items, bounds, ctx)
+  }
+
+  /// A list an `equality` rule holds, which v1–v4 compare whole: its length and its order. The rules beside
+  /// it and below it ask nothing more, unless the pact's own list breaks one, and then nothing passes.
+  fn whole_list(
+    &mut self,
+    rules: Option<&MatchingRuleCategory>,
+    items: &[Value],
+    list: &RuleList,
+    ctx: &BodyCtx,
+  ) -> Value {
+    let documents: Vec<RuntimeValue> = items.iter().map(RuntimeValue::from_json).collect();
+    if list.rule_logic == RuleLogic::And && !admits_itself(&documents, rules, &ctx.fragments) {
+      self.finding(Finding::at(
+        "rule-unmapped",
+        "lossy",
+        &ctx.at,
+        "an equality rule holds this list to the pact's own, which another rule here does not admit, so \
+         v1–v4 fail every reply; the contract admits the pact's own list"
+          .to_string(),
+      ));
     }
-    shape
+    self.frozen(&ctx.at, 1);
+    json!({ "shape": "equality", "example": items })
+  }
+
+  /// The elements of a list with a rule, whose size is within `bounds`, as the legacy compiler compares
+  /// them ([`elements_alike`], ADR 0135). Alike, they are `each-like`'s one shape, from the first.
+  /// Otherwise v1–v4 compare each with the pact's at its index and those past the pact's last with its
+  /// first, which only `array` says, for one length: the pact's own, or the nearest the bounds allow. A
+  /// list of any other length passes the pact and fails the contract, a false failure rather than the
+  /// false pass, or the refusal of the pact's own example, that one shape for them all would be.
+  fn elements_shape(
+    &mut self,
+    rules: Option<&MatchingRuleCategory>,
+    items: &[Value],
+    (min, max): (usize, Option<usize>),
+    ctx: &BodyCtx,
+  ) -> Value {
+    let documents: Vec<RuntimeValue> = items.iter().map(RuntimeValue::from_json).collect();
+    if elements_alike(&documents, rules, &ctx.fragments) {
+      let items_shape = self.body_shape(rules, &items[0], &ctx.template_item());
+      let mut shape = json!({ "shape": "each-like", "items": items_shape, "min": min });
+      if let Some(max) = max {
+        shape["max"] = json!(max);
+      }
+      return shape;
+    }
+    let length = items.len().max(min).min(max.unwrap_or(usize::MAX));
+    let entries: Vec<Value> = (0..length)
+      .map(|index| match items.get(index) {
+        Some(item) => self.body_shape(rules, item, &ctx.index(index)),
+        None => self.body_shape(rules, &items[0], &ctx.first_again(index)),
+      })
+      .collect();
+    if max != Some(min) {
+      self.finding(Finding::at(
+        "rule-narrowed",
+        "judgement",
+        &ctx.at,
+        format!(
+          "the elements of this list are not compared alike, and each-like has one shape for them all, so \
+           the contract holds the list to {length} element(s), each by its position; v1–v4 admit another \
+           length, comparing an element past the pact's last with its first. A pact \
+           whose list has one example element converts to a list of any length"
+        ),
+      ));
+    }
+    json!({ "shape": "array", "entries": entries })
   }
 
   /// A list whose rules, all of them required, include `eachValue` or `arrayContains`, wherever they are
@@ -1895,10 +1974,6 @@ impl Conversion {
       };
       return Some(self.contains_shape(items, variants, ctx));
     };
-    let Some(template) = items.first() else {
-      // v1–v4 compare an element with the pact's, and a pact with none checks nothing, a size included.
-      return Some(json!({ "shape": "each-like", "items": { "shape": "any" }, "min": 0 }));
-    };
     let dropped = list.rules.iter().filter(|rule| {
       !matches!(
         rule,
@@ -1907,14 +1982,8 @@ impl Conversion {
     });
     self.dropped_beside("each-like", dropped.map(MatchingRule::name).collect(), ctx);
     self.beside_each_value(rules, list, &own, &ctx.template_item(), "every one of them", ctx);
-    let (min, max) = size_bounds(&list.rules);
     let own = each_value_category(rules, &ctx.fragments, own);
-    let items_shape = self.body_shape(Some(&own), template, &ctx.template_item());
-    let mut shape = json!({ "shape": "each-like", "items": items_shape, "min": min });
-    if let Some(max) = max {
-      shape["max"] = json!(max);
-    }
-    Some(shape)
+    Some(self.elements_shape(Some(&own), items, size_bounds(&list.rules), ctx))
   }
 
   /// The rules on a list that the operator it became has no place for.
@@ -3142,6 +3211,11 @@ impl BodyCtx {
       &format!("/{index}"),
       &format!("/entries/{index}"),
     )
+  }
+
+  /// A position past the pact's last element, which v1–v4 compare with the pact's first.
+  fn first_again(&self, index: usize) -> BodyCtx {
+    self.push(index.to_string(), "/0", &format!("/entries/{index}"))
   }
 
   /// The template element inside a rule-driven array: the synthetic `"0"` fragment design 3.5 uses

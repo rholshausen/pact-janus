@@ -49,7 +49,9 @@
 use crate::legacy::multipart;
 use crate::legacy::plugins;
 use crate::legacy::xml::{self, rule_name};
-use crate::plan::{self as model, CapturedValues, Literal, Node, RuntimeValue, Status, member_path};
+use crate::plan::{
+  self as model, CapturedValues, Literal, Node, NodeKind, RuntimeValue, Status, member_path,
+};
 use crate::shape::path;
 use indexmap::IndexMap;
 use pact_models::matchingrules::expressions::MatchingRuleDefinition;
@@ -1076,19 +1078,21 @@ impl<'a> BodyCtx<'a> {
     }
   }
 
-  /// The item context inside a rule-driven array's `flow:for-each` (module docs): a fresh relative
-  /// cursor, because the splat's expansion is what makes the element current, not anything the
-  /// enclosing cursor knew (plan task 3.3's `Ctx::iteration_item` is the same move). The fragment
-  /// pushed is a synthetic `"0"`: it scores identically to any real index against a
-  /// `StarIndex`/`Star` rule token, which is all a template ever needs to look up its own cascaded
-  /// rule.
-  fn template_item(&self) -> BodyCtx<'a> {
+  /// One element of a rule-driven array, inside the loop over a reply's (module docs): a fresh relative
+  /// cursor, because the loop is what makes the element current, not anything the enclosing cursor knew
+  /// (plan task 3.3's `Ctx::iteration_item` is the same move). Rules are looked up at `index`, and it is
+  /// labelled as that element, or as any (`[*]`) when it stands for every one from there on.
+  fn element(&self, index: usize, onwards: bool) -> BodyCtx<'a> {
     let mut fragments = self.fragments.clone();
-    fragments.push("0".to_string());
+    fragments.push(index.to_string());
     BodyCtx {
       fragments,
       cursor: Cursor::Relative("~>".to_string()),
-      label_path: path::each_like_item(&self.label_path),
+      label_path: if onwards {
+        path::each_like_item(&self.label_path)
+      } else {
+        path::array_index(&self.label_path, index)
+      },
       category: self.category,
       closed_objects: self.closed_objects,
     }
@@ -1206,32 +1210,44 @@ pub(super) fn is_map_entry_rule(rule: &MatchingRule) -> bool {
 
 /// `array` (module docs): a rule reaching this path (exactly or cascaded — `matcher_is_defined`'s
 /// own behaviour, not just an exact hit) switches the array from the strict, no-rule default
-/// (`expect:count` plus one compiled container per literal index) to the rule-driven form: the
-/// rule's own node, plus (when there is a first element to serve as one) a `flow:for-each` compiling
-/// that one element once as a template and applying it to every actual element at run time —
-/// exactly [`compile.rs`](crate::plan::compile)'s `each-like`, with the item shape replaced by whatever
-/// rule cascades into the template's own path.
+/// (`expect:count` plus one compiled container per literal index) to the rule-driven form: what the
+/// rules say of the list itself, then its elements ([`compile_elements`]). The pact's empty list is
+/// checked against no rule at all, a size included, as today's `compare_lists_with_matchingrule`
+/// checks nothing when there is no element to compare with (ADR 0135).
 fn compile_body_array(items: &[RuntimeValue], ctx: &BodyCtx) -> Vec<Node> {
   match ctx.best() {
+    Some(_) if items.is_empty() => vec![Node::action("expect:array", vec![ctx.resolve()])],
     Some((list, cascaded)) if list.rules.iter().any(is_map_entry_rule) => {
       compile_array_rules(items, &list, cascaded, ctx)
     }
     Some((list, cascaded)) => {
-      let mut nodes = vec![rule_list_node(
-        &list,
-        cascaded,
-        ctx.resolve(),
-        &Literal::from_document(&RuntimeValue::Array(items.to_vec())),
-        Text::No,
-      )];
-      if let Some(template) = items.first() {
-        let item_ctx = ctx.template_item();
-        let item_node = Node::container(Some(item_ctx.label()), compile_body_value(template, &item_ctx));
-        nodes.push(Node::action(
-          "flow:for-each",
-          vec![Node::splat(vec![ctx.resolve()]), item_node],
-        ));
+      let mut nodes = Vec::new();
+      // The other rules fail anything but a list themselves.
+      let admits_another_kind =
+        |rule: &MatchingRule| is_element_rule(rule) || *rule == MatchingRule::NotEmpty;
+      if list.rules.iter().any(admits_another_kind) {
+        nodes.push(Node::action("expect:array", vec![ctx.resolve()]));
       }
+      let of_the_list: Vec<MatchingRule> = list
+        .rules
+        .iter()
+        .filter(|rule| !is_element_rule(rule))
+        .cloned()
+        .collect();
+      // One alternative that asks nothing of the list satisfies an OR.
+      let asked = match list.rule_logic {
+        RuleLogic::And => !of_the_list.is_empty(),
+        RuleLogic::Or => of_the_list.len() == list.rules.len(),
+      };
+      if asked {
+        let list = RuleList {
+          rules: of_the_list,
+          ..list
+        };
+        let example = Literal::from_document(&RuntimeValue::Array(items.to_vec()));
+        nodes.push(rule_list_node(&list, cascaded, ctx.resolve(), &example, Text::No));
+      }
+      nodes.extend(compile_elements(items, ctx));
       nodes
     }
     None => {
@@ -1248,6 +1264,167 @@ fn compile_body_array(items: &[RuntimeValue], ctx: &BodyCtx) -> Vec<Node> {
       }
       nodes
     }
+  }
+}
+
+/// A rule that asks nothing of a list it is declared on, only of the elements it cascades to: what
+/// `pact_matching` answers for it between two lists (`DoMatch<&[T]>`) is always yes.
+fn is_element_rule(rule: &MatchingRule) -> bool {
+  matches!(
+    rule,
+    MatchingRule::Regex(_)
+      | MatchingRule::Include(_)
+      | MatchingRule::Number
+      | MatchingRule::Integer
+      | MatchingRule::Decimal
+      | MatchingRule::Boolean
+      | MatchingRule::Semver
+      | MatchingRule::ContentType(_)
+      | MatchingRule::Date(_)
+      | MatchingRule::Time(_)
+      | MatchingRule::Timestamp(_)
+  )
+}
+
+/// How far past the pact's last element a rule may name one (`$.items[7]`). Each position up to it is
+/// compiled, so a path with an absurd index must not size a plan.
+const FARTHEST_RULED_ELEMENT: usize = 1000;
+
+/// The elements of a list with a rule, as today's `match_list_contents` compares them (ADR 0135): the
+/// reply's at each index with the pact's there, and one past the pact's last with its first, each under
+/// the rules for its own index. An element the reply lacks is not a mismatch, since the rule on the list
+/// covers its position too; how many there are is the list's own rules' to say.
+///
+/// Where every position asks the same, which is what a list written as one example says, that is one
+/// template under a `flow:for-each`. Where they differ it is `legacy:for-each-by-index`, with a template
+/// for each.
+fn compile_elements(items: &[RuntimeValue], ctx: &BodyCtx) -> Vec<Node> {
+  let Some(first) = items.first() else {
+    return Vec::new();
+  };
+  let each = |name: &str, templates: Vec<Node>| {
+    let source = Node::splat(vec![ctx.resolve()]);
+    Node::action(name, std::iter::once(source).chain(templates).collect())
+  };
+  let template =
+    |item: &RuntimeValue, at: &BodyCtx| Node::container(Some(at.label()), compile_body_value(item, at));
+
+  let farthest = farthest_ruled_element(ctx.category, &ctx.fragments);
+  if farthest.is_some_and(|farthest| farthest >= items.len() + FARTHEST_RULED_ELEMENT) {
+    return vec![Node::action(
+      "flow:error",
+      vec![Node::value(Literal::string(format!(
+        "A matching rule names element {} of a list the pact gives {} element(s)",
+        farthest.unwrap_or_default(),
+        items.len()
+      )))],
+    )];
+  }
+  let positions = items.len().max(farthest.map_or(0, |farthest| farthest + 1));
+  let onwards = template(first, &ctx.element(positions, true));
+  if farthest.is_none() && items.iter().all(|item| item == first) {
+    return vec![each("flow:for-each", vec![onwards])];
+  }
+  let mut templates: Vec<Node> = (0..positions)
+    .map(|index| template(items.get(index).unwrap_or(first), &ctx.element(index, false)))
+    .collect();
+  if templates.iter().all(|template| asks_the_same(template, &onwards)) {
+    return vec![each("flow:for-each", vec![onwards])];
+  }
+  templates.push(onwards);
+  vec![each("legacy:for-each-by-index", templates)]
+}
+
+/// Whether a list's elements are all compared alike, so that one template, or one shape, says what
+/// v1–v4 ask of each: `janus upgrade`'s half of [`compile_elements`]'s question.
+pub(super) fn elements_alike(
+  items: &[RuntimeValue],
+  category: Option<&MatchingRuleCategory>,
+  fragments: &[String],
+) -> bool {
+  let ctx = BodyCtx {
+    fragments: fragments.to_vec(),
+    cursor: Cursor::Relative("~>".to_string()),
+    label_path: String::new(),
+    category,
+    closed_objects: false,
+  };
+  match compile_elements(items, &ctx).as_slice() {
+    [] => true,
+    [node] => matches!(&node.kind, NodeKind::Action { name, .. } if name == "flow:for-each"),
+    _ => false,
+  }
+}
+
+/// Whether the pact's own list meets every rule at and below it. A list an `equality` rule holds and which
+/// does not is one no reply can match.
+pub(super) fn admits_itself(
+  items: &[RuntimeValue],
+  category: Option<&MatchingRuleCategory>,
+  fragments: &[String],
+) -> bool {
+  let list = RuntimeValue::Array(items.to_vec());
+  let ctx = BodyCtx {
+    fragments: fragments.to_vec(),
+    cursor: Cursor::Relative("~>".to_string()),
+    label_path: String::new(),
+    category,
+    closed_objects: false,
+  };
+  let checks = Node::container(None, compile_body_array(items, &ctx));
+  let itself = Node::value(Literal::from_document(&list));
+  matches_offline(Node::pipeline(vec![itself, checks]))
+}
+
+/// The highest index a rule at or below the elements of the list at `fragments` names.
+fn farthest_ruled_element(category: Option<&MatchingRuleCategory>, fragments: &[String]) -> Option<usize> {
+  let below = |rule_path: &DocPath| {
+    let tokens = rule_path.tokens();
+    let reaches = tokens
+      .iter()
+      .zip(fragments)
+      .all(|(token, fragment)| token_weight(token, fragment, false) > 0);
+    match tokens.get(fragments.len()) {
+      Some(PathToken::Index(index)) if reaches => Some(*index),
+      _ => None,
+    }
+  };
+  category?.rules.keys().filter_map(below).max()
+}
+
+/// Whether two compiled nodes make the same check, whatever they are labelled. A type rule reads
+/// nothing of its example but the kind.
+fn asks_the_same(a: &Node, b: &Node) -> bool {
+  let all_the_same =
+    |a: &[Node], b: &[Node]| a.len() == b.len() && a.iter().zip(b).all(|(a, b)| asks_the_same(a, b));
+  match (&a.kind, &b.kind) {
+    (NodeKind::Container { children: a, .. }, NodeKind::Container { children: b, .. }) => all_the_same(a, b),
+    (
+      NodeKind::Action { name, children: a },
+      NodeKind::Action {
+        name: other,
+        children: b,
+      },
+    ) => {
+      let by_kind = matches!(
+        name.as_str(),
+        "match:type" | "legacy:min-type" | "legacy:max-type" | "legacy:min-max-type"
+      );
+      name == other
+        && match (by_kind, a.as_slice(), b.as_slice()) {
+          (true, [a, a_example, a_sizes @ ..], [b, b_example, b_sizes @ ..]) => {
+            let same_kind = match (&a_example.kind, &b_example.kind) {
+              (NodeKind::Value(a), NodeKind::Value(b)) => a.of == b.of,
+              _ => false,
+            };
+            same_kind && asks_the_same(a, b) && all_the_same(a_sizes, b_sizes)
+          }
+          _ => all_the_same(a, b),
+        }
+    }
+    (NodeKind::Splat { children: a }, NodeKind::Splat { children: b })
+    | (NodeKind::Pipeline { children: a }, NodeKind::Pipeline { children: b }) => all_the_same(a, b),
+    (a, b) => a == b,
   }
 }
 
@@ -1539,24 +1716,10 @@ fn object_rule_check(
 
 /// An array whose rules include one of [`is_map_entry_rule`]'s, as today's
 /// `compare_lists_with_matchingrules` applies them: each rule on its own, combined as the list says.
-/// A pact's empty array is checked against no rule at all, as today.
+/// Every rule but `ArrayContains` and `EachValue` then compares the elements under `ctx`'s rules
+/// ([`compile_elements`]).
 fn compile_array_rules(items: &[RuntimeValue], list: &RuleList, cascaded: bool, ctx: &BodyCtx) -> Vec<Node> {
   let mut nodes = vec![Node::action("expect:array", vec![ctx.resolve()])];
-  if items.is_empty() {
-    return nodes;
-  }
-  // Every element against the pact's first, under `ctx`'s rules: what today's `match_list_contents`
-  // does after every rule but `ArrayContains` and `EachValue`.
-  let contents = |ctx: &BodyCtx| -> Vec<Node> {
-    let item = ctx.template_item();
-    vec![Node::action(
-      "flow:for-each",
-      vec![
-        Node::splat(vec![ctx.resolve()]),
-        Node::container(Some(item.label()), compile_body_value(&items[0], &item)),
-      ],
-    )]
-  };
   let example = Literal::from_document(&RuntimeValue::Array(items.to_vec()));
   let per_rule: Vec<(Vec<Node>, bool)> = list
     .rules
@@ -1568,10 +1731,11 @@ fn compile_array_rules(items: &[RuntimeValue], list: &RuleList, cascaded: bool, 
       MatchingRule::EachValue(definition) => {
         let (rules, mut unresolved) = definition_rules(definition);
         let category = each_value_category(ctx.category, &ctx.fragments, rules);
-        unresolved.extend(contents(&ctx.with_category(Some(&category))));
+        unresolved.extend(compile_elements(items, &ctx.with_category(Some(&category))));
         (unresolved, false)
       }
       MatchingRule::Values | MatchingRule::EachKey(_) => (Vec::new(), true),
+      rule if is_element_rule(rule) => (Vec::new(), true),
       other => {
         let single = RuleList {
           rules: vec![other.clone()],
@@ -1598,7 +1762,7 @@ fn compile_array_rules(items: &[RuntimeValue], list: &RuleList, cascaded: bool, 
         nodes.extend(rule_nodes);
       }
       if walks {
-        nodes.extend(contents(ctx));
+        nodes.extend(compile_elements(items, ctx));
       }
     }
     RuleLogic::Or => {
@@ -1606,7 +1770,7 @@ fn compile_array_rules(items: &[RuntimeValue], list: &RuleList, cascaded: bool, 
         .into_iter()
         .map(|(mut rule_nodes, walks)| {
           if walks {
-            rule_nodes.extend(contents(ctx));
+            rule_nodes.extend(compile_elements(items, ctx));
           }
           Node::container(Some(ctx.label()), rule_nodes)
         })
@@ -2176,6 +2340,11 @@ pub(super) fn accepts_empty_text(list: &RuleList, cascaded: bool, example: &Lite
     example,
     Text::Yes,
   );
+  matches_offline(node)
+}
+
+/// Whether a node that resolves nothing from an exchange passes.
+fn matches_offline(node: Node) -> bool {
   let plan = model::Plan {
     grammar: model::GRAMMAR_VERSION,
     root: Node::container(None, vec![node]),

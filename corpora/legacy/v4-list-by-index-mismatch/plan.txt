@@ -1,0 +1,72 @@
+(
+  :"a type rule on a list of a text and a number" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method
+          ),
+          'GET'
+        )
+      ),
+      :path (
+        %match:equality (
+          $.request.path,
+          '/labels/type'
+        )
+      ),
+      :query (
+        %legacy:only-entries (
+          $.request.query
+        )
+      )
+    ),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status,
+          200
+        )
+      ),
+      :headers (
+        :"$.Content-Type" (
+          %legacy:header-value (
+            $.response.headers.content-type,
+            'application/json'
+          )
+        )
+      ),
+      :body (
+        :"$.labels" (
+          %match:type (
+            $.response.body.labels,
+            ['red', 1]
+          ),
+          %legacy:for-each-by-index (
+            ** (
+              $.response.body.labels
+            ),
+            :"$.labels[0]" (
+              %match:type (
+                ~>,
+                'red'
+              )
+            ),
+            :"$.labels[1]" (
+              %match:type (
+                ~>,
+                1
+              )
+            ),
+            :"$.labels[*]" (
+              %match:type (
+                ~>,
+                'red'
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+)
