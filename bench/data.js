@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797823671831,
+  "lastUpdate": 1797823674215,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -96954,6 +96954,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 80.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "46d9c5b0e71f8d4188a8e598905cace9659e9dd0",
+          "message": "fix: S1.41, a v1–v4 list with a rule is compared as today's verifier compares it\n\nThe legacy compiler compared every element of a reply's list with the pact's first element, and applied each\nrule to the list itself. Today's verifier compares the element at each index with the pact's there, one past\nthe pact's last with its first, checks nothing on a pact's empty list, and applies a regex, include, number\nor date rule to the elements only. So janus verify failed replies that pass today, and a notEmpty rule on a\nlist passed a text.\n\nEach position is now compiled from the pact's element there, under the rules for its index. Positions that\nmake the same check are still one flow:for-each; others are the new legacy:for-each-by-index (ADR 0135).\n\njanus upgrade converts an equality rule on a list to the whole list's equality, and a list whose elements\nare not compared alike to an array of the pact's length, by position, reported as rule-narrowed: each-like\nhas one shape for every element. The contract then fails lists of another length that the pact passes, the\n47 new entries in the upgrade's ledger.\n\nThe new S1.1 fixtures, matching-rules/list-elements-alike and list-elements-mixed, agree with today's\nverifier on all 992 verdicts, where 244 did not before.\n\nThe pact-jvm-matchers-collections conformance case left each eachArrayLike open, so its lists were nested in\none another and its contract had only the first. It now closes each, and the contract has all four.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-21T14:19:07+11:00",
+          "tree_id": "b92b2763bbc9f5458b4a65bb5bc6479abb798d8c",
+          "url": "https://github.com/rholshausen/pact-janus/commit/46d9c5b0e71f8d4188a8e598905cace9659e9dd0"
+        },
+        "date": 1797823673612,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 34619,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 27080,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 51.6,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 36.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 128.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 92.2,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
