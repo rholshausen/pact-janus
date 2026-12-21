@@ -31,11 +31,17 @@
       :body (
         %legacy:body-type (
           $.response.headers.content-type,
-          'text/plain'
+          'text/plain',
+          $.response.detected-type
         ),
-        %match:regex (
-          $.response.body,
-          '^(?:Hello .+!)$'
+        %flow:if (
+          %expect:not-empty (
+            $.response.body
+          ),
+          %match:regex (
+            $.response.body,
+            '^(?:Hello .+!)$'
+          )
         )
       )
     )

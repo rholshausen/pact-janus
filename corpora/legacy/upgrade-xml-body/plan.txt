@@ -31,7 +31,8 @@
       :body (
         %legacy:body-type (
           $.response.headers.content-type,
-          'application/xml'
+          'application/xml',
+          $.response.detected-type
         ),
         %expect:object (
           $.response.body.note

@@ -1,0 +1,265 @@
+{
+  "description": "Empty replies to bodies a rule reads whole: today's verifier fails a body that is not there before it applies any rule, so a type rule on text or octets, or a regex that admits no text, does not admit one. An empty JSON string is a body, and is compared by the rule",
+  "source": "staged plan S1.42; pact_matching::match_body_content",
+  "pacts": [
+    "pact.json"
+  ],
+  "provider": {
+    "kind": "scripted",
+    "state-callback": "none",
+    "routes": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/csv"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/csv"
+            ]
+          },
+          "body": {
+            "text": ""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/plain"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain"
+            ]
+          },
+          "body": {
+            "text": ""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/octets"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/octet-stream"
+            ]
+          },
+          "body": {
+            "base64": ""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/octets-present"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/octet-stream"
+            ]
+          },
+          "body": {
+            "base64": "BAUGBwgJCgsMDQ4P"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/plain-present"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain"
+            ]
+          },
+          "body": {
+            "text": "Bye"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/plain-blank"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain"
+            ]
+          },
+          "body": {
+            "text": " "
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/plain-max-type"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain"
+            ]
+          },
+          "body": {
+            "text": "Goodbye"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/plain-max-type-empty"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain"
+            ]
+          },
+          "body": {
+            "text": ""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/plain-regex"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain"
+            ]
+          },
+          "body": {
+            "text": ""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/plain-no-header"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": ""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/plain-equality"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain"
+            ]
+          },
+          "body": {
+            "text": ""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/json-text"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/json"
+            ]
+          },
+          "body": {
+            "text": ""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/json-empty-text"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/json"
+            ]
+          },
+          "body": {
+            "text": "\"\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/xml"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/xml"
+            ]
+          },
+          "body": {
+            "text": ""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/empty-reply/form"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/x-www-form-urlencoded"
+            ]
+          },
+          "body": {
+            "text": ""
+          }
+        }
+      }
+    ]
+  },
+  "expected": "fail",
+  "mutations": true
+}

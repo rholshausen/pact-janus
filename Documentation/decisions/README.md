@@ -153,6 +153,7 @@ superseding ADR instead.
 | [0134](0134-report-an-absent-value-once-whatever-its-shape-checks-under-it.md) | Report an absent value once, whatever its shape checks under it | accepted |
 | [0135](0135-compare-a-ruled-lists-elements-by-index-and-upgrade-one-whose-elements-differ-by-position.md) | Compare a ruled list's elements by index, and upgrade one whose elements differ by position | accepted |
 | [0136](0136-read-yaml-bodies-through-a-built-in-yaml-component-by-the-core-schema.md) | Read YAML bodies through a built-in `yaml` component, by the core schema | accepted |
+| [0137](0137-hold-an-unlabelled-reply-to-its-detected-type-and-a-ruled-body-to-having-content.md) | Hold an unlabelled reply to its detected type, and a ruled body to having content | accepted |
 
 ## Decision backlog
 

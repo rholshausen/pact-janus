@@ -89,7 +89,7 @@
                   "entries": [
                     {
                       "example": "application/json",
-                      "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:json)\\s*(?:;.*)?$",
+                      "pattern": "^\\s*(?i:application)/(?:(?i:json)(?:\\+[^;+]*)?|[^;]*\\+(?i:json))\\s*(?:;.*)?$",
                       "shape": "regex"
                     }
                   ],

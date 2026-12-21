@@ -1,0 +1,49 @@
+(
+  :"get a thing" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method => 'GET'
+          ) => 'GET',
+          'GET'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :path (
+        %match:equality (
+          $.request.path => '/thing',
+          '/thing'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :query (
+        %legacy:only-entries (
+          $.request.query => {}
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status => 200,
+          200
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :body (
+        %legacy:body-type (
+          $.response.headers.content-type => ['text/plain'],
+          'text/plain',
+          $.response.detected-type => ABSENT
+        ) => BOOL(true),
+        %flow:if (
+          %expect:not-empty (
+            $.response.body => ''
+          ) => ERROR(Expected a non-empty value but got ''),
+          %match:type (
+            $.response.body,
+            'Hello'
+          )
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true)
+  ) => BOOL(true)
+)

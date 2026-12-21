@@ -30,8 +30,9 @@
       ) => BOOL(true),
       :body (
         %legacy:body-type (
-          $.response.headers.content-type => ABSENT,
-          'text/yaml'
+          $.response.headers.content-type => ['text/yaml'],
+          'text/yaml',
+          $.response.detected-type => ABSENT
         ) => BOOL(true),
         %match:equality (
           $.response.body => '{marker: v1}',

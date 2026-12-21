@@ -31,7 +31,8 @@
       :body (
         %legacy:body-type (
           $.response.headers.content-type,
-          'application/x-www-form-urlencoded'
+          'application/x-www-form-urlencoded',
+          $.response.detected-type
         ),
         :"$.n" (
           %expect:count (

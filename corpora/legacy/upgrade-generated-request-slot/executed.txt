@@ -23,7 +23,8 @@
       :body (
         %legacy:body-type (
           $.request.headers.content-type => ABSENT,
-          'application/json'
+          'application/json',
+          $.request.detected-type => ABSENT
         ) => BOOL(true),
         :"$.userId" (
           %match:type (

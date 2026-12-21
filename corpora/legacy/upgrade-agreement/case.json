@@ -36,7 +36,7 @@
           "status": { "shape": "equality", "example": 200 },
           "headers": { "shape": "object", "members": {
             "content-type": { "shape": "optional", "of": { "shape": "array", "entries": [
-              { "shape": "regex", "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:json)\\s*(?:;.*)?$", "example": "application/json" } ] } } } },
+              { "shape": "regex", "pattern": "^\\s*(?i:application)/(?:(?i:json)(?:\\+[^;+]*)?|[^;]*\\+(?i:json))\\s*(?:;.*)?$", "example": "application/json" } ] } } } },
           "body": { "shape": "type", "example": 42 }
         }
       }

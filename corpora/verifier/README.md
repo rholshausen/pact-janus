@@ -140,7 +140,9 @@ interaction of a pact it did not fetch is `absent` there too.
   and `content-type-rule-with-a-space`, a rule on the `Content-Type` header that today checks a second
   time against the reply's type written without the space, and `content-type-extra-parameter`, a reply
   that adds a parameter the header check allows and today's second check does not; both deliberate
-  differences (S1.26, ADR 0043).
+  differences (S1.26, ADR 0043); and what today's verifier decides before it compares a body (S1.42, ADR
+  0137): `unlabelled-reply`, each body type answered with no `Content-Type` or one that is not a type, and
+  `empty-reply`, a rule on a whole body answered with none.
 - `headers/`: headers v1–v4 compare as lists, framed by the reply another way than the pact writes
   them (S3.3, ADR 0082): `list-values`, a `Vary` with no space after its comma and a `Cache-Control`
   sent as two field lines, which the upgraded contract compares as `http:list`. `parameters` is an

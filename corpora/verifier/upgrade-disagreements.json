@@ -581,6 +581,62 @@
       "pact": "fail",
       "contract": "pass",
       "reason": "S6.15: v1-v4 compare a YAML part as octets, and a contract cannot say so, since a part is read by its own label; the upgrade writes the part's body as any and reports body-not-parsed (ADR 0136 decision 5)"
+    },
+    {
+      "case": "bodies/unlabelled-reply",
+      "key": "0/4",
+      "pact": "fail",
+      "contract": "pass",
+      "reason": "ADR 0137: a reply with no type, or a label that is not one, is held to the type its octets are detected as, and a contract checks the header alone, by a pattern: it reads 'text/csv; junk' as text/csv with a parameter, reported as body-type-on-header"
+    },
+    {
+      "case": "bodies/unlabelled-reply",
+      "key": "0/5",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0047: v1-v4 let a label with a wildcard agree with every type, and the contract's pattern does not admit one, reported as body-type-on-header"
+    },
+    {
+      "case": "bodies/unlabelled-reply",
+      "key": "0/9",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0137: a reply with no type, or a label that is not one, is held to the type its octets are detected as, and a contract checks the header alone, by a pattern: 'plain' is no type, and the octets are detected as text/plain, reported as body-type-on-header"
+    },
+    {
+      "case": "bodies/unlabelled-reply",
+      "key": "0/12",
+      "pact": "fail",
+      "contract": "pass",
+      "reason": "ADR 0137: a reply with no type, or a label that is not one, is held to the type its octets are detected as, and a contract checks the header alone, by a pattern: the header is optional since the pact's own text is detected as text/plain, and this reply's reads as JSON, reported as body-type-on-header"
+    },
+    {
+      "case": "bodies/empty-reply",
+      "key": "0/8",
+      "pact": "fail",
+      "contract": "pass",
+      "reason": "ADR 0137: v1-v4 fail an empty body before they apply a rule, and the rule's pattern admits the empty text, which no shape takes back, reported as empty-body-admitted"
+    },
+    {
+      "case": "bodies/empty-reply/mutations/0/8/body/empty",
+      "key": "run",
+      "pact": "fail",
+      "contract": "pass",
+      "reason": "ADR 0137: v1-v4 fail an empty body before they apply a rule, and the rule's pattern admits the empty text, which no shape takes back, reported as empty-body-admitted"
+    },
+    {
+      "case": "bodies/empty-reply/mutations/0/8/body/empty",
+      "key": "0/0",
+      "pact": "fail",
+      "contract": "pass",
+      "reason": "ADR 0137: v1-v4 fail an empty body before they apply a rule, and the rule's pattern admits the empty text, which no shape takes back, reported as empty-body-admitted"
+    },
+    {
+      "case": "messages/text-contents",
+      "key": "0/3",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "S1.43: a message produced with no Content-Type has an empty contentType in its metadata, which the contract's pattern refuses, as today's verifier refuses it, and the pact's own verification does not"
     }
   ]
 }

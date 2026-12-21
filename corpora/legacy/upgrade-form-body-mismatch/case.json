@@ -112,17 +112,14 @@
           "headers": {
             "members": {
               "content-type": {
-                "of": {
-                  "entries": [
-                    {
-                      "example": "application/x-www-form-urlencoded",
-                      "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:x\\-www\\-form\\-urlencoded)\\s*(?:;.*)?$",
-                      "shape": "regex"
-                    }
-                  ],
-                  "shape": "array"
-                },
-                "shape": "optional"
+                "entries": [
+                  {
+                    "example": "application/x-www-form-urlencoded",
+                    "pattern": "^\\s*(?i:application)/(?:(?i:x\\-www\\-form\\-urlencoded)(?:\\+[^;+]*)?|[^;]*\\+(?i:x\\-www\\-form\\-urlencoded))\\s*(?:;.*)?$",
+                    "shape": "regex"
+                  }
+                ],
+                "shape": "array"
               }
             },
             "shape": "object"
@@ -150,7 +147,11 @@
     "$.request.path": "/form",
     "$.request.query": {},
     "$.response.status": 200,
-    "$.response.headers": {},
+    "$.response.headers": {
+      "content-type": [
+        "application/x-www-form-urlencoded"
+      ]
+    },
     "$.response.body": {
       "n": [
         "903"

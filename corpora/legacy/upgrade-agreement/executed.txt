@@ -31,7 +31,8 @@
       :body (
         %legacy:body-type (
           $.response.headers.content-type => ABSENT,
-          'application/json'
+          'application/json',
+          $.response.detected-type => ABSENT
         ) => BOOL(true),
         %match:type (
           $.response.body => 7,

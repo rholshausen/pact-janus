@@ -1,0 +1,528 @@
+{
+  "consumer": {
+    "name": "bodies-consumer"
+  },
+  "provider": {
+    "name": "bodies-provider"
+  },
+  "interactions": [
+    {
+      "type": "Synchronous/HTTP",
+      "key": "csv",
+      "description": "text/csv, the same rows",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/csv"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "id,name\n1,first\n",
+          "contentType": "text/csv",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "csv-labelled",
+      "description": "text/csv, the same rows, labelled",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/csv-labelled"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "id,name\n1,first\n",
+          "contentType": "text/csv",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "csv-type",
+      "description": "text/csv under a type rule",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/csv-type"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "id,name\n1,first\n",
+          "contentType": "text/csv",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "csv-not-a-type",
+      "description": "text/csv, labelled with what is not a type",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/csv-not-a-type"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "id,name\n1,first\n",
+          "contentType": "text/csv",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "csv-odd-parameter",
+      "description": "text/csv, labelled with a parameter that is not one",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/csv-odd-parameter"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "id,name\n1,first\n",
+          "contentType": "text/csv",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "csv-any-type",
+      "description": "text/csv, labelled */*",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/csv-any-type"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "id,name\n1,first\n",
+          "contentType": "text/csv",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "csv-empty",
+      "description": "text/csv, an empty reply",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/csv-empty"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "id,name\n1,first\n",
+          "contentType": "text/csv",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain",
+      "description": "text/plain, the same text",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/plain"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain-charset",
+      "description": "text/plain with a charset, the same text",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/plain-charset"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain;charset=utf-8",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain-not-a-type",
+      "description": "text/plain, labelled with what is not a type",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/plain-not-a-type"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain-like-json",
+      "description": "text/plain that reads as JSON, the same text",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/plain-like-json"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "[1]",
+          "contentType": "text/plain",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain-regex",
+      "description": "text/plain under a regex, a reply that is text",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/plain-regex"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[\\s\\S]+"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain-regex-like-json",
+      "description": "text/plain under a regex, a reply that reads as JSON",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/plain-regex-like-json"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[\\s\\S]+"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "octets",
+      "description": "application/octet-stream, the same octets",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/octets"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "AAECAwQFBgcICQoLDA0ODw==",
+          "contentType": "application/octet-stream",
+          "encoded": "base64"
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "octets-type",
+      "description": "application/octet-stream under a type rule",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/octets-type"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "AAECAwQFBgcICQoLDA0ODw==",
+          "contentType": "application/octet-stream",
+          "encoded": "base64"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "png",
+      "description": "image/png, the same octets",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/png"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "iVBORw0KGgoA/w==",
+          "contentType": "image/png",
+          "encoded": "base64"
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "json",
+      "description": "application/json, the same document",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/json"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "id": 1
+          },
+          "contentType": "application/json",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "json-negative",
+      "description": "application/json that is not detected as JSON",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/json-negative"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": -5,
+          "contentType": "application/json",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "json-suffix",
+      "description": "a +json type, the same document",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/json-suffix"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "id": 1
+          },
+          "contentType": "application/hal+json",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "json-suffix-other-suffix",
+      "description": "a +json type, labelled with another suffix",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/json-suffix-other-suffix"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "hello",
+          "contentType": "application/vnd.thing+text",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "xml",
+      "description": "application/xml, the same document",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/xml"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "<?xml version=\"1.0\"?><thing><id>1</id></thing>",
+          "contentType": "application/xml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "text-xml",
+      "description": "text/xml, the same document",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/text-xml"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "<?xml version=\"1.0\"?><thing><id>1</id></thing>",
+          "contentType": "text/xml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "text-xml-application",
+      "description": "text/xml, labelled application/xml",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/text-xml-application"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "<?xml version=\"1.0\"?><thing><id>1</id></thing>",
+          "contentType": "text/xml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "text-xml-suffix",
+      "description": "text/xml, labelled with an application/ +xml type",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/text-xml-suffix"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "<?xml version=\"1.0\"?><thing><id>1</id></thing>",
+          "contentType": "text/xml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "xml-suffix",
+      "description": "a +xml type, the same document",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/xml-suffix"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "<?xml version=\"1.0\"?><thing><id>1</id></thing>",
+          "contentType": "application/atom+xml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "html",
+      "description": "text/html, the same text",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/html"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "<!DOCTYPE html><html><body>Hello</body></html>",
+          "contentType": "text/html",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "form",
+      "description": "application/x-www-form-urlencoded, the same form",
+      "request": {
+        "method": "GET",
+        "path": "/unlabelled-reply/form"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "a=1&b=2",
+          "contentType": "application/x-www-form-urlencoded",
+          "encoded": false
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  }
+}

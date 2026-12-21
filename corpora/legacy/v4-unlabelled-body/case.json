@@ -1,0 +1,56 @@
+{
+  "description": "a reply with no Content-Type, whose octets are detected as the type of the pact's body: XML, which application/xml and text/xml both name (staged plan S1.42, ADR 0137)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "consumer"
+      },
+      "provider": {
+        "name": "provider"
+      },
+      "interactions": [
+        {
+          "type": "Synchronous/HTTP",
+          "description": "get a thing",
+          "request": {
+            "method": "GET",
+            "path": "/thing"
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "content": "<thing>a</thing>",
+              "contentType": "text/xml",
+              "encoded": false
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/thing",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers": {},
+    "$.response.detected-type": "application/xml",
+    "$.response.body": {
+      "thing": {
+        "#text": "a",
+        "#trimmed": "a"
+      }
+    }
+  },
+  "result": {
+    "status": "matched",
+    "mismatches": []
+  }
+}

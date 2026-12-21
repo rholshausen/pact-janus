@@ -37,10 +37,15 @@
         ) => BOOL(true)
       ) => BOOL(true),
       :body (
-        %match:regex (
-          $.response.body => 'alligator named brent',
-          '^(?:alligator named .{4})$'
-        ) => ERROR(Expected 'alligator named brent' to match '^(?:alligator named .{4})$')
+        %flow:if (
+          %expect:not-empty (
+            $.response.body => 'alligator named brent'
+          ) => BOOL(true),
+          %match:regex (
+            $.response.body => 'alligator named brent',
+            '^(?:alligator named .{4})$'
+          ) => ERROR(Expected 'alligator named brent' to match '^(?:alligator named .{4})$')
+        ) => BOOL(false)
       ) => BOOL(false)
     ) => BOOL(false)
   ) => BOOL(false)

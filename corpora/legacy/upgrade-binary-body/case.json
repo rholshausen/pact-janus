@@ -59,17 +59,14 @@
           "headers": {
             "members": {
               "content-type": {
-                "of": {
-                  "entries": [
-                    {
-                      "example": "application/octet-stream",
-                      "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:octet\\-stream)\\s*(?:;.*)?$",
-                      "shape": "regex"
-                    }
-                  ],
-                  "shape": "array"
-                },
-                "shape": "optional"
+                "entries": [
+                  {
+                    "example": "application/octet-stream",
+                    "pattern": "^\\s*(?i:application)/(?:(?i:octet\\-stream)(?:\\+[^;+]*)?|[^;]*\\+(?i:octet\\-stream))\\s*(?:;.*)?$",
+                    "shape": "regex"
+                  }
+                ],
+                "shape": "array"
               }
             },
             "shape": "object"
@@ -87,7 +84,11 @@
     "$.request.path": "/octets",
     "$.request.query": {},
     "$.response.status": 200,
-    "$.response.headers": {},
+    "$.response.headers": {
+      "content-type": [
+        "application/octet-stream"
+      ]
+    },
     "$.response.body": "AAEC/w=="
   },
   "encoded": {

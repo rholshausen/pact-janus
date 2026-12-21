@@ -412,6 +412,7 @@ export const UpgradeFindingCode = {
   RequestQueryOpened: "request-query-opened",
   BodyTypeOnHeader: "body-type-on-header",
   BodyTypeOnMetadata: "body-type-on-metadata",
+  EmptyBodyAdmitted: "empty-body-admitted",
   RuleAsPattern: "rule-as-pattern",
   ContentTypeInferred: "content-type-inferred",
   BodyNotParsed: "body-not-parsed",

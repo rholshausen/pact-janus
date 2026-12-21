@@ -570,6 +570,10 @@ fn no_core_action_panics_whatever_its_children_are() {
 // --- legacy:body-type (ADR 0036) ---
 
 fn body_type_of(expected: &str, actual: Option<&str>) -> Result<(), String> {
+  body_type_detected(expected, actual, None)
+}
+
+fn body_type_detected(expected: &str, actual: Option<&str>, detected: Option<&str>) -> Result<(), String> {
   let plan = Plan {
     grammar: GRAMMAR_VERSION,
     root: Node::action(
@@ -577,6 +581,7 @@ fn body_type_of(expected: &str, actual: Option<&str>) -> Result<(), String> {
       vec![
         Node::resolve("$.response.headers.content-type"),
         Node::value(Literal::string(expected)),
+        Node::resolve("$.response.detected-type"),
       ],
     ),
     variant: None,
@@ -586,6 +591,12 @@ fn body_type_of(expected: &str, actual: Option<&str>) -> Result<(), String> {
     resolver = resolver.capture(
       "$.response.headers.content-type",
       RuntimeValue::String(actual.to_string()),
+    );
+  }
+  if let Some(detected) = detected {
+    resolver = resolver.capture(
+      "$.response.detected-type",
+      RuntimeValue::String(detected.to_string()),
     );
   }
   let (status, mismatches) = outcome(&execute(&plan, &resolver));
@@ -606,6 +617,10 @@ fn body_type_of(expected: &str, actual: Option<&str>) -> Result<(), String> {
 #[case::the_same_type("text/plain", Some("text/plain"))]
 #[case::with_parameters("text/plain", Some("Text/Plain; charset=utf-8"))]
 #[case::a_suffix_type("application/json", Some("application/hal+json"))]
+#[case::another_suffix("application/vnd.x+json", Some("application/vnd.x+xml"))]
+#[case::no_suffix("application/vnd.x+json", Some("application/vnd.x"))]
+#[case::the_other_xml_type("text/xml", Some("application/xml"))]
+#[case::a_suffix_of_the_other_xml_type("text/xml", Some("application/atom+xml"))]
 #[case::an_unknown_label("text/plain", Some("*/*"))]
 #[case::not_a_type_at_all("text/plain", Some("nonsense"))]
 #[case::the_same_parameters("text/plain; charset=utf-8", Some("text/plain;charset=utf-8"))]
@@ -618,11 +633,29 @@ fn a_body_type_agrees(#[case] expected: &str, #[case] actual: Option<&str>) {
 #[case::another_type("application/json", "text/plain")]
 #[case::a_suffix_that_is_not_the_subtype("application/json", "application/hal+xml")]
 #[case::other_parameters("text/plain; charset=utf-8", "text/plain; charset=iso-8859-1")]
+#[case::another_suffix_and_parameters("application/vnd.x+json; v=1", "application/vnd.x+xml; v=1")]
+#[case::an_xml_type_of_another_name("application/atom+xml", "application/xml")]
 fn a_body_type_disagrees(#[case] expected: &str, #[case] actual: &str) {
   assert_eq!(
     body_type_of(expected, Some(actual)),
     Err(format!(
       "Expected a body of '{expected}' but the actual content type was '{actual}'"
     ))
+  );
+}
+
+/// A reply with no label, or one that is not a type, is held to the type its octets were detected as
+/// (staged plan S1.42).
+#[rstest::rstest]
+#[case::unlabelled(None)]
+#[case::not_a_type_at_all(Some("nonsense"))]
+fn a_body_type_is_detected_when_no_label_gives_one(#[case] label: Option<&str>) {
+  assert_eq!(
+    body_type_detected("text/plain", label, Some("text/plain")),
+    Ok(())
+  );
+  assert_eq!(
+    body_type_detected("text/csv", label, Some("text/plain")),
+    Err("Expected a body of 'text/csv' but the actual content type was 'text/plain'".to_string())
   );
 }

@@ -911,6 +911,70 @@ fn a_body_with_no_content_type_header_checks_the_type_on_the_header() {
   assert!(!codes(&named.findings).contains(&"body-type-on-header"));
 }
 
+/// v1–v4 hold a reply with no type to the one its octets are detected as, which for the pact's own CSV,
+/// octets or JSON-looking text is another, so the contract requires the header (staged plan S1.42).
+#[rstest::rstest]
+#[case(json!({ "content": "id\n1\n", "contentType": "text/csv", "encoded": false }))]
+#[case(json!({ "content": "AAEC/w==", "contentType": "application/octet-stream", "encoded": "base64" }))]
+#[case(json!({ "content": "[1]", "contentType": "text/plain", "encoded": false }))]
+#[case(json!({ "content": { "id": 1 }, "contentType": "application/hal+json", "encoded": false }))]
+fn a_body_no_label_can_be_detected_as_requires_its_type(#[case] body: Value) {
+  let upgraded = upgrade(&v4_pact(json!({ "status": 200, "body": body })));
+  let finding = find(&upgraded.findings, "body-type-on-header");
+  assert!(
+    finding.message.contains("the contract requires the type"),
+    "{}",
+    finding.message
+  );
+  let header = &shape(&upgraded, 0, "response", "headers")["members"]["content-type"];
+  assert_eq!(header["shape"], json!("array"));
+}
+
+/// v1–v4 fail a body with nothing in it before they apply a rule, so a `type` rule on text or octets is
+/// `not-empty`, and a pattern that admits no text is reported (staged plan S1.42). A JSON string is a
+/// document, whose octets are there when it is empty.
+#[test]
+fn a_rule_on_a_whole_text_body_does_not_admit_an_empty_one() {
+  let ruled = |body: Value, rule: Value| {
+    upgrade(&v4_pact(json!({ "status": 200, "body": body,
+      "matchingRules": { "body": { "$": { "matchers": [rule] } } } })))
+  };
+  let text = json!({ "content": "Hello", "contentType": "text/plain", "encoded": false });
+  let typed = ruled(text.clone(), json!({ "match": "type" }));
+  assert_eq!(
+    shape(&typed, 0, "response", "body"),
+    &json!({ "shape": "not-empty", "example": "Hello" })
+  );
+  let octets = json!({ "content": "AAEC/w==", "contentType": "image/png", "encoded": "base64" });
+  assert_eq!(
+    shape(&ruled(octets, json!({ "match": "type" })), 0, "response", "body"),
+    &json!({ "shape": "not-empty", "example": "AAEC/w==", "encoded": "base64" })
+  );
+  let document = json!({ "content": "\"Hello\"", "contentType": "application/json", "encoded": "JSON" });
+  assert_eq!(
+    shape(
+      &ruled(document, json!({ "match": "type" })),
+      0,
+      "response",
+      "body"
+    ),
+    &json!({ "shape": "type", "example": "Hello" })
+  );
+  let any = ruled(text.clone(), json!({ "match": "regex", "regex": ".*" }));
+  assert_eq!(find(&any.findings, "empty-body-admitted").kind, "lossy");
+  let some = ruled(text, json!({ "match": "regex", "regex": ".+" }));
+  assert!(!codes(&some.findings).contains(&"empty-body-admitted"));
+}
+
+fn v4_pact(response: Value) -> Value {
+  json!({
+    "consumer": { "name": "c" }, "provider": { "name": "p" },
+    "interactions": [{ "type": "Synchronous/HTTP", "description": "i",
+      "request": { "method": "GET", "path": "/" }, "response": response }],
+    "metadata": { "pactSpecification": { "version": "4.0" } }
+  })
+}
+
 /// ADR 0067: a v3 message converts into an emissive interaction whose `message` part is the
 /// message, its metadata member by member and its contents as a body. A finding points into the
 /// pact's `messages`, where a v3 message pact holds them.

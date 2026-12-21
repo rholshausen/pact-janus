@@ -30,8 +30,9 @@
       ) => BOOL(true),
       :body (
         %legacy:body-type (
-          $.response.headers.content-type => ABSENT,
-          'application/octet-stream'
+          $.response.headers.content-type => ['application/octet-stream'],
+          'application/octet-stream',
+          $.response.detected-type => ABSENT
         ) => BOOL(true),
         %match:equality (
           $.response.body => BYTES(3, AAEC),

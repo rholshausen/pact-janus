@@ -30,8 +30,9 @@
       ) => BOOL(true),
       :body (
         %legacy:body-type (
-          $.response.headers.content-type => ABSENT,
-          'multipart/form-data;boundary=b'
+          $.response.headers.content-type => ['multipart/form-data;boundary=b'],
+          'multipart/form-data;boundary=b',
+          $.response.detected-type => ABSENT
         ) => BOOL(true),
         :"$.name[0]" (
           %flow:if (

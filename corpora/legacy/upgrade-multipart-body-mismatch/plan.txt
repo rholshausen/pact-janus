@@ -31,7 +31,8 @@
       :body (
         %legacy:body-type (
           $.response.headers.content-type,
-          'multipart/form-data;boundary=b'
+          'multipart/form-data;boundary=b',
+          $.response.detected-type
         ),
         :"$.name[0]" (
           %flow:if (

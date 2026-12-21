@@ -953,14 +953,17 @@ impl Conversion {
           "the message's metadata names no contentType, and v1–v4 check that the produced \
            message's type agrees with '{checked}' before they compare its contents; the contract \
            checks the metadata's contentType with a pattern that admits what that check admits, \
-           except a type that is not one or has a wildcard, which v1–v4 also admit (ADR 0067)"
+           except a type that is not one or has a wildcard, which v1–v4 also admit (ADR 0067). {}",
+          unlabelled_reply(body.unlabelled)
         ),
       ));
       let slot = metadata.get_or_insert_with(|| json!({ "shape": "object", "members": {} }));
-      slot["members"]["contentType"] = json!({
-        "shape": "optional",
-        "of": { "shape": "regex", "pattern": pattern, "example": checked },
-      });
+      let member = json!({ "shape": "regex", "pattern": pattern, "example": checked });
+      slot["members"]["contentType"] = if body.unlabelled {
+        json!({ "shape": "optional", "of": member })
+      } else {
+        member
+      };
     }
     if let Some(metadata) = metadata {
       part.insert("metadata".to_string(), metadata);
@@ -1048,7 +1051,7 @@ impl Conversion {
     if let Some(body) = &body
       && !named
       && let Some(checked) = &body.checked_type
-      && let Some(header) = self.body_type_header(checked, &headers_at)
+      && let Some(header) = self.body_type_header(checked, body.unlabelled, &headers_at)
     {
       let slot = slot.get_or_insert_with(|| json!({ "shape": "object", "members": {} }));
       slot["members"]["content-type"] = header;
@@ -1263,11 +1266,13 @@ impl Conversion {
   }
 
   /// The check a v1–v4 pact makes on the reply's type when it names no `Content-Type` header
-  /// (`legacy:body-type`, ADR 0036 decision 4), as a shape on the reply's `content-type` header: an
-  /// `optional`, since a reply with no type passes it, of a pattern that admits what the check
-  /// admits ([`media_type_pattern`]). A label that is not a type, or has a wildcard, also passes the
-  /// check and not the pattern, which is the judgement this reports.
-  fn body_type_header(&mut self, checked: &str, headers_at: &Where) -> Option<Value> {
+  /// (`legacy:body-type`, ADR 0036 decision 4), as a shape on the reply's `content-type` header: a
+  /// pattern that admits what the check admits ([`media_type_pattern`]). The check holds a reply with no
+  /// type to the one its octets are detected as, which a header's shape cannot read, so the header is
+  /// `optional` when the pact's own body passes `unlabelled`, and has to be there when it does not
+  /// (staged plan S1.42). A label that has a wildcard, or is not a type, may also pass the check and
+  /// not the pattern. Both are the judgement this reports.
+  fn body_type_header(&mut self, checked: &str, unlabelled: bool, headers_at: &Where) -> Option<Value> {
     let pattern = media_type_pattern(checked)?;
     let at = headers_at.push("", "/members/content-type");
     self.finding(Finding::at(
@@ -1278,15 +1283,18 @@ impl Conversion {
         "the pact names no Content-Type header, and v1–v4 check that the body's type agrees with \
          '{checked}' before they compare it; the contract checks the content-type header with a \
          pattern that admits what that check admits, except a type that is not one or has a \
-         wildcard, which v1–v4 also admit"
+         wildcard, which v1–v4 may also admit. {}",
+        unlabelled_reply(unlabelled)
       ),
     ));
-    Some(json!({
-      "shape": "optional",
-      "of": { "shape": "array", "entries": [
-        { "shape": "regex", "pattern": pattern, "example": checked }
-      ] },
-    }))
+    let header = json!({ "shape": "array", "entries": [
+      { "shape": "regex", "pattern": pattern, "example": checked }
+    ] });
+    Some(if unlabelled {
+      json!({ "shape": "optional", "of": header })
+    } else {
+      header
+    })
   }
 
   /// The body, read as the pact's verification reads it ([`legacy_pact::legacy_body`]: by its
@@ -1302,6 +1310,11 @@ impl Conversion {
   ) -> Option<ConvertedBody> {
     let content_type = legacy_pact::part_content_type(http);
     let checked_type = Some(content_type.to_string()).filter(|ct| !ct.contains('*'));
+    let unlabelled = http
+      .body()
+      .value()
+      .and_then(|bytes| legacy_pact::detected_type(&bytes))
+      .is_none_or(|detected| content_type.is_equivalent_to(&detected));
     // A body a plugin compares is its bridge's operator, its octets the example (ADR 0115 decision 1). Its
     // slot is undeclared, so it reaches the plugin decoded as a pact's does.
     if let Some(plugin) = self
@@ -1319,6 +1332,7 @@ impl Conversion {
       }
       let mut converted = ConvertedBody::of(Value::Object(shape), BodyKindShaped::Plugin);
       converted.checked_type = checked_type;
+      converted.unlabelled = unlabelled;
       return Some(converted);
     }
     let body = match legacy_pact::legacy_body(http) {
@@ -1420,10 +1434,9 @@ impl Conversion {
           ));
         }
         let list = best_rule(category.as_ref(), &["$".to_string()], false);
-        ConvertedBody::of(
-          self.bytes_shape(list.map(|(list, _)| list), bytes, at),
-          BodyKindShaped::Bytes,
-        )
+        let example = Value::String(BASE64.encode(bytes));
+        let shape = self.whole_shape(list.map(|(list, _)| list), &example, at);
+        ConvertedBody::of(as_octets(shape), BodyKindShaped::Bytes)
       }
       (_, LegacyBody::Form(form)) => {
         self.opened(
@@ -1475,6 +1488,7 @@ impl Conversion {
       }
     };
     converted.checked_type = checked_type.filter(|_| has_content);
+    converted.unlabelled = unlabelled;
     if converted.declared.is_some()
       && let OptionalBody::Present(bytes, _, _) = http.body()
     {
@@ -1492,16 +1506,40 @@ impl Conversion {
     at: &Where,
   ) -> ConvertedBody {
     let list = best_rule(rules, &["$".to_string()], false).map(|(list, _)| list);
-    let shape = self.shape_for(list, &Value::String(text), at, Text::No);
+    let shape = self.whole_shape(list, &Value::String(text), at);
     ConvertedBody::declared(shape, declared, "text", BodyKindShaped::Text)
   }
 
   /// One value at `$` that is octets: the rules there or equality, with a base64 example (shape
   /// spec §2.2).
   fn bytes_shape(&mut self, list: Option<RuleList>, bytes: &[u8], at: &Where) -> Value {
-    let mut shape = self.shape_for(list, &Value::String(BASE64.encode(bytes)), at, Text::No);
-    if shape.get("example").is_some() {
-      shape["encoded"] = json!("base64");
+    as_octets(self.shape_for(list, &Value::String(BASE64.encode(bytes)), at, Text::No))
+  }
+
+  /// A whole body's one value at `$`, its text or its octets, which v1–v4 require to be there before they
+  /// apply a rule to it (staged plan S1.42). A `type` rule is then `not-empty`: the slot holds text or
+  /// octets whatever arrives, so having some is all the rule asks. A pattern that admits no text admits a
+  /// body with none, which the shape language cannot take back from it.
+  fn whole_shape(&mut self, list: Option<RuleList>, example: &Value, at: &Where) -> Value {
+    let mut shape = self.shape_for(list, example, at, Text::No);
+    match shape["shape"].as_str() {
+      Some("type") => shape["shape"] = json!("not-empty"),
+      Some("regex")
+        if shape["pattern"]
+          .as_str()
+          .and_then(|pattern| regex::Regex::new(pattern).ok())
+          .is_some_and(|pattern| pattern.is_match("")) =>
+      {
+        self.finding(Finding::at(
+          "empty-body-admitted",
+          "lossy",
+          at,
+          "v1–v4 fail a body with nothing in it before they apply a rule to it; the rule's pattern \
+           admits the empty text, so the converted contract admits an empty body"
+            .to_string(),
+        ));
+      }
+      _ => {}
     }
     shape
   }
@@ -3312,6 +3350,27 @@ struct ConvertedBody {
   /// The type a reply's must agree with, for a body with content: the pact's, unless it has a
   /// wildcard (`legacy:body-type`).
   checked_type: Option<String>,
+  /// Whether the pact's own octets, sent with no type, are detected as one that agrees with
+  /// `checked_type` (staged plan S1.42).
+  unlabelled: bool,
+}
+
+/// A shape whose example is the base64 of octets, saying so (shape spec §2.2).
+fn as_octets(mut shape: Value) -> Value {
+  if shape.get("example").is_some() {
+    shape["encoded"] = json!("base64");
+  }
+  shape
+}
+
+/// What a contract says of a reply with no type, for a finding about the check of its type.
+fn unlabelled_reply(admitted: bool) -> &'static str {
+  if admitted {
+    "v1–v4 hold one with no type to the type its content is detected as; the contract admits any"
+  } else {
+    "v1–v4 hold one with no type to the type its content is detected as, which for the pact's own body \
+     is another, so the contract requires the type"
+  }
 }
 
 impl ConvertedBody {
@@ -3323,6 +3382,7 @@ impl ConvertedBody {
       component: None,
       evidence: None,
       checked_type: None,
+      unlabelled: true,
     }
   }
 
@@ -3486,10 +3546,11 @@ fn is_media_type(value: &str) -> bool {
 }
 
 /// A pattern for a `Content-Type` that `legacy:body-type` finds agrees with `expected`: the same type
-/// and subtype, in any case, or with no parameters in `expected`, a suffix type whose suffix is its
-/// subtype (`application/hal+json` for `application/json`), and any parameters; with parameters in
-/// `expected`, exactly those, in any order, the names and a charset in any case. A label with no `/`, or a wildcard,
-/// also agrees, and the pattern does not admit it. `None` when every label agrees.
+/// and subtype, in any case, or with no parameters in `expected`, that subtype with any `+suffix` or
+/// none, or a suffix type whose suffix is its subtype (`application/hal+json` for `application/json`),
+/// and any parameters; with parameters in `expected`, exactly those, in any order, the names and a charset
+/// in any case. `application/xml` and `text/xml` are one type. A label with no `/`, or a wildcard, also
+/// agrees, and the pattern does not admit it. `None` when every label agrees.
 fn media_type_pattern(expected: &str) -> Option<String> {
   let mut segments = expected.split(';').map(str::trim);
   let base = segments.next()?.to_ascii_lowercase();
@@ -3506,11 +3567,22 @@ fn media_type_pattern(expected: &str) -> Option<String> {
       )
     })
     .collect();
-  let start = format!(r"^\s*(?i:{})/", regex::escape(main));
+  let main = if sub == "xml" && matches!(main, "application" | "text") {
+    "application|text".to_string()
+  } else {
+    regex::escape(main)
+  };
+  let start = format!(r"^\s*(?i:{main})/");
   let sub_pattern = format!("(?i:{})", regex::escape(sub));
   if params.is_empty() {
-    let suffix = if sub.contains('+') { "" } else { r"(?:[^;]*\+)?" };
-    return Some(format!(r"{start}{suffix}{sub_pattern}\s*(?:;.*)?$"));
+    let stem = sub.rsplit_once('+').map_or(sub, |(stem, _)| stem);
+    let stem = format!(r"(?i:{})(?:\+[^;+]*)?", regex::escape(stem));
+    let subs = if sub.contains('+') {
+      stem
+    } else {
+      format!(r"(?:{stem}|[^;]*\+{sub_pattern})")
+    };
+    return Some(format!(r"{start}{subs}\s*(?:;.*)?$"));
   }
   params.sort();
   // A segment with no `=` is no parameter, and is ignored.
@@ -3790,13 +3862,18 @@ mod tests {
   /// with no wildcard; the rest it refuses, and `legacy:body-type` admits.
   #[test]
   fn a_body_type_pattern_admits_what_the_body_type_check_does() {
-    let mains = ["text", "TEXT", "application", "*", ""];
+    let mains = ["text", "TEXT", "application", "image", "*", ""];
     let subs = [
       "plain",
       "Plain",
       "vnd.x+plain",
       "plain+x",
+      "x+plain+y",
+      "hal",
       "hal+json",
+      "hal+x",
+      "xml",
+      "atom+xml",
       "json",
       "*",
       "plainer",
@@ -3821,6 +3898,9 @@ mod tests {
       "text/plain;charset=utf-8",
       "application/hal+json",
       "application/json",
+      "application/xml",
+      "text/xml",
+      "text/xml;charset=utf-8",
       "text/plain;charset=utf-8;a=1",
       "text/plain;charset=Utf-8;a=B",
     ];

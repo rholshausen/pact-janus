@@ -31,7 +31,8 @@
       :body (
         %legacy:body-type (
           $.response.headers.content-type,
-          'application/json'
+          'application/json',
+          $.response.detected-type
         ),
         :"$.items" (
           %legacy:min-type (

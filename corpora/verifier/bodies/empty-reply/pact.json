@@ -1,0 +1,499 @@
+{
+  "consumer": {
+    "name": "bodies-consumer"
+  },
+  "provider": {
+    "name": "bodies-provider"
+  },
+  "interactions": [
+    {
+      "type": "Synchronous/HTTP",
+      "key": "csv",
+      "description": "text/csv under a type rule",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/csv"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/csv"
+          ]
+        },
+        "body": {
+          "content": "id,name\n1,first\n",
+          "contentType": "text/csv",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain",
+      "description": "text/plain under a type rule",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/plain"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "octets",
+      "description": "application/octet-stream under a type rule",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/octets"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "content": "AAECAwQFBgcICQoLDA0ODw==",
+          "contentType": "application/octet-stream",
+          "encoded": "base64"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "octets-present",
+      "description": "application/octet-stream under a type rule, other octets",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/octets-present"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "content": "AAECAwQFBgcICQoLDA0ODw==",
+          "contentType": "application/octet-stream",
+          "encoded": "base64"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain-present",
+      "description": "text/plain under a type rule, other text",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/plain-present"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain-blank",
+      "description": "text/plain under a type rule, a space",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/plain-blank"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain-max-type",
+      "description": "text/plain under a type rule with a bound",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/plain-max-type"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 3
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain-max-type-empty",
+      "description": "text/plain under a type rule with a bound, an empty reply",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/plain-max-type-empty"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 3
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain-regex",
+      "description": "text/plain under a regex that admits no text",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/plain-regex"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[\\s\\S]*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain-no-header",
+      "description": "text/plain on the body and in no header, under a type rule",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/plain-no-header"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "plain-equality",
+      "description": "text/plain and no rule",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/plain-equality"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "content": "Hello",
+          "contentType": "text/plain",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "json-text",
+      "description": "a JSON string under a type rule, no octets",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/json-text"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": "\"Hello\"",
+          "contentType": "application/json",
+          "encoded": "JSON"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "json-empty-text",
+      "description": "a JSON string under a type rule, a JSON string with nothing in it",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/json-empty-text"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": "\"Hello\"",
+          "contentType": "application/json",
+          "encoded": "JSON"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "xml",
+      "description": "application/xml under a type rule",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/xml"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "body": {
+          "content": "<?xml version=\"1.0\"?><thing><id>1</id></thing>",
+          "contentType": "application/xml",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "form",
+      "description": "a form",
+      "request": {
+        "method": "GET",
+        "path": "/empty-reply/form"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "body": {
+          "content": "a=1",
+          "contentType": "application/x-www-form-urlencoded",
+          "encoded": false
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  }
+}

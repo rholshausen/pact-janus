@@ -37,9 +37,14 @@
         )
       ),
       :body (
-        %match:regex (
-          $.response.body,
-          '^(?:alligator named .{4})$'
+        %flow:if (
+          %expect:not-empty (
+            $.response.body
+          ),
+          %match:regex (
+            $.response.body,
+            '^(?:alligator named .{4})$'
+          )
         )
       )
     )

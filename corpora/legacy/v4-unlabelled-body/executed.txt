@@ -1,0 +1,51 @@
+(
+  :"get a thing" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method => 'GET'
+          ) => 'GET',
+          'GET'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :path (
+        %match:equality (
+          $.request.path => '/thing',
+          '/thing'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :query (
+        %legacy:only-entries (
+          $.request.query => {}
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status => 200,
+          200
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :body (
+        %legacy:body-type (
+          $.response.headers.content-type => ABSENT,
+          'text/xml',
+          $.response.detected-type => 'application/xml'
+        ) => BOOL(true),
+        %expect:object (
+          $.response.body.thing => {'#text': 'a', '#trimmed': 'a'}
+        ) => BOOL(true),
+        :"$.thing" (
+          :"$.thing.#trimmed" (
+            %match:equality (
+              $.response.body.thing.#trimmed => 'a',
+              'a'
+            ) => BOOL(true)
+          ) => BOOL(true)
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true)
+  ) => BOOL(true)
+)

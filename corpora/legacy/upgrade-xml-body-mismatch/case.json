@@ -125,7 +125,7 @@
                   "entries": [
                     {
                       "example": "application/xml",
-                      "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:xml)\\s*(?:;.*)?$",
+                      "pattern": "^\\s*(?i:application|text)/(?:(?i:xml)(?:\\+[^;+]*)?|[^;]*\\+(?i:xml))\\s*(?:;.*)?$",
                       "shape": "regex"
                     }
                   ],

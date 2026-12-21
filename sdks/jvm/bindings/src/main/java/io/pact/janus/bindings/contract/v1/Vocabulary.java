@@ -37,6 +37,7 @@ public final class Vocabulary {
     public static final String REQUEST_QUERY_OPENED = "request-query-opened";
     public static final String BODY_TYPE_ON_HEADER = "body-type-on-header";
     public static final String BODY_TYPE_ON_METADATA = "body-type-on-metadata";
+    public static final String EMPTY_BODY_ADMITTED = "empty-body-admitted";
     public static final String RULE_AS_PATTERN = "rule-as-pattern";
     public static final String CONTENT_TYPE_INFERRED = "content-type-inferred";
     public static final String BODY_NOT_PARSED = "body-not-parsed";
@@ -48,7 +49,7 @@ public final class Vocabulary {
     public static final String RESPONSES_DROPPED = "responses-dropped";
     public static final String VALUE_REDACTED = "value-redacted";
 
-    public static final List<String> KNOWN = List.of(EXAMPLE_FROZEN_AS_EQUALITY, RULE_UNMAPPED, RULE_COMBINATION_OR, RULE_NARROWED, GENERATOR_DROPPED, REQUEST_BODY_OPENED, RESPONSE_BODY_OPENED, REQUEST_QUERY_OPENED, BODY_TYPE_ON_HEADER, BODY_TYPE_ON_METADATA, RULE_AS_PATTERN, CONTENT_TYPE_INFERRED, BODY_NOT_PARSED, STATE_PARAMS_UNTYPED, DUPLICATE_DESCRIPTION, PENDING_DROPPED, PENDING_EXCLUDED, INTERACTION_DROPPED, RESPONSES_DROPPED, VALUE_REDACTED);
+    public static final List<String> KNOWN = List.of(EXAMPLE_FROZEN_AS_EQUALITY, RULE_UNMAPPED, RULE_COMBINATION_OR, RULE_NARROWED, GENERATOR_DROPPED, REQUEST_BODY_OPENED, RESPONSE_BODY_OPENED, REQUEST_QUERY_OPENED, BODY_TYPE_ON_HEADER, BODY_TYPE_ON_METADATA, EMPTY_BODY_ADMITTED, RULE_AS_PATTERN, CONTENT_TYPE_INFERRED, BODY_NOT_PARSED, STATE_PARAMS_UNTYPED, DUPLICATE_DESCRIPTION, PENDING_DROPPED, PENDING_EXCLUDED, INTERACTION_DROPPED, RESPONSES_DROPPED, VALUE_REDACTED);
   }
 
   /** Known values of {@code Finding.kind}. */

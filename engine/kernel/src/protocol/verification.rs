@@ -2552,7 +2552,8 @@ pub(super) const LEGACY_VARIANT: &str = "base";
 
 /// A reply read the way design 3.5's plans address it: the generic slot captures, the body decoded
 /// as the pact's content type ([`legacy_pact::response_types`]), plus one string per header name
-/// ([`legacy_pact::header_captures`] documents why the two forms differ).
+/// ([`legacy_pact::header_captures`] documents why the two forms differ), and the type an unlabelled
+/// body is detected as ([`legacy_pact::detected_types`]).
 fn legacy_resolver(
   parts: &Parts,
   declared: &ContentTypes,
@@ -2560,7 +2561,7 @@ fn legacy_resolver(
 ) -> Decoded {
   let decoded = decoded_parts(parts, declared, content);
   Decoded {
-    values: legacy_pact::header_captures(decoded.values, parts),
+    values: legacy_pact::detected_types(legacy_pact::header_captures(decoded.values, parts), parts),
     notes: decoded.notes,
   }
 }

@@ -1,0 +1,84 @@
+{
+  "consumer": {
+    "name": "messages-consumer"
+  },
+  "provider": {
+    "name": "messages-provider"
+  },
+  "interactions": [
+    {
+      "type": "Asynchronous/Messages",
+      "description": "text under a type rule",
+      "contents": {
+        "content": "Hello",
+        "contentType": "text/plain",
+        "encoded": false
+      },
+      "matchingRules": {
+        "body": {
+          "$": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "text under a type rule, an empty message",
+      "contents": {
+        "content": "Hello",
+        "contentType": "text/plain",
+        "encoded": false
+      },
+      "matchingRules": {
+        "body": {
+          "$": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "a CSV message with no type",
+      "contents": {
+        "content": "id\n1\n",
+        "contentType": "text/csv",
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "a text message with no type",
+      "contents": {
+        "content": "Hello",
+        "contentType": "text/plain",
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "a CSV message, labelled",
+      "contents": {
+        "content": "id\n1\n",
+        "contentType": "text/csv",
+        "encoded": false
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  }
+}

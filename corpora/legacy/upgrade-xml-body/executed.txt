@@ -31,7 +31,8 @@
       :body (
         %legacy:body-type (
           $.response.headers.content-type => ABSENT,
-          'application/xml'
+          'application/xml',
+          $.response.detected-type => ABSENT
         ) => BOOL(true),
         %expect:object (
           $.response.body.note => {'#namespace': 'urn:notes', '@lang': 'fr', '@{urn:x}rev': '2', '@extra': 'x', 'to': [{'#text': 'Ada', '#trimmed': 'Ada'}], 'line': [{'#text': 'uno', '#trimmed': 'uno'}, {'#text': 'dos', '#trimmed': 'dos'}, {'#text': 'tres', '#trimmed': 'tres'}]}

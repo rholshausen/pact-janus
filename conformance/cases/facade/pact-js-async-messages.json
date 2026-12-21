@@ -42,7 +42,7 @@
                       "contentType": {
                         "of": {
                           "example": "application/json",
-                          "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:json)\\s*(?:;.*)?$",
+                          "pattern": "^\\s*(?i:application)/(?:(?i:json)(?:\\+[^;+]*)?|[^;]*\\+(?i:json))\\s*(?:;.*)?$",
                           "shape": "regex"
                         },
                         "shape": "optional"
@@ -61,12 +61,9 @@
                   "metadata": {
                     "members": {
                       "contentType": {
-                        "of": {
-                          "example": "image/png",
-                          "pattern": "^\\s*(?i:image)/(?:[^;]*\\+)?(?i:png)\\s*(?:;.*)?$",
-                          "shape": "regex"
-                        },
-                        "shape": "optional"
+                        "example": "image/png",
+                        "pattern": "^\\s*(?i:image)/(?:(?i:png)(?:\\+[^;+]*)?|[^;]*\\+(?i:png))\\s*(?:;.*)?$",
+                        "shape": "regex"
                       }
                     },
                     "shape": "object"
@@ -113,7 +110,7 @@
                       "contentType": {
                         "of": {
                           "example": "application/json",
-                          "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:json)\\s*(?:;.*)?$",
+                          "pattern": "^\\s*(?i:application)/(?:(?i:json)(?:\\+[^;+]*)?|[^;]*\\+(?i:json))\\s*(?:;.*)?$",
                           "shape": "regex"
                         },
                         "shape": "optional"

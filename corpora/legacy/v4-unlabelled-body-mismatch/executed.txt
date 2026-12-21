@@ -1,0 +1,48 @@
+(
+  :"get a thing" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method => 'GET'
+          ) => 'GET',
+          'GET'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :path (
+        %match:equality (
+          $.request.path => '/thing',
+          '/thing'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :query (
+        %legacy:only-entries (
+          $.request.query => {}
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status => 200,
+          200
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :body (
+        %legacy:body-type (
+          $.response.headers.content-type => ABSENT,
+          'text/csv',
+          $.response.detected-type => 'text/plain'
+        ) => ERROR(Expected a body of 'text/csv' but the actual content type was 'text/plain'),
+        %match:equality (
+          $.response.body => 'id,name
+1,first
+',
+          'id,name
+1,first
+'
+        ) => BOOL(true)
+      ) => BOOL(false)
+    ) => BOOL(false)
+  ) => BOOL(false)
+)

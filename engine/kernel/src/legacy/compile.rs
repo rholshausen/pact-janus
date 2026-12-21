@@ -247,8 +247,9 @@ pub fn compile_message(message: &LegacyMessage, part: &str) -> model::Plan {
         ],
       ));
     }
-    nodes.extend(compile_body_content(
+    nodes.extend(compile_whole_body(
       body,
+      message.content_type.as_deref(),
       rules_for(&message.matching_rules, "body").as_ref(),
       false,
       &root_path,
@@ -320,7 +321,13 @@ pub fn compile_request(req: &LegacyRequest) -> model::Plan {
     req.content_type.as_deref(),
     "request",
   );
-  if let Some(node) = compile_body_slot(req.body.as_ref(), &req.matching_rules, "request", check) {
+  if let Some(node) = compile_body_slot(
+    req.body.as_ref(),
+    req.content_type.as_deref(),
+    &req.matching_rules,
+    "request",
+    check,
+  ) {
     slots.push(node);
   }
   model::Plan {
@@ -354,7 +361,13 @@ pub fn compile_response(res: &LegacyResponse) -> model::Plan {
     res.content_type.as_deref(),
     "response",
   );
-  if let Some(node) = compile_body_slot(res.body.as_ref(), &res.matching_rules, "response", check) {
+  if let Some(node) = compile_body_slot(
+    res.body.as_ref(),
+    res.content_type.as_deref(),
+    &res.matching_rules,
+    "response",
+    check,
+  ) {
     slots.push(node);
   }
   model::Plan {
@@ -869,7 +882,9 @@ fn compile_parameters(
 /// The check today's verifier makes before it compares a body (`pact_matching::match_body`): the
 /// received body's content type agrees with the pact's (`legacy:body-type`, ADR 0036). Only when the
 /// pact names no `Content-Type` header, whose own check already covers it, and only for a body with
-/// content, of a type that is not unknown.
+/// content, of a type that is not unknown. A body received with no type, or one that is not a type, is
+/// held to the type its octets were detected as (staged plan S1.42), which
+/// [`crate::legacy::pact::detected_types`] captures.
 fn body_type_check(
   body: Option<&LegacyBody>,
   headers: &BTreeMap<String, String>,
@@ -893,13 +908,19 @@ fn body_type_check(
       vec![
         Node::resolve(format!("$.{}.content-type", path::root(part, "headers"))),
         Node::value(Literal::string(content_type)),
+        Node::resolve(format!("$.{part}.{DETECTED_TYPE}")),
       ],
     )
   })
 }
 
+/// Where a received body's type is captured, beside its part's slots, when it was detected from the
+/// octets because no label gave one: `$.response.detected-type`.
+pub(super) const DETECTED_TYPE: &str = "detected-type";
+
 fn compile_body_slot(
   body: Option<&LegacyBody>,
+  content_type: Option<&str>,
   rules: &MatchingRules,
   part: &str,
   check: Option<Node>,
@@ -919,12 +940,50 @@ fn compile_body_slot(
         vec![Node::resolve(root_path)],
       )]))
     }
-    Some(body) => Some(container(compile_body_content(
+    Some(body) => Some(container(compile_whole_body(
       body,
+      content_type,
       rules_for(rules, "body").as_ref(),
       part == "request",
       &root_path,
     ))),
+  }
+}
+
+/// A whole body with content ([`compile_body_content`]). Today's verifier fails a received body that is
+/// not there before it applies any rule (`match_body_content`), so a rule on text or octets, which may
+/// admit an empty value, is applied only to a body that has some (staged plan S1.42). Equality admits
+/// none, a document of any other type is absent when its body is empty, and a multipart part, which today
+/// compares even when it is empty, is not a whole body.
+fn compile_whole_body(
+  body: &LegacyBody,
+  content_type: Option<&str>,
+  category: Option<&MatchingRuleCategory>,
+  closed: bool,
+  root_path: &str,
+) -> Vec<Node> {
+  let nodes = compile_body_content(body, category, closed, root_path);
+  let ruled = best_rule(category, &["$".to_string()], false).is_some();
+  if !ruled || !is_text_or_octets(body, content_type) {
+    return nodes;
+  }
+  let mut children = vec![Node::action(
+    "expect:not-empty",
+    vec![Node::resolve(root_path.to_string())],
+  )];
+  children.extend(nodes);
+  vec![Node::action("flow:if", children)]
+}
+
+/// Whether a body is one value that is the body's own text or octets, rather than a document read from
+/// them: a JSON string is a document, and its octets are there when it is empty.
+fn is_text_or_octets(body: &LegacyBody, content_type: Option<&str>) -> bool {
+  match body {
+    LegacyBody::Document(RuntimeValue::Bytes(_)) => true,
+    LegacyBody::Document(RuntimeValue::String(_)) => {
+      !content_type.is_some_and(crate::legacy::pact::is_json_type)
+    }
+    _ => false,
   }
 }
 

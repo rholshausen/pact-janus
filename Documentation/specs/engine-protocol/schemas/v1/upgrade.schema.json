@@ -75,6 +75,7 @@
                   "request-query-opened",
                   "body-type-on-header",
                   "body-type-on-metadata",
+                  "empty-body-admitted",
                   "rule-as-pattern",
                   "content-type-inferred",
                   "body-not-parsed",

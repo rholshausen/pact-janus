@@ -1,0 +1,66 @@
+{
+  "description": "a type rule on a JSON string admits an empty one: the body is two octets, not none (staged plan S1.42, ADR 0137)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "consumer"
+      },
+      "provider": {
+        "name": "provider"
+      },
+      "interactions": [
+        {
+          "type": "Synchronous/HTTP",
+          "description": "get a thing",
+          "request": {
+            "method": "GET",
+            "path": "/thing"
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "content": "\"Hello\"",
+              "contentType": "application/json",
+              "encoded": "JSON"
+            },
+            "matchingRules": {
+              "body": {
+                "$": {
+                  "combine": "AND",
+                  "matchers": [
+                    {
+                      "match": "type"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/thing",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers": {
+      "content-type": [
+        "application/json"
+      ]
+    },
+    "$.response.body": ""
+  },
+  "result": {
+    "status": "matched",
+    "mismatches": []
+  }
+}

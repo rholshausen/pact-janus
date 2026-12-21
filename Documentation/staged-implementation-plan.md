@@ -1631,7 +1631,25 @@ SDK implements it, and the SDK specification covers only the consumer side.
   - an empty reply to a text or binary body with a `type` rule. Today's verifier compares whether there is a
     body first (`Expected body Present(44 bytes, text/plain) but was empty`); the rule alone admits `""`.
   *Exit:* the S1.42 entries for `bodies/yaml` leave the ledger, and fixtures for `text/csv`, `text/plain` and
-  `application/octet-stream` agree.
+  `application/octet-stream` agree. Done
+  ([ADR 0137](decisions/0137-hold-an-unlabelled-reply-to-its-detected-type-and-a-ruled-body-to-having-content.md)):
+  - `bodies/unlabelled-reply` and `bodies/empty-reply`, 42 interactions and the mutations of their replies,
+    agree with today's verifier on every verdict, and the 11 entries for `bodies/yaml` are gone.
+  - `legacy:body-type` reads the type the reply's octets are detected as, by today's own function, when no
+    label gives one. A rule on a whole text or binary body is applied only when it has content.
+  - `janus upgrade` requires the `Content-Type` when the pact's own body would not be detected as its type,
+    and writes a `type` rule on a whole text or binary body as `not-empty`. The upgrade's ledger has 7
+    entries, each reported by a finding.
+  - Not foreseen: the check failed replies today passes, `application/xml` for a `text/xml` body and a type
+    that differs in its `+suffix` alone. Both now pass, here and in the contract's pattern.
+  - `messages/text-contents` found S1.43.
+- **S1.43 A v4 message's type is not held to as metadata** — **S**, found by S1.42. Today's verifier reads a v4
+  asynchronous message as a v3 one, which copies the type its contents name into its metadata as `contentType`
+  when the metadata has none (`AsynchronousMessage::as_message`), and then compares the metadata. So a
+  message produced with no `Content-Type` fails there (`Expected metadata key 'contentType' to have value
+  '"text/plain"' but was '""'`), and `janus verify` passes it when its contents are detected as the pact's
+  type. The upgraded contract fails it. It must not fail a producer in a test that gives no type (ADR 0056
+  decision 1). *Exit:* the S1.43 entries leave both ledgers.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -4293,7 +4311,8 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S1.39 | `upgrade` converts one of a map's `eachKey` and `eachValue` rules and drops the other (done) | found by S6.1a6a |
 | S1.40 | `upgrade` drops the rules beside a list's `eachValue`, a size bound with no finding (done) | found by S1.39 |
 | S1.41 | A v1–v4 list with a rule is compared with the pact's first element, not index by index, and an empty one is held to its size, so `janus verify` fails replies today's verifier passes (done) | found by S1.40 |
-| S1.42 | An unlabelled reply today's verifier detects as another type, and an empty body under a `type` rule, pass `janus verify` | found by S6.13 |
+| S1.42 | An unlabelled reply today's verifier detects as another type, and an empty body under a `type` rule, pass `janus verify` (done) | found by S6.13 |
+| S1.43 | A v4 message produced with no type passes `janus verify` where today's verifier holds it to its contents' type as metadata | found by S1.42 |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
 | S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |

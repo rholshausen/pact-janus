@@ -45,7 +45,7 @@
                       "contentType": {
                         "of": {
                           "example": "application/json",
-                          "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:json)\\s*(?:;.*)?$",
+                          "pattern": "^\\s*(?i:application)/(?:(?i:json)(?:\\+[^;+]*)?|[^;]*\\+(?i:json))\\s*(?:;.*)?$",
                           "shape": "regex"
                         },
                         "shape": "optional"
@@ -64,12 +64,9 @@
                   "metadata": {
                     "members": {
                       "contentType": {
-                        "of": {
-                          "example": "application/octet-stream",
-                          "pattern": "^\\s*(?i:application)/(?:[^;]*\\+)?(?i:octet\\-stream)\\s*(?:;.*)?$",
-                          "shape": "regex"
-                        },
-                        "shape": "optional"
+                        "example": "application/octet-stream",
+                        "pattern": "^\\s*(?i:application)/(?:(?i:octet\\-stream)(?:\\+[^;+]*)?|[^;]*\\+(?i:octet\\-stream))\\s*(?:;.*)?$",
+                        "shape": "regex"
                       }
                     },
                     "shape": "object"
@@ -88,7 +85,7 @@
                       "contentType": {
                         "of": {
                           "example": "text/plain",
-                          "pattern": "^\\s*(?i:text)/(?:[^;]*\\+)?(?i:plain)\\s*(?:;.*)?$",
+                          "pattern": "^\\s*(?i:text)/(?:(?i:plain)(?:\\+[^;+]*)?|[^;]*\\+(?i:plain))\\s*(?:;.*)?$",
                           "shape": "regex"
                         },
                         "shape": "optional"

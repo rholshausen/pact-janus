@@ -23,7 +23,8 @@
       :body (
         %legacy:body-type (
           $.request.headers.content-type,
-          'application/json'
+          'application/json',
+          $.request.detected-type
         ),
         :"$.userId" (
           %match:type (

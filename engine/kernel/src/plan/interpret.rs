@@ -1587,7 +1587,12 @@ fn dispatch(name: &str, children: &[Executed], content: Option<&dyn ContentDetec
     }
 
     "legacy:body-type" => {
-      let value = value_of(&children[0]);
+      // A third child is the type the octets were detected as, there only when the label gives none.
+      let value = children
+        .get(2)
+        .map(value_of)
+        .filter(|detected| matches!(detected, RuntimeValue::String(_)))
+        .unwrap_or_else(|| value_of(&children[0]));
       let expected = plain_text(&value_of(&children[1]));
       match as_header_text(&value) {
         None if matches!(value, RuntimeValue::Absent | RuntimeValue::Null) => {
@@ -1635,9 +1640,10 @@ fn dispatch(name: &str, children: &[Executed], content: Option<&dyn ContentDetec
 /// `legacy:body-type` (legacy only, ADR 0036): whether a reply labelled `actual` carries a body of the
 /// pact's type `expected`, as today's verifier decides before it compares a body
 /// (`pact_matching::match_body`). An unknown type on either side agrees (`*/*`, `text/*`, or a label
-/// that is not a type at all), as does the same type and subtype, or a suffix type whose suffix is
-/// the expected subtype (`application/hal+json` for `application/json`). When the pact's type has
-/// parameters, the label must have the same ones.
+/// that is not a type at all), as does the same type and subtype, a `+suffix` aside, or a suffix type
+/// whose suffix is the expected subtype (`application/hal+json` for `application/json`). The two XML
+/// types, `application/xml` and `text/xml`, are one. When the pact's type has parameters, the label must
+/// have the same ones, and the same suffix.
 fn body_types_agree(expected: &str, actual: &str) -> bool {
   let parse = |value: &str| {
     let (base, params) = mime_parts(value);
@@ -1663,11 +1669,15 @@ fn body_types_agree(expected: &str, actual: &str) -> bool {
   if [&e_main, &e_sub, &a_main, &a_sub].iter().any(|part| *part == "*") {
     return true;
   }
-  let same = e_main == a_main && e_sub == a_sub;
+  let strict_xml = |main: &str, sub: &str| (main == "application" || main == "text") && sub == "xml";
   if e_params.is_empty() {
-    same || (e_main == a_main && a_sub.rsplit_once('+').is_some_and(|(_, suffix)| suffix == e_sub))
+    let stem = |sub: &str| sub.rsplit_once('+').map_or(sub, |(stem, _)| stem).to_string();
+    let suffix = a_sub.rsplit_once('+').map(|(_, suffix)| suffix);
+    let same_main = e_main == a_main || (strict_xml(&e_main, &e_sub) && strict_xml(&a_main, "xml"));
+    same_main && (stem(&e_sub) == stem(&a_sub) || suffix == Some(e_sub.as_str()))
   } else {
-    same && e_params == a_params
+    let same = e_main == a_main && e_sub == a_sub;
+    (same || (strict_xml(&e_main, &e_sub) && strict_xml(&a_main, &a_sub))) && e_params == a_params
   }
 }
 

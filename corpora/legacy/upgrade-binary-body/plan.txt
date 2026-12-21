@@ -31,7 +31,8 @@
       :body (
         %legacy:body-type (
           $.response.headers.content-type,
-          'application/octet-stream'
+          'application/octet-stream',
+          $.response.detected-type
         ),
         %match:equality (
           $.response.body,

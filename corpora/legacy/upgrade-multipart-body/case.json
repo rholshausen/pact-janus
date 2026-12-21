@@ -135,17 +135,14 @@
           "headers": {
             "members": {
               "content-type": {
-                "of": {
-                  "entries": [
-                    {
-                      "example": "multipart/form-data;boundary=b",
-                      "pattern": "^\\s*(?i:multipart)/(?i:form\\-data)\\s*(?:;[^;=]*)*;\\s*(?i:boundary)\\s*=\\s*\"*b\"*\\s*(?:;[^;=]*)*$",
-                      "shape": "regex"
-                    }
-                  ],
-                  "shape": "array"
-                },
-                "shape": "optional"
+                "entries": [
+                  {
+                    "example": "multipart/form-data;boundary=b",
+                    "pattern": "^\\s*(?i:multipart)/(?i:form\\-data)\\s*(?:;[^;=]*)*;\\s*(?i:boundary)\\s*=\\s*\"*b\"*\\s*(?:;[^;=]*)*$",
+                    "shape": "regex"
+                  }
+                ],
+                "shape": "array"
               }
             },
             "shape": "object"
@@ -173,7 +170,11 @@
     "$.request.path": "/upload",
     "$.request.query": {},
     "$.response.status": 200,
-    "$.response.headers": {},
+    "$.response.headers": {
+      "content-type": [
+        "multipart/form-data;boundary=b"
+      ]
+    },
     "$.response.body": {
       "name": [
         {

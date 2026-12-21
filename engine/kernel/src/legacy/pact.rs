@@ -20,7 +20,9 @@
 //! generators to apply is kept as a [`RequestTemplate`], so the verification path never holds a
 //! `pact_models` type (the module docs of [`crate::legacy`]).
 
-use super::compile::{LegacyBody, LegacyMessage, LegacyPart, LegacyRequest, LegacyResponse, PluginBody};
+use super::compile::{
+  DETECTED_TYPE, LegacyBody, LegacyMessage, LegacyPart, LegacyRequest, LegacyResponse, PluginBody,
+};
 use crate::common::ContentTypes;
 use crate::component::{
   ComponentError, Generate, GeneratorComponent, PactGenerators, Part, Parts, SlotValue,
@@ -30,7 +32,7 @@ use crate::plan::{ActionApplier, CapturedValues, NodeResult, RuntimeValue};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use pact_models::bodies::OptionalBody;
-use pact_models::content_types::ContentType;
+use pact_models::content_types::{ContentType, detect_content_type_from_string};
 use pact_models::generators::form_urlencoded::FormUrlEncodedHandler;
 use pact_models::generators::xml::XmlHandler;
 use pact_models::generators::{
@@ -780,12 +782,7 @@ pub fn message_captures(resolver: CapturedValues, parts: &Parts) -> CapturedValu
     return resolver;
   };
   let body = message.get("body");
-  let bytes = body.and_then(|slot| match (slot.encoded.as_deref(), &slot.content) {
-    (Some("base64"), Value::String(text)) => BASE64.decode(text).ok(),
-    (Some("text"), Value::String(text)) => Some(text.as_bytes().to_vec()),
-    (_, Value::Null) => None,
-    (_, value) => serde_json::to_vec(value).ok(),
-  });
+  let bytes = body.and_then(body_octets);
   let labelled = body
     .and_then(|slot| slot.content_type.as_deref())
     .and_then(|label| ContentType::parse(label).ok());
@@ -793,9 +790,7 @@ pub fn message_captures(resolver: CapturedValues, parts: &Parts) -> CapturedValu
     .get("metadata")
     .and_then(|slot| slot.content.get("contentType"));
   let from_metadata = in_metadata.and_then(|value| ContentType::parse(header_text(value).as_str()).ok());
-  let detected = bytes
-    .filter(|bytes| !bytes.is_empty())
-    .and_then(|bytes| pact_models::content_types::detect_content_type_from_bytes(&bytes));
+  let detected = bytes.and_then(|bytes| pact_models::content_types::detect_content_type_from_bytes(&bytes));
   let Some(content_type) = labelled.or(from_metadata).or(detected) else {
     return resolver;
   };
@@ -810,6 +805,63 @@ pub fn message_captures(resolver: CapturedValues, parts: &Parts) -> CapturedValu
     format!("$.{MESSAGE_PART}.metadata.contentType"),
     RuntimeValue::String(content_type.to_string()),
   )
+}
+
+/// A body slot's octets; `None` when it has none.
+fn body_octets(slot: &SlotValue) -> Option<Vec<u8>> {
+  match (slot.encoded.as_deref(), &slot.content) {
+    (Some("base64"), Value::String(text)) => BASE64.decode(text).ok(),
+    (Some("text"), Value::String(text)) => Some(text.as_bytes().to_vec()),
+    (_, Value::Null) => None,
+    (_, value) => serde_json::to_vec(value).ok(),
+  }
+  .filter(|bytes| !bytes.is_empty())
+}
+
+/// The type today's verifier takes a body with no label to have (`HttpPart::detect_content_type`):
+/// JSON, XML or HTML when its text starts as one does, else text, octets that are not UTF-8 included.
+pub(super) fn detected_type(body: &[u8]) -> Option<ContentType> {
+  detect_content_type_from_string(std::str::from_utf8(body).unwrap_or_default())
+}
+
+/// Each received part's detected body type, captured at `$.<part>.detected-type`, where
+/// `legacy:body-type` reads it (staged plan S1.42): only for a body with content whose `Content-Type` is
+/// missing or is not a type, as `HttpPart::content_type` detects one. Every other body has the type it
+/// is labelled with, and an empty one has none.
+pub fn detected_types(resolver: CapturedValues, parts: &Parts) -> CapturedValues {
+  let mut resolver = resolver;
+  for (part_name, slots) in parts {
+    let Some(bytes) = slots.get("body").and_then(body_octets) else {
+      continue;
+    };
+    let label = slots
+      .get("headers")
+      .and_then(|slot| slot.content.as_object())
+      .and_then(|headers| {
+        headers
+          .iter()
+          .find(|(name, _)| name.eq_ignore_ascii_case("content-type"))
+      })
+      .map(|(_, value)| match value {
+        Value::Array(lines) => lines.iter().map(header_text).collect::<Vec<_>>().join(", "),
+        other => header_text(other),
+      });
+    if label.is_some_and(|label| ContentType::parse(label.as_str()).is_ok()) {
+      continue;
+    }
+    if let Some(detected) = detected_type(&bytes) {
+      resolver = resolver.capture(
+        format!("$.{part_name}.{DETECTED_TYPE}"),
+        RuntimeValue::String(detected.to_string()),
+      );
+    }
+  }
+  resolver
+}
+
+/// Whether `content_type` is one today's verifier reads as JSON.
+pub(super) fn is_json_type(content_type: &str) -> bool {
+  ContentType::parse(content_type).is_ok_and(|parsed| BodyKind::of(&parsed) == BodyKind::Json)
 }
 
 /// How today's verifier compares a body of a content type (`pact_matching::compare_bodies`'

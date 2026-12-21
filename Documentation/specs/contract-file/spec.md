@@ -739,8 +739,11 @@ is `any` (`body-not-parsed`)
 ([ADR 0136](../../decisions/0136-read-yaml-bodies-through-a-built-in-yaml-component-by-the-core-schema.md)).
 A number or boolean rule on text (an attribute, a form, query or header value,
 a path) becomes the pattern v1–v4 read the text by (`rule-as-pattern`). When the pact names no
-`Content-Type` header, its check that the reply's type agrees with its body's becomes an `optional`
-pattern on the reply's `content-type` header (`body-type-on-header`).
+`Content-Type` header, its check that the reply's type agrees with its body's becomes a
+pattern on the reply's `content-type` header (`body-type-on-header`), `optional` when the pact's own body
+would be detected as its type with no label, and required when it would not. A `type` rule on a whole text or
+binary body becomes `not-empty`, since v1–v4 fail an empty body before they apply a rule to it
+([ADR 0137](../../decisions/0137-hold-an-unlabelled-reply-to-its-detected-type-and-a-ruled-body-to-having-content.md)).
 
 Two constructs need judgement rather than a row:
 
@@ -816,8 +819,9 @@ distinguish), and `note` (neither, and still worth reading).
 | `generator-dropped` | `lossy` | a generator no component provides (a plugin's no loaded bridge contributes), one today's verifier does not apply, or one whose path names no position of the converted shape |
 | `request-body-opened` | `lossy` | a request body was an object, a form or XML: v1–v4 close it to unnamed members, names, attributes and children, shapes cannot (ADR 0007) |
 | `response-body-opened` | `lossy` | a response form, or an XML element a type rule reaches the children of: v1–v4 close it to names or children the pact does not have, shapes cannot (ADR 0047) |
-| `body-type-on-header` | `judgement` | the pact named no `Content-Type` header, and its check of the reply's type became a pattern on the header, which refuses a label that is not a type or has a wildcard (ADR 0047) |
-| `body-type-on-metadata` | `judgement` | a message's metadata named no `contentType`, and its check of the produced message's type became an `optional` pattern on the metadata's `contentType`, which refuses a label that is not a type or has a wildcard (ADR 0067) |
+| `body-type-on-header` | `judgement` | the pact named no `Content-Type` header, and its check of the reply's type became a pattern on the header, which refuses a label that is not a type or has a wildcard (ADR 0047); the header is required when the pact's own body would not be detected as its type (ADR 0137) |
+| `body-type-on-metadata` | `judgement` | a message's metadata named no `contentType`, and its check of the produced message's type became a pattern on the metadata's `contentType`, which refuses a label that is not a type or has a wildcard (ADR 0067); it is required when the pact's own contents would not be detected as their type (ADR 0137) |
+| `empty-body-admitted` | `lossy` | a pattern on a whole text or binary body admits the empty text, and v1–v4 fail an empty body before they apply it (ADR 0137) |
 | `rule-as-pattern` | `note` | a number or boolean rule on text became the pattern v1–v4 read the text by; an integer's admits values too large for 64 bits (ADR 0047) |
 | `request-query-opened` | `lossy` | every request: v1–v4 close its query to unnamed parameters — one with no query admits none — and shapes cannot (ADR 0007) |
 | `content-type-inferred` | `judgement` | the pact declared no content type and one was inferred from the body |

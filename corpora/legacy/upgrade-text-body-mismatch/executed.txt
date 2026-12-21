@@ -31,12 +31,18 @@
       :body (
         %legacy:body-type (
           $.response.headers.content-type => ABSENT,
-          'text/plain'
+          'text/plain',
+          $.response.detected-type => ABSENT
         ) => BOOL(true),
-        %match:regex (
-          $.response.body => 'Goodbye Ada!',
-          '^(?:Hello .+!)$'
-        ) => ERROR(Expected 'Goodbye Ada!' to match '^(?:Hello .+!)$')
+        %flow:if (
+          %expect:not-empty (
+            $.response.body => 'Goodbye Ada!'
+          ) => BOOL(true),
+          %match:regex (
+            $.response.body => 'Goodbye Ada!',
+            '^(?:Hello .+!)$'
+          ) => ERROR(Expected 'Goodbye Ada!' to match '^(?:Hello .+!)$')
+        ) => BOOL(false)
       ) => BOOL(false)
     ) => BOOL(false)
   ) => BOOL(false)

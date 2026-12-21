@@ -1,0 +1,46 @@
+(
+  :"get a thing" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method
+          ),
+          'GET'
+        )
+      ),
+      :path (
+        %match:equality (
+          $.request.path,
+          '/thing'
+        )
+      ),
+      :query (
+        %legacy:only-entries (
+          $.request.query
+        )
+      )
+    ),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status,
+          200
+        )
+      ),
+      :body (
+        %legacy:body-type (
+          $.response.headers.content-type,
+          'text/csv',
+          $.response.detected-type
+        ),
+        %match:equality (
+          $.response.body,
+          'id,name
+1,first
+'
+        )
+      )
+    )
+  )
+)

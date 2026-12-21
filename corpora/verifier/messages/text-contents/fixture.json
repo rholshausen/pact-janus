@@ -1,0 +1,115 @@
+{
+  "description": "Messages whose contents are text, produced with other text, with none, and with no Content-Type: today's verifier fails one that is empty before it applies a rule, and one with no type whose contents are not detected as the pact's",
+  "source": "staged plan S1.42; pact_matching::match_message_contents",
+  "pacts": [
+    "pact.json"
+  ],
+  "provider": {
+    "kind": "scripted",
+    "state-callback": "none",
+    "routes": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "text under a type rule"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain"
+            ]
+          },
+          "body": {
+            "text": "Bye"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "text under a type rule, an empty message"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain"
+            ]
+          },
+          "body": {
+            "text": ""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "a CSV message with no type"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "id\n1\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "a text message with no type"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "Hello"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "a CSV message, labelled"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/csv"
+            ]
+          },
+          "body": {
+            "text": "id\n1\n"
+          }
+        }
+      }
+    ]
+  },
+  "expected": "fail",
+  "mutations": false
+}

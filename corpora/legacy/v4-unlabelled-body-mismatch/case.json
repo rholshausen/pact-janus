@@ -1,0 +1,57 @@
+{
+  "description": "a CSV reply with no Content-Type: its octets are detected as text/plain, which is not the type of the pact's body, so it fails as today's verifier fails it, the same rows or not (staged plan S1.42, ADR 0137)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "consumer"
+      },
+      "provider": {
+        "name": "provider"
+      },
+      "interactions": [
+        {
+          "type": "Synchronous/HTTP",
+          "description": "get a thing",
+          "request": {
+            "method": "GET",
+            "path": "/thing"
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "content": "id,name\n1,first\n",
+              "contentType": "text/csv",
+              "encoded": false
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/thing",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers": {},
+    "$.response.detected-type": "text/plain",
+    "$.response.body": "id,name\n1,first\n"
+  },
+  "result": {
+    "status": "mismatched",
+    "mismatches": [
+      {
+        "path": "$.response.headers.content-type",
+        "message": "Expected a body of 'text/csv' but the actual content type was 'text/plain'",
+        "action": "legacy:body-type"
+      }
+    ]
+  }
+}

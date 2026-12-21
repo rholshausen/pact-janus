@@ -509,6 +509,10 @@ Three sources are the source of truth and take precedence over this file when th
 > schema. A v1–v4 pact's replies are read as today's verifier compares them, whatever component claims their
 > type (`legacy::content::as_compared`), and `janus upgrade` declares a YAML body as `text/plain`, so a new
 > content component changes no pact's verdict.
+> S1.42 (ADR 0137): a reply no `Content-Type` types is held to the type its octets are detected as
+> (`$.response.detected-type`, by `pact_models`' own detection), and a rule on a whole text or binary body is
+> applied only when it has content. `janus upgrade` requires the header where the pact's own body would not
+> be detected as its type, and writes such a `type` rule as `not-empty`.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

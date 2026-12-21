@@ -1,0 +1,72 @@
+{
+  "description": "a type rule on a text body does not admit a reply with nothing in it, which today's verifier fails before it applies any rule (staged plan S1.42, ADR 0137)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "consumer"
+      },
+      "provider": {
+        "name": "provider"
+      },
+      "interactions": [
+        {
+          "type": "Synchronous/HTTP",
+          "description": "get a thing",
+          "request": {
+            "method": "GET",
+            "path": "/thing"
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "content": "Hello",
+              "contentType": "text/plain",
+              "encoded": false
+            },
+            "matchingRules": {
+              "body": {
+                "$": {
+                  "combine": "AND",
+                  "matchers": [
+                    {
+                      "match": "type"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/thing",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers": {
+      "content-type": [
+        "text/plain"
+      ]
+    },
+    "$.response.body": ""
+  },
+  "result": {
+    "status": "mismatched",
+    "mismatches": [
+      {
+        "path": "$.response.body",
+        "message": "Expected a non-empty value but got ''",
+        "action": "expect:not-empty"
+      }
+    ]
+  }
+}

@@ -75,7 +75,7 @@
                   "entries": [
                     {
                       "example": "text/plain",
-                      "pattern": "^\\s*(?i:text)/(?:[^;]*\\+)?(?i:plain)\\s*(?:;.*)?$",
+                      "pattern": "^\\s*(?i:text)/(?:(?i:plain)(?:\\+[^;+]*)?|[^;]*\\+(?i:plain))\\s*(?:;.*)?$",
                       "shape": "regex"
                     }
                   ],

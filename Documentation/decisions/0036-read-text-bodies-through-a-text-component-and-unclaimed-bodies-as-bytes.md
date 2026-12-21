@@ -1,6 +1,7 @@
 # 0036 — Read text bodies through a text component, and bodies no component claims as bytes
 
-- **Status**: accepted
+- **Status**: accepted; decision 4 amended by [ADR 0137](0137-hold-an-unlabelled-reply-to-its-detected-type-and-a-ruled-body-to-having-content.md)
+  (a reply with no type is held to the one its octets are detected as)
 - **Date**: 2026-10-21
 - **Plan tasks**: S1.6 (the build); S1.21 to S1.23 (the body kinds that reuse decision 3); S1.25
   (`janus upgrade`, which this leaves as it was); S6.5 (charsets other than UTF-8)

@@ -31,7 +31,8 @@
       :body (
         %legacy:body-type (
           $.response.headers.content-type,
-          'text/yaml'
+          'text/yaml',
+          $.response.detected-type
         ),
         %match:equality (
           $.response.body,

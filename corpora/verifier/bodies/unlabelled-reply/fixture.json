@@ -1,0 +1,383 @@
+{
+  "description": "Replies with no Content-Type, or one that is not a type, to a pact that names its body's type and no header: today's verifier detects a type from the reply's octets (JSON, XML, HTML, else text) and holds it to the pact's, so a CSV, form or binary body with no label never matches. Some replies match and some do not",
+  "source": "staged plan S1.42; pact_models' HttpPart::content_type and detect_content_type_from_string; pact_matching::match_body",
+  "pacts": [
+    "pact.json"
+  ],
+  "provider": {
+    "kind": "scripted",
+    "state-callback": "none",
+    "routes": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/csv"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "id,name\n1,first\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/csv-labelled"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/csv"
+            ]
+          },
+          "body": {
+            "text": "id,name\n1,first\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/csv-type"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "id\n2\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/csv-not-a-type"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "csv"
+            ]
+          },
+          "body": {
+            "text": "id,name\n1,first\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/csv-odd-parameter"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/csv; junk"
+            ]
+          },
+          "body": {
+            "text": "id,name\n1,first\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/csv-any-type"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "*/*"
+            ]
+          },
+          "body": {
+            "text": "id,name\n1,first\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/csv-empty"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": ""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/plain"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "Hello"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/plain-charset"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "Hello"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/plain-not-a-type"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "plain"
+            ]
+          },
+          "body": {
+            "text": "Hello"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/plain-like-json"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "[1]"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/plain-regex"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "Bye"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/plain-regex-like-json"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/octets"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "base64": "AAECAwQFBgcICQoLDA0ODw=="
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/octets-type"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "base64": "BAUGBwgJCgsMDQ4P"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/png"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "base64": "iVBORw0KGgoA/w=="
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/json"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "json": {
+              "id": 1
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/json-negative"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "-5"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/json-suffix"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "json": {
+              "id": 1
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/json-suffix-other-suffix"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/vnd.thing+other"
+            ]
+          },
+          "body": {
+            "text": "hello"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/xml"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "<?xml version=\"1.0\"?><thing><id>1</id></thing>"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/text-xml"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "<?xml version=\"1.0\"?><thing><id>1</id></thing>"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/text-xml-application"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/xml"
+            ]
+          },
+          "body": {
+            "text": "<?xml version=\"1.0\"?><thing><id>1</id></thing>"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/text-xml-suffix"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/thing+xml"
+            ]
+          },
+          "body": {
+            "text": "<?xml version=\"1.0\"?><thing><id>1</id></thing>"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/xml-suffix"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "<?xml version=\"1.0\"?><thing><id>1</id></thing>"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/html"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "<!DOCTYPE html><html><body>Hello</body></html>"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/unlabelled-reply/form"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "a=1&b=2"
+          }
+        }
+      }
+    ]
+  },
+  "expected": "fail",
+  "mutations": true
+}

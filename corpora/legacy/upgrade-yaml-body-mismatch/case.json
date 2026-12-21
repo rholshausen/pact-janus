@@ -58,17 +58,14 @@
           "headers": {
             "members": {
               "content-type": {
-                "of": {
-                  "entries": [
-                    {
-                      "example": "text/yaml",
-                      "pattern": "^\\s*(?i:text)/(?:[^;]*\\+)?(?i:yaml)\\s*(?:;.*)?$",
-                      "shape": "regex"
-                    }
-                  ],
-                  "shape": "array"
-                },
-                "shape": "optional"
+                "entries": [
+                  {
+                    "example": "text/yaml",
+                    "pattern": "^\\s*(?i:text)/(?:(?i:yaml)(?:\\+[^;+]*)?|[^;]*\\+(?i:yaml))\\s*(?:;.*)?$",
+                    "shape": "regex"
+                  }
+                ],
+                "shape": "array"
               }
             },
             "shape": "object"
@@ -96,7 +93,11 @@
     "$.request.path": "/case",
     "$.request.query": {},
     "$.response.status": 200,
-    "$.response.headers": {},
+    "$.response.headers": {
+      "content-type": [
+        "text/yaml"
+      ]
+    },
     "$.response.body": "{marker: v1}"
   },
   "result": {
