@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8d86d6b3.js";
+            window.path_to_searchindex_js = "../searchindex-8a541233.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -233,6 +233,12 @@ example. Two things differ from a pact file:</p>
 <li><strong>The provider must verify with Pact Janus</strong>, because the file is a Janus contract. That is why providers
 move first.</li>
 </ul>
+<blockquote>
+<p><strong>Do not publish a Janus contract to a provider that still uses today’s verifier.</strong> The Rust and JVM
+verifiers do not refuse it: they read it as an empty pact, send <code>GET /</code>, and pass if the answer is a 200.
+If they publish that result, <code>can-i-deploy</code> says yes to a provider that was never checked. Move every
+provider the consumer has a contract with, on every branch that verifies, before the consumer publishes.</p>
+</blockquote>
 <p>What each option, matcher and builder does on the engine (kept, adapted, or dropped with what to do
 instead) is in the
 <a href="https://github.com/rholshausen/pact-janus/blob/main/Documentation/consumer-test-migration.md">consumer test migration notes</a>.

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8d86d6b3.js";
+            window.path_to_searchindex_js = "../searchindex-8a541233.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -230,6 +230,8 @@ synchronous message, the <code>request</code> it answers.</p>
 provider states to the provider URL, and reads the response as the message. Its body is the message body,
 its <code>Content-Type</code> labels it, and a <code>Pact-Message-Metadata</code> header (base64-encoded JSON) carries the
 metadata.</p>
+<p>Send the <code>Content-Type</code>. A v4 pact’s message that is answered without one fails, as it does with today’s
+verifier, even when its body is plainly JSON.</p>
 <p>If your provider already has such an endpoint for pact-js or pact-jvm, it works unchanged. To send message
 requests somewhere other than the provider URL:</p>
 <pre><code class="language-sh">janus verify contracts/ --provider-url http://localhost:8080 --transports message:8081/messages

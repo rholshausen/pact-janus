@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-8d86d6b3.js";
+            window.path_to_searchindex_js = "searchindex-8a541233.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1cb43fd5.js"></script>
@@ -1932,6 +1932,8 @@ synchronous message, the <code>request</code> it answers.</p>
 provider states to the provider URL, and reads the response as the message. Its body is the message body,
 its <code>Content-Type</code> labels it, and a <code>Pact-Message-Metadata</code> header (base64-encoded JSON) carries the
 metadata.</p>
+<p>Send the <code>Content-Type</code>. A v4 pact’s message that is answered without one fails, as it does with today’s
+verifier, even when its body is plainly JSON.</p>
 <p>If your provider already has such an endpoint for pact-js or pact-jvm, it works unchanged. To send message
 requests somewhere other than the provider URL:</p>
 <pre><code class="language-sh">janus verify contracts/ --provider-url http://localhost:8080 --transports message:8081/messages
@@ -1962,6 +1964,11 @@ broker’s existing API.</p>
 <code>PACT_BROKER_TOKEN</code>, <code>PACT_BROKER_USERNAME</code> and <code>PACT_BROKER_PASSWORD</code> too.</p>
 <p>It publishes Janus contracts and v1–v4 pact files alike. Any Pact Broker accepts a Janus contract: it is
 published as the broker’s <code>pact</code> specification, and as <code>janus</code> to a broker that says it stores those.</p>
+<blockquote>
+<p><strong>Move the provider to Pact Janus first.</strong> The broker also serves the contract to a provider that still
+uses today’s verifier, which can pass it without checking it, and publish that as a success. See
+<a href="#2-consumers-run-your-existing-tests-on-the-engine">Moving from Pact</a>.</p>
+</blockquote>
 <h2 id="verifying-from-the-broker-provider-side"><a class="header" href="#verifying-from-the-broker-provider-side">Verifying from the broker (provider side)</a></h2>
 <pre><code class="language-sh">janus verify --provider-url http://localhost:8080 \
   --broker-url "$PACT_BROKER_BASE_URL" --token "$PACT_BROKER_TOKEN" \
@@ -2464,6 +2471,12 @@ example. Two things differ from a pact file:</p>
 <li><strong>The provider must verify with Pact Janus</strong>, because the file is a Janus contract. That is why providers
 move first.</li>
 </ul>
+<blockquote>
+<p><strong>Do not publish a Janus contract to a provider that still uses today’s verifier.</strong> The Rust and JVM
+verifiers do not refuse it: they read it as an empty pact, send <code>GET /</code>, and pass if the answer is a 200.
+If they publish that result, <code>can-i-deploy</code> says yes to a provider that was never checked. Move every
+provider the consumer has a contract with, on every branch that verifies, before the consumer publishes.</p>
+</blockquote>
 <p>What each option, matcher and builder does on the engine (kept, adapted, or dropped with what to do
 instead) is in the
 <a href="https://github.com/rholshausen/pact-janus/blob/main/Documentation/consumer-test-migration.md">consumer test migration notes</a>.
