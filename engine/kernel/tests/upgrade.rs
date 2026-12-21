@@ -1110,6 +1110,37 @@ fn a_message_with_no_content_type_in_its_metadata_checks_it_with_a_pattern() {
   );
 }
 
+/// A synchronous message's response is compared as it is, with no type copied into its metadata, so one
+/// whose type is empty passes today when its contents are detected as the pact's (ADR 0138). An
+/// asynchronous one does not, and a rule on a type its metadata does not name is reported.
+#[test]
+fn only_a_message_with_no_copied_type_admits_an_empty_one() {
+  let contents = json!({ "content": "Hello", "contentType": "text/plain", "encoded": false });
+  let pact = json!({
+    "consumer": { "name": "c" }, "provider": { "name": "p" },
+    "interactions": [
+      { "type": "Asynchronous/Messages", "description": "an event", "contents": contents,
+        "matchingRules": { "metadata": { "contentType": { "combine": "AND", "matchers": [{ "match": "type" }] } } } },
+      { "type": "Synchronous/Messages", "description": "the answer",
+        "request": { "contents": contents }, "response": [{ "contents": contents }] },
+    ],
+    "metadata": { "pactSpecification": { "version": "4.0" } }
+  });
+  let upgraded = upgrade(&pact);
+  let pattern = |index: usize, part: &str| {
+    let of = &shape(&upgraded, index, part, "metadata")["members"]["contentType"]["of"];
+    of["pattern"].as_str().expect("an optional pattern").to_string()
+  };
+  assert!(!pattern(0, "message").starts_with("^$|"));
+  assert!(pattern(1, "message").starts_with("^$|"));
+  assert!(!pattern(1, "request").starts_with("^$|"));
+  let dropped = find(&upgraded.findings, "rule-unmapped");
+  assert_eq!(
+    dropped.target.as_deref(),
+    Some("/interactions/0/parts/message/metadata/members/contentType")
+  );
+}
+
 /// A generator in a message's metadata lands on the member it names (ADR 0067 decision 3), as a
 /// header's does on its header.
 #[test]

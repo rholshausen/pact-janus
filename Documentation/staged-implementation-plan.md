@@ -1649,7 +1649,23 @@ SDK implements it, and the SDK specification covers only the consumer side.
   message produced with no `Content-Type` fails there (`Expected metadata key 'contentType' to have value
   '"text/plain"' but was '""'`), and `janus verify` passes it when its contents are detected as the pact's
   type. The upgraded contract fails it. It must not fail a producer in a test that gives no type (ADR 0056
-  decision 1). *Exit:* the S1.43 entries leave both ledgers.
+  decision 1). *Exit:* the S1.43 entries leave both ledgers. Done
+  ([ADR 0138](decisions/0138-hold-a-message-to-its-contents-type-as-metadata-when-it-states-one.md)):
+  - `messages/contents-type-as-metadata`, 19 messages, agrees with today's verifier on every verdict, and
+    the S1.43 entries are gone from both ledgers.
+  - Wider than the item said: every unlabelled v4 asynchronous message passed, JSON included, and so did a
+    type spelled otherwise (`application/xml` for `text/xml`).
+  - The type is compared only when the message states one, `$.message.stated-type`, so a producer in a test
+    that gives none is held to its contents alone.
+  - Not foreseen: the contract of a synchronous or v3 text message failed an unlabelled reply its pact
+    passes. Its pattern now admits an empty type.
+  - A contract still reads an unlabelled message by its contents (ADR 0067), so it passes some its pact
+    fails: 8 entries in the upgrade's ledger, each reported by a finding.
+- **S1.44 An upgrade finding's `target` names the interaction it is about** — **S**, found by S1.43.
+  `janus upgrade` writes a contract's interactions in identity order (S2.11), after its findings have taken
+  their `target` pointers in the pact's order. So a finding about a pact whose interactions are not already in
+  that order points at another interaction of the contract; its `path`, into the pact, is right. *Exit:* each
+  finding's `target` resolves to what it describes, for a pact in any order.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -4312,7 +4328,8 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S1.40 | `upgrade` drops the rules beside a list's `eachValue`, a size bound with no finding (done) | found by S1.39 |
 | S1.41 | A v1–v4 list with a rule is compared with the pact's first element, not index by index, and an empty one is held to its size, so `janus verify` fails replies today's verifier passes (done) | found by S1.40 |
 | S1.42 | An unlabelled reply today's verifier detects as another type, and an empty body under a `type` rule, pass `janus verify` (done) | found by S6.13 |
-| S1.43 | A v4 message produced with no type passes `janus verify` where today's verifier holds it to its contents' type as metadata | found by S1.42 |
+| S1.43 | A v4 message produced with no type passes `janus verify` where today's verifier holds it to its contents' type as metadata (done) | found by S1.42 |
+| S1.44 | An upgrade finding's `target` is an index in the pact's order, and the contract's interactions are in identity order | found by S1.43 |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
 | S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |

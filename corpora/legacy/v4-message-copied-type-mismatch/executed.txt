@@ -1,0 +1,31 @@
+(
+  :"an order was shipped" (
+    :message (
+      :metadata (
+        :"$.contentType" (
+          %flow:if (
+            %check:exists (
+              $.message.stated-type => ''
+            ) => BOOL(true),
+            %legacy:header-value (
+              $.message.metadata.contentType => '',
+              'application/json'
+            ) => ERROR(Expected '' to equal 'application/json')
+          ) => BOOL(false)
+        ) => BOOL(false)
+      ) => BOOL(false),
+      :body (
+        %legacy:message-type (
+          $.message.content-type => 'application/json',
+          'application/json'
+        ) => BOOL(true),
+        :"$.id" (
+          %match:equality (
+            $.message.body.id => '42',
+            '42'
+          ) => BOOL(true)
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(false)
+  ) => BOOL(false)
+)

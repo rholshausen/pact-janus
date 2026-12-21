@@ -1,0 +1,266 @@
+{
+  "consumer": {
+    "name": "messages-consumer"
+  },
+  "provider": {
+    "name": "messages-provider"
+  },
+  "interactions": [
+    {
+      "type": "Asynchronous/Messages",
+      "description": "JSON, labelled",
+      "contents": {
+        "content": {
+          "id": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "JSON with no type",
+      "contents": {
+        "content": {
+          "id": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "JSON with another parameter",
+      "contents": {
+        "content": {
+          "id": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "JSON without the pact's charset",
+      "contents": {
+        "content": {
+          "id": 1
+        },
+        "contentType": "application/json;charset=utf-8",
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "JSON with the pact's charset, spelled otherwise",
+      "contents": {
+        "content": {
+          "id": 1
+        },
+        "contentType": "application/json;charset=utf-8",
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "XML labelled as the other XML type",
+      "contents": {
+        "content": "<a>1</a>",
+        "contentType": "text/xml",
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "XML with no type",
+      "contents": {
+        "content": "<a>1</a>",
+        "contentType": "text/xml",
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "JSON whose contents name no type",
+      "contents": {
+        "content": {
+          "id": 1
+        },
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "JSON whose contents name no type, labelled as text",
+      "contents": {
+        "content": {
+          "id": 1
+        },
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "JSON with the type only in its message metadata",
+      "contents": {
+        "content": {
+          "id": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "JSON with another type in its message metadata",
+      "contents": {
+        "content": {
+          "id": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "JSON beside other metadata, with no type",
+      "contents": {
+        "content": {
+          "id": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "metadata": {
+        "queue": "orders"
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "JSON whose metadata names the type under another key",
+      "contents": {
+        "content": {
+          "id": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "metadata": {
+        "Content-Type": "application/json"
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "JSON whose metadata names the type under another key, with no type",
+      "contents": {
+        "content": {
+          "id": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "metadata": {
+        "Content-Type": "application/json"
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "text with no type under a type rule on the metadata",
+      "contents": {
+        "content": "Hello",
+        "contentType": "text/plain",
+        "encoded": false
+      },
+      "matchingRules": {
+        "metadata": {
+          "contentType": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "text with no type under a pattern on the metadata",
+      "contents": {
+        "content": "Hello",
+        "contentType": "text/plain",
+        "encoded": false
+      },
+      "matchingRules": {
+        "metadata": {
+          "contentType": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "text/.*"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "text labelled in capitals",
+      "contents": {
+        "content": "Hello",
+        "contentType": "text/plain",
+        "encoded": false
+      }
+    },
+    {
+      "type": "Synchronous/Messages",
+      "description": "a synchronous JSON message with no type",
+      "request": {
+        "contents": {
+          "content": "ping",
+          "contentType": "text/plain",
+          "encoded": false
+        }
+      },
+      "response": [
+        {
+          "contents": {
+            "content": {
+              "id": 1
+            },
+            "contentType": "application/json",
+            "encoded": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "Synchronous/Messages",
+      "description": "a synchronous text message with no type",
+      "request": {
+        "contents": {
+          "content": "ping",
+          "contentType": "text/plain",
+          "encoded": false
+        }
+      },
+      "response": [
+        {
+          "contents": {
+            "content": "Hello",
+            "contentType": "text/plain",
+            "encoded": false
+          }
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  }
+}

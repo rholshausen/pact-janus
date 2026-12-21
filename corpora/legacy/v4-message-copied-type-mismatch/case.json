@@ -1,0 +1,53 @@
+{
+  "description": "the same message from a reply with no `Content-Type`, whose metadata states an empty type: its contents are detected as the pact's type, and today's verifier fails it on the metadata (staged plan S1.43)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "consumer"
+      },
+      "provider": {
+        "name": "provider"
+      },
+      "interactions": [
+        {
+          "type": "Asynchronous/Messages",
+          "description": "an order was shipped",
+          "contents": {
+            "content": {
+              "id": "42"
+            },
+            "contentType": "application/json",
+            "encoded": false
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.message.content-type": "application/json",
+    "$.message.stated-type": "",
+    "$.message.metadata": {
+      "contentType": ""
+    },
+    "$.message.body": {
+      "id": "42"
+    }
+  },
+  "result": {
+    "status": "mismatched",
+    "mismatches": [
+      {
+        "path": "$.message.metadata.contentType",
+        "message": "Expected '' to equal 'application/json'",
+        "action": "legacy:header-value"
+      }
+    ]
+  }
+}

@@ -164,7 +164,8 @@ interaction of a pact it did not fetch is `absent` there too.
   matchers with its queue in its metadata, answered by the provider's own message factory; pact-jvm's
   v3 message, v4 message with metadata rules, and v4 synchronous message; a v4 pact that mixes an HTTP
   interaction and a message; and `error-status`, a producer that answers the message with a 500, which
-  today's verifier passes and `janus verify` fails, a deliberate difference.
+  today's verifier passes and `janus verify` fails, a deliberate difference. `contents-type-as-metadata`
+  is v4 messages whose contents name a type, answered with it, another or none (S1.43, ADR 0138).
 - `compatibility-suite/`: the [pact-compatibility-suite](https://github.com/pact-foundation/pact-compatibility-suite)'s
   HTTP provider scenarios, V1 to V4, and its V3 and V4 message provider scenarios (Apache-2.0), each
   pact built as the suite's own harness builds it, its broker scenarios as broker fixtures, and its

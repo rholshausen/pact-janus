@@ -513,6 +513,9 @@ Three sources are the source of truth and take precedence over this file when th
 > (`$.response.detected-type`, by `pact_models`' own detection), and a rule on a whole text or binary body is
 > applied only when it has content. `janus upgrade` requires the header where the pact's own body would not
 > be detected as its type, and writes such a `type` rule as `not-empty`.
+> S1.43 (ADR 0138): a v4 asynchronous message's contents' type is expected as its metadata's `contentType`
+> too, as today's verifier copies it, but only of a message that states one (`$.message.stated-type`): a
+> producer in a test that gives no type is held to its contents alone. A contract still reads it by ADR 0067.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

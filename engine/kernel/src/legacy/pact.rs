@@ -22,6 +22,7 @@
 
 use super::compile::{
   DETECTED_TYPE, LegacyBody, LegacyMessage, LegacyPart, LegacyRequest, LegacyResponse, PluginBody,
+  STATED_TYPE,
 };
 use crate::common::ContentTypes;
 use crate::component::{
@@ -204,6 +205,9 @@ pub struct MessageInteraction {
   /// How many responses a synchronous message expects; 1 for an asynchronous one. Today's verifier
   /// compares one, so a synchronous message expecting more always fails, as it does today.
   pub responses: usize,
+  /// The type its contents name, which today's verifier copies into the metadata it expects
+  /// ([`copied_type`]). `None` when it copies none.
+  pub copied_type: Option<String>,
   /// Its expected contents, when a pact plugin compares them (ADR 0110 decision 3): set by
   /// [`super::plugins::bridged`], and read by [`interaction_message`].
   pub plugin_body: Option<PluginBody>,
@@ -369,6 +373,7 @@ fn message_interaction(
       expected: sync.response.first().cloned(),
       sent: Some(sync.request.clone()),
       responses: sync.response.len(),
+      copied_type: None,
       plugin_body: None,
     });
   }
@@ -377,6 +382,7 @@ fn message_interaction(
     request.insert("providerStates".to_string(), Value::Array(states));
   }
   Some(MessageInteraction {
+    copied_type: copied_type(interaction.is_v4(), &message.contents),
     description: message.description,
     id: message.id,
     pending: message.pending,
@@ -389,6 +395,17 @@ fn message_interaction(
     responses: 1,
     plugin_body: None,
   })
+}
+
+/// The type today's verifier copies from an asynchronous message's contents into the metadata it
+/// expects, as `contentType`, when the metadata has none (staged plan S1.43): it reads a v4 message as
+/// a v3 one to compare it, and that is how the type is carried over (`AsynchronousMessage::as_message`).
+/// A v3 message is not converted, and a synchronous message's response is compared as it is.
+fn copied_type(is_v4: bool, message: &MessageContents) -> Option<String> {
+  (is_v4 && !message.metadata.contains_key("contentType"))
+    .then(|| message.contents.content_type())
+    .flatten()
+    .map(|content_type| content_type.to_string())
 }
 
 /// Every HTTP interaction in `pact` that needs no plugin, as a run with no bridges settles it.
@@ -562,8 +579,15 @@ pub fn interaction_message(message: &MessageInteraction) -> Result<LegacyMessage
         .as_ref(),
       message.responses,
     )?,
-    None => return legacy_message(message.expected.as_ref(), message.responses),
+    None => {
+      let expected = legacy_message(message.expected.as_ref(), message.responses)?;
+      return Ok(LegacyMessage {
+        copied_type: message.copied_type.clone(),
+        ..expected
+      });
+    }
   };
+  expected.copied_type = message.copied_type.clone();
   expected.body = message
     .plugin_body
     .clone()
@@ -590,6 +614,7 @@ pub fn legacy_message(
       metadata: BTreeMap::new(),
       body: None,
       content_type: None,
+      copied_type: None,
       matching_rules: MatchingRules::default(),
       responses,
     });
@@ -611,6 +636,7 @@ pub fn legacy_message(
       .collect(),
     body,
     content_type: content_type.map(|content_type| content_type.to_string()),
+    copied_type: None,
     matching_rules: message.matching_rules.clone(),
     responses,
   })
@@ -776,7 +802,8 @@ pub fn message_types(message: &LegacyMessage) -> ContentTypes {
 /// too (ADR 0056 decision 1). Today's verifier never sees one: it reads a message from a reply, and
 /// writes the reply's `Content-Type`, or an empty string, into the metadata. A producer in a test
 /// has no reply, and pact-jvm, whose producers those are, does not hold a message to a `contentType`
-/// it was never given.
+/// it was never given. A `contentType` the metadata does have is captured at `$.message.stated-type`
+/// too: the type a pact's contents name is held to it only then (ADR 0138).
 pub fn message_captures(resolver: CapturedValues, parts: &Parts) -> CapturedValues {
   let Some(message) = parts.get(MESSAGE_PART) else {
     return resolver;
@@ -789,6 +816,13 @@ pub fn message_captures(resolver: CapturedValues, parts: &Parts) -> CapturedValu
   let in_metadata = message
     .get("metadata")
     .and_then(|slot| slot.content.get("contentType"));
+  let resolver = match in_metadata {
+    Some(stated) => resolver.capture(
+      format!("$.{MESSAGE_PART}.{STATED_TYPE}"),
+      RuntimeValue::from_json(stated),
+    ),
+    None => resolver,
+  };
   let from_metadata = in_metadata.and_then(|value| ContentType::parse(header_text(value).as_str()).ok());
   let detected = bytes.and_then(|bytes| pact_models::content_types::detect_content_type_from_bytes(&bytes));
   let Some(content_type) = labelled.or(from_metadata).or(detected) else {

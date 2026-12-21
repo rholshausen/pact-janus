@@ -1033,6 +1033,59 @@ fn a_message_with_no_content_type_in_its_metadata_is_read_from_its_octets() {
   );
 }
 
+/// A v4 message whose contents name a type its metadata does not is held to that type as metadata too,
+/// as today's verifier holds it (staged plan S1.43). A reply with no `Content-Type` states an empty one,
+/// and fails; a producer in a test that gives no type states none, and is held to its contents alone.
+#[test]
+fn a_v4_message_is_held_to_its_contents_type_as_metadata_only_when_it_states_one() {
+  let body = "<a>1</a>";
+  let mut engine = engine_with_everything();
+  let pact = json!({
+    "consumer": { "name": "c" }, "provider": { "name": "p" },
+    "interactions": [{
+      "type": "Asynchronous/Messages", "description": "an event",
+      "contents": { "content": body, "contentType": "text/xml", "encoded": false },
+    }],
+    "metadata": { "pactSpecification": { "version": "4.0" } }
+  });
+  let producing = |metadata: &str| {
+    use base64::Engine as _;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(body);
+    json!({
+      "version": 1,
+      "hooks": { "produce-message": [{
+        "name": "in-test",
+        "changes": ["parts"],
+        "run": { "kind": "script", "source": format!(
+          "function hook(ctx) {{ return {{ outcome: 'ok', changes: {{ parts: {{ message: {{ \
+             metadata: {{ content: {metadata} }}, body: {{ content: '{encoded}', encoded: 'base64' }} }} }} }} }}; }}"
+        ) },
+      }] },
+    })
+  };
+  let mut run = |metadata: &str| {
+    let events = verify(
+      &mut engine,
+      vec![pact.clone()],
+      "http://127.0.0.1:1",
+      Some(producing(metadata)),
+    );
+    (summary(&events)["status"].clone(), mismatch_messages(&events))
+  };
+
+  // The contents are detected as application/xml, which is the pact's type and not its spelling.
+  let (status, messages) = run("{}");
+  assert_eq!(status, json!("verified"), "{messages:?}");
+  let (status, messages) = run("{ contentType: 'text/xml' }");
+  assert_eq!(status, json!("verified"), "{messages:?}");
+  let (status, messages) = run("{ contentType: '' }");
+  assert_eq!(status, json!("failed"));
+  assert_eq!(messages, ["Expected '' to equal 'text/xml'"]);
+  let (status, messages) = run("{ contentType: 'application/xml' }");
+  assert_eq!(status, json!("failed"));
+  assert_eq!(messages, ["Expected 'application/xml' to equal 'text/xml'"]);
+}
+
 /// A message whose contents differ fails on them, and one of another content type fails on its type,
 /// as today's verifier fails it before it compares contents.
 #[test]

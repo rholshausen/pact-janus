@@ -77,13 +77,6 @@
       "today": "pass",
       "janus": "error",
       "reason": "ADR 0053, as ADR 0041 decision 1 decided for --variant: a filter that matches no interaction is refused before anything runs (filter-matches-nothing, exit 2); today's verifier verifies nothing and passes"
-    },
-    {
-      "case": "messages/text-contents",
-      "key": "0/3",
-      "today": "fail",
-      "janus": "pass",
-      "reason": "S1.43: today's verifier copies the type a v4 message's contents name into its metadata, and a message produced with no Content-Type has an empty contentType there; janus verify holds the message to its type alone, which its contents are detected as"
     }
   ]
 }

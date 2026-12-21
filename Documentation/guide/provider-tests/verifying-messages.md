@@ -61,6 +61,9 @@ provider states to the provider URL, and reads the response as the message. Its 
 its `Content-Type` labels it, and a `Pact-Message-Metadata` header (base64-encoded JSON) carries the
 metadata.
 
+Send the `Content-Type`. A v4 pact's message that is answered without one fails, as it does with today's
+verifier, even when its body is plainly JSON.
+
 If your provider already has such an endpoint for pact-js or pact-jvm, it works unchanged. To send message
 requests somewhere other than the provider URL:
 

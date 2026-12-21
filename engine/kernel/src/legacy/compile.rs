@@ -175,6 +175,9 @@ pub struct LegacyMessage {
   /// Its content type as today's verifier takes it: the contents' own, else the metadata's
   /// `contentType`, else detected. A produced message's must be equivalent to it.
   pub content_type: Option<String>,
+  /// The type its contents name, when today's verifier expects it as the metadata's `contentType` too,
+  /// which the pact's metadata does not have (staged plan S1.43).
+  pub copied_type: Option<String>,
   /// Its rules: `body` for the contents and `metadata` for the metadata. `pact_models` reads a v4
   /// message's `content` rules into `body`, the one category it has for contents, so pact-jvm's
   /// `body` and pact-js's `content` are the same rules, as they are today.
@@ -188,7 +191,9 @@ pub struct LegacyMessage {
 /// compares one (`pact_matching::match_message`): every metadata key the pact names, by its rule,
 /// else as a MIME type for `contentType`, else by equality; then, when the pact declares contents,
 /// the produced message's content type, which must be equivalent to the pact's, and the contents
-/// as a response body is compared, unexpected members allowed.
+/// as a response body is compared, unexpected members allowed. A type copied from the contents is a
+/// `contentType` as any the pact names is, but compared only with one the message states: a producer in
+/// a test that gives no type is held to its contents' alone (ADR 0138).
 pub fn compile_message(message: &LegacyMessage, part: &str) -> model::Plan {
   let mut slots = Vec::new();
   if message.responses > 1 {
@@ -200,12 +205,17 @@ pub fn compile_message(message: &LegacyMessage, part: &str) -> model::Plan {
       )))],
     ));
   }
-  if !message.metadata.is_empty() {
+  let copied = message.copied_type.as_deref().map(Value::from);
+  if !message.metadata.is_empty() || copied.is_some() {
     let category = rules_for(&message.matching_rules, "metadata");
     let base = format!("$.{}", path::root(part, "metadata"));
-    let nodes = message
-      .metadata
-      .iter()
+    let copied_key = "contentType".to_string();
+    let mut expected: BTreeMap<&String, &Value> = message.metadata.iter().collect();
+    if let Some(copied) = &copied {
+      expected.insert(&copied_key, copied);
+    }
+    let nodes = expected
+      .into_iter()
       .map(|(key, example)| {
         let at = member_path(&base, key);
         let resolve = Node::resolve(at.clone());
@@ -229,6 +239,20 @@ pub fn compile_message(message: &LegacyMessage, part: &str) -> model::Plan {
             "match:equality",
             vec![resolve, Node::value(Literal::from_json(example))],
           ),
+        };
+        let node = if copied.is_some() && *key == copied_key {
+          Node::action(
+            "flow:if",
+            vec![
+              Node::action(
+                "check:exists",
+                vec![Node::resolve(format!("$.{part}.{STATED_TYPE}"))],
+              ),
+              node,
+            ],
+          )
+        } else {
+          node
         };
         Node::container(Some(at), vec![node])
       })
@@ -917,6 +941,10 @@ fn body_type_check(
 /// Where a received body's type is captured, beside its part's slots, when it was detected from the
 /// octets because no label gave one: `$.response.detected-type`.
 pub(super) const DETECTED_TYPE: &str = "detected-type";
+
+/// Where a produced message's `contentType` is captured, beside its slots, when its own metadata has
+/// one: `$.message.stated-type`. One read from its label or its contents is not there.
+pub(super) const STATED_TYPE: &str = "stated-type";
 
 fn compile_body_slot(
   body: Option<&LegacyBody>,

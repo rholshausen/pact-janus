@@ -1,0 +1,47 @@
+{
+  "description": "a v4 message whose contents name a type its metadata does not: the type is expected as the metadata's `contentType` too, compared as a media type is (staged plan S1.43)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "consumer"
+      },
+      "provider": {
+        "name": "provider"
+      },
+      "interactions": [
+        {
+          "type": "Asynchronous/Messages",
+          "description": "an order was shipped",
+          "contents": {
+            "content": {
+              "id": "42"
+            },
+            "contentType": "application/json",
+            "encoded": false
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.message.content-type": "application/json;charset=utf-8",
+    "$.message.stated-type": "application/json;charset=utf-8",
+    "$.message.metadata": {
+      "contentType": "application/json;charset=utf-8"
+    },
+    "$.message.body": {
+      "id": "42"
+    }
+  },
+  "result": {
+    "status": "matched",
+    "mismatches": []
+  }
+}

@@ -555,7 +555,7 @@ impl Conversion {
       let source = format!("{at}/request");
       parts.insert(
         "request".to_string(),
-        self.message_shapes(sent, &source, at, "request", &mut declarations),
+        self.message_shapes(sent, &source, at, "request", false, &mut declarations),
       );
       values.insert("request".to_string(), legacy_pact::message_parts(sent));
     }
@@ -582,7 +582,8 @@ impl Conversion {
     let expected = match &message.expected {
       Some(expected) => {
         values.insert(MESSAGE_PART.to_string(), legacy_pact::message_parts(expected));
-        self.message_shapes(expected, &source, at, MESSAGE_PART, &mut declarations)
+        let unstated = message.copied_type.is_none();
+        self.message_shapes(expected, &source, at, MESSAGE_PART, unstated, &mut declarations)
       }
       None => {
         values.insert(MESSAGE_PART.to_string(), Default::default());
@@ -898,13 +899,16 @@ impl Conversion {
   /// A message's slots (ADR 0067 decision 3), from the message object at `source` in the pact:
   /// `metadata`, member by member, and `body`, its contents converted as an HTTP body of their type
   /// is. Today's check that the produced message's type agrees with the pact's is on the metadata's
-  /// `contentType`: written there by the pact, or added as a pattern a message with none passes.
+  /// `contentType`: written there by the pact, or added as a pattern a message with none passes. With
+  /// `unstated`, so does one whose type is empty, as a reply with no `Content-Type` gives it, which
+  /// today's verifier holds to its contents alone when it copied no type there (ADR 0138).
   fn message_shapes(
     &mut self,
     message: &MessageContents,
     source: &str,
     at: &str,
     part_name: &str,
+    unstated: bool,
     decl: &mut Declarations,
   ) -> ShapePart {
     let mut part = ShapePart::new();
@@ -954,10 +958,39 @@ impl Conversion {
            message's type agrees with '{checked}' before they compare its contents; the contract \
            checks the metadata's contentType with a pattern that admits what that check admits, \
            except a type that is not one or has a wildcard, which v1–v4 also admit (ADR 0067). {}",
-          unlabelled_reply(body.unlabelled)
+          if unstated {
+            unlabelled_reply(body.unlabelled)
+          } else {
+            "v1–v4 also compare the type with the one the message states in its metadata, and fail one \
+             that states none or spells it otherwise; the contract reads a message that states none by \
+             its contents, and admits the other spellings (ADR 0138)"
+          }
         ),
       ));
+      if !unstated
+        && best_rule(
+          rules_for(&message.matching_rules, "metadata").as_ref(),
+          &["$".to_string(), "contentType".to_string()],
+          false,
+        )
+        .is_some()
+      {
+        self.finding(Finding::at(
+          "rule-unmapped",
+          "lossy",
+          &member,
+          "v1–v4 compare the type the message's contents name by the metadata rule on contentType, though \
+           the metadata names none; the contract holds the type to the pattern instead, and the rule was \
+           dropped"
+            .to_string(),
+        ));
+      }
       let slot = metadata.get_or_insert_with(|| json!({ "shape": "object", "members": {} }));
+      let pattern = if unstated && body.unlabelled {
+        format!("^$|{pattern}")
+      } else {
+        pattern
+      };
       let member = json!({ "shape": "regex", "pattern": pattern, "example": checked });
       slot["members"]["contentType"] = if body.unlabelled {
         json!({ "shape": "optional", "of": member })

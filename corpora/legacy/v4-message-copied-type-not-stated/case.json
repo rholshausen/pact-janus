@@ -1,0 +1,44 @@
+{
+  "description": "the same message from a producer in a test that gave no type: nothing is stated, so only its contents' type is checked (ADR 0056 decision 1, ADR 0138)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "consumer"
+      },
+      "provider": {
+        "name": "provider"
+      },
+      "interactions": [
+        {
+          "type": "Asynchronous/Messages",
+          "description": "an order was shipped",
+          "contents": {
+            "content": {
+              "id": "42"
+            },
+            "contentType": "application/json",
+            "encoded": false
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.message.content-type": "application/json",
+    "$.message.metadata": {},
+    "$.message.body": {
+      "id": "42"
+    }
+  },
+  "result": {
+    "status": "matched",
+    "mismatches": []
+  }
+}

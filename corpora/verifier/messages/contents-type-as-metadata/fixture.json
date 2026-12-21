@@ -1,0 +1,418 @@
+{
+  "description": "v4 messages whose contents name a type, with a reply that names it, another or none: today's verifier copies the type into an asynchronous message's metadata, when it has no contentType there, and compares it there too",
+  "source": "staged plan S1.43; AsynchronousMessage::as_message, pact_matching::match_message_metadata",
+  "pacts": [
+    "pact.json"
+  ],
+  "provider": {
+    "kind": "scripted",
+    "state-callback": "none",
+    "routes": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "JSON, labelled"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/json"
+            ]
+          },
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "JSON with no type"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "JSON with another parameter"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/json;charset=utf-8"
+            ]
+          },
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "JSON without the pact's charset"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/json"
+            ]
+          },
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "JSON with the pact's charset, spelled otherwise"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/json; charset=UTF-8"
+            ]
+          },
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "XML labelled as the other XML type"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/xml"
+            ]
+          },
+          "body": {
+            "text": "<a>1</a>"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "XML with no type"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "<a>1</a>"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "JSON whose contents name no type"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "JSON whose contents name no type, labelled as text"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/plain"
+            ]
+          },
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "JSON with the type only in its message metadata"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Pact-Message-Metadata": [
+              "eyJjb250ZW50VHlwZSI6ICJhcHBsaWNhdGlvbi9qc29uIn0="
+            ]
+          },
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "JSON with another type in its message metadata"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/json"
+            ],
+            "Pact-Message-Metadata": [
+              "eyJjb250ZW50VHlwZSI6ICJ0ZXh0L3BsYWluIn0="
+            ]
+          },
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "JSON beside other metadata, with no type"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Pact-Message-Metadata": [
+              "eyJxdWV1ZSI6ICJvcmRlcnMifQ=="
+            ]
+          },
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "JSON whose metadata names the type under another key"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/json"
+            ],
+            "Pact-Message-Metadata": [
+              "eyJDb250ZW50LVR5cGUiOiAiYXBwbGljYXRpb24vanNvbiJ9"
+            ]
+          },
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "JSON whose metadata names the type under another key, with no type"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Pact-Message-Metadata": [
+              "eyJDb250ZW50LVR5cGUiOiAiYXBwbGljYXRpb24vanNvbiJ9"
+            ]
+          },
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "text with no type under a type rule on the metadata"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "Hello"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "text with no type under a pattern on the metadata"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "Hello"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "text labelled in capitals"
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "TEXT/PLAIN"
+            ]
+          },
+          "body": {
+            "text": "Hello"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "a synchronous JSON message with no type",
+              "request": {
+                "contents": {
+                  "content": "ping",
+                  "contentType": "text/plain",
+                  "encoded": false
+                }
+              }
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "{\"id\":1}"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "path": "/",
+          "body": {
+            "json": {
+              "description": "a synchronous text message with no type",
+              "request": {
+                "contents": {
+                  "content": "ping",
+                  "contentType": "text/plain",
+                  "encoded": false
+                }
+              }
+            }
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "text": "Hello"
+          }
+        }
+      }
+    ]
+  },
+  "expected": "fail",
+  "mutations": false
+}

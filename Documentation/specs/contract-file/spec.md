@@ -762,7 +762,11 @@ response; a second response is `responses-dropped`. The `kind` is the transport 
 `message`. The metadata is an `object` with a member per key, by the key's rule, else `equality`; a
 `contentType` with no rule is `http:media-type`, as a header's is (below). The contents are converted as a body of their type is, above. Today's check that the
 produced message's type agrees with the pact's is on the metadata's `contentType`: the pact's own when
-it names one, else an `optional` pattern that admits what the check admits (`body-type-on-metadata`).
+it names one, else an `optional` pattern that admits what the check admits (`body-type-on-metadata`). The
+pattern also admits an empty type for a v3 message or a synchronous one's response, which v1–v4 hold to its
+contents alone. They compare a v4 asynchronous message's type with the one its metadata states too, by any
+metadata rule for it, which the contract does not (`rule-unmapped`)
+([ADR 0138](../../decisions/0138-hold-a-message-to-its-contents-type-as-metadata-when-it-states-one.md)).
 A verifier reads a produced message's `contentType` as today's verifier reads its type: the body's
 label, else the metadata's own, else what its octets are detected as (lifecycle-hooks spec §3.4).
 

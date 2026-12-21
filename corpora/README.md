@@ -63,7 +63,9 @@ readability:
   collection's entries, compiled as today's verifier applies them (ADR 0042). `v3-message/`,
   `v3-message-mismatch/`, `v4-message-content-type-mismatch/` and `v4-synchronous-message/` are
   messages, compared as today's verifier compares one: metadata key by key, the contents' content type,
-  then the contents (ADR 0046). A message's plan is rooted at the `message` part a `produce-message`
+  then the contents (ADR 0046). `v4-message-copied-type/`, its `-mismatch` twin and
+  `v4-message-copied-type-not-stated/` are a v4 message whose contents name a type its metadata does not,
+  expected as metadata of a message that states one (ADR 0138). A message's plan is rooted at the `message` part a `produce-message`
   hook produces, and its case names the interaction by its position in the pact, as every case does.
   `v4-ignore-order-mismatch/` is pact-jvm's `ignore-order`, a rule `pact_models` reads as a plugin's,
   which fails as today's verifier fails it; its upgraded contract names it `pact:ignore-order`, which
