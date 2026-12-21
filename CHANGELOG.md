@@ -1,3 +1,76 @@
+## 0.9.0 (2026-12-21)
+
+### Breaking Changes
+
+#### A v4 message is held to its contents' type as metadata, as today's verifier holds it
+
+`janus verify` passed an asynchronous message of a v4 pact that today's verifier fails, and now fails it: one
+answered with no `Content-Type`, JSON included, when the pact's contents name a type its metadata does not
+(`Expected '' to equal 'application/json'`). A type that is spelled otherwise, `application/xml` for
+`text/xml`, fails too. Send the `Content-Type` the pact names.
+
+A message producer in an SDK's test that gives no type is still held to its contents alone. One that gives a
+type is compared as written.
+
+A contract is verified as before, and passes an unlabelled message whose contents are detected as its type.
+`janus upgrade`, and the SDKs' Pact-compatible APIs, now write a synchronous message's `contentType` pattern to
+admit an empty type as well, which its pact admits. A test that adds such a message to a contract file recorded
+before is refused as `contract-conflict`: delete the file, and record it again. A metadata rule on a
+`contentType` the metadata does not name is reported as `rule-unmapped`.
+
+#### A pact's reply with no `Content-Type`, or with no body, is judged as today's verifier judges it
+
+`janus verify` passed two kinds of reply to a v1–v4 pact that today's verifier fails, and now fails them:
+
+- **A reply with no `Content-Type`**, to a pact that names its body's type and no header, is held to the type
+  its content is detected as: JSON, XML, HTML, or else `text/plain`. So an unlabelled CSV, form, YAML or
+  binary reply fails, with `Expected a body of 'text/csv' but the actual content type was 'text/plain'`. Send
+  the `Content-Type`.
+- **An empty reply** to a text or binary body with a rule on the whole body, a `type` rule or a pattern like
+  `.*`, fails: there is no body to apply the rule to.
+
+It also passes two that it failed: a reply labelled `application/xml` for a `text/xml` body, or the reverse,
+and one whose type differs from the pact's in its `+suffix` alone.
+
+`janus upgrade`, and the SDKs' Pact-compatible APIs, write the same into a contract. The `content-type` they
+add for a pact that names none is required, not `optional`, when the body's type could not be detected, so a
+mock always serves it. A `type` rule on a whole text or binary body is `not-empty`. A new finding,
+`empty-body-admitted`, reports a pattern that admits an empty body.
+
+A contract these write for a pact that names no `Content-Type` is not the one an older engine wrote, since the
+pattern on the header changed too. A test that adds to a contract file recorded before is refused as
+`contract-conflict`: delete the file, and record it again.
+
+#### YAML bodies are read as the document they hold
+
+The engine has a built-in `yaml` content component, for `application/yaml`, `application/x-yaml`,
+`text/yaml`, `text/x-yaml` and every `+yaml` type, in a whole body or a multipart part. A shape describes the
+document's members, a mock serves it as YAML, and a failure names the member that differs. A body is one
+document, read by YAML 1.2's core schema, so `no` is a string and `100.0` is a decimal. An unknown tag, a
+merge key and `.inf` are read as far as they can be, with a `content-degraded` warning.
+
+Two things to change when you move to it:
+
+- **A contract that describes a YAML body or part as text no longer matches**, a `regex` on a `text/yaml`
+  body or a `+yaml` part, say, because the body is now a document. Describe its members and record the
+  contract again. For a whole body, declaring `text/plain` still reads it as text.
+- **A declared component named `yaml` is refused** as `component-conflict`, since the name is now a
+  built-in's. Give it another name; it is still asked before the built-in one.
+
+A v1–v4 pact's YAML body is compared as before, as text or octets, by `janus verify` and in the contract
+`janus upgrade` writes. A YAML part of a multipart body is the exception in the second: it converts with a
+`body-not-parsed` finding and nothing asserted about it. A pact's body is also no longer decoded by a
+component a project declares for its type, a CSV one for `text/csv`, say, which today's verifier never did.
+
+### Fixes
+
+#### An upgrade finding's `target` points at the interaction it is about
+
+`janus upgrade` writes a contract's interactions in order of their description, and gave each finding the index
+its interaction had in the pact. So for a pact in another order, or one with an interaction left out, `target`
+named another interaction, and for a v3 message pact it named a `messages` member no contract has. It is now
+the interaction's place in the contract. `path`, into the pact, was right and has not changed.
+
 ## 0.8.6 (2026-12-21)
 
 ### Fixes

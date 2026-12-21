@@ -1,3 +1,12 @@
+## 0.1.4 (2026-12-21)
+
+### Fixes
+
+#### The bindings name the `empty-body-admitted` upgrade finding
+
+`janus upgrade` reports it for a pattern on a whole text or binary body that admits an empty one, which a pact's
+own verification fails.
+
 ## 0.1.3 (2026-12-21)
 
 ### Fixes
