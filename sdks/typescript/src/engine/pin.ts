@@ -6,12 +6,12 @@ import type { EnginePin } from "./release.js";
 
 export const PIN: EnginePin = {
   "repository": "rholshausen/pact-janus",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "sha256": {
-    "janus-engine-aarch64-apple-darwin": "a11341f35edea7aa27520b4c99efe3a60b557ea44a7ad0c1814956540a22e41a",
-    "janus-engine-aarch64-unknown-linux-musl": "583cda4afa5039e1f12239efde300518231dc67edb0fc5d80d2284b0c6117c5d",
-    "janus-engine-x86_64-apple-darwin": "fc75b8724678623e174cfe28bf95e62ba4e950f752ad32f2260782a85dbc9a43",
-    "janus-engine-x86_64-pc-windows-msvc.exe": "a35f7beea857ed1e4ba87c0ca943b254d0dd51992c8f7a71928e65ae5d7bc4c8",
-    "janus-engine-x86_64-unknown-linux-musl": "5e977b6215e77d11ecab7da8c96e1b5f164c17ed07435e54276f05b76e5012db"
+    "janus-engine-aarch64-apple-darwin": "c19f9672ef354e75573b1abcea6fcc8a72d6b85c5449962f2ef159608ffb78fa",
+    "janus-engine-aarch64-unknown-linux-musl": "20060b75888df6e6722dc8d0b6defdeaafe0f1aef68f41c766e9244238982555",
+    "janus-engine-x86_64-apple-darwin": "076c705eaadcba54d1c56e9e7d87821f21a13c71f400c29ce08454dbb507dc09",
+    "janus-engine-x86_64-pc-windows-msvc.exe": "96a5c2b4bae99e3388da42d5154ac5c1164fdda2b8515c1998bf2e417bd0546e",
+    "janus-engine-x86_64-unknown-linux-musl": "e7910e32a779d6afc21c409463aaf68b38b89a8f1a1975d2c618c2f5eac5df06"
   }
 };
