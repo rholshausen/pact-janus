@@ -152,6 +152,7 @@ superseding ADR instead.
 | [0133](0133-split-a-multipart-arrival-at-the-boundary-it-is-labelled-with.md) | Split a multipart arrival at the boundary it is labelled with | accepted |
 | [0134](0134-report-an-absent-value-once-whatever-its-shape-checks-under-it.md) | Report an absent value once, whatever its shape checks under it | accepted |
 | [0135](0135-compare-a-ruled-lists-elements-by-index-and-upgrade-one-whose-elements-differ-by-position.md) | Compare a ruled list's elements by index, and upgrade one whose elements differ by position | accepted |
+| [0136](0136-read-yaml-bodies-through-a-built-in-yaml-component-by-the-core-schema.md) | Read YAML bodies through a built-in `yaml` component, by the core schema | accepted |
 
 ## Decision backlog
 

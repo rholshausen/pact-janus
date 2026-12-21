@@ -51,6 +51,7 @@ use crate::variant::{self, SamplingPolicy};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use pact_models::bodies::OptionalBody;
+use pact_models::content_types::ContentType;
 use pact_models::generators::{Generator, Generators};
 use pact_models::http_parts::HttpPart;
 use pact_models::matchingrules::expressions::MatchingRuleDefinition;
@@ -1387,14 +1388,21 @@ impl Conversion {
       }
       // Text that is UTF-8 is a string, and the text component reads it (ADR 0036 decision 1).
       (BodyKind::Text, LegacyBody::Document(RuntimeValue::String(text))) => {
-        let list = best_rule(category.as_ref(), &["$".to_string()], false);
-        let shape = self.shape_for(
-          list.map(|(list, _)| list),
-          &Value::String(text.clone()),
-          at,
-          Text::No,
-        );
-        ConvertedBody::declared(shape, &content_type.to_string(), "text", BodyKindShaped::Text)
+        let declared = if legacy_pact::is_yaml(&content_type) {
+          "text/plain".to_string()
+        } else {
+          content_type.to_string()
+        };
+        self.text_body(category.as_ref(), text.clone(), &declared, at)
+      }
+      // YAML, which v1–v4 compare as the octets it is and never as the document it holds. Its component
+      // would read the reply as that document, so the slot is declared as text (ADR 0136 decision 5); the
+      // evidence keeps the pact's type, and the reply's label is held to it as every body's is.
+      (_, LegacyBody::Document(RuntimeValue::Bytes(bytes)))
+        if legacy_pact::is_yaml(&content_type) && std::str::from_utf8(bytes).is_ok() =>
+      {
+        let text = String::from_utf8_lossy(bytes).into_owned();
+        self.text_body(category.as_ref(), text, "text/plain", at)
       }
       // Octets: a binary type, or text that is not UTF-8. No component claims them, so the slot is
       // left undeclared, and an undeclared slot of a type nobody claims is bytes (ADR 0036 decision 2).
@@ -1473,6 +1481,19 @@ impl Conversion {
       converted.evidence = Some(octets(bytes, &content_type.to_string()));
     }
     Some(converted)
+  }
+
+  /// One value at `$` that is text, read by the text component as `declared`.
+  fn text_body(
+    &mut self,
+    rules: Option<&MatchingRuleCategory>,
+    text: String,
+    declared: &str,
+    at: &Where,
+  ) -> ConvertedBody {
+    let list = best_rule(rules, &["$".to_string()], false).map(|(list, _)| list);
+    let shape = self.shape_for(list, &Value::String(text), at, Text::No);
+    ConvertedBody::declared(shape, declared, "text", BodyKindShaped::Text)
   }
 
   /// One value at `$` that is octets: the rules there or equality, with a base64 example (shape
@@ -2426,7 +2447,27 @@ impl Conversion {
       .content_type
       .as_deref()
       .is_none_or(|content_type| content_type.trim().to_ascii_lowercase().starts_with("text/"));
-    let body = if part.field && text {
+    let yaml = part
+      .content_type
+      .as_deref()
+      .and_then(|content_type| ContentType::parse(content_type).ok())
+      .is_some_and(|content_type| legacy_pact::is_yaml(&content_type));
+    let body = if yaml {
+      // A part is read by its own label, so its body is the document the YAML holds, and nothing in a
+      // contract can say to read it as text (staged plan S6.15).
+      self.finding(Finding::at(
+        "body-not-parsed",
+        "lossy",
+        &body_at,
+        format!(
+          "the part '{}' is YAML, which v1–v4 compare as text and a contract reads as the document it \
+           holds; the example is carried across as it stands, and nothing is asserted about the part's \
+           body",
+          part.name
+        ),
+      ));
+      json!({ "shape": "any" })
+    } else if part.field && text {
       let list = best_rule(rules, &["$".to_string(), key.clone()], false).map(|(list, _)| list);
       match part.body.document() {
         RuntimeValue::Bytes(bytes) => self.bytes_shape(list, &bytes, &body_at),

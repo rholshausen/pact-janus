@@ -567,6 +567,20 @@
       "pact": "pass",
       "contract": "fail",
       "reason": "ADR 0067: the contract asks for the synchronous message with its recorded request, which carries no matchingRules since a contract has none, and this provider recognises today's request only with the pact's matchingRules, so it answers no message"
+    },
+    {
+      "case": "bodies/yaml-part",
+      "key": "0/1",
+      "pact": "fail",
+      "contract": "pass",
+      "reason": "S6.15: v1-v4 compare a YAML part as octets, and a contract cannot say so, since a part is read by its own label; the upgrade writes the part's body as any and reports body-not-parsed (ADR 0136 decision 5)"
+    },
+    {
+      "case": "bodies/yaml-part",
+      "key": "0/3",
+      "pact": "fail",
+      "contract": "pass",
+      "reason": "S6.15: v1-v4 compare a YAML part as octets, and a contract cannot say so, since a part is read by its own label; the upgrade writes the part's body as any and reports body-not-parsed (ADR 0136 decision 5)"
     }
   ]
 }

@@ -733,7 +733,11 @@ that component's document: text as one value at `$`, a form as each name's value
 element, its text as `#trimmed` so whitespace around it counts no more than it did
 ([ADR 0075](../../decisions/0075-keep-xml-text-as-written-beside-the-text-todays-verifier-reads.md)),
 multipart part by part. A binary body, or text that is not UTF-8, is bytes with a base64
-example, left undeclared. A number or boolean rule on text (an attribute, a form, query or header value,
+example, left undeclared. A YAML body, which v1–v4 compare as text or octets and never as the document it
+holds, declares `text/plain` and is one value at `$`, and a YAML part, which nothing can have read as text,
+is `any` (`body-not-parsed`)
+([ADR 0136](../../decisions/0136-read-yaml-bodies-through-a-built-in-yaml-component-by-the-core-schema.md)).
+A number or boolean rule on text (an attribute, a form, query or header value,
 a path) becomes the pattern v1–v4 read the text by (`rule-as-pattern`). When the pact names no
 `Content-Type` header, its check that the reply's type agrees with its body's becomes an `optional`
 pattern on the reply's `content-type` header (`body-type-on-header`).

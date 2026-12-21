@@ -966,6 +966,9 @@ pub(crate) struct Run {
 /// its declared components contribute to its plans (plan task 8.4).
 pub(crate) struct RunComponents {
   pub content: Option<Arc<dyn ContentComponent>>,
+  /// What reads a v1–v4 pact's replies: the same components, but a body today's verifier compares as
+  /// text or octets is read as one (ADR 0136).
+  pub legacy_content: Option<Arc<dyn ContentComponent>>,
   pub contributions: Arc<Contributions>,
   /// What nothing the run reports repeats (ADR 0074 decision 7): each transport's credentials.
   pub redaction: Redaction,
@@ -1269,6 +1272,7 @@ fn run(
 ) {
   let RunComponents {
     content,
+    legacy_content,
     contributions,
     redaction,
     recorded,
@@ -1335,6 +1339,10 @@ fn run(
         }
         // Its slots are read with the schemas it recorded (ADR 0123).
         let schemas = source.schemas(index);
+        let content = match source {
+          Source::Janus(_) => &content,
+          Source::Legacy(_) => &legacy_content,
+        };
         let scoped = content
           .as_deref()
           .map(|content| WithSchemas::new(content, &schemas));

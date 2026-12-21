@@ -77,6 +77,83 @@
       "today": "pass",
       "janus": "error",
       "reason": "ADR 0053, as ADR 0041 decision 1 decided for --variant: a filter that matches no interaction is refused before anything runs (filter-matches-nothing, exit 2); today's verifier verifies nothing and passes"
+    },
+    {
+      "case": "bodies/yaml",
+      "key": "0/14",
+      "today": "fail",
+      "janus": "pass",
+      "reason": "S1.42: the reply has no Content-Type and the pact names its body's type but no header; today's verifier detects text/plain from the octets and fails the type, and janus verify admits a reply with none. Any body type does this, not only YAML"
+    },
+    {
+      "case": "bodies/yaml/mutations/0/4/body/empty",
+      "key": "run",
+      "today": "fail",
+      "janus": "pass",
+      "reason": "S1.42: the reply is empty and the pact's body has a type rule; today's verifier fails a missing body before any rule is applied, and janus verify applies the rule to the empty value, which has the same type. Any text or binary body does this, not only YAML"
+    },
+    {
+      "case": "bodies/yaml/mutations/0/4/body/empty",
+      "key": "0/0",
+      "today": "fail",
+      "janus": "pass",
+      "reason": "S1.42: the reply is empty and the pact's body has a type rule; today's verifier fails a missing body before any rule is applied, and janus verify applies the rule to the empty value, which has the same type. Any text or binary body does this, not only YAML"
+    },
+    {
+      "case": "bodies/yaml/mutations/0/11/header/Content-Type/missing",
+      "key": "run",
+      "today": "fail",
+      "janus": "pass",
+      "reason": "S1.42: the reply has no Content-Type and the pact names its body's type but no header; today's verifier detects text/plain from the octets and fails the type, and janus verify admits a reply with none. Any body type does this, not only YAML"
+    },
+    {
+      "case": "bodies/yaml/mutations/0/11/header/Content-Type/missing",
+      "key": "0/0",
+      "today": "fail",
+      "janus": "pass",
+      "reason": "S1.42: the reply has no Content-Type and the pact names its body's type but no header; today's verifier detects text/plain from the octets and fails the type, and janus verify admits a reply with none. Any body type does this, not only YAML"
+    },
+    {
+      "case": "bodies/yaml/mutations/0/12/header/Content-Type/missing",
+      "key": "run",
+      "today": "fail",
+      "janus": "pass",
+      "reason": "S1.42: the reply has no Content-Type and the pact names its body's type but no header; today's verifier detects text/plain from the octets and fails the type, and janus verify admits a reply with none. Any body type does this, not only YAML"
+    },
+    {
+      "case": "bodies/yaml/mutations/0/12/header/Content-Type/missing",
+      "key": "0/0",
+      "today": "fail",
+      "janus": "pass",
+      "reason": "S1.42: the reply has no Content-Type and the pact names its body's type but no header; today's verifier detects text/plain from the octets and fails the type, and janus verify admits a reply with none. Any body type does this, not only YAML"
+    },
+    {
+      "case": "bodies/yaml/mutations/0/13/header/Content-Type/missing",
+      "key": "run",
+      "today": "fail",
+      "janus": "pass",
+      "reason": "S1.42: the reply has no Content-Type and the pact names its body's type but no header; today's verifier detects text/plain from the octets and fails the type, and janus verify admits a reply with none. Any body type does this, not only YAML"
+    },
+    {
+      "case": "bodies/yaml/mutations/0/13/header/Content-Type/missing",
+      "key": "0/0",
+      "today": "fail",
+      "janus": "pass",
+      "reason": "S1.42: the reply has no Content-Type and the pact names its body's type but no header; today's verifier detects text/plain from the octets and fails the type, and janus verify admits a reply with none. Any body type does this, not only YAML"
+    },
+    {
+      "case": "bodies/yaml/mutations/0/14/header/Content-Type/missing",
+      "key": "run",
+      "today": "fail",
+      "janus": "pass",
+      "reason": "S1.42: the reply has no Content-Type and the pact names its body's type but no header; today's verifier detects text/plain from the octets and fails the type, and janus verify admits a reply with none. Any body type does this, not only YAML"
+    },
+    {
+      "case": "bodies/yaml/mutations/0/14/header/Content-Type/missing",
+      "key": "0/0",
+      "today": "fail",
+      "janus": "pass",
+      "reason": "S1.42: the reply has no Content-Type and the pact names its body's type but no header; today's verifier detects text/plain from the octets and fails the type, and janus verify admits a reply with none. Any body type does this, not only YAML"
     }
   ]
 }

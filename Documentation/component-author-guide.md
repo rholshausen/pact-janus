@@ -33,11 +33,11 @@ specified but not yet callable.
 
 ## 1. What a component is
 
-The engine matches **documents**, never octets. A content type it has a component for (JSON, XML, text,
+The engine matches **documents**, never octets. A content type it has a component for (JSON, XML, YAML, text,
 `application/x-www-form-urlencoded`, `multipart/*`) is decoded into a document before any shape is
 applied, and encoded from one when a mock serves a reply or a verifier sends a request. A body of any
 other type is just bytes, so nothing inside it can be checked. A content component is how a project
-teaches the engine a type: `text/csv`, protobuf, YAML.
+teaches the engine a type: `text/csv`, protobuf, TOML.
 
 The document model is JSON values plus byte strings
 ([shape language spec §2.1](specs/shape-language/spec.md)). A shape, such as "an array of at least one
@@ -143,23 +143,24 @@ You answer with who you are and what you contribute:
 
 ```json
 { "component-protocol-version": 1,
-  "component": { "name": "yaml", "version": "1.0.0" },
+  "component": { "name": "toml", "version": "1.0.0" },
   "interfaces": ["content"],
   "contributes": {
     "content-types": [
-      { "media-type": "application/yaml",
-        "degradations": [ { "code": "tags-dropped", "message": "YAML tags are not part of the document." } ] } ] },
+      { "media-type": "application/toml",
+        "degradations": [ { "code": "dates-as-text", "message": "A TOML date-time is read as its text." } ] } ] },
   "capabilities": {} }
 ```
 
 - Pick `1` from `component-protocol-versions`. If it is not there, answer `protocol-version-unsupported`.
 - `name` is `[a-z][a-z0-9-]*`, and it must be the name a project declares you under, or the load fails.
+  A built-in component's name (`json`, `text`, `form`, `xml`, `yaml`, `multipart`, `http`, `oauth2`, `pact`) is taken.
   `flow`, `value`, `expect`, `check`, `match` and `legacy` are reserved.
 - `version` is a semantic version. A contract that needs you pins your **major** (§10.4), so a major is a
   promise about what your operators and documents mean
   ([spec §12.2](specs/component-interfaces/spec.md#122-what-a-component-may-change)).
 - `interfaces` is what you implement: `content`, `matcher`, or both.
-- Every name under `contributes` is in your namespace: `yaml:anchor`, never `anchor` or `json:anchor`.
+- Every name under `contributes` is in your namespace: `toml:date`, never `date` or `json:date`.
 - **The handshake is the only description of you that counts.** There is no manifest. What it declares,
   the engine must be able to call: declaring something §11 lists as not callable fails the load.
 
@@ -180,8 +181,8 @@ The content operations are in [spec §6](specs/component-interfaces/spec.md#6-th
 | `content/label` | no | says a member of your document has a type of its own |
 
 You declare the types you handle in `contributes.content-types`, each a media type (`text/csv`), a
-`type/*` pattern (`text/*`), or a structured syntax suffix (`application/*+yaml`, which matches
-`application/vnd.thing+yaml` but not `application/yaml`; list that on its own). Parameters and case are
+`type/*` pattern (`text/*`), or a structured syntax suffix (`application/*+json`, which matches
+`application/hal+json` but not `application/json`; list that on its own). Parameters and case are
 ignored when the engine routes, so `text/csv` handles `text/csv; charset=utf-8`. You are asked about the
 types your entries match and no others, as the built-in components are
 ([spec §3.3](specs/component-interfaces/spec.md#33-contributions)). Your component is asked for a slot when a project declares you and an
@@ -228,7 +229,7 @@ to decode as.
   can act on, and the line or path in `details` when you have one. The engine reports it at the slot, in
   your words ([spec §6.1](specs/component-interfaces/spec.md#61-decoding-is-the-bytes-boundary)).
 - **Empty octets are asked of you too.** If your format has an empty document (zero NDJSON records, an
-  empty YAML stream), decode to it: an empty slot is then that document. If it has none, refuse, and the
+  empty TOML table), decode to it: an empty slot is then that document. If it has none, refuse, and the
   engine treats the empty slot as no body, which is not a failure. A slot value with no `content` member
   is an empty slot.
 - **Keep what the shape language distinguishes.** `integer` and `decimal` are told apart by how a number
@@ -515,7 +516,7 @@ timeout.
 
 ```toml
 [package]
-name = "janus-yaml"
+name = "janus-toml"
 version = "1.0.0"
 edition = "2024"
 
@@ -583,7 +584,7 @@ Put `component.wit` at `wit/component.wit`, then:
 
 ```bash
 cargo build --release --target wasm32-wasip2
-# target/wasm32-wasip2/release/janus_yaml.wasm
+# target/wasm32-wasip2/release/janus_toml.wasm
 ```
 
 `third-party/janus-csv` in the Janus repository is a complete component built this way, if you want to
@@ -705,11 +706,11 @@ the `components` option:
 
 ```ts
 const janus = new Janus({ consumer: "reports", provider: "orders", components: [
-  { name: "yaml", source: { kind: "file", reference: "target/wasm32-wasip2/release/janus_yaml.wasm" } } ] });
+  { name: "toml", source: { kind: "file", reference: "target/wasm32-wasip2/release/janus_toml.wasm" } } ] });
 
-janus.interaction("every order, as YAML")
-  .request({ method: "GET", path: "/orders.yaml" })
-  .response({ status: 200, body: content("application/yaml", eachLike({ id: string("66") })) });
+janus.interaction("every order, as TOML")
+  .request({ method: "GET", path: "/orders.toml" })
+  .response({ status: 200, body: content("application/toml", { order: eachLike({ id: string("66") }) }) });
 ```
 
 The mock then serves bodies your `encode` wrote, and the contract it writes names your component.
@@ -722,9 +723,9 @@ Either command publishes the `.wasm` as an artifact the engine loads
 ([spec §10.3](specs/component-interfaces/spec.md#103-oci-artifacts-and-integrity)):
 
 ```bash
-janus component push target/wasm32-wasip2/release/janus_yaml.wasm ghcr.io/acme/janus-yaml:1.0.0
+janus component push target/wasm32-wasip2/release/janus_toml.wasm ghcr.io/acme/janus-toml:1.0.0
 # or, with the Bytecode Alliance's wkg:
-wkg oci push ghcr.io/acme/janus-yaml:1.0.0 target/wasm32-wasip2/release/janus_yaml.wasm
+wkg oci push ghcr.io/acme/janus-toml:1.0.0 target/wasm32-wasip2/release/janus_toml.wasm
 ```
 
 `janus component push` writes the artifact's config from your handshake and prints the manifest's
@@ -732,7 +733,7 @@ wkg oci push ghcr.io/acme/janus-yaml:1.0.0 target/wasm32-wasip2/release/janus_ya
 into its config, so every push of the same bytes is a new digest. Either way, the digest is what a project
 pins.
 
-`janus component pull ghcr.io/acme/janus-yaml:1.0.0` fetches it, checks it, and prints the declaration a
+`janus component pull ghcr.io/acme/janus-toml:1.0.0` fetches it, checks it, and prints the declaration a
 project would write, digest included.
 
 ### 10.2 Sign it
@@ -742,20 +743,20 @@ which attaches the signature to the artifact as an OCI referrer. In GitHub Actio
 with the workflow's own identity:
 
 ```bash
-cosign sign --yes ghcr.io/acme/janus-yaml@sha256:<digest>
+cosign sign --yes ghcr.io/acme/janus-toml@sha256:<digest>
 ```
 
 ### 10.3 What a project declares
 
 ```yaml
 components:
-  - name: yaml
+  - name: toml
     source:
       kind: oci
-      reference: ghcr.io/acme/janus-yaml:1.0.0
+      reference: ghcr.io/acme/janus-toml:1.0.0
       digest: sha256:<digest>
       signature:
-        identity: https://github.com/acme/janus-yaml/.github/workflows/release.yml@refs/tags/v1.0.0
+        identity: https://github.com/acme/janus-toml/.github/workflows/release.yml@refs/tags/v1.0.0
         issuer: https://token.actions.githubusercontent.com
     grants: { network: false }
     limits: { deadline-ms: 10000 }
@@ -774,8 +775,8 @@ handshake's name and version, and where the bytes came from by digest, with the 
 verified ([spec §10.3](specs/component-interfaces/spec.md#103-oci-artifacts-and-integrity)):
 
 ```json
-"components": [ { "name": "yaml", "version": "1.0.0",
-                  "source": { "kind": "oci", "reference": "ghcr.io/acme/janus-yaml:1.0.0", "digest": "sha256:…",
+"components": [ { "name": "toml", "version": "1.0.0",
+                  "source": { "kind": "oci", "reference": "ghcr.io/acme/janus-toml:1.0.0", "digest": "sha256:…",
                               "signer": { "identity": "https://github.com/acme/…", "issuer": "https://token.actions.githubusercontent.com" } } } ]
 ```
 

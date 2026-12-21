@@ -1,0 +1,43 @@
+(
+  :"get a test case" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method => 'GET'
+          ) => 'GET',
+          'GET'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :path (
+        %match:equality (
+          $.request.path => '/case',
+          '/case'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :query (
+        %legacy:only-entries (
+          $.request.query => {}
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status => 200,
+          200
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :body (
+        %legacy:body-type (
+          $.response.headers.content-type => ABSENT,
+          'text/yaml'
+        ) => BOOL(true),
+        %match:equality (
+          $.response.body => '{marker: v1}',
+          'marker: v1'
+        ) => ERROR(Expected '{marker: v1}' to equal 'marker: v1')
+      ) => BOOL(false)
+    ) => BOOL(false)
+  ) => BOOL(false)
+)

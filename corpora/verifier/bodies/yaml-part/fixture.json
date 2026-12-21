@@ -1,0 +1,117 @@
+{
+  "description": "A multipart body with a YAML part, which today's verifier compares as octets or text by the part's type, and never as the document it holds. Some replies match and some do not",
+  "source": "staged plan S6.13; ADR 0136; pact_matching::binary_utils::match_mime_multipart",
+  "pacts": [
+    "pact.json"
+  ],
+  "provider": {
+    "kind": "scripted",
+    "state-callback": "none",
+    "routes": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/part-same"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "multipart/form-data; boundary=b"
+            ]
+          },
+          "body": {
+            "text": "--b\r\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\nContent-Type: application/vnd.thing+yaml\r\n\r\nmarker: v1\ncases:\n  - id: 1\n    name: first\n\r\n--b--\r\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/part-layout"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "multipart/form-data; boundary=b"
+            ]
+          },
+          "body": {
+            "text": "--b\r\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\nContent-Type: application/vnd.thing+yaml\r\n\r\n# the same document, written another way\n{marker: v1, cases: [{id: 1, name: first}]}\n\r\n--b--\r\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/part-regex"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "multipart/form-data; boundary=b"
+            ]
+          },
+          "body": {
+            "text": "--b\r\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\nContent-Type: application/vnd.thing+yaml\r\n\r\nmarker: v2\ncases: []\n\r\n--b--\r\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/part-regex-unmatched"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "multipart/form-data; boundary=b"
+            ]
+          },
+          "body": {
+            "text": "--b\r\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\nContent-Type: application/vnd.thing+yaml\r\n\r\nother: v2\n\r\n--b--\r\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/part-text"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "multipart/form-data; boundary=b"
+            ]
+          },
+          "body": {
+            "text": "--b\r\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\nContent-Type: text/yaml\r\n\r\nmarker: v1\ncases:\n  - id: 1\n    name: first\n\r\n--b--\r\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/part-type"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "multipart/form-data; boundary=b"
+            ]
+          },
+          "body": {
+            "text": "--b\r\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\nContent-Type: text/plain\r\n\r\nmarker: v1\ncases:\n  - id: 1\n    name: first\n\r\n--b--\r\n"
+          }
+        }
+      }
+    ]
+  },
+  "expected": "fail",
+  "mutations": true
+}

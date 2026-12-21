@@ -36,13 +36,15 @@ fn engine() -> Engine {
   // Each built-in by its own handshake, as `janus-engine` registers them (ADR 0122). The HTTP
   // component's matcher, without the transport it has no thread to run (ADR 0092): a provider shape is
   // selected by `http:path`, so without it no shape recorded or derived by operation matches anything,
-  // and `subsumption/check` answers `not-checked` where `janus check` answers with findings. XML before
-  // text, which claims all of `text/*`, so `text/xml` reaches it (ADR 0039); a part's body is decoded
+  // and `subsumption/check` answers `not-checked` where `janus check` answers with findings. XML and
+  // YAML before text, which claims all of `text/*`, so `text/xml` and `text/yaml` reach them (ADR 0039,
+  // ADR 0136); a part's body is decoded
   // through the registry, declared components first (ADR 0103).
   for component in [
     pact_janus_component_http::matcher_component(),
     pact_janus_component_json::component(),
     pact_janus_component_xml::component(),
+    pact_janus_component_yaml::component(),
     pact_janus_component_text::component(),
     pact_janus_component_form::component(),
     pact_janus_component_multipart::component(),

@@ -70,6 +70,7 @@ pact_janus_component_json = { path = "../component-json" }
 pact_janus_component_text = { path = "../component-text" }
 pact_janus_component_form = { path = "../component-form" }
 pact_janus_component_xml = { path = "../component-xml" }
+pact_janus_component_yaml = { path = "../component-yaml" }
 pact_janus_component_multipart = { path = "../component-multipart" }
 # The sample provider (plan task 5.6), embedded rather than spawned: a verification run needs a
 # real provider on a real socket to be worth anything, and the one the plan calls for is in this

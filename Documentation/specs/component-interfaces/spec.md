@@ -717,6 +717,18 @@ for `application/x-www-form-urlencoded`, after text, which decodes a form into t
 an object whose members are arrays of strings, each name once, in the order it first appears
 ([ADR 0038](../../decisions/0038-read-form-bodies-as-a-query-string-through-a-built-in-form-component.md)).
 
+Every engine also has a built-in `yaml` component, registered before text, for `application/yaml`,
+`application/x-yaml`, `text/yaml`, `text/x-yaml` and the `application` and `text` types that end in `+yaml`
+([ADR 0136](../../decisions/0136-read-yaml-bodies-through-a-built-in-yaml-component-by-the-core-schema.md)).
+A body is one YAML document, read by YAML 1.2's core schema: a mapping is an object, a sequence an array, a
+plain scalar what the schema's patterns say (`no` is a string, `0x10` an integer, `100.0` a decimal), any
+other scalar a string, a key its text as written, and an alias what its anchor names. A stream of several
+documents, a key that is not a scalar or is given twice, and an alias inside its own anchor are
+`decode-failed`. A tag outside the core schema, a number with no JSON form and a merge key are read as far as
+the document can hold them, each with a degradation: `tag-dropped`, `number-as-text`,
+`merge-key-not-merged`. It writes block style, quoting any string a YAML 1.1 or 1.2 reader would take for
+something else.
+
 Every engine also has a built-in `xml` component, registered after JSON and before text so `text/xml`
 reaches it, for the `application` and `text` types whose subtype is `xml` or ends in `+xml`
 ([ADR 0039](../../decisions/0039-read-xml-bodies-by-element-name-through-a-built-in-xml-component.md)).

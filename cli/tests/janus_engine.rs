@@ -97,7 +97,8 @@ fn engine_hello_lists_the_built_ins_as_their_handshakes_declare_them() {
       { "name": "oauth2", "version": "1.0.0", "interfaces": ["hook"] },
       { "name": "pact", "version": "1.0.0", "interfaces": ["matcher"] },
       { "name": "text", "version": "1.0.0", "interfaces": ["content"] },
-      { "name": "xml", "version": "1.0.0", "interfaces": ["content"] }
+      { "name": "xml", "version": "1.0.0", "interfaces": ["content"] },
+      { "name": "yaml", "version": "1.0.0", "interfaces": ["content"] }
     ]),
     "{hello}"
   );

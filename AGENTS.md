@@ -505,6 +505,10 @@ Three sources are the source of truth and take precedence over this file when th
 > names the boundary it was split at and the one its first delimiter names. S6.12 (ADR 0134): an absent
 > value is one mismatch, its `folded` counting the checks under it that found it absent too; the executed
 > plan keeps every error.
+> S6.13 (ADR 0136): YAML is a built-in component, `yaml`, a body one document read by YAML 1.2's core
+> schema. A v1–v4 pact's replies are read as today's verifier compares them, whatever component claims their
+> type (`legacy::content::as_compared`), and `janus upgrade` declares a YAML body as `text/plain`, so a new
+> content component changes no pact's verdict.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -526,6 +530,7 @@ engine/          Rust workspace members: kernel, built-in component crates, hook
                  one for `application/x-www-form-urlencoded` (ADR 0038, S1.21), registered after it;
                  component-xml, the built-in one for XML (ADR 0039, S1.22), registered after
                  component-json and before component-text, so `text/xml` reaches it;
+                 component-yaml, the built-in one for YAML (ADR 0136, S6.13), registered beside it;
                  component-multipart, the built-in one for `multipart/*` (ADR 0040, S1.23),
                  registered after component-form, which asks the registry for each part's body
                  as embedded content (ADR 0103, S5.6), so a declared component reads a part too;

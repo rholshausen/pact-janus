@@ -250,7 +250,8 @@ fn artifact_in_tree() -> Value {
     { "name": "multipart", "version": "1.0.0", "interfaces": ["content"] },
     { "name": "pact", "version": "1.0.0", "interfaces": ["matcher"] },
     { "name": "text", "version": "1.0.0", "interfaces": ["content"] },
-    { "name": "xml", "version": "1.0.0", "interfaces": ["content"] }
+    { "name": "xml", "version": "1.0.0", "interfaces": ["content"] },
+    { "name": "yaml", "version": "1.0.0", "interfaces": ["content"] }
   ])
 }
 

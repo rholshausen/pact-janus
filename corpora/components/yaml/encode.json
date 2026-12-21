@@ -1,0 +1,54 @@
+{
+  "name": "yaml/encode",
+  "component": "yaml",
+  "interface": "content",
+  "calls": [
+    {
+      "op": "content/encode",
+      "body": {
+        "content-type": "application/yaml",
+        "document": {
+          "name": "cases",
+          "steps": [
+            {
+              "id": 1,
+              "tags": [
+                "a",
+                "NO"
+              ]
+            }
+          ],
+          "none": null,
+          "empty": [],
+          "rate": 1.0,
+          "text": "one\ntwo"
+        }
+      },
+      "expect": {
+        "ok": {
+          "value": {
+            "content": "bmFtZTogY2FzZXMKc3RlcHM6CiAgLSBpZDogMQogICAgdGFnczoKICAgICAgLSBhCiAgICAgIC0gIk5PIgpub25lOiBudWxsCmVtcHR5OiBbXQpyYXRlOiAxLjAKdGV4dDogIm9uZVxudHdvIgo=",
+            "encoded": "base64",
+            "content-type": "application/yaml"
+          }
+        }
+      }
+    },
+    {
+      "op": "content/encode",
+      "body": {
+        "content-type": "text/yaml",
+        "document": "text"
+      },
+      "expect": {
+        "ok": {
+          "value": {
+            "content": "dGV4dAo=",
+            "encoded": "base64",
+            "content-type": "text/yaml"
+          }
+        }
+      }
+    }
+  ]
+}

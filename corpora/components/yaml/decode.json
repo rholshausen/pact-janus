@@ -1,0 +1,125 @@
+{
+  "name": "yaml/decode",
+  "component": "yaml",
+  "interface": "content",
+  "calls": [
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "application/yaml",
+        "value": {
+          "content": "IyBhIGNvbW1lbnQKbmFtZTogY2FzZXMKc3RlcHM6Ci0gaWQ6IDEKICB0YWdzOiBbYSwgJ2InXQotIGlkOiAyCm5vdGVzOiB8CiAgb25lCiAgdHdvCm5vdGhpbmc6IH4K",
+          "encoded": "base64"
+        }
+      },
+      "expect": {
+        "ok": {
+          "document": {
+            "name": "cases",
+            "steps": [
+              {
+                "id": 1,
+                "tags": [
+                  "a",
+                  "b"
+                ]
+              },
+              {
+                "id": 2
+              }
+            ],
+            "notes": "one\ntwo\n",
+            "nothing": null
+          }
+        }
+      }
+    },
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "application/vnd.smartbear.drift.testcase+yaml",
+        "value": {
+          "content": "base: &b {x: 1}\nuses: [*b, *b]\n1: one\n",
+          "encoded": "text"
+        }
+      },
+      "expect": {
+        "ok": {
+          "document": {
+            "base": {
+              "x": 1
+            },
+            "uses": [
+              {
+                "x": 1
+              },
+              {
+                "x": 1
+              }
+            ],
+            "1": "one"
+          }
+        }
+      }
+    },
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "text/yaml",
+        "value": {
+          "content": "[yes, 0777, 0x10, 100, 100.0, 1e2, .5, '12', !!str 12, 2026-12-21]",
+          "encoded": "text"
+        }
+      },
+      "expect": {
+        "ok": {
+          "document": [
+            "yes",
+            777,
+            16,
+            100,
+            100.0,
+            100.0,
+            0.5,
+            "12",
+            "12",
+            "2026-12-21"
+          ]
+        }
+      }
+    },
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "application/x-yaml",
+        "value": {
+          "content": "# only a comment\n",
+          "encoded": "text"
+        }
+      },
+      "expect": {
+        "ok": {
+          "document": null
+        }
+      }
+    },
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "application/yaml",
+        "value": {
+          "content": {
+            "a": 1
+          }
+        }
+      },
+      "expect": {
+        "ok": {
+          "document": {
+            "a": 1
+          }
+        }
+      }
+    }
+  ]
+}

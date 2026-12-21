@@ -991,6 +991,7 @@ impl Engine {
     );
     let components = verification::RunComponents {
       content: scope.content(),
+      legacy_content: scope.legacy_content(),
       contributions: scope.contributions(),
       redaction: self.redaction(Some(&scope), SessionRedaction::default()),
       recorded: scope.recorded(),

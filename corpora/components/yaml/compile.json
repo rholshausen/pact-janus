@@ -1,0 +1,20 @@
+{
+  "name": "yaml/compile",
+  "component": "yaml",
+  "interface": "content",
+  "calls": [
+    {
+      "op": "content/compile",
+      "body": {
+        "content-type": "application/yaml",
+        "shape": {
+          "shape": "any"
+        },
+        "path": "$.response.body"
+      },
+      "expect": {
+        "ok": {}
+      }
+    }
+  ]
+}

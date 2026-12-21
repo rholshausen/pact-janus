@@ -1,0 +1,123 @@
+{
+  "name": "yaml/hello",
+  "component": "yaml",
+  "calls": [
+    {
+      "op": "component/hello",
+      "body": {
+        "component-protocol-versions": [
+          1
+        ],
+        "engine": {
+          "name": "janus-engine",
+          "version": "0.8.3"
+        },
+        "grants": {
+          "env": [],
+          "fs": [],
+          "network": false
+        },
+        "capabilities": {}
+      },
+      "expect": {
+        "ok": {
+          "component-protocol-version": 1,
+          "component": {
+            "name": "yaml",
+            "version": "1.0.0"
+          },
+          "interfaces": [
+            "content"
+          ],
+          "contributes": {
+            "content-types": [
+              {
+                "media-type": "application/yaml",
+                "degradations": [
+                  {
+                    "code": "comments-dropped",
+                    "message": "Comments, styles, anchors and layout are not part of the document."
+                  }
+                ]
+              },
+              {
+                "media-type": "application/x-yaml",
+                "degradations": [
+                  {
+                    "code": "comments-dropped",
+                    "message": "Comments, styles, anchors and layout are not part of the document."
+                  }
+                ]
+              },
+              {
+                "media-type": "text/yaml",
+                "degradations": [
+                  {
+                    "code": "comments-dropped",
+                    "message": "Comments, styles, anchors and layout are not part of the document."
+                  }
+                ]
+              },
+              {
+                "media-type": "text/x-yaml",
+                "degradations": [
+                  {
+                    "code": "comments-dropped",
+                    "message": "Comments, styles, anchors and layout are not part of the document."
+                  }
+                ]
+              },
+              {
+                "media-type": "application/*+yaml",
+                "degradations": [
+                  {
+                    "code": "comments-dropped",
+                    "message": "Comments, styles, anchors and layout are not part of the document."
+                  }
+                ]
+              },
+              {
+                "media-type": "text/*+yaml",
+                "degradations": [
+                  {
+                    "code": "comments-dropped",
+                    "message": "Comments, styles, anchors and layout are not part of the document."
+                  }
+                ]
+              }
+            ]
+          },
+          "capabilities": {}
+        }
+      }
+    },
+    {
+      "op": "component/hello",
+      "body": {
+        "component-protocol-versions": [
+          2
+        ],
+        "engine": {
+          "name": "janus-engine",
+          "version": "0.8.3"
+        },
+        "grants": {
+          "env": [],
+          "fs": [],
+          "network": false
+        },
+        "capabilities": {}
+      },
+      "expect": {
+        "error": {
+          "code": "protocol-version-unsupported",
+          "details": {
+            "supported": [
+              1
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

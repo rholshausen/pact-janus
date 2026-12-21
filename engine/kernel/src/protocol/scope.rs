@@ -75,6 +75,12 @@ impl Scope {
     (!self.content.is_empty()).then(|| Arc::new(self.content.clone()) as Arc<dyn ContentComponent>)
   }
 
+  /// What decodes a v1–v4 pact's replies ([`crate::legacy::content::as_compared`]).
+  pub fn legacy_content(&self) -> Option<Arc<dyn ContentComponent>> {
+    (!self.content.is_empty())
+      .then(|| Arc::new(crate::legacy::content::as_compared(&self.content)) as Arc<dyn ContentComponent>)
+  }
+
   /// The content components this scope decodes with: its declared ones, then the embedding's.
   pub fn registry(&self) -> &ContentRegistry {
     &self.content

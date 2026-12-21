@@ -745,6 +745,51 @@ fn a_body_a_built_in_component_reads_declares_its_type(
   );
 }
 
+/// ADR 0136 decision 5: v1–v4 compare a YAML body as octets or text and never as its document, so the
+/// contract declares it as text, whatever its type, and its evidence keeps the pact's type.
+#[rstest::rstest]
+#[case("application/yaml")]
+#[case("application/x-yaml")]
+#[case("text/yaml")]
+#[case("application/vnd.thing+yaml")]
+fn a_yaml_body_is_declared_as_text(#[case] content_type: &str) {
+  let upgraded = upgrade(&v4_answering(
+    json!({ "content": "a: 1 # one\n", "contentType": content_type, "encoded": false }),
+  ));
+  let interaction = &upgraded.contract.interactions[0];
+  assert_eq!(
+    interaction.content_types.as_ref().unwrap()["response"]["body"],
+    "text/plain"
+  );
+  assert_eq!(
+    interaction.requires.as_ref().unwrap()[0].component,
+    "content/text"
+  );
+  assert_eq!(
+    shape(&upgraded, 0, "response", "body"),
+    &json!({ "shape": "equality", "example": "a: 1 # one\n" })
+  );
+  let evidence = &interaction.selection.variants[0].parts["response"]["body"];
+  assert_eq!(evidence.content_type.as_deref(), Some(content_type));
+}
+
+/// A part is read by its own label, so nothing in a contract can have a YAML one read as text: its body
+/// is asserted about nowhere, and the conversion says so (staged plan S6.15).
+#[test]
+fn a_yaml_part_is_reported_and_its_body_admits_anything() {
+  let body = "--b\r\nContent-Disposition: form-data; name=\"case\"; filename=\"c.yaml\"\r\n\
+              Content-Type: application/vnd.thing+yaml\r\n\r\na: 1\r\n--b--\r\n";
+  let upgraded = upgrade(&v4_answering(
+    json!({ "content": body, "contentType": "multipart/form-data; boundary=b", "encoded": false }),
+  ));
+  let finding = find(&upgraded.findings, "body-not-parsed");
+  assert_eq!(finding.kind, "lossy");
+  assert!(finding.message.contains("'case'"), "{}", finding.message);
+  let part = &shape(&upgraded, 0, "response", "body")["members"]["case"]["entries"][0]["members"];
+  assert_eq!(part["body"], json!({ "shape": "any" }));
+  assert_eq!(part["headers"]["members"]["content-type"]["shape"], "optional");
+}
+
 /// Staged plan S2.20: `pact_ffi` writes a multipart body's type without its boundary, which only the
 /// `Content-Type` header names. The body is split at the header's, as today's verifier splits it, so
 /// its parts are shaped: a `contentType` rule on a part becomes a `content-type` on its body, matched

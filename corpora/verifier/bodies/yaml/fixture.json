@@ -1,0 +1,266 @@
+{
+  "description": "A YAML body, which today's verifier compares as octets (application/yaml, a +yaml type) or as text (text/yaml), and never as the document it holds: the same document written another way does not match. Some replies match and some do not",
+  "source": "staged plan S6.13; ADR 0136; pact_matching::compare_bodies, whose BODY_MATCHERS have none for YAML",
+  "pacts": [
+    "pact.json"
+  ],
+  "provider": {
+    "kind": "scripted",
+    "state-callback": "none",
+    "routes": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/same"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/yaml"
+            ]
+          },
+          "body": {
+            "text": "marker: v1\ncases:\n  - id: 1\n    name: first\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/layout"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/yaml"
+            ]
+          },
+          "body": {
+            "text": "# the same document, written another way\n{marker: v1, cases: [{id: 1, name: first}]}\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/regex"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/yaml"
+            ]
+          },
+          "body": {
+            "text": "marker: v2\ncases: []\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/regex-unmatched"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/yaml"
+            ]
+          },
+          "body": {
+            "text": "other: v2\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/type"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/yaml"
+            ]
+          },
+          "body": {
+            "text": "marker: v2\ncases: []\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/not-yaml"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/yaml"
+            ]
+          },
+          "body": {
+            "text": "marker: v1\n  - [unclosed\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/text-same"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/yaml"
+            ]
+          },
+          "body": {
+            "text": "marker: v1\ncases:\n  - id: 1\n    name: first\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/text-layout"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/yaml"
+            ]
+          },
+          "body": {
+            "text": "# the same document, written another way\n{marker: v1, cases: [{id: 1, name: first}]}\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/text-regex"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "text/yaml"
+            ]
+          },
+          "body": {
+            "text": "marker: v2\ncases: []\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/suffix-same"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/vnd.thing+yaml"
+            ]
+          },
+          "body": {
+            "text": "marker: v1\ncases:\n  - id: 1\n    name: first\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/suffix-regex"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/vnd.thing+yaml"
+            ]
+          },
+          "body": {
+            "text": "marker: v2\ncases: []\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/no-header"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/yaml"
+            ]
+          },
+          "body": {
+            "text": "marker: v1\ncases:\n  - id: 1\n    name: first\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/no-header-layout"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/yaml"
+            ]
+          },
+          "body": {
+            "text": "# the same document, written another way\n{marker: v1, cases: [{id: 1, name: first}]}\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/no-header-older-name"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/x-yaml"
+            ]
+          },
+          "body": {
+            "text": "marker: v1\ncases:\n  - id: 1\n    name: first\n"
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/yaml/no-header-unlabelled"
+        },
+        "response": {
+          "status": 200,
+          "headers": {},
+          "body": {
+            "text": "marker: v1\ncases:\n  - id: 1\n    name: first\n"
+          }
+        }
+      }
+    ]
+  },
+  "expected": "fail",
+  "mutations": true
+}

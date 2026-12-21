@@ -1,0 +1,173 @@
+{
+  "consumer": {
+    "name": "bodies-consumer"
+  },
+  "provider": {
+    "name": "bodies-provider"
+  },
+  "interactions": [
+    {
+      "type": "Synchronous/HTTP",
+      "key": "part-same",
+      "description": "a YAML part, the same text",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/part-same"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=b"
+          ]
+        },
+        "body": {
+          "content": "--b\r\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\nContent-Type: application/vnd.thing+yaml\r\n\r\nmarker: v1\ncases:\n  - id: 1\n    name: first\n\r\n--b--\r\n",
+          "contentType": "multipart/form-data; boundary=b",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "part-layout",
+      "description": "a YAML part, the same document written another way",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/part-layout"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=b"
+          ]
+        },
+        "body": {
+          "content": "--b\r\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\nContent-Type: application/vnd.thing+yaml\r\n\r\nmarker: v1\ncases:\n  - id: 1\n    name: first\n\r\n--b--\r\n",
+          "contentType": "multipart/form-data; boundary=b",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "part-regex",
+      "description": "a YAML part under a regex the reply matches",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/part-regex"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=b"
+          ]
+        },
+        "body": {
+          "content": "--b\r\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\nContent-Type: application/vnd.thing+yaml\r\n\r\nmarker: v1\ncases:\n  - id: 1\n    name: first\n\r\n--b--\r\n",
+          "contentType": "multipart/form-data; boundary=b",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.testcase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "marker:\\s*v[0-9]+[\\s\\S]*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "part-regex-unmatched",
+      "description": "a YAML part under a regex the reply does not match",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/part-regex-unmatched"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=b"
+          ]
+        },
+        "body": {
+          "content": "--b\r\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\nContent-Type: application/vnd.thing+yaml\r\n\r\nmarker: v1\ncases:\n  - id: 1\n    name: first\n\r\n--b--\r\n",
+          "contentType": "multipart/form-data; boundary=b",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.testcase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "marker:\\s*v[0-9]+[\\s\\S]*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "part-text",
+      "description": "a text/yaml part, the same text",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/part-text"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=b"
+          ]
+        },
+        "body": {
+          "content": "--b\r\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\nContent-Type: text/yaml\r\n\r\nmarker: v1\ncases:\n  - id: 1\n    name: first\n\r\n--b--\r\n",
+          "contentType": "multipart/form-data; boundary=b",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "part-type",
+      "description": "a YAML part, answered with one of another type",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/part-type"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=b"
+          ]
+        },
+        "body": {
+          "content": "--b\r\nContent-Disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\nContent-Type: application/vnd.thing+yaml\r\n\r\nmarker: v1\ncases:\n  - id: 1\n    name: first\n\r\n--b--\r\n",
+          "contentType": "multipart/form-data; boundary=b",
+          "encoded": false
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  }
+}

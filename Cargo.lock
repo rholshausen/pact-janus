@@ -137,6 +137,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "arraydeque"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7d902e3d592a523def97af8f317b08ce16b7ab854c1985a0c671e6f15cebc236"
+
+[[package]]
 name = "ascii"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2550,6 +2556,7 @@ dependencies = [
  "pact_janus_component_protobuf",
  "pact_janus_component_text",
  "pact_janus_component_xml",
+ "pact_janus_component_yaml",
  "pact_janus_hooks_host",
  "pact_janus_kernel",
  "pact_janus_sample_order_service",
@@ -2710,6 +2717,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "pact_janus_component_yaml"
+version = "0.8.6"
+dependencies = [
+ "base64 0.23.1",
+ "indexmap",
+ "pact_janus_kernel",
+ "pretty_assertions",
+ "rstest",
+ "saphyr-parser",
+ "serde_json",
+]
+
+[[package]]
 name = "pact_janus_conformance"
 version = "0.8.6"
 dependencies = [
@@ -2731,6 +2751,7 @@ dependencies = [
  "pact_janus_component_oauth2",
  "pact_janus_component_text",
  "pact_janus_component_xml",
+ "pact_janus_component_yaml",
  "pact_janus_kernel",
  "serde",
  "serde_json",
@@ -2763,6 +2784,7 @@ dependencies = [
  "pact_janus_component_multipart",
  "pact_janus_component_text",
  "pact_janus_component_xml",
+ "pact_janus_component_yaml",
  "pact_janus_kernel",
  "serde_json",
  "wit-bindgen 0.63.0",
@@ -2822,6 +2844,7 @@ dependencies = [
  "pact_janus_component_oauth2",
  "pact_janus_component_text",
  "pact_janus_component_xml",
+ "pact_janus_component_yaml",
  "pact_janus_hooks_host",
  "pact_janus_sample_order_service",
  "pact_models",
@@ -3848,6 +3871,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
 dependencies = [
  "winapi-util",
+]
+
+[[package]]
+name = "saphyr-parser"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8af5472a0fd13242ab1e30a2ae6290d5b875a095dd17b21c26d01d556cf766bd"
+dependencies = [
+ "arraydeque",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

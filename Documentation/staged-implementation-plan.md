@@ -1622,6 +1622,16 @@ SDK implements it, and the SDK specification covers only the consumer side.
   - `facade/pact-jvm-matchers-collections` left each `eachArrayLike` open, so its four lists were nested in
     one another, and its pinned contract had only the first, with the second's bound. The test now closes
     each, and the contract has all four with their own bounds.
+- **S1.42 An unlabelled reply, and an empty one under a type rule** — **S**, found by S6.13. Two cases where
+  `janus verify` passes what today's verifier fails, whatever the body's type:
+  - a reply with no `Content-Type`, to a pact that names its body's type and no header. Today's verifier
+    detects a type from the reply's octets and compares that (`Expected a body of 'text/csv' but the actual
+    content type was 'text/plain'`); the legacy compiler's `legacy:body-type` admits a reply with none. The
+    upgraded contract's `optional` header does the same.
+  - an empty reply to a text or binary body with a `type` rule. Today's verifier compares whether there is a
+    body first (`Expected body Present(44 bytes, text/plain) but was empty`); the rule alone admits `""`.
+  *Exit:* the S1.42 entries for `bodies/yaml` leave the ledger, and fixtures for `text/csv`, `text/plain` and
+  `application/octet-stream` agree.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -4140,7 +4150,20 @@ content component exists written by someone outside the core team.
     be refused, degraded (ADR 0101) or given a reading. Comments are not part of the document.
   - `janus upgrade` leaves a v1–v4 YAML body as it is: today's verifier compares it as text.
   *Exit:* the multipart message of `live/multipart-message` with a YAML part, whose members a shape
-  describes and a verifier checks, in every SDK.
+  describes and a verifier checks, in every SDK. Done
+  ([ADR 0136](decisions/0136-read-yaml-bodies-through-a-built-in-yaml-component-by-the-core-schema.md)):
+  - `engine/component-yaml` is the built-in `yaml` component, over `saphyr-parser`'s events. A body is one
+    document read by YAML 1.2's core schema. Several documents, a key that is not a scalar and a repeated key
+    are refused; an unknown tag, `.inf` and a merge key are read with a degradation.
+  - `live/yaml-part` passes in every SDK, and `engine/kernel/tests/yaml_bodies.rs` verifies such a message:
+    a wrong member fails at `$.message.body.testcase[0].body.retries`.
+  - Not foreseen by the item: a pact's reply is decoded through the same components, so the component alone
+    failed every v1–v4 YAML pact. A pact's replies are now read as today's verifier compares them, whatever
+    component claims their type, and `janus upgrade` declares a YAML body as `text/plain`.
+  - It is breaking for a contract that described a YAML body or part as text, and for a project that
+    declares a component named `yaml`.
+  - S1.1's new `bodies/yaml` and `bodies/yaml-part` fixtures found S1.42, and what a converted part loses is
+    S6.15.
 - **S6.14 A consumer's shape from a JSON Schema** — **M**. Added 2026-12-18 by the same feedback, item 2:
   Drift's test cases have a JSON Schema (`drift.testcases.v1.schema.json`), and its consumer would hold a
   part to it rather than write the schema again as shapes. `janus derive` already maps JSON Schema to
@@ -4151,6 +4174,13 @@ content component exists written by someone outside the core team.
   contract records the expanded shape or the schema too, and how a `$ref` outside the document is found.
   *Exit:* Drift's testcase part is described by its schema in a consumer test, and a test case that
   breaks the schema fails verification at the member that breaks it.
+- **S6.15 A part read as a type its contract declares** — **S**, found by S6.13. A contract's `content-types`
+  names whole slots, so a multipart part is always read by its own label. A v1–v4 pact's YAML part, which
+  today's verifier compares as text, therefore converts to `any`, with nothing asserted about its body
+  (ADR 0136 decision 5), and a native contract cannot read a mislabelled part as what it is. A declaration
+  that reaches inside a slot (contract-file spec §5.5) and an embedded decode that is told where in the
+  document it is (component-interfaces spec §6.6) would say it. An ADR decides the form.
+  *Exit:* `bodies/yaml-part`'s entries leave the upgrade's ledger.
 
 **Done when** it never is. Each SDK has its own exit: conformance passing, and the old SDK's example
 suites, consumer and provider, running on its compatibility facade.
@@ -4263,6 +4293,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S1.39 | `upgrade` converts one of a map's `eachKey` and `eachValue` rules and drops the other (done) | found by S6.1a6a |
 | S1.40 | `upgrade` drops the rules beside a list's `eachValue`, a size bound with no finding (done) | found by S1.39 |
 | S1.41 | A v1–v4 list with a rule is compared with the pact's first element, not index by index, and an empty one is held to its size, so `janus verify` fails replies today's verifier passes (done) | found by S1.40 |
+| S1.42 | An unlabelled reply today's verifier detects as another type, and an empty body under a `type` rule, pass `janus verify` | found by S6.13 |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
 | S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |

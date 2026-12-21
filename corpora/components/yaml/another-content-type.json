@@ -1,0 +1,38 @@
+{
+  "name": "yaml/another-content-type",
+  "component": "yaml",
+  "interface": "content",
+  "calls": [
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "text/plain",
+        "value": {
+          "content": "a: 1",
+          "encoded": "text"
+        }
+      },
+      "expect": {
+        "error": {
+          "code": "unsupported-content-type",
+          "category": "document"
+        }
+      }
+    },
+    {
+      "op": "content/encode",
+      "body": {
+        "content-type": "application/json",
+        "document": {
+          "a": 1
+        }
+      },
+      "expect": {
+        "error": {
+          "code": "unsupported-content-type",
+          "category": "document"
+        }
+      }
+    }
+  ]
+}

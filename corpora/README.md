@@ -38,6 +38,8 @@ readability:
   in `tools/corpus` holds its `also-compiled-from` to what the upgrade writes. `upgrade-text-body/`,
   `upgrade-binary-body/`, `upgrade-form-body/`, `upgrade-xml-body/`, `upgrade-multipart-body/` and their
   `-mismatch` twins are the body kinds that are not JSON, each in its component's document (ADR 0047).
+  `upgrade-yaml-body/` and its `-mismatch` twin are a YAML body, which v1–v4 compare as text, so the same
+  document written another way matches neither (ADR 0136).
   `upgrade-generated-request-slot/` and `upgrade-generated-response-slot/` carry generators on their
   shapes, and admit a generated value where the example was (ADR 0048). `upgrade-number-kinds/` and its `-mismatch` twin are a v4 `decimal` and `integer` rule, which
   read how a number is written in the pact and in its contract alike (ADR 0072). `upgrade-message/` and its
@@ -101,7 +103,7 @@ holding that spelling gets a new hash at a broker.
 (component-interfaces spec §9.4, ADR 0105). Each is a file, `components/<component>/<case>.json`, in
 `conformance-case.schema.json`'s form: calls on one component (`content/decode`, `matcher/apply`, …)
 with the result or error each must answer. There is a directory for each component the native embeddings
-register: `json`, `text`, `form`, `xml`, `multipart`, and `http`, the HTTP component's matcher. The corpus
+register: `json`, `text`, `form`, `xml`, `yaml`, `multipart`, and `http`, the HTTP component's matcher. The corpus
 runner runs every case through the component's native binding and through a serialising one, which
 reaches it through frame bytes as the WASM binding reaches an out-of-tree component, and both must answer
 every call alike. It holds no `case.json`, so no plan is compiled for it, and nothing in it is a snapshot:

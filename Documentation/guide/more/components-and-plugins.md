@@ -1,7 +1,7 @@
 # Components and plugins
 
 Everything in Pact Janus that knows about a protocol or a data format is a **component**: the HTTP
-transport, the JSON, XML, form, text and multipart content types, the OAuth2 hook, Pact's generators. They
+transport, the JSON, XML, YAML, form, text and multipart content types, the OAuth2 hook, Pact's generators. They
 are built in, and use the same interfaces a component you add would.
 
 ## Built in
@@ -10,14 +10,16 @@ are built in, and use the same interfaces a component you add would.
 |---|---|
 | `http` | the HTTP transport: the mock server, and the client that reaches a provider |
 | `json` | `application/json`, `application/*+json` and `application/graphql` bodies |
-| `text` | `text/*` bodies |
+| `text` | every other `text/*` body |
 | `xml` | `application/xml`, `text/xml`, `application/*+xml` and `text/*+xml` bodies |
+| `yaml` | `application/yaml`, `application/x-yaml`, `text/yaml`, `text/x-yaml`, `application/*+yaml` and `text/*+yaml` bodies |
 | `form` | `application/x-www-form-urlencoded` bodies |
 | `multipart` | `multipart/*` bodies, each part read by its own type's component |
 | `oauth2` | a hook that fetches a client-credentials token and adds it to requests |
 | `pact` | Pact's generators, and reading v1–v4 pact files |
 
-A body that no component claims is compared as bytes.
+A body that no component claims is compared as bytes. A component you declare cannot have a built-in one's
+name, and is asked before it for a type they both read.
 
 ## Adding a component
 

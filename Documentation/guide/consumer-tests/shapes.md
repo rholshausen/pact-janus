@@ -164,9 +164,10 @@ document is the body as that component reads it:
 | Type | The document |
 |---|---|
 | `application/json`, `application/*+json` | the JSON value (the default, so `json(...)` is only needed for clarity) |
-| `text/*` | a string, or a shape such as `regex(...)` |
+| any other `text/*` | a string, or a shape such as `regex(...)` |
 | `application/x-www-form-urlencoded` | an object of field names, each a list of values: `{ a: ["1"], b: ["two words"] }` |
 | `application/xml`, `text/xml`, `*+xml` | the root element by name; in each element, attributes as `@name`, text as `#text`, and child elements by name, each a list |
+| `application/yaml`, `text/yaml`, `*+yaml` | the YAML document: mappings as objects, sequences as lists, scalars as YAML 1.2 reads them, so `no` is a string. One document to a body |
 | `multipart/*` | an object of part names, each a list of parts: `{ headers, filename, body }` |
 
 ```ts

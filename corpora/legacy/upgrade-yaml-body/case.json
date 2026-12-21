@@ -1,0 +1,106 @@
+{
+  "description": "a v4 text/yaml body and the contract `janus upgrade` converts it into accept the same reply: v1–v4 compare YAML as text and never as the document it holds, so the contract declares it as text, and the pact's check of the reply's type is a content-type header shape — plan-grammar spec section 4.4's two-path agreement, staged plan S6.13, ADR 0136",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "consumer"
+      },
+      "provider": {
+        "name": "provider"
+      },
+      "interactions": [
+        {
+          "type": "Synchronous/HTTP",
+          "description": "get a test case",
+          "request": {
+            "method": "GET",
+            "path": "/case"
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "content": "marker: v1",
+              "contentType": "text/yaml",
+              "encoded": false
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "also-compiled-from": {
+    "kind": "spec",
+    "spec": {
+      "description": "get a test case",
+      "parts": {
+        "request": {
+          "method": {
+            "example": "GET",
+            "shape": "equality"
+          },
+          "path": {
+            "example": "/case",
+            "shape": "equality"
+          }
+        },
+        "response": {
+          "body": {
+            "example": "marker: v1",
+            "shape": "equality"
+          },
+          "headers": {
+            "members": {
+              "content-type": {
+                "of": {
+                  "entries": [
+                    {
+                      "example": "text/yaml",
+                      "pattern": "^\\s*(?i:text)/(?:[^;]*\\+)?(?i:yaml)\\s*(?:;.*)?$",
+                      "shape": "regex"
+                    }
+                  ],
+                  "shape": "array"
+                },
+                "shape": "optional"
+              }
+            },
+            "shape": "object"
+          },
+          "status": {
+            "example": 200,
+            "shape": "equality"
+          }
+        }
+      },
+      "content-types": {
+        "response": {
+          "body": "text/plain"
+        }
+      },
+      "requires": [
+        {
+          "component": "content/text"
+        }
+      ]
+    }
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/case",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers": {},
+    "$.response.body": "marker: v1"
+  },
+  "result": {
+    "status": "matched",
+    "mismatches": []
+  }
+}

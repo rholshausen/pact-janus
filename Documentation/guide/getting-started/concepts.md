@@ -88,7 +88,7 @@ the same engine.
 
 ## Components and hooks
 
-Everything that knows about a protocol or a format is a **component**: HTTP, JSON, XML, form and
+Everything that knows about a protocol or a format is a **component**: HTTP, JSON, XML, YAML, form and
 multipart bodies are built-in components. You can add others, such as CSV or protobuf, by declaring
 them. See [Components and plugins](../more/components-and-plugins.md).
 

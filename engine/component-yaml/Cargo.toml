@@ -1,0 +1,24 @@
+[package]
+name = "pact_janus_component_yaml"
+description = "The built-in YAML content component (component-interfaces spec §6, ADR 0136): decode/encode for application/yaml, its older names and every +yaml type, native binding."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+pact_janus_kernel = { path = "../kernel" }
+serde_json = "1"
+base64 = "0.23"
+indexmap = "2"
+# Pure Rust, and the events of a document rather than values some other model already resolved: a
+# scalar arrives as it was written, with its style and tag (ADR 0136 decision 2).
+saphyr-parser = "0.4.1"
+
+[dev-dependencies]
+pretty_assertions = "1"
+rstest = "0.28"
+
+[lints]
+workspace = true

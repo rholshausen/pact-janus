@@ -1,0 +1,45 @@
+{
+  "name": "yaml/decode-degraded",
+  "component": "yaml",
+  "interface": "content",
+  "calls": [
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "application/yaml",
+        "value": {
+          "content": "a: !Ref 12\nb: .inf\nc:\n  <<: 1\n",
+          "encoded": "text"
+        }
+      },
+      "expect": {
+        "ok": {
+          "document": {
+            "a": 12,
+            "b": ".inf",
+            "c": {
+              "<<": 1
+            }
+          },
+          "degradations": [
+            {
+              "code": "tag-dropped",
+              "path": "$.a",
+              "message": "the tag '!Ref' is not one of YAML's core schema, so the value is read as if it had none"
+            },
+            {
+              "code": "number-as-text",
+              "path": "$.b",
+              "message": "'.inf' is a number no document can hold, so it is read as its text"
+            },
+            {
+              "code": "merge-key-not-merged",
+              "path": "$.c",
+              "message": "a merge key ('<<') is YAML 1.1's and not YAML 1.2's, so it is read as a member named '<<'"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

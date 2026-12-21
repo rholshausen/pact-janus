@@ -1,0 +1,402 @@
+{
+  "consumer": {
+    "name": "bodies-consumer"
+  },
+  "provider": {
+    "name": "bodies-provider"
+  },
+  "interactions": [
+    {
+      "type": "Synchronous/HTTP",
+      "key": "same",
+      "description": "application/yaml, the same text",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/same"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/yaml"
+          ]
+        },
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "application/yaml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "layout",
+      "description": "application/yaml, the same document written another way",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/layout"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/yaml"
+          ]
+        },
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "application/yaml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "regex",
+      "description": "application/yaml under a regex the reply matches",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/regex"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/yaml"
+          ]
+        },
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "application/yaml",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "marker:\\s*v[0-9]+[\\s\\S]*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "regex-unmatched",
+      "description": "application/yaml under a regex the reply does not match",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/regex-unmatched"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/yaml"
+          ]
+        },
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "application/yaml",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "marker:\\s*v[0-9]+[\\s\\S]*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "type",
+      "description": "application/yaml under a type rule",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/type"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/yaml"
+          ]
+        },
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "application/yaml",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "not-yaml",
+      "description": "application/yaml under a regex, and a reply that is not YAML",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/not-yaml"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/yaml"
+          ]
+        },
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "application/yaml",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "marker:\\s*v[0-9]+[\\s\\S]*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "text-same",
+      "description": "text/yaml, the same text",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/text-same"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/yaml"
+          ]
+        },
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "text/yaml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "text-layout",
+      "description": "text/yaml, the same document written another way",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/text-layout"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/yaml"
+          ]
+        },
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "text/yaml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "text-regex",
+      "description": "text/yaml under a regex the reply matches",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/text-regex"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/yaml"
+          ]
+        },
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "text/yaml",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "marker:\\s*v[0-9]+[\\s\\S]*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "suffix-same",
+      "description": "a +yaml type, the same text",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/suffix-same"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/vnd.thing+yaml"
+          ]
+        },
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "application/vnd.thing+yaml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "suffix-regex",
+      "description": "a +yaml type under a regex the reply matches",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/suffix-regex"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/vnd.thing+yaml"
+          ]
+        },
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "application/vnd.thing+yaml",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "marker:\\s*v[0-9]+[\\s\\S]*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "no-header",
+      "description": "application/yaml on the body and in no header",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/no-header"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "application/yaml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "no-header-layout",
+      "description": "application/yaml on the body and in no header, the same document written another way",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/no-header-layout"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "application/yaml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "no-header-older-name",
+      "description": "application/yaml on the body and in no header, answered with application/x-yaml",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/no-header-older-name"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "application/yaml",
+          "encoded": false
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "key": "no-header-unlabelled",
+      "description": "application/yaml on the body and in no header, answered with no type",
+      "request": {
+        "method": "GET",
+        "path": "/yaml/no-header-unlabelled"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": "marker: v1\ncases:\n  - id: 1\n    name: first\n",
+          "contentType": "application/yaml",
+          "encoded": false
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  }
+}

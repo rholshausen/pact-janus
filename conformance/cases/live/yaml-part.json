@@ -1,0 +1,230 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "live/yaml-part",
+  "category": "live",
+  "title": "A multipart message's YAML part is shaped by its members, handed to the closure as YAML, and recorded as the document it holds.",
+  "covers": [
+    "session.message-contents.content-declares-type",
+    "shape.content.declares-slot-type"
+  ],
+  "why": "behavioural spec 'content': 'document' is the body's shape over the document the content component decodes the octets to. A multipart part's body is read by the component for the part's own type (ADR 0103), which for 'application/yaml' and any '+yaml' type is the built-in YAML component's document (ADR 0136): the mapping's members, a list's elements and each scalar as YAML's core schema reads it. 'NO' is quoted when it is written, because a YAML 1.1 reader takes it for a boolean. The Drift team's feedback (Documentation/feedback/drift-pact-8291.md, item 2) asked for this.",
+  "steps": [
+    {
+      "execute": {
+        "interaction": {
+          "description": "a test case bundle",
+          "message": {
+            "metadata": {
+              "contentType": "multipart/form-data; boundary=BUNDLE"
+            },
+            "body": {
+              "$": "content",
+              "args": [
+                "multipart/form-data; boundary=BUNDLE",
+                {
+                  "testcase": [
+                    {
+                      "headers": {
+                        "content-type": "application/vnd.smartbear.drift.testcase+yaml"
+                      },
+                      "filename": "cases.yaml",
+                      "body": {
+                        "marker": {
+                          "$": "regex",
+                          "args": [
+                            "^v[0-9]+$",
+                            "v1"
+                          ]
+                        },
+                        "country": "NO",
+                        "cases": [
+                          {
+                            "id": {
+                              "$": "integer",
+                              "args": [
+                                1
+                              ]
+                            },
+                            "name": {
+                              "$": "string",
+                              "args": [
+                                "first case"
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "outcome": "ok",
+        "received": [
+          {
+            "text": "--BUNDLE\r\ncontent-disposition: form-data; name=\"testcase\"; filename=\"cases.yaml\"\r\ncontent-type: application/vnd.smartbear.drift.testcase+yaml\r\n\r\nmarker: v1\ncountry: \"NO\"\ncases:\n  - id: 1\n    name: first case\n\r\n--BUNDLE--\r\n",
+            "content-type": "multipart/form-data; boundary=BUNDLE",
+            "metadata": {
+              "contentType": "multipart/form-data; boundary=BUNDLE"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "finalise": {},
+      "expect": {
+        "outcome": "ok",
+        "contract": {
+          "written": true,
+          "content": {
+            "interactions": [
+              {
+                "description": "a test case bundle",
+                "parts": {
+                  "message": {
+                    "body": {
+                      "members": {
+                        "testcase": {
+                          "entries": [
+                            {
+                              "members": {
+                                "headers": {
+                                  "members": {
+                                    "content-type": {
+                                      "example": "application/vnd.smartbear.drift.testcase+yaml",
+                                      "shape": "equality"
+                                    }
+                                  },
+                                  "shape": "object"
+                                },
+                                "filename": {
+                                  "example": "cases.yaml",
+                                  "shape": "equality"
+                                },
+                                "body": {
+                                  "shape": "object",
+                                  "members": {
+                                    "marker": {
+                                      "example": "v1",
+                                      "pattern": "^v[0-9]+$",
+                                      "shape": "regex"
+                                    },
+                                    "country": {
+                                      "example": "NO",
+                                      "shape": "equality"
+                                    },
+                                    "cases": {
+                                      "shape": "array",
+                                      "entries": [
+                                        {
+                                          "shape": "object",
+                                          "members": {
+                                            "id": {
+                                              "example": 1,
+                                              "shape": "integer"
+                                            },
+                                            "name": {
+                                              "example": "first case",
+                                              "shape": "string"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              "shape": "object"
+                            }
+                          ],
+                          "shape": "array"
+                        }
+                      },
+                      "shape": "object"
+                    },
+                    "metadata": {
+                      "members": {
+                        "contentType": {
+                          "example": "multipart/form-data; boundary=BUNDLE",
+                          "shape": "equality"
+                        }
+                      },
+                      "shape": "object"
+                    }
+                  }
+                },
+                "selection": {
+                  "variants": [
+                    {
+                      "id": "base",
+                      "origin": "base",
+                      "assignment": [],
+                      "parts": {
+                        "message": {
+                          "body": {
+                            "content": {
+                              "testcase": [
+                                {
+                                  "headers": {
+                                    "content-type": "application/vnd.smartbear.drift.testcase+yaml"
+                                  },
+                                  "filename": "cases.yaml",
+                                  "body": {
+                                    "marker": "v1",
+                                    "country": "NO",
+                                    "cases": [
+                                      {
+                                        "id": 1,
+                                        "name": "first case"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            },
+                            "content-type": "multipart/form-data; boundary=BUNDLE"
+                          },
+                          "metadata": {
+                            "content": {
+                              "contentType": "multipart/form-data; boundary=BUNDLE"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "report": {
+                    "algorithm": "janus-ipog-v1",
+                    "boundaries": true,
+                    "budgets": {
+                      "exhaustive-threshold": 8,
+                      "max-variants": 50
+                    },
+                    "coverage": {
+                      "covered": 0,
+                      "dropped": 0,
+                      "removed": 0,
+                      "targets": 0
+                    },
+                    "selected": 1,
+                    "space": {
+                      "dimensions": 0,
+                      "exact": true,
+                      "size": 1
+                    },
+                    "strategy": "exhaustive"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

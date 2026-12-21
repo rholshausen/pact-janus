@@ -848,6 +848,15 @@ impl BodyKind {
   }
 }
 
+/// Whether the engine's YAML component claims `content_type` (ADR 0136 decision 1), which v1–v4 compare
+/// as text or octets: a body to declare as text in a converted contract, or its slot would hold a
+/// document where the pact has text.
+pub(super) fn is_yaml(content_type: &ContentType) -> bool {
+  matches!(content_type.main_type.as_str(), "application" | "text")
+    && (content_type.suffix.as_deref() == Some("yaml")
+      || matches!(content_type.sub_type.as_str(), "yaml" | "x-yaml"))
+}
+
 /// The form media type, which today's verifier compares as a query string.
 const FORM: &str = "application/x-www-form-urlencoded";
 
