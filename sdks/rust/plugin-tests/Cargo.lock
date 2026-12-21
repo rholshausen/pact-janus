@@ -1319,7 +1319,7 @@ dependencies = [
 
 [[package]]
 name = "pact_janus"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "base64 0.22.1",
  "getrandom 0.2.17",
@@ -1337,7 +1337,7 @@ dependencies = [
 
 [[package]]
 name = "pact_janus_consumer"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "async-trait",
  "base64 0.22.1",

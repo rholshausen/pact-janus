@@ -1,3 +1,11 @@
+## 0.2.10 (2026-12-21)
+
+### Fixes
+
+#### The SDK runs janus-engine 0.8.6
+
+The SDK runs janus-engine 0.8.6, where it ran 0.8.5: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.8.6) says what changed.
+
 ## 0.2.9 (2026-12-18)
 
 The SDK runs janus-engine 0.8.5, where it ran 0.8.4: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.8.5) says what changed.
