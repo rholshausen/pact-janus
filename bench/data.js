@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797895161144,
+  "lastUpdate": 1797895163749,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -100158,6 +100158,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 107,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "12f7cabd72f5be8c6df0bbd482f4e03ceced6cc9",
+          "message": "fix!: S1.43, a v4 message is held to its contents' type as metadata when it states one (ADR 0138)\n\nToday's verifier compares a v4 asynchronous message as a v3 one, and the conversion copies the type its\ncontents name into its metadata as contentType. So it fails every such message answered with no Content-Type,\nJSON included, and one whose type is spelled otherwise. `janus verify` passed them.\n\nThe legacy compiler now expects the copied type as the metadata's contentType, by the pact's rule for it or as\na media type, under a flow:if on `$.message.stated-type`, which is captured only when the message's own\nmetadata has one. A producer in a test that gives no type is still held to its contents alone (ADR 0056).\n\nA contract still reads a message's type as ADR 0067 has it, so it passes some messages its pact fails; they are\nin the upgrade's ledger and reported. Not foreseen: the contract of a synchronous or v3 text message failed an\nunlabelled reply its pact passes, and its pattern now admits an empty type. A metadata rule on a contentType\nthe metadata does not name is reported as rule-unmapped.\n\nmessages/contents-type-as-metadata, 19 messages, agrees with today's verifier on every verdict, and both S1.43\nledger entries are gone. S1.44 is new: an upgrade finding's target is an index in the pact's order.\n\nBREAKING CHANGE: a v4 asynchronous message answered with no Content-Type now fails, as it does with today's\nverifier, and a synchronous message in a contract file recorded by an older engine may be refused as\ncontract-conflict until it is recorded again.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-22T10:10:11+11:00",
+          "tree_id": "e9f0b124b383a9c0983a4847f3bf054164166537",
+          "url": "https://github.com/rholshausen/pact-janus/commit/12f7cabd72f5be8c6df0bbd482f4e03ceced6cc9"
+        },
+        "date": 1797895163076,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 29450,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 23908,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 47.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 34.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 123.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 84.4,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
