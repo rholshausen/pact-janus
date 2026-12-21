@@ -1,0 +1,80 @@
+(
+  :"labels, a minimum before eachValue" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method
+          ),
+          'GET'
+        )
+      ),
+      :path (
+        %match:equality (
+          $.request.path,
+          '/labels/min-first'
+        )
+      ),
+      :query (
+        %legacy:only-entries (
+          $.request.query
+        )
+      )
+    ),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status,
+          200
+        )
+      ),
+      :headers (
+        :"$.Content-Type" (
+          %legacy:header-value (
+            $.response.headers.content-type,
+            'application/json'
+          )
+        )
+      ),
+      :body (
+        :"$.labels" (
+          %expect:array (
+            $.response.body.labels
+          ),
+          %legacy:min-type (
+            $.response.body.labels,
+            ['red'],
+            2
+          ),
+          %flow:for-each (
+            ** (
+              $.response.body.labels
+            ),
+            :"$.labels[*]" (
+              %match:regex (
+                ~>,
+                '^(?:[a-z]+)$'
+              )
+            )
+          ),
+          %flow:for-each (
+            ** (
+              $.response.body.labels
+            ),
+            :"$.labels[*]" (
+              %flow:and (
+                %match:type (
+                  ~>,
+                  'red'
+                ),
+                %match:any (
+                  ~>
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+)

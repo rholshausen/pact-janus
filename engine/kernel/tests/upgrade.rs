@@ -1360,3 +1360,91 @@ fn an_or_of_rules_for_the_values_beside_both_entry_rules_is_reported() {
   assert!(reported(json!([key, value])));
   assert!(!reported(json!([value])), "eachValue alone replaces it, as today");
 }
+
+/// The response body's `labels` and the findings about them, for a list with `matchers` on it.
+fn labels(example: Value, combine: &str, matchers: Value) -> (Value, Vec<Finding>) {
+  let upgraded = upgrade(&v4_response_body(
+    json!({ "labels": example }),
+    json!({ "$.labels": { "combine": combine, "matchers": matchers } }),
+  ));
+  (
+    shape(&upgraded, 0, "response", "body")["members"]["labels"].clone(),
+    upgraded
+      .findings
+      .into_iter()
+      .filter(|f| f.path.contains("labels") && f.kind == "lossy")
+      .collect(),
+  )
+}
+
+fn each_label(rule: Value) -> Value {
+  json!({ "match": "eachValue", "rules": [rule], "value": "red" })
+}
+
+/// Staged plan S1.40: v1–v4 require every rule on a list, whatever their order, so an `eachValue` rule
+/// is `each-like`'s items and a size rule beside it its bounds.
+#[test]
+fn each_value_and_a_size_on_one_list_convert_together() {
+  let value = each_label(json!({ "match": "type" }));
+  let least = json!({ "match": "type", "min": 2 });
+  let most = json!({ "match": "type", "max": 4 });
+  for matchers in [json!([value, least, most]), json!([most, least, value])] {
+    let (shaped, lossy) = labels(json!(["red"]), "AND", matchers);
+    assert_eq!(
+      shaped,
+      json!({ "shape": "each-like", "items": { "shape": "type", "example": "red" }, "min": 2, "max": 4 })
+    );
+    assert_eq!(lossy, []);
+  }
+
+  // `notEmpty` is a size too, on its own as beside `eachValue`.
+  let not_empty = json!({ "match": "notEmpty" });
+  assert_eq!(
+    labels(json!(["red"]), "AND", json!([value, not_empty])).0["min"],
+    1
+  );
+  assert_eq!(labels(json!(["red"]), "AND", json!([not_empty])).0["min"], 1);
+
+  // A pact's empty list gives v1–v4 nothing to compare an element with, and they check nothing.
+  let (shaped, _) = labels(json!([]), "AND", json!([value, least]));
+  assert_eq!(
+    shaped,
+    json!({ "shape": "each-like", "items": { "shape": "any" }, "min": 0 })
+  );
+}
+
+/// What a list's other rules ask that one `each-like` or `contains` cannot say is reported by name.
+#[test]
+fn a_rule_beside_a_lists_each_value_or_array_contains_is_reported() {
+  let regex = each_label(json!({ "match": "regex", "regex": "[a-z]+" }));
+  let least = json!({ "match": "type", "min": 2 });
+  let named = |lossy: &[Finding], rule: &str| lossy.iter().any(|f| f.message.contains(&format!("'{rule}'")));
+
+  // A regex admits a number written as the text it wants, and the size rule holds each to a string.
+  let (shaped, lossy) = labels(json!(["red"]), "AND", json!([least, regex]));
+  assert_eq!(
+    (&shaped["min"], &shaped["items"]["shape"]),
+    (&json!(2), &json!("regex"))
+  );
+  assert!(named(&lossy, "min-type"), "{lossy:?}");
+
+  let (shaped, lossy) = labels(json!(["red"]), "AND", json!([{ "match": "equality" }, regex]));
+  assert_eq!(shaped["items"]["shape"], "regex");
+  assert!(named(&lossy, "equality"), "{lossy:?}");
+
+  let contains = json!({ "match": "arrayContains", "variants": [] });
+  for matchers in [json!([contains, least]), json!([least, contains])] {
+    let (shaped, lossy) = labels(json!(["red"]), "AND", matchers);
+    assert_eq!(shaped["shape"], "contains");
+    assert!(named(&lossy, "min-type"), "{lossy:?}");
+  }
+
+  // Alternatives have no shape form: the first survives, and the others are named.
+  let (shaped, lossy) = labels(json!(["red"]), "OR", json!([regex, least]));
+  assert_eq!(
+    (&shaped["min"], &shaped["items"]["shape"]),
+    (&json!(0), &json!("regex"))
+  );
+  assert_eq!(lossy[0].code, "rule-combination-or");
+  assert!(named(&lossy, "min-type"), "{lossy:?}");
+}

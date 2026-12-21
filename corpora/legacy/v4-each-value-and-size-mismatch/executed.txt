@@ -1,0 +1,80 @@
+(
+  :"labels, eachValue before a minimum" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method => 'GET'
+          ) => 'GET',
+          'GET'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :path (
+        %match:equality (
+          $.request.path => '/labels/value-first',
+          '/labels/value-first'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :query (
+        %legacy:only-entries (
+          $.request.query => {}
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status => 200,
+          200
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :headers (
+        :"$.Content-Type" (
+          %legacy:header-value (
+            $.response.headers.content-type => 'application/json',
+            'application/json'
+          ) => BOOL(true)
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :body (
+        :"$.labels" (
+          %expect:array (
+            $.response.body.labels => ['blue']
+          ) => BOOL(true),
+          %flow:for-each (
+            ** (
+              $.response.body.labels => ['blue']
+            ) => ['blue'],
+            :"$.labels[*]" (
+              %match:regex (
+                ~> => 'blue',
+                '^(?:[a-z]+)$'
+              ) => BOOL(true)
+            ) => BOOL(true)
+          ) => BOOL(true),
+          %legacy:min-type (
+            $.response.body.labels => ['blue'],
+            ['red'],
+            2
+          ) => ERROR(Expected at least 2 items but got 1),
+          %flow:for-each (
+            ** (
+              $.response.body.labels => ['blue']
+            ) => ['blue'],
+            :"$.labels[*]" (
+              %flow:and (
+                %match:any (
+                  ~> => 'blue'
+                ) => BOOL(true),
+                %match:type (
+                  ~> => 'blue',
+                  'red'
+                ) => BOOL(true)
+              ) => BOOL(true)
+            ) => BOOL(true)
+          ) => BOOL(true)
+        ) => BOOL(false)
+      ) => BOOL(false)
+    ) => BOOL(false)
+  ) => BOOL(false)
+)

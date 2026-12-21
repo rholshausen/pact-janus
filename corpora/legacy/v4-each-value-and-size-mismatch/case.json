@@ -1,0 +1,93 @@
+{
+  "description": "a v4 eachValue rule written before a minimum on the same list: both still apply, so a list of one element fails (staged plan S1.40, ADR 0042)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "matching-rules-consumer"
+      },
+      "provider": {
+        "name": "matching-rules-provider"
+      },
+      "interactions": [
+        {
+          "type": "Synchronous/HTTP",
+          "key": "value-first",
+          "description": "labels, eachValue before a minimum",
+          "request": {
+            "method": "GET",
+            "path": "/labels/value-first"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": [
+                "application/json"
+              ]
+            },
+            "body": {
+              "content": {
+                "labels": [
+                  "red"
+                ]
+              },
+              "contentType": "application/json",
+              "encoded": false
+            },
+            "matchingRules": {
+              "body": {
+                "$.labels": {
+                  "combine": "AND",
+                  "matchers": [
+                    {
+                      "match": "eachValue",
+                      "rules": [
+                        {
+                          "match": "regex",
+                          "regex": "[a-z]+"
+                        }
+                      ],
+                      "value": "a"
+                    },
+                    {
+                      "match": "type",
+                      "min": 2
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "4.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/labels/value-first",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers.content-type": "application/json",
+    "$.response.body": {
+      "labels": [
+        "blue"
+      ]
+    }
+  },
+  "result": {
+    "status": "mismatched",
+    "mismatches": [
+      {
+        "path": "$.response.body.labels",
+        "message": "Expected at least 2 items but got 1",
+        "action": "legacy:min-type"
+      }
+    ]
+  }
+}

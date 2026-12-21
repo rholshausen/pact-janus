@@ -1565,7 +1565,6 @@ impl Conversion {
     let mut key_rules: Option<Vec<MatchingRule>> = None;
     let mut value_rules: Option<Vec<MatchingRule>> = None;
     let mut by_body_rules = false;
-    let (mut min, mut max) = (0, None);
     let mut dropped = Vec::new();
     let each_value = |rule: &MatchingRule| matches!(rule, MatchingRule::EachValue(_));
     let has_each_value = list.rules.iter().any(each_value);
@@ -1573,23 +1572,20 @@ impl Conversion {
       match rule {
         MatchingRule::EachKey(definition) => {
           let own = self.entry_rules(definition, "eachKey", ctx);
-          key_rules.get_or_insert_default().extend(own);
+          extend_unique(key_rules.get_or_insert_default(), own);
         }
         MatchingRule::EachValue(definition) => {
           let own = self.entry_rules(definition, "eachValue", ctx);
-          value_rules.get_or_insert_default().extend(own);
+          extend_unique(value_rules.get_or_insert_default(), own);
         }
         MatchingRule::Values | MatchingRule::ArrayContains(_) if !has_each_value => by_body_rules = true,
-        MatchingRule::MinType(least) => min = min.max(*least),
-        MatchingRule::MaxType(most) => max = Some(max.map_or(*most, |max: usize| max.min(*most))),
-        MatchingRule::MinMaxType(least, most) => {
-          min = min.max(*least);
-          max = Some(max.map_or(*most, |max: usize| max.min(*most)));
-        }
-        MatchingRule::NotEmpty => min = min.max(1),
+        // The map's own size, below; what they ask of its values is `beside_each_value`'s.
+        rule if is_size_rule(rule) => {}
+        MatchingRule::Type if has_each_value => {}
         other => dropped.push(other.name()),
       }
     }
+    let (min, max) = size_bounds(&list.rules);
     if !dropped.is_empty() {
       self.finding(Finding::at(
         "rule-unmapped",
@@ -1608,7 +1604,7 @@ impl Conversion {
     let first = members.iter().min_by(|(a, _), (b, _)| a.cmp(b));
     let sample = first.map(|(_, value)| value.clone()).unwrap_or(Value::Null);
     let mut shape = Map::from_iter([("shape".to_string(), json!("each-entry"))]);
-    if let Some(own) = key_rules.clone() {
+    if let Some(own) = key_rules {
       let example = Value::String(first.map(|(name, _)| name.clone()).unwrap_or_default());
       let keys = if own.is_empty() {
         json!({ "shape": "string", "example": example })
@@ -1626,20 +1622,9 @@ impl Conversion {
       // `eachValue` matches the values by its own rules merged into the body's below the map, as the
       // legacy compiler does (ADR 0107); the others by the body's. Either compares every value, the
       // pact's own members included, which is all `eachKey` asks of them.
-      if key_rules.is_some()
-        && value_rules.is_some()
-        && matches!(best_rule(rules, &ctx.entry_value().fragments, false), Some((list, false)) if list.rule_logic == RuleLogic::Or)
-      {
-        // `eachValue` replaces an OR of rules for the values (ADR 0107), but `eachKey` compares the
-        // pact's own members by it.
-        self.finding(Finding::at(
-          "rule-unmapped",
-          "lossy",
-          &ctx.at,
-          "an OR of rules for the map's values was dropped: beside an eachValue rule, v1–v4 apply it to \
-           the pact's own members alone, for the eachKey rule, which each-entry cannot say"
-            .to_string(),
-        ));
+      if let Some(own) = &value_rules {
+        let whose = "the pact's own members";
+        self.beside_each_value(rules, list, own, &ctx.entry_value(), whose, ctx);
       }
       let own = value_rules.map(|own| each_value_category(rules, &ctx.fragments, own));
       let rules = own.as_ref().or(rules);
@@ -1678,6 +1663,67 @@ impl Conversion {
       shape.insert("max".to_string(), json!(max));
     }
     Value::Object(shape)
+  }
+
+  /// What v1–v4 ask of a collection's values beside its `eachValue` rule, which a shape for the values,
+  /// made from that rule, does not. Any rule in the list but a values matcher also compares the values
+  /// under the rules the pact gives them, or, when it gives them none, under the list itself: a `type` or
+  /// a size rule holds each to its example's kind, and `notEmpty` keeps each from being empty. The shape
+  /// language has no intersection (shape spec §8.2), so what `eachValue`'s own rules do not already say is
+  /// reported. `whose` names the values it holds: a list's are all of them, a map's the pact's own.
+  fn beside_each_value(
+    &mut self,
+    rules: Option<&MatchingRuleCategory>,
+    list: &RuleList,
+    own: &[MatchingRule],
+    value: &BodyCtx,
+    whose: &str,
+    ctx: &BodyCtx,
+  ) {
+    let walks = |rule: &MatchingRule| {
+      !matches!(
+        rule,
+        MatchingRule::Values | MatchingRule::EachValue(_) | MatchingRule::ArrayContains(_)
+      )
+    };
+    if !list.rules.iter().any(walks) {
+      return;
+    }
+    let lost = match best_rule(rules, &value.fragments, false) {
+      // `eachValue` replaces an OR of rules for the values, and is merged into any others (ADR 0107).
+      Some((given, false)) if given.rule_logic == RuleLogic::Or => {
+        "an OR of rules for the values was dropped".to_string()
+      }
+      Some((_, false)) => return,
+      _ => {
+        let kind_said = own.iter().any(says_kind);
+        let names: Vec<String> = list
+          .rules
+          .iter()
+          .filter(|rule| match rule {
+            MatchingRule::NotEmpty => !own.contains(&MatchingRule::NotEmpty),
+            rule => !kind_said && type_example(rule),
+          })
+          .map(MatchingRule::name)
+          .collect();
+        if names.is_empty() {
+          return;
+        }
+        format!(
+          "what the rules '{}' ask of the values was dropped",
+          names.join("', '")
+        )
+      }
+    };
+    self.finding(Finding::at(
+      "rule-unmapped",
+      "lossy",
+      &ctx.at,
+      format!(
+        "{lost}: the values are held to the eachValue rule, and v1–v4 also hold {whose} to the rules beside \
+         it, which one shape cannot say"
+      ),
+    ));
   }
 
   /// An `eachKey` or `eachValue` rule's own rules, a reference among them that names none reported.
@@ -1766,21 +1812,35 @@ impl Conversion {
         .collect();
       return json!({ "shape": "array", "entries": entries });
     };
-    let list = without_unmatched_alternatives(list);
+    let mut list = without_unmatched_alternatives(list);
     if let Some((name, values)) = plugin_rule(&list) {
       return self.plugin_rule_shape(name, values, &Value::Array(items.to_vec()), &ctx.at);
     }
-    if let Some(MatchingRule::ArrayContains(variants)) = list.rules.first() {
-      return self.contains_shape(items, variants, ctx);
-    }
-    // `eachValue` on a list matches every element by its own rules merged into the body's below the
-    // list, and any length, as the legacy compiler applies it (ADR 0042, ADR 0107).
-    if !cascaded && let Some(MatchingRule::EachValue(definition)) = list.rules.first() {
-      let (own, _) = definition_rules(definition);
-      let own = each_value_category(rules, &ctx.fragments, own);
-      let template = items.first().cloned().unwrap_or(Value::Null);
-      let items_shape = self.body_shape(Some(&own), &template, &ctx.template_item());
-      return json!({ "shape": "each-like", "items": items_shape, "min": 0 });
+    let entry_rule = |rule: &MatchingRule| match rule {
+      MatchingRule::ArrayContains(_) => true,
+      // Cascaded, v1–v4's `eachValue` checks nothing on a list.
+      MatchingRule::EachValue(_) => !cascaded,
+      _ => false,
+    };
+    if list.rules.iter().any(entry_rule) {
+      if list.rule_logic == RuleLogic::Or && list.rules.len() > 1 {
+        let others: Vec<String> = list.rules[1..].iter().map(MatchingRule::name).collect();
+        self.finding(Finding::at(
+          "rule-combination-or",
+          "lossy",
+          &ctx.at,
+          format!(
+            "an OR of a list's matching rules has no shape form; the first ('{}') survived and '{}' were \
+             dropped",
+            list.rules[0].name(),
+            others.join("', '")
+          ),
+        ));
+        list.rules.truncate(1);
+      }
+      if let Some(shape) = self.entry_ruled_array(rules, items, &list, cascaded, ctx) {
+        return shape;
+      }
     }
     // A rule that cascaded here from a shallower path carries no bound for this array: `min`/`max`
     // size the array that declared them, and v1–v4 never re-apply them below it (`pact_matching`
@@ -1796,6 +1856,82 @@ impl Conversion {
       shape["max"] = json!(max);
     }
     shape
+  }
+
+  /// A list whose rules, all of them required, include `eachValue` or `arrayContains`, wherever they are
+  /// written among the others. `eachValue` matches every element by its own rules merged into the body's
+  /// below the list, as the legacy compiler applies it (ADR 0042, ADR 0107), and a size rule beside it is
+  /// `each-like`'s bounds. A rule there is no place for is reported by name.
+  fn entry_ruled_array(
+    &mut self,
+    rules: Option<&MatchingRuleCategory>,
+    items: &[Value],
+    list: &RuleList,
+    cascaded: bool,
+    ctx: &BodyCtx,
+  ) -> Option<Value> {
+    let mut own: Option<Vec<MatchingRule>> = None;
+    if !cascaded {
+      for rule in &list.rules {
+        if let MatchingRule::EachValue(definition) = rule {
+          let rules = self.entry_rules(definition, "eachValue", ctx);
+          extend_unique(own.get_or_insert_default(), rules);
+        }
+      }
+    }
+    let Some(own) = own else {
+      let position = list
+        .rules
+        .iter()
+        .position(|rule| matches!(rule, MatchingRule::ArrayContains(_)))?;
+      let others = list
+        .rules
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| *index != position);
+      self.dropped_beside("contains", others.map(|(_, rule)| rule.name()).collect(), ctx);
+      let MatchingRule::ArrayContains(variants) = &list.rules[position] else {
+        return None;
+      };
+      return Some(self.contains_shape(items, variants, ctx));
+    };
+    let Some(template) = items.first() else {
+      // v1–v4 compare an element with the pact's, and a pact with none checks nothing, a size included.
+      return Some(json!({ "shape": "each-like", "items": { "shape": "any" }, "min": 0 }));
+    };
+    let dropped = list.rules.iter().filter(|rule| {
+      !matches!(
+        rule,
+        MatchingRule::EachValue(_) | MatchingRule::EachKey(_) | MatchingRule::Type
+      ) && !is_size_rule(rule)
+    });
+    self.dropped_beside("each-like", dropped.map(MatchingRule::name).collect(), ctx);
+    self.beside_each_value(rules, list, &own, &ctx.template_item(), "every one of them", ctx);
+    let (min, max) = size_bounds(&list.rules);
+    let own = each_value_category(rules, &ctx.fragments, own);
+    let items_shape = self.body_shape(Some(&own), template, &ctx.template_item());
+    let mut shape = json!({ "shape": "each-like", "items": items_shape, "min": min });
+    if let Some(max) = max {
+      shape["max"] = json!(max);
+    }
+    Some(shape)
+  }
+
+  /// The rules on a list that the operator it became has no place for.
+  fn dropped_beside(&mut self, operator: &str, dropped: Vec<String>, ctx: &BodyCtx) {
+    if dropped.is_empty() {
+      return;
+    }
+    self.finding(Finding::at(
+      "rule-unmapped",
+      "lossy",
+      &ctx.at,
+      format!(
+        "the list became {operator}, and v1–v4 also apply the rules '{}' declared beside that one; they \
+         were dropped",
+        dropped.join("', '")
+      ),
+    ));
   }
 
   /// `arrayContains` (ADR 0042): each variant's element of the pact, by the variant's own rules rooted
@@ -3319,16 +3455,69 @@ fn escape_pointer(segment: &str) -> String {
 /// `min`/`max`/`minmax` on a collection become `each-like`'s own cardinality (spec §8.2). A bare
 /// `type` on an array says "every element is like the template" with no bound, which v1–v4 read as
 /// any length, so it is `min: 0` (ADR 0079 decision 3).
-fn cardinality(list: &RuleList) -> (u64, Option<u64>) {
-  for rule in &list.rules {
-    match rule {
-      MatchingRule::MinType(min) => return (*min as u64, None),
-      MatchingRule::MaxType(max) => return (0, Some(*max as u64)),
-      MatchingRule::MinMaxType(min, max) => return (*min as u64, Some(*max as u64)),
-      _ => {}
+/// A list's rules are all required, unless they are alternatives, of which the first survives.
+fn cardinality(list: &RuleList) -> (usize, Option<usize>) {
+  match list.rule_logic {
+    RuleLogic::And => size_bounds(&list.rules),
+    RuleLogic::Or => size_bounds(&list.rules[..list.rules.len().min(1)]),
+  }
+}
+
+/// The sizes that satisfy every one of these rules, `notEmpty` asking for one at least.
+fn size_bounds(rules: &[MatchingRule]) -> (usize, Option<usize>) {
+  rules.iter().fold((0, None), |(min, max), rule| {
+    let (least, most) = match rule {
+      MatchingRule::MinType(least) => (*least, None),
+      MatchingRule::MaxType(most) => (0, Some(*most)),
+      MatchingRule::MinMaxType(least, most) => (*least, Some(*most)),
+      MatchingRule::NotEmpty => (1, None),
+      _ => (0, None),
+    };
+    (min.max(least), max.into_iter().chain(most).min())
+  })
+}
+
+/// A rule about how many entries a collection has.
+fn is_size_rule(rule: &MatchingRule) -> bool {
+  matches!(
+    rule,
+    MatchingRule::MinType(_)
+      | MatchingRule::MaxType(_)
+      | MatchingRule::MinMaxType(_, _)
+      | MatchingRule::NotEmpty
+  )
+}
+
+/// A rule that, cascaded to a value, holds it to its example's kind.
+fn type_example(rule: &MatchingRule) -> bool {
+  matches!(
+    rule,
+    MatchingRule::Type | MatchingRule::MinType(_) | MatchingRule::MaxType(_) | MatchingRule::MinMaxType(_, _)
+  )
+}
+
+/// A rule that already says what kind of value it admits, so a `type` rule beside it adds nothing. A
+/// `regex`, like the other rules read from a value's text, admits a number written as the text it wants.
+fn says_kind(rule: &MatchingRule) -> bool {
+  type_example(rule)
+    || matches!(
+      rule,
+      MatchingRule::Equality
+        | MatchingRule::Number
+        | MatchingRule::Integer
+        | MatchingRule::Decimal
+        | MatchingRule::Boolean
+        | MatchingRule::Null
+    )
+}
+
+/// `more` after `rules`, none twice, as `eachValue`'s own rules are merged (ADR 0107).
+fn extend_unique(rules: &mut Vec<MatchingRule>, more: Vec<MatchingRule>) {
+  for rule in more {
+    if !rules.contains(&rule) {
+      rules.push(rule);
     }
   }
-  (0, None)
 }
 
 /// The first rule `pact_models` read as a plugin's (ADR 0073), by its name and configuration.

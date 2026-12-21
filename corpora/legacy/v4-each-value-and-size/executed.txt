@@ -1,0 +1,97 @@
+(
+  :"labels, a minimum before eachValue" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method => 'GET'
+          ) => 'GET',
+          'GET'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :path (
+        %match:equality (
+          $.request.path => '/labels/min-first',
+          '/labels/min-first'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :query (
+        %legacy:only-entries (
+          $.request.query => {}
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status => 200,
+          200
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :headers (
+        :"$.Content-Type" (
+          %legacy:header-value (
+            $.response.headers.content-type => 'application/json',
+            'application/json'
+          ) => BOOL(true)
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :body (
+        :"$.labels" (
+          %expect:array (
+            $.response.body.labels => ['blue', 'green']
+          ) => BOOL(true),
+          %legacy:min-type (
+            $.response.body.labels => ['blue', 'green'],
+            ['red'],
+            2
+          ) => BOOL(true),
+          %flow:for-each (
+            ** (
+              $.response.body.labels => ['blue', 'green']
+            ) => ['blue', 'green'],
+            :"$.labels[*]" (
+              %match:regex (
+                ~> => 'blue',
+                '^(?:[a-z]+)$'
+              ) => BOOL(true)
+            ) => BOOL(true),
+            :"$.labels[*]" (
+              %match:regex (
+                ~> => 'green',
+                '^(?:[a-z]+)$'
+              ) => BOOL(true)
+            ) => BOOL(true)
+          ) => BOOL(true),
+          %flow:for-each (
+            ** (
+              $.response.body.labels => ['blue', 'green']
+            ) => ['blue', 'green'],
+            :"$.labels[*]" (
+              %flow:and (
+                %match:type (
+                  ~> => 'blue',
+                  'red'
+                ) => BOOL(true),
+                %match:any (
+                  ~> => 'blue'
+                ) => BOOL(true)
+              ) => BOOL(true)
+            ) => BOOL(true),
+            :"$.labels[*]" (
+              %flow:and (
+                %match:type (
+                  ~> => 'green',
+                  'red'
+                ) => BOOL(true),
+                %match:any (
+                  ~> => 'green'
+                ) => BOOL(true)
+              ) => BOOL(true)
+            ) => BOOL(true)
+          ) => BOOL(true)
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true)
+  ) => BOOL(true)
+)

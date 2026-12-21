@@ -1577,16 +1577,41 @@ SDK implements it, and the SDK specification covers only the consumer side.
     An `OR` of rules at the values' own path, beside both entry rules, holds only the pact's own members
     today, and is reported as lost.
   - Left out: a list's `eachValue` beside another rule, which is S1.40.
-- **S1.40 A list's `eachValue` beside another rule** — **S**, found by S1.39. `janus upgrade` converts an
-  `eachValue` rule on a list only when it is the list's first rule, and then only that one (`array_shape`
-  in `engine/kernel/src/legacy/upgrade.rs`). With `eachValue` before `min: 2`, the bound is dropped with no
-  finding, so the contract admits a list of one that the pact fails. With `min: 2` first, the `eachValue`
-  rule is dropped, and the finding is about an element's rules rather than the list's. The elements'
-  rules come from `eachValue` and the bounds from the size rules, as S1.39 does for a map, but a list's
-  rules are combined by its `AND` or `OR` (ADR 0042 decision 5), which a map's are not. The legacy
-  compiler agrees with today's verifier on both orders.
+- **S1.40 A list's `eachValue` beside another rule** — **S**, found by S1.39. `janus upgrade` converted an
+  `eachValue` rule on a list only when it was the list's first rule, and then only that one. With
+  `eachValue` before `min: 2`, the bound was dropped with no finding, so the contract admitted a list of
+  one that the pact fails. With `min: 2` first, the `eachValue` rule was dropped, and the finding was about
+  an element's rules rather than the list's.
   *Exit:* an S1.1 fixture with the rules in either order and no entry in either ledger, and a finding
-  that names whatever an `OR` leaves out.
+  that names whatever an `OR` leaves out. Done:
+  - The elements come from `eachValue` and the bounds from every size rule beside it, in any order
+    (`entry_ruled_array` in `engine/kernel/src/legacy/upgrade.rs`). `matching-rules/each-value-and-size`, 12
+    interactions and the mutations of their replies, agrees with today's verifier compiled directly and
+    upgraded; before, 24 of the contract's verdicts did not.
+  - Of an `OR`, the first rule survives and the finding names the others. `arrayContains` beside another
+    rule converts wherever it is written, and the other is named.
+  - Not foreseen: a `min` or `type` rule beside `eachValue` also holds each element to its example's kind,
+    which matters where `eachValue`'s own rule does not say one: a `regex` admits the number `1` for the
+    text `"1"`. One shape cannot say both, so it is reported. A map's own members are held the same way,
+    and S1.39's conversion now reports it too.
+  - Not foreseen: `notEmpty` on a list, with nothing beside it, gave no bound, so the contract admitted
+    `[]`. It is now `min: 1`, and several size rules on one list are all kept.
+- **S1.41 A list with a rule, compared as today compares it** — **S**, found by S1.40. The legacy compiler
+  compares every element of a reply's list with the pact's first element when the list has a rule
+  (`compile_body_array` in `engine/kernel/src/legacy/compile.rs`). Today's verifier compares the element at
+  each index with the pact's element there, and only those past the pact's end with its first
+  (`match_list_contents`), and it checks nothing at all, a size included, when the pact's list is empty
+  (`compare_lists_with_matchingrule`). So `janus verify` fails replies that pass today:
+  - `["red", "blue"]` with an `equality` rule, answered with the same list;
+  - `["red", 1]` with a `type` rule, answered `["blue", 2]`;
+  - `[]` with a `min: 2` rule, answered `["blue"]`.
+  `eachValue` on a list compares by index the same way. `janus upgrade` takes the first element for the
+  items too. An `equality` rule on a list converts to the whole list's `equality`, where it is now an
+  `each-like` that admits `[]`, and a list whose elements differ under a rule needs an ADR: an `each-like`
+  has one shape for every element, so the conversion either narrows, saying so, or uses an operator that
+  counts positions.
+  *Exit:* an S1.1 fixture of the three cases and their neighbours, with no entry in the ledger of
+  disagreements with today's verifier, and any in the upgrade's naming the ADR.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -4226,7 +4251,8 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S2.5 | The compatibility facade is an unbudgeted hand-written layer | thinness audit |
 | S1.38 | A v1–v4 `decimal` or `integer` rule decides by a number's value, not by how it is written | found by S2.5b |
 | S1.39 | `upgrade` converts one of a map's `eachKey` and `eachValue` rules and drops the other (done) | found by S6.1a6a |
-| S1.40 | `upgrade` drops the rules beside a list's `eachValue`, a size bound with no finding | found by S1.39 |
+| S1.40 | `upgrade` drops the rules beside a list's `eachValue`, a size bound with no finding (done) | found by S1.39 |
+| S1.41 | A v1–v4 list with a rule is compared with the pact's first element, not index by index, and an empty one is held to its size, so `janus verify` fails replies today's verifier passes | found by S1.40 |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
 | S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |
