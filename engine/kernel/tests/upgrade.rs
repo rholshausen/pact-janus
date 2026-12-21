@@ -1141,6 +1141,63 @@ fn only_a_message_with_no_copied_type_admits_an_empty_one() {
   );
 }
 
+/// A finding's `target` is into the contract, whose interactions are in identity order whatever order the
+/// pact has them in, and its `path` into the pact (staged plan S1.44). One left out moves the rest too.
+#[test]
+fn a_findings_target_is_its_interactions_place_in_the_contract() {
+  let http = |description: &str, pending: bool| {
+    json!({
+      "type": "Synchronous/HTTP", "description": description, "pending": pending,
+      "request": { "method": "GET", "path": format!("/{description}") }, "response": { "status": 200 },
+    })
+  };
+  let v4 = json!({
+    "consumer": { "name": "c" }, "provider": { "name": "p" },
+    "interactions": [http("c", false), http("b", true), http("a", false)],
+    "metadata": { "pactSpecification": { "version": "4.0" } }
+  });
+  let message = |description: &str| json!({ "description": description, "contents": { "id": 1 }, "metaData": { "queue": description } });
+  let v3 = json!({
+    "consumer": { "name": "c" }, "provider": { "name": "p" },
+    "messages": [message("b"), message("a")],
+    "metadata": { "pactSpecification": { "version": "3.0.0" } }
+  });
+  let without_pending = upgrade::Options {
+    exclude_pending: true,
+    ..Default::default()
+  };
+  for (pact, options) in [
+    (&v4, upgrade::Options::default()),
+    (&v4, without_pending),
+    (&v3, upgrade::Options::default()),
+  ] {
+    let upgraded = upgrade::pact_with("pact", pact, &options).expect("it upgrades");
+    let contract = serde_json::to_value(&upgraded.contract).unwrap();
+    let mut checked = 0;
+    for finding in &upgraded.findings {
+      let Some(target) = &finding.target else { continue };
+      let interaction = |pointer: &str| pointer.split('/').take(3).collect::<Vec<_>>().join("/");
+      let described = |document: &serde_json::Value, pointer: &str| {
+        document
+          .pointer(&format!("{}/description", interaction(pointer)))
+          .cloned()
+          .unwrap_or_else(|| panic!("{pointer} is in no interaction"))
+      };
+      assert_eq!(
+        described(pact, &finding.path),
+        described(&contract, target),
+        "{finding:?}"
+      );
+      assert!(
+        contract.pointer(target).is_some(),
+        "{target} is not in the contract"
+      );
+      checked += 1;
+    }
+    assert!(checked > 2, "only {checked} findings had a target");
+  }
+}
+
 /// A generator in a message's metadata lands on the member it names (ADR 0067 decision 3), as a
 /// header's does on its header.
 #[test]

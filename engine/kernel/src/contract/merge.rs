@@ -24,7 +24,8 @@ pub fn sort(interactions: &mut [Interaction]) {
   interactions.sort_by(compare);
 }
 
-fn compare(a: &Interaction, b: &Interaction) -> Ordering {
+/// The order [`sort`] puts two interactions in.
+pub(crate) fn compare(a: &Interaction, b: &Interaction) -> Ordering {
   a.description
     .cmp(&b.description)
     .then_with(|| states_bytes(a).cmp(&states_bytes(b)))

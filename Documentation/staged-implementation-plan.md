@@ -1665,7 +1665,10 @@ SDK implements it, and the SDK specification covers only the consumer side.
   `janus upgrade` writes a contract's interactions in identity order (S2.11), after its findings have taken
   their `target` pointers in the pact's order. So a finding about a pact whose interactions are not already in
   that order points at another interaction of the contract; its `path`, into the pact, is right. *Exit:* each
-  finding's `target` resolves to what it describes, for a pact in any order.
+  finding's `target` resolves to what it describes, for a pact in any order. Done: each target is pointed at
+  its interaction's place once the contract is sorted. Two more cases had the same fault: a v3 message pact's
+  targets were under `/messages`, which a contract has not got, and an interaction left out moved every one
+  after it.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -4329,7 +4332,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S1.41 | A v1–v4 list with a rule is compared with the pact's first element, not index by index, and an empty one is held to its size, so `janus verify` fails replies today's verifier passes (done) | found by S1.40 |
 | S1.42 | An unlabelled reply today's verifier detects as another type, and an empty body under a `type` rule, pass `janus verify` (done) | found by S6.13 |
 | S1.43 | A v4 message produced with no type passes `janus verify` where today's verifier holds it to its contents' type as metadata (done) | found by S1.42 |
-| S1.44 | An upgrade finding's `target` is an index in the pact's order, and the contract's interactions are in identity order | found by S1.43 |
+| S1.44 | An upgrade finding's `target` is an index in the pact's order, and the contract's interactions are in identity order (done) | found by S1.43 |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
 | S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |

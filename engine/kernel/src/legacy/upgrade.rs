@@ -268,7 +268,7 @@ pub fn pact_with(source: &str, doc: &Value, options: &Options) -> Result<Upgrade
             ),
           ));
         }
-        interactions.push(converted)
+        interactions.push((at, converted))
       }
       Err(mut found) => problems.append(&mut found),
     }
@@ -279,9 +279,15 @@ pub fn pact_with(source: &str, doc: &Value, options: &Options) -> Result<Upgrade
   if !problems.is_empty() {
     return Err(ContractError::Invalid { problems });
   }
-  // Identity order, as every contract is written (contract-file spec §2.4, ADR 0065). Findings point
-  // into the pact, so no pointer moves.
-  contract::merge::sort(&mut interactions);
+  // Identity order, as every contract is written (contract-file spec §2.4, ADR 0065). A finding's `path`
+  // is into the pact and does not move; its `target` is into the contract, and was written before the
+  // interaction had its place there.
+  interactions.sort_by(|(_, a), (_, b)| contract::merge::compare(a, b));
+  retarget(&mut conversion.findings, &interactions);
+  let interactions = interactions
+    .into_iter()
+    .map(|(_, interaction)| interaction)
+    .collect();
 
   Ok(Upgraded {
     contract: Contract {
@@ -300,6 +306,22 @@ pub fn pact_with(source: &str, doc: &Value, options: &Options) -> Result<Upgrade
     },
     findings: conversion.findings,
   })
+}
+
+/// Points each finding's `target` at its interaction's place in the contract (staged plan S1.44). A target
+/// is written under the pointer its interaction has in the pact, which `converted` gives beside each
+/// interaction in the contract's order: another index when the pact's order is not identity order or an
+/// interaction was left out, and another member for a v3 pact's `messages`.
+fn retarget(findings: &mut [Finding], converted: &[(String, Interaction)]) {
+  for target in findings.iter_mut().filter_map(|finding| finding.target.as_mut()) {
+    let place = converted.iter().enumerate().find_map(|(index, (at, _))| {
+      let rest = target.strip_prefix(at.as_str())?;
+      (rest.is_empty() || rest.starts_with('/')).then(|| format!("/interactions/{index}{rest}"))
+    });
+    if let Some(place) = place {
+      *target = place;
+    }
+  }
 }
 
 /// A v1–v4 interaction's provider states as a recorded variant's resolved states.

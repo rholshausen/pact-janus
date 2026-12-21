@@ -516,6 +516,7 @@ Three sources are the source of truth and take precedence over this file when th
 > S1.43 (ADR 0138): a v4 asynchronous message's contents' type is expected as its metadata's `contentType`
 > too, as today's verifier copies it, but only of a message that states one (`$.message.stated-type`): a
 > producer in a test that gives no type is held to its contents alone. A contract still reads it by ADR 0067.
+> S1.44: an upgrade finding's `target` is its interaction's place in the contract, set once it is sorted.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
