@@ -1,3 +1,47 @@
+## 0.8.6 (2026-12-21)
+
+### Fixes
+
+#### A v1–v4 list with a matching rule is compared as today's verifier compares it
+
+`janus verify` compared every element of a reply's list with the first element of the pact's, and applied
+the rule to the list where today's verifier applies it only to the elements. It failed replies that pass
+today: `["red", "blue"]` under an `equality` rule answered with the same list, `["red", 1]` under a `type`
+rule answered `["blue", 2]`, an empty list with a `min` answered with fewer, and any list with a `regex`,
+`include`, `number` or `date` rule on it. Each element is now compared with the pact's at its index, one past
+the pact's last with its first, and a pact's empty list is checked only to be a list. A provider can also
+fail where it passed, when a later element of the pact's list asks for something its first does not.
+
+`janus upgrade`, and a compatibility facade recording a test, convert to match. An `equality` rule on a list
+holds the whole list. A list whose elements differ, in kind, in members or in their rules, becomes an `array`
+of the pact's length, each element by its position, with a `rule-narrowed` finding, because a shape has no
+way to say "these, then any number like the first": write one example element in the pact to admit any
+length. Plans may contain a new action, `legacy:for-each-by-index`.
+
+#### A map's `eachKey` and `eachValue` rules convert together
+
+`janus upgrade`, and a compatibility facade recording a test, converted only the first of the rules a
+v1–v4 pact declares on one map. With `eachKey` and `eachValue` on the same path, as pact_consumer's
+`object_matching!` writes them, the other was lost, and when it was `eachKey` nothing said so: the
+contract accepted any key.
+
+Both now convert, in either order, to one `each-entry` that holds the keys and the values, and a `min`,
+`max` or `notEmpty` rule beside them becomes its bounds. A rule `each-entry` has no place for is a
+`rule-unmapped` finding that names it. Upgrade a pact with such rules again to get the contract it
+should have had; it can fail a provider the old one passed, as the pact itself does.
+
+#### A list's `eachValue` and size rules convert together
+
+`janus upgrade`, and a compatibility facade recording a test, converted an `eachValue` rule on a list only
+when it was the first rule there, and then nothing beside it: a `min` after it was dropped with no finding,
+and a `min` before it dropped the `eachValue`. The contract accepted lists the pact rejects.
+
+Both now convert, in either order, to one `each-like` with the `eachValue` rule's items and the size rules'
+bounds. A `notEmpty` rule on a list is now `min: 1`, where it was no bound at all. What one shape cannot say
+is a `lossy` finding that names the rule: one beside `arrayContains`, the alternatives of an `OR` after the
+first, and a `min`, `max` or `type` rule that holds each value to its example's kind where the `eachValue`
+rule, a `regex` say, does not. Upgrade a pact with such rules again to get the contract it should have had.
+
 ## 0.8.5 (2026-12-18)
 
 ### Features
