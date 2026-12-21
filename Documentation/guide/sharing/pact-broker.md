@@ -22,6 +22,10 @@ janus publish contracts/ \
 It publishes Janus contracts and v1–v4 pact files alike. Any Pact Broker accepts a Janus contract: it is
 published as the broker's `pact` specification, and as `janus` to a broker that says it stores those.
 
+> **Move the provider to Pact Janus first.** The broker also serves the contract to a provider that still
+> uses today's verifier, which can pass it without checking it, and publish that as a success. See
+> [Moving from Pact](../more/moving-from-pact.md#2-consumers-run-your-existing-tests-on-the-engine).
+
 ## Verifying from the broker (provider side)
 
 ```sh

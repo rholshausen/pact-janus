@@ -48,6 +48,11 @@ example. Two things differ from a pact file:
 - **The provider must verify with Pact Janus**, because the file is a Janus contract. That is why providers
   move first.
 
+> **Do not publish a Janus contract to a provider that still uses today's verifier.** The Rust and JVM
+> verifiers do not refuse it: they read it as an empty pact, send `GET /`, and pass if the answer is a 200.
+> If they publish that result, `can-i-deploy` says yes to a provider that was never checked. Move every
+> provider the consumer has a contract with, on every branch that verifies, before the consumer publishes.
+
 What each option, matcher and builder does on the engine (kept, adapted, or dropped with what to do
 instead) is in the
 [consumer test migration notes](https://github.com/rholshausen/pact-janus/blob/main/Documentation/consumer-test-migration.md).
