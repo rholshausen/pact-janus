@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0da78560.js";
+            window.path_to_searchindex_js = "../searchindex-8d86d6b3.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -182,7 +182,7 @@
                     <main>
                         <h1 id="components-and-plugins"><a class="header" href="#components-and-plugins">Components and plugins</a></h1>
 <p>Everything in Pact Janus that knows about a protocol or a data format is a <strong>component</strong>: the HTTP
-transport, the JSON, XML, form, text and multipart content types, the OAuth2 hook, Pact’s generators. They
+transport, the JSON, XML, YAML, form, text and multipart content types, the OAuth2 hook, Pact’s generators. They
 are built in, and use the same interfaces a component you add would.</p>
 <h2 id="built-in"><a class="header" href="#built-in">Built in</a></h2>
 <div class="table-wrapper">
@@ -193,8 +193,9 @@ are built in, and use the same interfaces a component you add would.</p>
 <tbody>
 <tr><td><code>http</code></td><td>the HTTP transport: the mock server, and the client that reaches a provider</td></tr>
 <tr><td><code>json</code></td><td><code>application/json</code>, <code>application/*+json</code> and <code>application/graphql</code> bodies</td></tr>
-<tr><td><code>text</code></td><td><code>text/*</code> bodies</td></tr>
+<tr><td><code>text</code></td><td>every other <code>text/*</code> body</td></tr>
 <tr><td><code>xml</code></td><td><code>application/xml</code>, <code>text/xml</code>, <code>application/*+xml</code> and <code>text/*+xml</code> bodies</td></tr>
+<tr><td><code>yaml</code></td><td><code>application/yaml</code>, <code>application/x-yaml</code>, <code>text/yaml</code>, <code>text/x-yaml</code>, <code>application/*+yaml</code> and <code>text/*+yaml</code> bodies</td></tr>
 <tr><td><code>form</code></td><td><code>application/x-www-form-urlencoded</code> bodies</td></tr>
 <tr><td><code>multipart</code></td><td><code>multipart/*</code> bodies, each part read by its own type’s component</td></tr>
 <tr><td><code>oauth2</code></td><td>a hook that fetches a client-credentials token and adds it to requests</td></tr>
@@ -202,7 +203,8 @@ are built in, and use the same interfaces a component you add would.</p>
 </tbody>
 </table>
 </div>
-<p>A body that no component claims is compared as bytes.</p>
+<p>A body that no component claims is compared as bytes. A component you declare cannot have a built-in one’s
+name, and is asked before it for a type they both read.</p>
 <h2 id="adding-a-component"><a class="header" href="#adding-a-component">Adding a component</a></h2>
 <p>A component you add is <strong>declared</strong>, never discovered: a project lists the components it loads, and a
 contract records the ones it needs. A run missing one fails before anything is sent, as

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0da78560.js";
+            window.path_to_searchindex_js = "../searchindex-8d86d6b3.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -337,9 +337,10 @@ document is the body as that component reads it:</p>
 </thead>
 <tbody>
 <tr><td><code>application/json</code>, <code>application/*+json</code></td><td>the JSON value (the default, so <code>json(...)</code> is only needed for clarity)</td></tr>
-<tr><td><code>text/*</code></td><td>a string, or a shape such as <code>regex(...)</code></td></tr>
+<tr><td>any other <code>text/*</code></td><td>a string, or a shape such as <code>regex(...)</code></td></tr>
 <tr><td><code>application/x-www-form-urlencoded</code></td><td>an object of field names, each a list of values: <code>{ a: ["1"], b: ["two words"] }</code></td></tr>
 <tr><td><code>application/xml</code>, <code>text/xml</code>, <code>*+xml</code></td><td>the root element by name; in each element, attributes as <code>@name</code>, text as <code>#text</code>, and child elements by name, each a list</td></tr>
+<tr><td><code>application/yaml</code>, <code>text/yaml</code>, <code>*+yaml</code></td><td>the YAML document: mappings as objects, sequences as lists, scalars as YAML 1.2 reads them, so <code>no</code> is a string. One document to a body</td></tr>
 <tr><td><code>multipart/*</code></td><td>an object of part names, each a list of parts: <code>{ headers, filename, body }</code></td></tr>
 </tbody>
 </table>
