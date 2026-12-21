@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797830632179,
+  "lastUpdate": 1797830635056,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -99090,6 +99090,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 67.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "80e9b61aa905fc92dae24cb4779af7d87d92dc03",
+          "message": "feat!: S6.13, YAML bodies are read as the document they hold (ADR 0136)\n\nA built-in `yaml` content component reads `application/yaml`, `text/yaml`, their\n`x-` names and every `+yaml` type, as a whole body or a multipart part. A body is\none document, read by YAML 1.2's core schema, and written in block style with any\nstring another reader could misread quoted.\n\nA v1–v4 pact's replies are read as today's verifier compares them, whatever\ncomponent claims their type, so the new component changes no pact's verdict, and\n`janus upgrade` declares a YAML body as text. A YAML part converts to `any` with a\n`body-not-parsed` finding (S6.15).\n\n`live/yaml-part` holds every SDK to a message with a YAML part. The new\n`bodies/yaml` fixtures found S1.42: an unlabelled reply, and an empty one under a\ntype rule, pass where today's verifier fails them.\n\nBREAKING CHANGE: a contract that describes a YAML body or part as text no longer\nmatches, and a declared component named `yaml` is `component-conflict`.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-21T16:13:45+11:00",
+          "tree_id": "1cb1dca186dbfc3af59c67c2a48e26dee3a6a490",
+          "url": "https://github.com/rholshausen/pact-janus/commit/80e9b61aa905fc92dae24cb4779af7d87d92dc03"
+        },
+        "date": 1797830634158,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 50320,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 38466,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 42.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 33.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 104.9,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 79.3,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
