@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797816866750,
+  "lastUpdate": 1797816869317,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -96420,6 +96420,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 114.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "dacdf19f48bba9ce6eef0d5e1a5c078496548106",
+          "message": "fix: S1.40, a list's eachValue and size rules convert together\n\njanus upgrade converted an eachValue rule on a list only when it was the list's first rule, and then nothing\nbeside it. With eachValue before min: 2 the bound was dropped with no finding; with min: 2 first the\neachValue rule was. The contract admitted lists the pact fails.\n\nThe elements now come from eachValue and the bounds from every size rule beside it, in any order. notEmpty\non a list is min: 1, where it gave no bound at all, and several size rules are all kept. Of an OR the first\nrule survives and the finding names the others; a rule beside arrayContains is named too. A min, max or type\nrule also holds each value to its example's kind, which an eachValue regex does not say, so that is\nreported, for a map's own members as well as a list's elements.\n\nThe new S1.1 fixture, matching-rules/each-value-and-size, agrees with today's verifier compiled directly and\nupgraded, where 24 of the contract's verdicts did not before.\n\nFound on the way and added to the plan as S1.41: the legacy compiler compares a ruled list's elements with\nthe pact's first, not index by index, and holds an empty one to its size, so janus verify fails replies\ntoday's verifier passes.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-21T12:22:41+11:00",
+          "tree_id": "98bba5c0cefe8847b897504b4ab6587e4b0b4164",
+          "url": "https://github.com/rholshausen/pact-janus/commit/dacdf19f48bba9ce6eef0d5e1a5c078496548106"
+        },
+        "date": 1797816868668,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 33063,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 38222,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 42.6,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 34,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 105.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 80.7,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
