@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797833559456,
+  "lastUpdate": 1797833562275,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -99624,6 +99624,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 79.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "7d10329528da0d9c2d0c591282b1b06aafadba89",
+          "message": "fix!: S1.42, an unlabelled reply is held to its detected type, and an empty one fails a ruled body (ADR 0137)\n\n`janus verify` passed two kinds of reply to a v1–v4 pact that today's verifier fails, whatever the body's\ntype, both found by S6.13:\n\n- a reply with no Content-Type, or one that is not a type. `legacy:body-type` takes the type its octets are\n  detected as, by pact_models' own detection, as a third child, `$.response.detected-type`;\n- an empty reply to a text or binary body with a rule on the whole body. The rule is applied only to a body\n  that has content.\n\nNot foreseen: the check failed replies today passes, `application/xml` for a `text/xml` body and a type that\ndiffers in its `+suffix` alone. Both now pass, in the plan and in the pattern `janus upgrade` writes.\n\n`janus upgrade` requires the content-type header (or a message's contentType) when the pact's own body would\nnot be detected as its type, writes a `type` rule on a whole text or binary body as `not-empty`, and reports\na pattern that admits an empty body as `empty-body-admitted`, which the SDKs' bindings now name.\n\nbodies/unlabelled-reply and bodies/empty-reply agree with today's verifier on every verdict, and the 11\nS1.42 ledger entries are gone. messages/text-contents found S1.43: a v4 message's type is not held to as\nmetadata.\n\nBREAKING CHANGE: some replies that passed now fail, as they do with today's verifier, and a contract file\nrecorded by an older engine may be refused as contract-conflict until it is recorded again.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-21T16:56:49+11:00",
+          "tree_id": "5ae5c3bbb1be88fef31677d72a6dd1e84374f877",
+          "url": "https://github.com/rholshausen/pact-janus/commit/7d10329528da0d9c2d0c591282b1b06aafadba89"
+        },
+        "date": 1797833561423,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 60673,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 53372,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 55.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 41.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 150,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 107,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
