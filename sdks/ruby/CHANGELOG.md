@@ -1,8 +1,8 @@
----
-ruby-sdk: minor
----
+## 0.1.0 (2026-12-22)
 
-# The Ruby SDK is released, and fetches the engine it was released with
+### Features
+
+#### The Ruby SDK is released, and fetches the engine it was released with
 
 The Ruby SDK, the gem `pact_janus`, is released as a GitHub release of its own, tagged `ruby-sdk/v<version>`
 (ADR 0141). A bundle depends on it through that tag:
