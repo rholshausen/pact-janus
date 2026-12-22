@@ -30,6 +30,17 @@ module Conformance
       chain
     end
 
+    # Plain JSON as written, and an object carrying +$+ as the helper call it names.
+    def template(value)
+      return call(value) if call?(value)
+
+      case value
+      when Array then value.map { |each| template(each) }
+      when Hash then value.transform_values { |each| template(each) }
+      else value
+      end
+    end
+
     private
 
     def parts(slots)
@@ -42,17 +53,6 @@ module Conformance
     # A header or query value: a helper call resolved, and anything else, one the rule refuses included,
     # handed over as the case wrote it.
     def field(value) = call?(value) ? call(value) : value
-
-    # Plain JSON as written, and an object carrying +$+ as the helper call it names.
-    def template(value)
-      return call(value) if call?(value)
-
-      case value
-      when Array then value.map { |each| template(each) }
-      when Hash then value.transform_values { |each| template(each) }
-      else value
-      end
-    end
 
     # A state's parameters, with every binding resolved however deep it is: refusing one that is nested is
     # the SDK's to do.

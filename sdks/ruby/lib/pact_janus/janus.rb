@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "monitor"
-require "timeout"
 
 module PactJanus
   # The started mock, as a test sees it: +url+, where the consumer's client points, and +endpoint+, the
@@ -33,12 +32,6 @@ module PactJanus
     POLL_EVERY = 0.1
     private_constant :POLL_EVERY
 
-    # What is not a test's failure, though a block may raise it: the process ending, and a Timeout around the
-    # test. An assertion is any other Exception, since RSpec's and Minitest's are not StandardErrors.
-    PASSED_ON = [NoMemoryError, SignalException, SystemExit,
-                 (Timeout::ExitException if defined?(Timeout::ExitException))].compact.freeze
-    private_constant :PASSED_ON
-
     # An interaction the session has: what running each of its variants needs.
     Added = Data.define(:engine, :session, :handle, :description, :variants, :mock)
     private_constant :Added
@@ -56,7 +49,7 @@ module PactJanus
     def initialize(consumer:, provider:, contract_dir: "contracts", overwrite_contract: false,
                    components: nil, redaction: nil, logger: nil, engine: nil)
       @config = { consumer: { name: consumer }, provider: { name: provider }, redaction:,
-                  components: components&.map { |declaration| resolved(Document.plain(declaration)) } }
+                  components: components && Declarations.components(components) }
       @contract = File.absolute_path("#{consumer}-#{provider}.janus.json", contract_dir.to_s)
       @overwrite = overwrite_contract
       @log = Log.new(logger)
@@ -133,7 +126,7 @@ module PactJanus
     end
 
     def open_session
-      @engine ||= Engine.new(@source.respond_to?(:call) ? @source.call : Subprocess.start(@source, @log))
+      @engine ||= Engine.start(@source, @log)
       return if @session
 
       created = @engine.call(Op::CONSUMER_SESSION_CREATE,
@@ -217,17 +210,6 @@ module PactJanus
       end
       text = ["#{about}: #{outcome.fetch(status, "the request was #{status}")}", *lines].join("\n")
       status == "matched" ? @log.debug(text) : @log.warn(text)
-    end
-
-    # A declaration as the engine takes it: a file's path from the root, since the engine resolves none. What
-    # has a root is said of the text, as every SDK says it, and not left to File (behavioural spec 'janus').
-    def resolved(declaration)
-      source = declaration["source"] || {}
-      reference = source["reference"]
-      rooted = Gem.win_platform? ? %r{\A(?:[/\\]|[A-Za-z]:[/\\])} : %r{\A/}
-      return declaration if source["kind"] != "file" || reference.nil? || reference.match?(rooted)
-
-      declaration.merge("source" => source.merge("reference" => File.absolute_path(reference)))
     end
 
     def too_old(what, adr)

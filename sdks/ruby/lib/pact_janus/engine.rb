@@ -27,8 +27,17 @@ module PactJanus
       Op::CONSUMER_SESSION_SERVE_VARIANT => P::ServeVariantResult,
       Op::CONSUMER_SESSION_REPORT_VARIANT => P::ReportVariantResult,
       Op::CONSUMER_SESSION_FINALISE => P::FinaliseResult,
-      Op::EVENTS_POLL => P::PollResult
+      Op::EVENTS_POLL => P::PollResult,
+      Op::CONFIG_LOAD => P::LoadResult,
+      Op::VERIFICATION_VERIFY => P::VerifyResult,
+      Op::PROVIDER_SHAPE_SESSION_CREATE => P::StartRecordingResult,
+      Op::PROVIDER_SHAPE_SESSION_OBSERVE => P::ObserveResponseResult,
+      Op::PROVIDER_SHAPE_SESSION_FINALISE => P::FinaliseRecordingResult
     }.freeze
+
+    # Starts what an +engine:+ option names: an executable's path, a callable that answers a frame pipe, or
+    # with +nil+ the engine {Subprocess.start} finds.
+    def self.start(option, log) = new(option.respond_to?(:call) ? option.call : Subprocess.start(option, log))
 
     # Agrees the protocol with the engine behind +pipe+, which is closed if they cannot.
     def initialize(pipe)

@@ -313,7 +313,7 @@ An SDK that does not implement every primitive yet says which in `sdk.not-implem
 an SDK conformant when every primitive it implements passes every case naming it. `check` prints how
 many cases each report left out that way and for which primitives, and refuses a name that is not a
 primitive. It is how an SDK is built a side at a time; the Rust SDK named the provider side's until
-S6.1a3, and names none; the Ruby SDK names them until S6.1b3.
+S6.1a3, and the Ruby SDK until S6.1b3; neither names any.
 
 ## 6. Expected content, and how it was captured
 

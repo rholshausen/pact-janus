@@ -8,6 +8,9 @@ module PactJanus
   # one never outlives the process that started it.
   # @api private
   class Subprocess
+    # How long an engine has to end by itself, in seconds.
+    GRACE = 2
+
     # Starts +command+, or else what +JANUS_ENGINE+ names, or else the engine this SDK was released with,
     # fetched if this machine has not run it before.
     def self.start(command, log)
@@ -36,8 +39,8 @@ module PactJanus
 
     # One frame out, and its answer in: the next response, whatever its id, since the engine answers a frame
     # it cannot read with an error that names none (engine-protocol spec §4.4). Another type of frame answers
-    # nothing (§4.5). An exchange that is cut short, by
-    # a Timeout say, leaves the stream at an unknown place, so every later one fails.
+    # nothing (§4.5). An exchange that is cut short, by a Timeout say, leaves the stream at an unknown
+    # place, so every later one fails.
     def exchange(frame)
       @lock.synchronize do
         raise EmbeddingError, @broken if @broken
@@ -52,11 +55,18 @@ module PactJanus
       raise EmbeddingError, @broken = exited
     end
 
+    # Ends the engine, which exits when its input does. One still waiting on a provider or a broker, when a
+    # run was cut short, is not waited for: nothing it could answer has a reader.
     def close
       @stdin.close
       @stdout.close
-      @process.join
+      unless @process.join(GRACE)
+        Process.kill(:KILL, @process.pid)
+        @process.join
+      end
       @logging&.join
+    rescue Errno::ESRCH
+      nil # it has just ended
     end
 
     private

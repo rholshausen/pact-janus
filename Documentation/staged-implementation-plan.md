@@ -4106,10 +4106,21 @@ content component exists written by someone outside the core team.
     - **S6.1b3 The provider side** — **M**. A `Verifier` with state handlers, request filters and message
       producers as loopback hooks (ADR 0055, ADR 0056), and a `ShapeRecorder` (ADR 0086).
       *Exit:* the `provider` and `live` cases pass, and the report's `not-implemented` list is empty.
+      *Done 2026-12-22*:
+      - All 114 cases pass on Ruby 3.2 and 3.4: the 33 more are the provider side's, live ones included.
+      - Handlers are blocks that run on the test's thread, as ADR 0126 decided for Rust, so a Rails test's
+        transaction, stubs and thread-locals reach them. Its loopback endpoint is on `TCPServer`, since Ruby
+        ships no HTTP server.
+      - A block returns whatever its last line does. A request filter that returns anything but the request
+        fails and says why, and a `return` in a handler, which would pass the test unverified, is an error.
+      - A recorder reads what `Net::HTTP`, Rack, Rails and Faraday answer. Its `source` is given
+        (`__FILE__`), never guessed, until S6.1b4 has a framework to ask.
     - **S6.1b4 Test-framework integration** — **S**. RSpec, a variant as an example of its own, and Minitest,
       as `framework` cases (ADR 0078). RSpec's `aggregate_failures`, which a suite may turn on for every
       example, holds a failed expectation until the example ends, so S6.1b2's `execute` reports the variant as
       passed and the contract is written: the integration must have it raise inside the block.
+      The same holds in S6.1b3's handlers: a failed expectation in one is not the handler's failure there.
+      A shape recorder shared by a file's examples is named after the file and finished after them.
       *Exit:* the three framework cases pass in both, and a variant that fails under `aggregate_failures`
       withholds the contract.
     - **S6.1b5 Releasing it** — **S**. A `ruby-sdk` knope package, tagged `ruby-sdk/v<version>` (ADR 0060),

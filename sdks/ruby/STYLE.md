@@ -7,7 +7,6 @@ per SDK spec §5. This file records how the
 *expressed* in Ruby; it never changes what a primitive means. Where the two disagree, the behavioural
 specification wins. The SDK's design is
 [ADR 0139](../../Documentation/decisions/0139-incubate-a-ruby-sdk-that-spawns-the-engine-with-bindings-the-pipeline-renders-as-views-over-a-hash.md).
-It implements the consumer side (S6.1b2). The provider side is S6.1b3's, and its primitives are not here yet.
 
 ```ruby
 RSpec.describe OrderClient do
@@ -48,12 +47,18 @@ end
   | `message-contents`, `message-request` | `.contents(metadata:, body:)`, `.request(metadata:, body:)` |
   | `execute` | `janus.execute(interaction) { \|mock, variant\| … }`; for a message, the block is handed a `ReceivedMessage` |
   | `finalise` | `janus.finalise` |
+  | `verifier` | `PactJanus::Verifier.new(provider_url:, pacts: \| broker: \| urls:)`, and `options:`, `transport:`, `config:`, `components:`, `plugin_bridge:`, `logger:`, `engine:` |
+  | `state-handler`, `request-filter`, `message-producer` | `verifier.state(name, teardown: callable) { \|params\| … }`, `.request_filter(changes: ["headers"]) { \|request\| … }`, `.message(description) { \|request\| … }` |
+  | `verify` | `verifier.verify` |
+  | `shape-recorder` | `PactJanus::ShapeRecorder.new(provider:, source: __FILE__)`, and `shape_dir:`, `evidence_dir:`, `policy:`, `logger:`, `engine:` |
+  | `observe`, `observe-message` | `recorder.observe(operation, response, description:, states:, request:)`, `.observe_message(operation, message, description:, states:, request:)` |
+  | `finish-recording` | `recorder.finish` |
   | `literal` | no call site: any plain value where a shape goes |
   | `json`, `content`, `header-list`, `path-template`, `integer`, `number`, `decimal`, `string`, `boolean`, `datetime`, `date`, `time`, `regex`, `any-of`, `one-of`, `optional`, `nullable`, `forbidden`, `generated`, `each-like` | module functions of `PactJanus::Shapes`: call them on it, or `include` it, which makes them private methods of the test |
 
 - **Files.** `lib/pact_janus/generated/` is the bindings, written by `tools/bindings` and never edited, over
   the hand-written `document.rb`. `lib/pact_janus/engine.rb` and `engine/` are the embedding, with the pin
-  `tools/engine-pin` writes. The rest is the idiomatic layer.
+  `tools/engine-pin` writes. `loopback.rb` serves a verification's handlers. The rest is the idiomatic layer.
 - **The bindings stay inside**, but for the results an error or `finalise` carries (`InteractionResult`,
   `VariantResult`, `RefusedInteraction`, `ErrorLayer`), which are the engine's as it sent them.
   `Variant#descriptor` is the engine's Hash.
@@ -65,7 +70,10 @@ end
   once more when the block ends.
 - **Several threads may share one `Janus`**, as Minitest's `parallelize_me!` has them do: one engine, one
   session and one mock between them. Exchanges with the engine go one at a time.
-- **What a block may do.**
+- **A provider's handlers run on the test's thread**, one at a time, while the run is driven on another
+  (ADR 0126 decision 2). So a handler uses the test's database connection, its transaction, its stubs and its
+  thread-locals, and a provider served on a thread of the same process keeps answering.
+- **What a consumer test's block may do.**
   - It fails its variant by raising anything. RSpec's and Minitest's assertions are `Exception`s and not
     `StandardError`s, so `execute` rescues `Exception`, reports it, and runs the other variants.
   - The process ending (`SystemExit`, a signal), running out of memory, and a `Timeout` *around* `execute`
@@ -83,6 +91,9 @@ end
     `failures` have the `variant`, the engine's `result` and the `cause`. Its own `cause` is the first
     failure's, so a test framework prints the assertion and its backtrace too.
   - `ContractWithheldError`: `finalise` wrote no contract. It names each `interactions`.
+  - `VerificationFailedError`: the provider failed its verification. It has the `result`, and the `failures`
+    among its results.
+  - `StateUnsupportedError`: raised by a state handler, not by the SDK (below).
   - `EngineNotStartedError`: no engine could be started or fetched, saying how to get one.
   - `EmbeddingError`: the engine stopped answering, or is too old for this SDK.
 - **A mistake in the call is Ruby's own error, raised at the call**: `ArgumentError` for a wrong combination
@@ -114,6 +125,65 @@ end
   )
   janus.execute(bundle) { |message| BundleParser.new(StringIO.new(message.body), message.content_type).read }
   ```
+
+## Provider verification
+
+```ruby
+verifier = PactJanus::Verifier.new(provider_url: "http://127.0.0.1:9292", pacts: "contracts/web-app-orders-api.janus.json")
+verifier.state("an order exists", teardown: ->(_) { Order.delete_all }) { |params| Order.create!(id: params["id"]) }
+verifier.request_filter do |request|
+  request.merge("headers" => { **request["headers"].to_h, "authorization" => ["Bearer #{token}"] })
+end
+verifier.message("an order placed event") do
+  PactJanus::ProducedMessage.new(body: OrderPlaced.new(order).to_json, content_type: "application/json")
+end
+verifier.verify
+```
+
+- **The documents the engine reads** (`broker`, `urls`, `options`, `transport`, `components`) are keyed as the
+  protocol spells them, by Symbols or Strings (`"consumer-version-selectors":`), and passed as given. What a
+  handler is given is read from JSON, so its keys are Strings.
+- **A handler's block returns whatever its last line does**, so what it means depends on the handler:
+  - A state's: a Hash is the state's values, and anything else, a record it created say, is none. It raises
+    `PactJanus::StateUnsupportedError` with a reason to say this provider cannot be in the state.
+  - A request filter's: the request, or `nil` to change nothing. It is given only the slots the request has, so
+    one with no headers has no `"headers"`. A block that ends with
+    `request["headers"]["authorization"] = [...]` returns that Array, so anything that is not the request
+    fails the handler and says why, rather than send the request unchanged.
+  - A message's: a `PactJanus::ProducedMessage`, and nothing else. A `body` that is a binary String is its
+    octets, any other String is sent as UTF-8, and a Hash or an Array as its JSON, of JSON's values only.
+    Best is what the provider's own code writes.
+- **What a handler raises is its failure**, an assertion included, with the exceptions a consumer test's block
+  has. A handler ends early with `next`. A `return` in one would end the test, which would pass with nothing
+  verified, so it raises a `LocalJumpError`. Under the `Timeout` that Ruby 3.2 comes with, a timeout inside a
+  handler cannot be told from a `return`, and raises that too.
+- **`verify` answers a `VerificationResult`** (`status`, `summary`, `results`, `warnings`, the last three the
+  engine's Hashes) for `verified` and `filtered` runs. A test that must not pass a filtered run checks `status`.
+- **The run's report**, which the engine lays out, is written to `$stdout` as it arrives (ADR 0059).
+- **A run cut short** by a `Timeout` or an interrupt ends its engine, which is killed if it is still waiting on
+  the provider two seconds later.
+
+## Recording a provider shape
+
+```ruby
+recorder = PactJanus::ShapeRecorder.new(provider: "orders-api", source: __FILE__)
+recorder.observe({ method: "GET", path: path_template("/orders/{id}") }, last_response)
+recorder.finish # after the file's last test
+```
+
+- `observe` reads a `Net::HTTPResponse`, or anything with a `status`, `headers` and a String `body`: Rack's
+  `MockResponse` (rack-test's `last_response`), Rails' `response`, Faraday's. For any other there is
+  `PactJanus::RecordedResponse.new(status:, headers:, body:)`. None is asked for its request, so `request:`
+  names it.
+- A header is a String or an Array of field lines. A String is split at its line breaks, which is how Rack 2
+  joins field lines. A body's octets are taken as they are, whatever encoding the String has.
+- `observe_message` takes `ProducedMessage`s, so a test records what its producer returns. `description:` is a
+  required keyword.
+- **`source`** is `__FILE__`, for a recorder a file's tests share. A source that names a file is written as its
+  path from the working directory, with `/`, so it is the same on every machine. `finish` with none raises an
+  `ArgumentError`: a source guessed from the caller could be a helper's file, and two test files with one
+  source would each replace what the other recorded.
+- Defaults: `shapes` and `.janus/evidence`, under the working directory. A project ignores `.janus`.
 
 ## Test-framework integration
 
@@ -148,4 +218,4 @@ ends, so `execute` sees the variant pass. Until S6.1b4, do not wrap `execute` in
 
 | Primitive | Deviation | Reason |
 |---|---|---|
-| `verifier`, `state-handler`, `request-filter`, `message-producer`, `verify`, `shape-recorder`, `observe`, `observe-message`, `finish-recording` | not implemented | S6.1b3. The conformance report names them (ADR 0125) |
+| (none) | | |

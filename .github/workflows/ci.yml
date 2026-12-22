@@ -516,8 +516,7 @@ jobs:
     # Plan task 6.4, ADR 0017: conformance is that every SDK accounted for every case in the corpus,
     # and passed it — the claim a build makes, rather than one a maintainer asserts. Decided for
     # each operating system's reports, each made against the engine built on that system: the
-    # TypeScript and JVM SDKs' from the sdks job, and the Rust and Ruby SDKs' from sdk-tooling. The Ruby
-    # SDK's names the provider side's primitives, which it does not implement yet (S6.1b2, ADR 0125).
+    # TypeScript and JVM SDKs' from the sdks job, and the Rust and Ruby SDKs' from sdk-tooling.
     needs: [sdks, sdk-tooling]
     runs-on: ubuntu-latest
     steps:

@@ -3,7 +3,10 @@
 require "digest"
 require "net/http"
 require "tmpdir"
+require_relative "checks"
 require_relative "dsl"
+require_relative "provider"
+require_relative "recorder"
 require_relative "report"
 require_relative "scripted_engine"
 require_relative "subject"
@@ -11,6 +14,8 @@ require_relative "subject"
 module Conformance
   # Runs one case against this SDK, and says how what it did differs from what the case expects.
   class Runner
+    include Checks
+
     def initialize(test_case)
       @case = test_case
       @expected = test_case.fetch("expect", {})
@@ -19,6 +24,8 @@ module Conformance
 
     def run
       if @case.key?("subjects") then Subject.new(@case, @failures).run
+      elsif @case.key?("verifier") then Provider.new(@case, @failures).run
+      elsif @case.key?("recorder") then Recorder.new(@case, @failures).run
       elsif @case["category"] == "translation" then translation
       else session
       end
@@ -29,12 +36,6 @@ module Conformance
     end
 
     private
-
-    def differ(what, expected, actual)
-      @failures << "#{what}\n  expected: #{JSON.generate(expected)}\n  actual:   #{JSON.generate(actual)}"
-    end
-
-    def same(what, expected, actual) = expected == actual || differ(what, expected, actual)
 
     # What a chain builds, with no engine anywhere.
     def translation
@@ -73,7 +74,7 @@ module Conformance
         @case["steps"].each_with_index do |step, index|
           step(step, "step #{index + 1}", step.fetch("expect", {}))
         end
-        check_engine if @engine
+        check_engine
         check_variants
       ensure
         capture { @janus&.finalise }
@@ -170,30 +171,12 @@ module Conformance
       same("#{where}: the outcome differs", wanted, actual)
     end
 
-    def check_engine
-      same("the operations sent differ", @expected["ops"], @engine.ops) if @expected.key?("ops")
-      (@expected["frames"] || {}).each do |op, body|
-        sent = @engine.body_of(op)
-        differ("the '#{op}' frame's body does not have", body, sent) unless subset?(body, sent)
-      end
-      return unless @expected.key?("engine-closed")
-
-      same("whether the engine was ended", @expected["engine-closed"],
-           @engine.closed?)
-    end
-
     def check_variants
       missing = @expected.fetch("dimensions", []) - @dimensions
       @failures << "the engine assigned no #{missing}; it assigned #{@dimensions.sort}" if missing.any?
       return unless (count = @expected["variant-count"])
 
       differ("how many variants the engine selected", count, @counts) unless @counts.include?(count)
-    end
-
-    def subset?(expected, actual)
-      return expected == actual unless expected.is_a?(Hash) && actual.is_a?(Hash)
-
-      expected.all? { |name, value| actual.key?(name) && subset?(value, actual[name]) }
     end
 
     # This SDK's failures, as the cases' language-independent outcomes (conformance/README.md §4).

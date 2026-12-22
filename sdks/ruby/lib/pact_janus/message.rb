@@ -28,6 +28,30 @@ module PactJanus
     end
   end
 
+  # A message a provider produced: what {Verifier#message}'s block returns, and
+  # {ShapeRecorder#observe_message} records. Give +body+ as the provider writes it: a binary String is its
+  # octets, and any other String is sent as UTF-8. A Hash, an Array or another JSON value is written as JSON.
+  # Without a +content_type+ the engine reads the body's type from the metadata, and else from its octets.
+  ProducedMessage = Data.define(:body, :content_type, :metadata) do
+    def initialize(body:, content_type: nil, metadata: {}) = super
+
+    # @api private Its slots, as a +produce-message+ hook answers them.
+    def slots
+      typed = content_type ? { "contentType" => content_type } : {}
+      { "metadata" => { "content" => typed.merge(Document.plain(metadata)) },
+        "body" => { "content" => [octets].pack("m0"), "encoded" => "base64",
+                    "content-type" => content_type }.compact }
+    end
+
+    private
+
+    def octets
+      return JSON.generate(Literal.data(body), max_nesting: 0) unless body.is_a?(String)
+
+      body.encoding == Encoding::BINARY ? body : body.encode(Encoding::UTF_8)
+    end
+  end
+
   # What a message test is handed: the message the engine delivered for the running variant.
   class ReceivedMessage
     # The body's octets, a binary String: empty when the message has none.

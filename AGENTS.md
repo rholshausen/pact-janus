@@ -523,7 +523,9 @@ Three sources are the source of truth and take precedence over this file when th
 > conformance case but the provider side's, which its report names as `sdk.not-implemented`, as Rust's did. A
 > Ruby subject is an RSpec file whose examples are its tests, run by `rspec` in a process of its own. `execute`
 > rescues `Exception`, since a Ruby assertion is no `StandardError`, but for the process ending and a `Timeout`
-> around it. The provider side is S6.1b3.
+> around it. S6.1b3: the Ruby SDK has the provider side, `Verifier` and `ShapeRecorder`, and passes every case it
+> runs. As ADR 0126 has it, handlers run on the test's thread while the run is driven on another; a `return` in
+> one is an error, since it would end the test with nothing verified.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

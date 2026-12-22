@@ -14,13 +14,18 @@
       "lib/pact_janus/interaction.rb",
       "lib/pact_janus/message.rb",
       "lib/pact_janus/shapes.rb",
-      "lib/pact_janus/errors.rb"
+      "lib/pact_janus/errors.rb",
+      "lib/pact_janus/declarations.rb",
+      "lib/pact_janus/verifier.rb",
+      "lib/pact_janus/recorder.rb"
     ],
     "embedding": ["lib/pact_janus/engine.rb", "lib/pact_janus/engine"],
+    "loopback": ["lib/pact_janus/loopback.rb"],
     "tests": ["spec"]
   },
   "budgets": {
-    "idiomatic": 650,
-    "embedding": 260
+    "idiomatic": 960,
+    "embedding": 270,
+    "loopback": 100
   }
 }

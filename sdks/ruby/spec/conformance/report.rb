@@ -16,7 +16,7 @@ module Conformance
     def write(results)
       file = ENV["JANUS_CONFORMANCE_REPORT"] || File.expand_path("../../../../target/conformance/ruby.json",
                                                                  __dir__)
-      sdk = { name: "pact-janus-ruby", version: PactJanus::VERSION, language: LANGUAGE, "not-implemented": NOT_IMPLEMENTED }
+      sdk = { name: "pact-janus-ruby", version: PactJanus::VERSION, language: LANGUAGE }
       cases = results.map { |result| entry(result) }.sort_by { |entry| entry["id"] }
       FileUtils.mkdir_p(File.dirname(file))
       File.write(file, "#{JSON.pretty_generate("$format": "janus-conformance-report/1", sdk:, cases:)}\n")
