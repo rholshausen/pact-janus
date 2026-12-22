@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -214,8 +214,8 @@ the first one’s.</p>
 <p>Because merging keeps whatever the file already held, an interaction you deleted from your tests stays in
 the contract until the file is removed. <strong>Clear the contract directory before a test run</strong>, as you would a
 pact directory today. To replace the file rather than merge into it, set <code>overwriteContract: true</code>
-(TypeScript), <code>withContractOverwrite(true)</code> (Java) or <code>overwrite_contract(true)</code> (Rust); that only makes
-sense when a single test file records the pair.</p>
+(TypeScript), <code>withContractOverwrite(true)</code> (Java), <code>overwrite_contract(true)</code> (Rust) or
+<code>overwrite_contract: true</code> (Ruby); that only makes sense when a single test file records the pair.</p>
 <h2 id="where-it-is-written"><a class="header" href="#where-it-is-written">Where it is written</a></h2>
 <div class="table-wrapper">
 <table>
@@ -226,6 +226,7 @@ sense when a single test file records the pair.</p>
 <tr><td>TypeScript</td><td><code>contracts/</code> under the working directory</td><td><code>contractDir</code></td></tr>
 <tr><td>Java</td><td><code>contracts/</code> under the working directory</td><td><code>JanusOptions.withContractDirectory(Path)</code></td></tr>
 <tr><td>Rust</td><td><code>contracts/</code> under the working directory (the crate’s directory under <code>cargo test</code>)</td><td><code>Config::contract_dir</code></td></tr>
+<tr><td>Ruby</td><td><code>contracts/</code> under the working directory</td><td><code>contract_dir:</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -242,7 +243,8 @@ accepts), use the <code>redaction</code> option:</p>
   redaction: { add: ["request.headers.x-api-key", "request.body.password"], keep: ["request.headers.authorization"] },
 });
 </code></pre>
-<p>In Java, <code>JanusOptions.withRedacted(List)</code> and <code>withKept(List)</code>; in Rust, <code>Config::redaction(json!({ ... }))</code>.</p>
+<p>In Java, <code>JanusOptions.withRedacted(List)</code> and <code>withKept(List)</code>; in Rust, <code>Config::redaction(json!({ ... }))</code>;
+in Ruby, <code>redaction: { add: [...], keep: [...] }</code>.</p>
 <p>When the provider verifies a contract with redacted request headers, it supplies its own credentials,
 with a <code>before-request</code> hook or a request filter (see <a href="../provider-tests/hooks.html">Hooks</a>).</p>
 <h2 id="what-to-do-with-it"><a class="header" href="#what-to-do-with-it">What to do with it</a></h2>

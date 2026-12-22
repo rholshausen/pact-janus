@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -250,8 +250,8 @@ named; results are published when a broker served the pact.</p>
 }).verify();
 </code></pre>
 <p><code>auth</code> is <code>{ kind: "bearer", token }</code> or <code>{ kind: "basic", username, password }</code>. In Java it is
-<code>withBroker(Map)</code> and <code>withOptions(Map)</code>; in Rust, <code>Source::broker(json!({ ... }))</code> and <code>.options(json!({ ... }))</code>,
-with the same members. The SDK reads no environment variable for these: pass what you want sent.</p>
+<code>withBroker(Map)</code> and <code>withOptions(Map)</code>; in Rust, <code>Source::broker(json!({ ... }))</code> and <code>.options(json!({ ... }))</code>;
+in Ruby, <code>broker: { ... }</code> and <code>options: { ... }</code>, all with the same members. The SDK reads no environment variable for these: pass what you want sent.</p>
 <h2 id="can-i-deploy"><a class="header" href="#can-i-deploy">Can I deploy?</a></h2>
 <p>Verification results published by Pact Janus are ordinary verification results, so the broker’s
 <code>can-i-deploy</code> works as it does today.</p>

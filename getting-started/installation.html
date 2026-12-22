@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -182,7 +182,7 @@
                     <main>
                         <h1 id="installation"><a class="header" href="#installation">Installation</a></h1>
 <p>Pact Janus is released on <a href="https://github.com/rholshausen/pact-janus/releases">GitHub</a>, not yet on npm,
-Maven Central or crates.io. There are four kinds of release, each with its own version:</p>
+Maven Central, crates.io or RubyGems. There are five kinds of release, each with its own version:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -193,6 +193,7 @@ Maven Central or crates.io. There are four kinds of release, each with its own v
 <tr><td>TypeScript SDK</td><td><code>typescript-sdk/v&lt;version&gt;</code></td><td><code>pact-janus-&lt;version&gt;.tgz</code></td></tr>
 <tr><td>JVM SDK</td><td><code>jvm-sdk/v&lt;version&gt;</code></td><td>jars, POMs and Ivy descriptors</td></tr>
 <tr><td>Rust SDK</td><td><code>rust-sdk/v&lt;version&gt;</code></td><td>the crate, depended on through the tag</td></tr>
+<tr><td>Ruby SDK</td><td><code>ruby-sdk/v&lt;version&gt;</code></td><td>the gem, depended on through the tag</td></tr>
 </tbody>
 </table>
 </div>
@@ -264,6 +265,29 @@ pact_janus = { git = "https://github.com/rholshausen/pact-janus", tag = "rust-sd
 </code></pre>
 <p><code>pact_janus</code> builds with no C toolchain. The release also carries <code>pact_janus-&lt;version&gt;.crate</code>, for a
 build that vendors its dependencies.</p>
+<h2 id="ruby"><a class="header" href="#ruby">Ruby</a></h2>
+<p>You need Ruby 3.2 or later. Depend on the gem through its release tag, in your <code>Gemfile</code>:</p>
+<pre><code class="language-ruby">group :test do
+  gem "pact_janus", git: "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v&lt;version&gt;", glob: "sdks/ruby/*.gemspec"
+end
+</code></pre>
+<p><code>pact_janus</code> depends on no other gem. Keep the <code>git:</code> and <code>glob:</code>: it is not on RubyGems, where a gem of that
+name would not be this one, and its gemspec is not at the repository’s root.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Require</th><th>What it is</th></tr>
+</thead>
+<tbody>
+<tr><td><code>pact_janus</code></td><td>the DSL, <code>PactJanus::Janus</code>, <code>Verifier</code>, <code>ShapeRecorder</code></td></tr>
+<tr><td><code>pact_janus/rspec</code></td><td>the same, with <code>use_janus</code>, <code>each_variant</code> and <code>use_shape_recorder</code> for RSpec</td></tr>
+<tr><td><code>pact_janus/minitest</code></td><td>the same for Minitest</td></tr>
+</tbody>
+</table>
+</div>
+<p>The release also carries <code>pact_janus-&lt;version&gt;.gem</code>, for a bundle that keeps its gems in <code>vendor/cache</code>. Bundler
+checks the whole repository out, so on Windows a bundle in a deep directory may need
+<code>git config --global core.longpaths true</code>.</p>
 <h2 id="the-engine-the-sdks-run"><a class="header" href="#the-engine-the-sdks-run">The engine the SDKs run</a></h2>
 <p>No SDK bundles the engine. Each SDK version is pinned to one <code>janus-engine</code> release, by version and by
 the SHA-256 of each platform’s binary. The first time a test runs, the SDK downloads that binary, checks
@@ -283,7 +307,8 @@ an engine on your <code>PATH</code>.</p>
 </div>
 <p>In CI, cache the <code>JANUS_ENGINE_CACHE</code> directory between runs, or download the engine in an earlier
 step and name it with <code>JANUS_ENGINE</code>. Behind a proxy, Node uses <code>HTTPS_PROXY</code> only when
-<code>NODE_USE_ENV_PROXY=1</code> is set, and the JVM uses its own proxy properties (<code>https.proxyHost</code>).</p>
+<code>NODE_USE_ENV_PROXY=1</code> is set, the JVM uses its own proxy properties (<code>https.proxyHost</code>), and Ruby uses
+<code>https_proxy</code>.</p>
 <p>The engine is released for these platforms:</p>
 <div class="table-wrapper">
 <table>
@@ -338,6 +363,7 @@ where a file came from:</p>
 <tr><td>TypeScript</td><td>the <code>logLevel</code> option, else <code>LOG_LEVEL</code>, else <code>warn</code>, as in pact-js</td></tr>
 <tr><td>JVM</td><td>the SLF4J logger <code>io.pact.janus.engine</code> (<code>logging.level.io.pact.janus.engine=debug</code> under Spring Boot)</td></tr>
 <tr><td>Rust</td><td>your <code>tracing</code> subscriber’s level, under the target <code>pact_janus::engine</code></td></tr>
+<tr><td>Ruby</td><td>the <code>Logger</code> given as <code>logger:</code>, at its level, else <code>warn</code> on standard error</td></tr>
 <tr><td>CLI</td><td><code>--log-level &lt;level&gt;</code>, else <code>RUST_LOG</code>, else <code>warn</code></td></tr>
 </tbody>
 </table>

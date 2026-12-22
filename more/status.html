@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -186,8 +186,9 @@
 <ul>
 <li><strong>Verifying providers.</strong> <code>janus verify</code> and the SDKs’ verifiers verify v1–v4 pacts as today’s verifier
 does, measured against it on every change. This is the most mature part, and the one to start with.</li>
-<li><strong>Consumer tests</strong> in TypeScript (Vitest, Jest), Java (JUnit 5, Spock) and Rust, with shapes, variants,
-HTTP and messages, and the Pact-compatible APIs for existing pact-js, pact-jvm and pact_consumer tests.</li>
+<li><strong>Consumer tests</strong> in TypeScript (Vitest, Jest), Java (JUnit 5, Spock), Rust and Ruby (RSpec, Minitest), with
+shapes, variants, HTTP and messages, and the Pact-compatible APIs for existing pact-js, pact-jvm and
+pact_consumer tests. Ruby has no Pact-compatible API yet.</li>
 <li><strong>Provider shapes and <code>janus check</code></strong>, from files.</li>
 <li><strong>Components</strong>: the built-in ones, declared WASM and subprocess components, and today’s Pact plugins
 through the plugin bridge.</li>
@@ -203,8 +204,8 @@ version (0.8 to 0.9); everything else moves the patch.</li>
 Pact community before they are frozen; see the
 <a href="https://github.com/rholshausen/pact-janus/blob/main/Documentation/native-dsl-review.md">native DSL review</a>.</li>
 <li><strong>Packages are on GitHub only.</strong> The SDKs are released from this repository. They are planned to move
-into pact-js, pact-jvm and pact-reference and to be published to npm, Maven Central and crates.io from
-there.</li>
+into pact-js, pact-jvm, pact-reference and pact-ruby and to be published to npm, Maven Central, crates.io
+and RubyGems from there.</li>
 <li><strong>Broker support is partial.</strong> Contracts and verification results work with any Pact Broker today.
 Storing Janus contracts as their own kind, and storing provider shapes, needs changes to the Pact
 Broker that are being proposed now.</li>
@@ -224,6 +225,7 @@ project is built so that a rename is mechanical.</li>
 <tr><td>TypeScript SDK</td><td>tagged <code>typescript-sdk/v&lt;version&gt;</code>, <a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/typescript/CHANGELOG.md">changelog</a></td></tr>
 <tr><td>JVM SDK</td><td>tagged <code>jvm-sdk/v&lt;version&gt;</code>, <a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/jvm/CHANGELOG.md">changelog</a></td></tr>
 <tr><td>Rust SDK</td><td>tagged <code>rust-sdk/v&lt;version&gt;</code>, <a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/rust/CHANGELOG.md">changelog</a></td></tr>
+<tr><td>Ruby SDK</td><td>tagged <code>ruby-sdk/v&lt;version&gt;</code>, <a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/ruby/CHANGELOG.md">changelog</a></td></tr>
 </tbody>
 </table>
 </div>

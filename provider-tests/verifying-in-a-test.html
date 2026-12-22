@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="verifying-in-a-test"><a class="header" href="#verifying-in-a-test">Verifying in a test</a></h1>
-<p>If your provider is written in TypeScript, Java or Rust, you can verify it from its own test suite. The
+<p>If your provider is written in TypeScript, Java, Rust or Ruby, you can verify it from its own test suite. The
 test starts the provider (or a test instance of it), sets provider states up with ordinary functions, and
 fails when verification fails. It runs the same engine and the same checks as <code>janus verify</code>.</p>
 <p>Every SDK’s <code>Verifier</code> works the same way:</p>
@@ -366,12 +366,55 @@ provider on it, under <code>#[tokio::test]</code>.</li>
 <li><code>Source::broker(json!({ ... }))</code> and <code>Source::urls(json!({ ... }))</code> fetch contracts instead; <code>options</code>,
 <code>transport</code>, <code>config</code> and <code>components</code> are as in the TypeScript table.</li>
 </ul>
+<h2 id="ruby"><a class="header" href="#ruby">Ruby</a></h2>
+<pre><code class="language-ruby">require "pact_janus"
+
+RSpec.describe "the orders API" do
+  # A server for the examples: Puma, WEBrick, or your framework's own test server, on a free port.
+  before(:context) { @provider = start_provider }
+  after(:context) { @provider.stop }
+
+  it "satisfies its consumers" do
+    verifier = PactJanus::Verifier.new(provider_url: @provider.url,
+                                       pacts: "contracts/web-app-orders-api.janus.json")
+
+    verifier.state("an order exists", teardown: -&gt;(_params) { Order.delete_all }) do |params|
+      if params["status"] == "SHIPPED" &amp;&amp; params["shipped"] == false
+        raise PactJanus::StateUnsupportedError, "a shipped order always has a shipping date"
+      end
+
+      Order.create!(id: params["id"], status: params["status"] || "PENDING", shipped: params["shipped"] != false)
+      { id: params["id"] }
+    end
+
+    verifier.request_filter do |request|
+      request.merge("headers" =&gt; { **request["headers"].to_h, "authorization" =&gt; ["Bearer test-token"] })
+    end
+
+    expect(verifier.verify.status).to eq("verified")
+  end
+end
+</code></pre>
+<ul>
+<li><code>state(name, teardown:) { |params| … }</code>. The parameters’ keys are Strings. A Hash the block returns is values
+for the request, and anything else, such as a record it created, is ignored. Raise
+<code>PactJanus::StateUnsupportedError</code> when the provider cannot reach the state.</li>
+<li><code>request_filter(changes: ["headers"]) { |request| … }</code> returns the request, changed, or <code>nil</code> to leave it as it
+is. <code>changes:</code> names the parts it may change.</li>
+<li><code>verify</code> returns the result when the run verified, or was filtered, and raises a
+<code>PactJanus::VerificationFailedError</code> naming each failure otherwise.</li>
+<li>Handlers run on the test’s own thread, so they see its database transaction, its stubs and its
+thread-locals. End one early with <code>next</code>, not <code>return</code>.</li>
+<li><code>broker:</code> and <code>urls:</code> fetch contracts instead of <code>pacts:</code>. <code>options:</code>, <code>transport:</code>, <code>config:</code> and <code>components:</code> are
+as in the TypeScript table, and <code>logger:</code> is a <code>Logger</code>.</li>
+</ul>
+<p>It needs no RSpec: a <code>Verifier</code> works in any test.</p>
 <h2 id="what-the-report-looks-like"><a class="header" href="#what-the-report-looks-like">What the report looks like</a></h2>
 <p>Every SDK prints the engine’s report as the run goes, the same text <code>janus verify</code> prints: each
 interaction and variant, its provider states and outcome, each mismatch, and a summary. Logging is set as
 described in <a href="../getting-started/installation.html#logging">Installation</a>.</p>
 <h2 id="moving-from-pact-js-pact-jvm-or-pact_verifier"><a class="header" href="#moving-from-pact-js-pact-jvm-or-pact_verifier">Moving from pact-js, pact-jvm or pact_verifier</a></h2>
-<p>Each SDK also has the provider API you use today, on the engine: <code>pact-janus/verifier</code> for pact-js,
+<p>Three SDKs also have the provider API you use today, on the engine: <code>pact-janus/verifier</code> for pact-js,
 <code>janus-facade</code> for pact-jvm, and <code>pact_janus_verifier</code> for Rust. See
 <a href="../more/moving-from-pact.html">Moving from Pact</a>.</p>
 

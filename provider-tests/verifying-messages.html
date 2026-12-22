@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -219,6 +219,13 @@ Verifier.forProvider(url).withPacts(pacts)
   })
   .verify()?;
 <span class="boring">}</span></code></pre>
+<pre><code class="language-ruby">verifier = PactJanus::Verifier.new(provider_url: url, pacts: "contracts/shipping-orders.janus.json")
+verifier.message("an order was placed") do
+  PactJanus::ProducedMessage.new(body: order_placed_event, content_type: "application/json",
+                                 metadata: { queue: "orders.placed" })
+end
+verifier.verify
+</code></pre>
 <p>The body may be bytes, a string, or any other value, which is written as JSON. Without a content type the
 body is unlabelled, and its type is read from the metadata’s <code>contentType</code>, or else from the bytes
 themselves. The request the producer receives is Pact’s: <code>description</code>, <code>providerStates</code>, and for a

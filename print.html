@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-8a541233.js";
+            window.path_to_searchindex_js = "searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1cb43fd5.js"></script>
@@ -195,10 +195,10 @@ replays each variant, setting up the provider state each one needs.</li>
 or derived from an OpenAPI or AsyncAPI document. <code>janus check</code> compares the two and tells you,
 before you deploy, what a provider may send that no consumer has tested.</li>
 <li><strong>It reads the pacts you have today.</strong> <code>janus verify</code> verifies v1 to v4 pact files as today’s
-verifier does, and each SDK has a compatibility layer for your existing Pact tests.</li>
+verifier does, and there is a compatibility layer for existing pact-js, pact-jvm and Rust tests.</li>
 </ul>
 <p>One engine, written in Rust, does all of the matching. The CLI and every language SDK drive that
-same engine, so a contract means the same thing in TypeScript, Java and Rust.</p>
+same engine, so a contract means the same thing in TypeScript, Java, Rust and Ruby.</p>
 <h2 id="where-to-start"><a class="header" href="#where-to-start">Where to start</a></h2>
 <div class="table-wrapper">
 <table>
@@ -225,6 +225,7 @@ same engine, so a contract means the same thing in TypeScript, Java and Rust.</p
 <tr><td>TypeScript / JavaScript (Node 22.6+)</td><td>yes</td><td>yes</td><td>Vitest, Jest, or any other</td></tr>
 <tr><td>Java and the JVM (Java 17+)</td><td>yes</td><td>yes</td><td>JUnit 5, Spock 2</td></tr>
 <tr><td>Rust</td><td>yes</td><td>yes</td><td><code>cargo test</code>, <code>#[tokio::test]</code></td></tr>
+<tr><td>Ruby (3.2+)</td><td>yes</td><td>yes</td><td>RSpec, Minitest, or any other</td></tr>
 <tr><td>Any language</td><td></td><td><code>janus verify</code>, the CLI</td><td></td></tr>
 </tbody>
 </table>
@@ -329,7 +330,7 @@ configuration file, <code>verifier.janus.yaml</code>. See <a href="#hooks-and-ve
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="installation"><a class="header" href="#installation">Installation</a></h1>
 <p>Pact Janus is released on <a href="https://github.com/rholshausen/pact-janus/releases">GitHub</a>, not yet on npm,
-Maven Central or crates.io. There are four kinds of release, each with its own version:</p>
+Maven Central, crates.io or RubyGems. There are five kinds of release, each with its own version:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -340,6 +341,7 @@ Maven Central or crates.io. There are four kinds of release, each with its own v
 <tr><td>TypeScript SDK</td><td><code>typescript-sdk/v&lt;version&gt;</code></td><td><code>pact-janus-&lt;version&gt;.tgz</code></td></tr>
 <tr><td>JVM SDK</td><td><code>jvm-sdk/v&lt;version&gt;</code></td><td>jars, POMs and Ivy descriptors</td></tr>
 <tr><td>Rust SDK</td><td><code>rust-sdk/v&lt;version&gt;</code></td><td>the crate, depended on through the tag</td></tr>
+<tr><td>Ruby SDK</td><td><code>ruby-sdk/v&lt;version&gt;</code></td><td>the gem, depended on through the tag</td></tr>
 </tbody>
 </table>
 </div>
@@ -411,6 +413,29 @@ pact_janus = { git = "https://github.com/rholshausen/pact-janus", tag = "rust-sd
 </code></pre>
 <p><code>pact_janus</code> builds with no C toolchain. The release also carries <code>pact_janus-&lt;version&gt;.crate</code>, for a
 build that vendors its dependencies.</p>
+<h2 id="ruby"><a class="header" href="#ruby">Ruby</a></h2>
+<p>You need Ruby 3.2 or later. Depend on the gem through its release tag, in your <code>Gemfile</code>:</p>
+<pre><code class="language-ruby">group :test do
+  gem "pact_janus", git: "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v&lt;version&gt;", glob: "sdks/ruby/*.gemspec"
+end
+</code></pre>
+<p><code>pact_janus</code> depends on no other gem. Keep the <code>git:</code> and <code>glob:</code>: it is not on RubyGems, where a gem of that
+name would not be this one, and its gemspec is not at the repository’s root.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Require</th><th>What it is</th></tr>
+</thead>
+<tbody>
+<tr><td><code>pact_janus</code></td><td>the DSL, <code>PactJanus::Janus</code>, <code>Verifier</code>, <code>ShapeRecorder</code></td></tr>
+<tr><td><code>pact_janus/rspec</code></td><td>the same, with <code>use_janus</code>, <code>each_variant</code> and <code>use_shape_recorder</code> for RSpec</td></tr>
+<tr><td><code>pact_janus/minitest</code></td><td>the same for Minitest</td></tr>
+</tbody>
+</table>
+</div>
+<p>The release also carries <code>pact_janus-&lt;version&gt;.gem</code>, for a bundle that keeps its gems in <code>vendor/cache</code>. Bundler
+checks the whole repository out, so on Windows a bundle in a deep directory may need
+<code>git config --global core.longpaths true</code>.</p>
 <h2 id="the-engine-the-sdks-run"><a class="header" href="#the-engine-the-sdks-run">The engine the SDKs run</a></h2>
 <p>No SDK bundles the engine. Each SDK version is pinned to one <code>janus-engine</code> release, by version and by
 the SHA-256 of each platform’s binary. The first time a test runs, the SDK downloads that binary, checks
@@ -430,7 +455,8 @@ an engine on your <code>PATH</code>.</p>
 </div>
 <p>In CI, cache the <code>JANUS_ENGINE_CACHE</code> directory between runs, or download the engine in an earlier
 step and name it with <code>JANUS_ENGINE</code>. Behind a proxy, Node uses <code>HTTPS_PROXY</code> only when
-<code>NODE_USE_ENV_PROXY=1</code> is set, and the JVM uses its own proxy properties (<code>https.proxyHost</code>).</p>
+<code>NODE_USE_ENV_PROXY=1</code> is set, the JVM uses its own proxy properties (<code>https.proxyHost</code>), and Ruby uses
+<code>https_proxy</code>.</p>
 <p>The engine is released for these platforms:</p>
 <div class="table-wrapper">
 <table>
@@ -485,6 +511,7 @@ where a file came from:</p>
 <tr><td>TypeScript</td><td>the <code>logLevel</code> option, else <code>LOG_LEVEL</code>, else <code>warn</code>, as in pact-js</td></tr>
 <tr><td>JVM</td><td>the SLF4J logger <code>io.pact.janus.engine</code> (<code>logging.level.io.pact.janus.engine=debug</code> under Spring Boot)</td></tr>
 <tr><td>Rust</td><td>your <code>tracing</code> subscriber’s level, under the target <code>pact_janus::engine</code></td></tr>
+<tr><td>Ruby</td><td>the <code>Logger</code> given as <code>logger:</code>, at its level, else <code>warn</code> on standard error</td></tr>
 <tr><td>CLI</td><td><code>--log-level &lt;level&gt;</code>, else <code>RUST_LOG</code>, else <code>warn</code></td></tr>
 </tbody>
 </table>
@@ -498,7 +525,7 @@ a mock server once per variant, and writes a contract for the provider to verify
 <p>Install the SDK for your language first (<a href="#installation">Installation</a>).</p>
 <h2 id="the-client-under-test"><a class="header" href="#the-client-under-test">The client under test</a></h2>
 <p>A consumer test exercises your real client code, not a hand-written request. Here is a small client in
-TypeScript; the Java and Rust versions further down assume one like it.</p>
+TypeScript; the Java, Rust and Ruby versions further down assume one like it.</p>
 <pre><code class="language-ts">// src/orders.ts
 export interface Order {
   id: number;
@@ -626,6 +653,40 @@ fn summarises_an_order() -&gt; Result&lt;(), pact_janus::Error&gt; {
 <span class="boring">}</span></code></pre>
 <p><code>template!</code> is a JSON-like literal that keeps members in the order written. Run it with <code>cargo test</code>.
 Under <code>#[tokio::test]</code>, use <code>execute_async</code> with an async closure.</p>
+<h2 id="ruby-with-rspec"><a class="header" href="#ruby-with-rspec">Ruby, with RSpec</a></h2>
+<pre><code class="language-ruby"># spec/orders_client_spec.rb
+require "pact_janus/rspec"
+require "orders_client"
+
+RSpec.describe OrdersClient do
+  include PactJanus::Shapes
+
+  # One per example group: it writes the contract after the group's last example.
+  use_janus consumer: "web-app", provider: "orders-api"
+
+  let(:get_order) do
+    janus.interaction("get an order")
+         .given("an order exists", id: "42")
+         .request(method: "GET", path: "/orders/42", headers: { Accept: "application/json" })
+         .response(status: 200, body: {
+           id: integer(42),
+           status: any_of("PENDING", "SHIPPED"),
+           shippedAt: optional(datetime("2026-07-30T10:00:00Z")),
+           items: each_like({ sku: string("SKU-1"), quantity: integer(1) })
+         })
+  end
+
+  it "summarises an order" do
+    janus.execute(get_order) do |mock|
+      order = OrdersClient.new(mock.url).order(42)
+      expect(order.summary).to start_with("Order 42: ")
+    end
+  end
+end
+</code></pre>
+<p>Run it with <code>bundle exec rspec</code>. With Minitest, require <code>pact_janus/minitest</code> instead, and call <code>use_janus</code> in the
+test class (<a href="#test-frameworks">Test frameworks</a>). Names are written into the contract as you give them, so a
+member the provider calls <code>shippedAt</code> is <code>shippedAt:</code> here too.</p>
 <h2 id="what-happens-when-it-runs"><a class="header" href="#what-happens-when-it-runs">What happens when it runs</a></h2>
 <ol>
 <li><strong>The interaction is sent to the engine</strong>, which checks it and works out its variants. This one has
@@ -677,13 +738,13 @@ the shape’s example, and the provider is held to the shape.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>TypeScript</th><th>Java (<code>io.pact.janus.sdk.Shapes</code>)</th><th>Rust (<code>pact_janus::shapes</code>)</th></tr>
+<tr><th>TypeScript</th><th>Java (<code>io.pact.janus.sdk.Shapes</code>)</th><th>Rust (<code>pact_janus::shapes</code>)</th><th>Ruby (<code>PactJanus::Shapes</code>)</th></tr>
 </thead>
 <tbody>
-<tr><td><code>import { integer, … } from "pact-janus"</code></td><td><code>import static io.pact.janus.sdk.Shapes.*;</code></td><td><code>use pact_janus::{shapes::*, template};</code></td></tr>
-<tr><td><code>eachLike</code>, <code>anyOf</code>, <code>oneOf</code></td><td><code>eachLike</code>, <code>anyOf</code>, <code>oneOf</code></td><td><code>each_like</code>, <code>any_of</code>, <code>one_of</code></td></tr>
-<tr><td><code>boolean(true)</code></td><td><code>bool(true)</code> (<code>boolean</code> is a keyword)</td><td><code>boolean(true)</code></td></tr>
-<tr><td><code>{ a: 1 }</code></td><td><code>map("a", 1)</code></td><td><code>template!({ "a": 1 })</code></td></tr>
+<tr><td><code>import { integer, … } from "pact-janus"</code></td><td><code>import static io.pact.janus.sdk.Shapes.*;</code></td><td><code>use pact_janus::{shapes::*, template};</code></td><td><code>include PactJanus::Shapes</code></td></tr>
+<tr><td><code>eachLike</code>, <code>anyOf</code>, <code>oneOf</code></td><td><code>eachLike</code>, <code>anyOf</code>, <code>oneOf</code></td><td><code>each_like</code>, <code>any_of</code>, <code>one_of</code></td><td><code>each_like</code>, <code>any_of</code>, <code>one_of</code></td></tr>
+<tr><td><code>boolean(true)</code></td><td><code>bool(true)</code> (<code>boolean</code> is a keyword)</td><td><code>boolean(true)</code></td><td><code>boolean(true)</code></td></tr>
+<tr><td><code>{ a: 1 }</code></td><td><code>map("a", 1)</code></td><td><code>template!({ "a": 1 })</code></td><td><code>{ a: 1 }</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -716,8 +777,8 @@ insist a member is absent, use <a href="#forbidden"><code>forbidden</code></a>.<
 <tr><td><code>string("SKU-1")</code></td><td>any string</td><td></td></tr>
 <tr><td><code>boolean(true)</code></td><td><code>true</code> or <code>false</code></td><td><code>bool(true)</code> in Java</td></tr>
 <tr><td><code>datetime("2026-07-30T10:00:00Z")</code></td><td>a string that parses as an ISO 8601 date-time</td><td></td></tr>
-<tr><td><code>datetime("30/07/2026 10:00", "dd/MM/yyyy HH:mm")</code></td><td>a string that parses under the format</td><td>Formats use Java’s <code>DateTimeFormatter</code> patterns, as Pact’s do. Rust: <code>datetime_formatted</code></td></tr>
-<tr><td><code>date("2026-07-30")</code>, <code>time("10:00:00")</code></td><td>an ISO 8601 date, or time of day</td><td>Both take a format too. Rust: <code>date_formatted</code>, <code>time_formatted</code></td></tr>
+<tr><td><code>datetime("30/07/2026 10:00", "dd/MM/yyyy HH:mm")</code></td><td>a string that parses under the format</td><td>Formats use Java’s <code>DateTimeFormatter</code> patterns, as Pact’s do. Rust: <code>datetime_formatted</code>. Ruby: <code>datetime(…, format: …)</code></td></tr>
+<tr><td><code>date("2026-07-30")</code>, <code>time("10:00:00")</code></td><td>an ISO 8601 date, or time of day</td><td>Both take a format too. Rust: <code>date_formatted</code>, <code>time_formatted</code>. Ruby: <code>format:</code></td></tr>
 <tr><td><code>regex(/^[A-Z]{3}-\d+$/, "ABC-1")</code></td><td>a string the pattern matches</td><td>See below</td></tr>
 <tr><td><code>anyOf("PENDING", "SHIPPED")</code></td><td>one of the listed values</td><td>Strings, numbers, booleans or <code>null</code>. The first is the example. Each value is a variant</td></tr>
 </tbody>
@@ -732,8 +793,9 @@ interaction is added, with a message pointing at it.</p>
 the whole value, are anchored for you when they are read.)</li>
 <li>The syntax is that of Rust’s <a href="https://docs.rs/regex/latest/regex/#syntax"><code>regex</code> crate</a>, close to
 RE2’s: no backreferences and no look-around. The same pattern means the same thing in every SDK.</li>
-<li>In TypeScript, a <code>RegExp</code> or a string; in Java, a <code>String</code> or <code>Pattern</code>; in Rust, a <code>&amp;str</code>. Put flags
-inside the pattern, <code>(?i)</code>, rather than on a <code>RegExp</code> or <code>Pattern</code>.</li>
+<li>In TypeScript, a <code>RegExp</code> or a string; in Java, a <code>String</code> or <code>Pattern</code>; in Rust, a <code>&amp;str</code>; in
+Ruby, a <code>Regexp</code> or a <code>String</code>. Put flags inside the pattern, <code>(?i)</code>, rather than on a <code>RegExp</code>, <code>Pattern</code> or
+<code>Regexp</code>.</li>
 </ul>
 <h2 id="structure"><a class="header" href="#structure">Structure</a></h2>
 <h3 id="optional"><a class="header" href="#optional">optional</a></h3>
@@ -758,12 +820,12 @@ element</strong>, and the test runs with one element and with two.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>TypeScript</th><th>Java</th><th>Rust</th><th>Accepts</th></tr>
+<tr><th>TypeScript</th><th>Java</th><th>Rust</th><th>Ruby</th><th>Accepts</th></tr>
 </thead>
 <tbody>
-<tr><td><code>eachLike(e)</code></td><td><code>eachLike(e)</code></td><td><code>each_like(e)</code></td><td>1 or more</td></tr>
-<tr><td><code>eachLike(e, { min: 0 })</code></td><td><code>eachLike(e, Cardinality.min(0))</code></td><td><code>each_like_bounded(e, Bounds::default().min(0))</code></td><td>0 or more: also tested empty</td></tr>
-<tr><td><code>eachLike(e, { min: 2, max: 5 })</code></td><td><code>eachLike(e, Cardinality.between(2, 5))</code></td><td><code>each_like_bounded(e, Bounds::default().min(2).max(5))</code></td><td>2 to 5: tested with 2, 3 and 5</td></tr>
+<tr><td><code>eachLike(e)</code></td><td><code>eachLike(e)</code></td><td><code>each_like(e)</code></td><td><code>each_like(e)</code></td><td>1 or more</td></tr>
+<tr><td><code>eachLike(e, { min: 0 })</code></td><td><code>eachLike(e, Cardinality.min(0))</code></td><td><code>each_like_bounded(e, Bounds::default().min(0))</code></td><td><code>each_like(e, min: 0)</code></td><td>0 or more: also tested empty</td></tr>
+<tr><td><code>eachLike(e, { min: 2, max: 5 })</code></td><td><code>eachLike(e, Cardinality.between(2, 5))</code></td><td><code>each_like_bounded(e, Bounds::default().min(2).max(5))</code></td><td><code>each_like(e, min: 2, max: 5)</code></td><td>2 to 5: tested with 2, 3 and 5</td></tr>
 </tbody>
 </table>
 </div>
@@ -789,6 +851,11 @@ Each alternative is an object whose discriminator member is a fixed value:</p>
   ("invoice", template!({ "type": "invoice", "dueDate": date("2026-08-30") })),
 ]),
 <span class="boring">}</span></code></pre>
+<pre><code class="language-ruby">payment: one_of("type", {
+  card: { type: "card", last4: regex(/^\d{4}$/, "1234") },
+  invoice: { type: "invoice", dueDate: date("2026-08-30") }
+}),
+</code></pre>
 <p>Each alternative is a variant. A value whose <code>type</code> is something else fails with a message saying so,
 not with “nothing matched”.</p>
 <p>There is no union of arbitrary shapes: <code>anyOf</code> is a set of values, and <code>oneOf</code> a set of tagged objects.
@@ -812,7 +879,7 @@ number, a boolean or a shape. Values are compared exactly, so a provider that an
 <li><strong>A list of values</strong> for a header or query parameter (<code>tag: ["a", "b"]</code>) means it is sent that many
 times, with those values in that order.</li>
 <li><strong>A header whose value is a comma-separated list</strong>, such as <code>Accept</code> or <code>Cache-Control</code>, is
-<code>headerList("application/json", "text/plain")</code> (<code>header_list([...])</code> in Rust). It is compared element
+<code>headerList("application/json", "text/plain")</code> (<code>header_list([...])</code> in Rust, <code>header_list(...)</code> in Ruby). It is compared element
 by element, however the provider splits it across lines.</li>
 <li><strong>Headers and query parameters you do not name are ignored.</strong></li>
 <li><strong>The body</strong> is JSON unless you say otherwise.</li>
@@ -857,9 +924,11 @@ can use the id a state handler returned:</p>
 <code>pact:RandomString</code>, <code>pact:RandomBoolean</code>, <code>pact:Regex</code>, <code>pact:Uuid</code>, <code>pact:Date</code>, <code>pact:Time</code>,
 <code>pact:DateTime</code> and <code>pact:ProviderState</code>, configured as in Pact. A generator changes what is sent, never
 what is accepted. <code>generated</code> wraps a single value; wrap the result in <code>optional</code> if the member may be
-absent. Rust has <code>generated</code> and <code>generated_with</code> (with a configuration).</p>
+absent. Rust has <code>generated</code> and <code>generated_with</code> (with a configuration), and Ruby takes the
+configuration as <code>generated(integer(42), "pact:RandomInt", min: 1, max: 1000)</code>.</p>
 <h2 id="paths-with-parameters"><a class="header" href="#paths-with-parameters">Paths with parameters</a></h2>
-<p><code>pathTemplate("/orders/{id}", "/orders/42")</code> (<code>path_template</code> in Rust) is a path matched against a
+<p><code>pathTemplate("/orders/{id}", "/orders/42")</code> (<code>path_template</code> in Rust, and in Ruby
+<code>path_template("/orders/{id}", example: "/orders/42")</code>) is a path matched against a
 template, as OpenAPI writes one. It is most useful when <a href="#provider-shapes">recording a provider shape</a>.</p>
 <h2 id="when-a-shape-is-refused"><a class="header" href="#when-a-shape-is-refused">When a shape is refused</a></h2>
 <p>The engine checks an interaction when it is added, before any variant runs. A shape it cannot accept
@@ -920,7 +989,7 @@ response.body.items#cardinality=min+1;response.body.status#value=SHIPPED
 <p>and a shorter <strong>label</strong> for people, such as <code>shippedAt=absent</code>. Failures, logs and test names use the
 label; the contract and <code>janus verify --variant</code> use the id. The closure you pass to <code>execute</code> receives
 the variant, so you can tell which one is running (<code>variant.id</code>, <code>variant.label</code> in TypeScript;
-<code>variant.id()</code>, <code>variant.label()</code> in Java and Rust).</p>
+<code>variant.id()</code>, <code>variant.label()</code> in Java and Rust; <code>variant.id</code>, <code>variant.label</code> in Ruby).</p>
 <h2 id="excluding-combinations-that-cannot-happen"><a class="header" href="#excluding-combinations-that-cannot-happen">Excluding combinations that cannot happen</a></h2>
 <p>Sometimes two choices are independent in the shape but not in reality. Here, a <code>SHIPPED</code> order always
 has a shipping date, so a <code>SHIPPED</code> order without <code>shippedAt</code> will never be sent, and the provider cannot
@@ -942,6 +1011,8 @@ set one up:</p>
 </span><span class="boring">fn main() {
 </span>.exclude([("status", "SHIPPED"), ("shippedAt", "absent")], "a shipped order always has a shipping date")
 <span class="boring">}</span></code></pre>
+<pre><code class="language-ruby">.exclude({ status: "SHIPPED", shippedAt: "absent" }, "a shipped order always has a shipping date")
+</code></pre>
 <p><code>exclude</code> takes a list of <code>(dimension, point)</code> pairs and a reason, which is required. No variant with
 all of those points runs. Each call adds one exclusion.</p>
 <p>An exclusion does not narrow the contract: the provider may still send that combination, and the
@@ -980,12 +1051,12 @@ A variant at a point with no case takes the default, or leaves the parameter out
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th></th><th>TypeScript</th><th>Java (<code>io.pact.janus.sdk.VariantBinding</code>)</th><th>Rust (<code>pact_janus</code>)</th></tr>
+<tr><th></th><th>TypeScript</th><th>Java (<code>io.pact.janus.sdk.VariantBinding</code>)</th><th>Rust (<code>pact_janus</code>)</th><th>Ruby (<code>PactJanus</code>)</th></tr>
 </thead>
 <tbody>
-<tr><td>true at one point</td><td><code>whenVariant(d, p)</code></td><td><code>whenVariant(d, p)</code></td><td><code>when_variant(d, p)</code></td></tr>
-<tr><td>a value per point</td><td><code>variantCases(d, { … })</code></td><td><code>variantCases(d, map(…))</code></td><td><code>variant_cases(d, [(p, v), …])</code></td></tr>
-<tr><td>with a default</td><td><code>variantCases(d, { … }, x)</code></td><td><code>variantCases(d, map(…), x)</code></td><td><code>variant_cases_or(d, [ … ], x)</code></td></tr>
+<tr><td>true at one point</td><td><code>whenVariant(d, p)</code></td><td><code>whenVariant(d, p)</code></td><td><code>when_variant(d, p)</code></td><td><code>PactJanus.when_variant(d, p)</code></td></tr>
+<tr><td>a value per point</td><td><code>variantCases(d, { … })</code></td><td><code>variantCases(d, map(…))</code></td><td><code>variant_cases(d, [(p, v), …])</code></td><td><code>PactJanus.variant_cases(d, { p =&gt; v, … })</code></td></tr>
+<tr><td>with a default</td><td><code>variantCases(d, { … }, x)</code></td><td><code>variantCases(d, map(…), x)</code></td><td><code>variant_cases_or(d, [ … ], x)</code></td><td><code>PactJanus.variant_cases(d, { … }, default: x)</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -1018,6 +1089,11 @@ def "summarises an order"() {
   where:
   variant &lt;&lt; janus.variants(getOrder)
 }
+</code></pre>
+<pre><code class="language-ruby"># RSpec, in the example group, or Minitest, in the test class
+each_variant(get_order) do |mock, variant|
+  expect(OrdersClient.new(mock.url).order(42).summary).to start_with("Order 42: ")
+end
 </code></pre>
 <p>Each test is named by the variant’s label (<code>base</code> for the base variant). See
 <a href="#test-frameworks">Test frameworks</a> for which frameworks support this.</p>
@@ -1091,6 +1167,25 @@ JANUS.execute(&amp;order_placed, |message, _variant| -&gt; Result&lt;(), Box&lt;
   Ok(())
 })
 <span class="boring">}</span></code></pre>
+<h3 id="ruby-1"><a class="header" href="#ruby-1">Ruby</a></h3>
+<pre><code class="language-ruby">RSpec.describe ShippingHandler do
+  include PactJanus::Shapes
+
+  use_janus consumer: "shipping", provider: "orders"
+
+  it "handles an order-placed event" do
+    order_placed = janus.message("an order was placed")
+                        .given("an order exists", noted: PactJanus.when_variant("note", "present"))
+                        .contents(metadata: { queue: "orders.placed" },
+                                  body: { id: integer(42), note: optional(string("fragile")) })
+    janus.execute(order_placed) do |message|
+      expect(ShippingHandler.new.handle(message.json)).to start_with("order 42")
+    end
+  end
+end
+</code></pre>
+<p><code>ReceivedMessage</code> has <code>body</code> (the octets, a binary String), <code>content_type</code>, <code>metadata</code>, <code>text</code>, <code>json</code> and
+<code>request</code>.</p>
 <h2 id="a-synchronous-message"><a class="header" href="#a-synchronous-message">A synchronous message</a></h2>
 <p>Some messaging is request and reply: the consumer sends a message and the provider answers with one.
 Describe the request with <code>.request(...)</code> and the reply with <code>.contents(...)</code>. The closure is handed the
@@ -1134,6 +1229,8 @@ contract, or withholds it and fails the suite. Each integration below does the f
 <tr><td>Spock 2</td><td><code>@Shared @AutoCleanup("finalise") Janus</code></td><td><code>where: variant &lt;&lt; janus.variants(i)</code></td></tr>
 <tr><td>Rust, <code>cargo test</code></td><td>a <code>static</code> <code>Janus</code> with <code>finalise_at_exit()</code></td><td>no</td></tr>
 <tr><td>Rust, <code>#[tokio::test]</code></td><td>the same, with <code>execute_async</code></td><td>no</td></tr>
+<tr><td>RSpec</td><td><code>use_janus(...)</code> from <code>pact_janus/rspec</code></td><td><code>each_variant(i) { … }</code></td></tr>
+<tr><td>Minitest</td><td><code>use_janus(...)</code> from <code>pact_janus/minitest</code></td><td><code>each_variant(i) { … }</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -1272,6 +1369,71 @@ Janus::with_config("web-app", "orders-api", Config::default().contract_dir("targ
 <span class="boring">}</span></code></pre>
 <p><code>Config</code> also has <code>overwrite_contract</code>, <code>components</code> and <code>redaction</code>. Without <code>finalise_at_exit</code>, call
 <code>JANUS.finalise()</code> yourself.</p>
+<h2 id="ruby-2"><a class="header" href="#ruby-2">Ruby</a></h2>
+<h3 id="rspec"><a class="header" href="#rspec">RSpec</a></h3>
+<pre><code class="language-ruby">require "pact_janus/rspec"
+
+RSpec.describe OrdersClient do
+  include PactJanus::Shapes
+
+  use_janus consumer: "web-app", provider: "orders-api"
+end
+</code></pre>
+<p><code>use_janus</code> makes the group’s one <code>Janus</code>, called <code>janus</code> in its examples, in the group itself and in the groups
+nested in it. It is finalised after the group’s last example. A withheld contract is reported as an error outside
+of examples, and fails the run.</p>
+<p><code>aggregate_failures</code> works as you would expect: a block’s failed expectations are all reported, and fail its
+variant. An example that calls <code>skip</code> inside a block is skipped, but its variant was not verified, so the contract
+is withheld.</p>
+<h3 id="minitest"><a class="header" href="#minitest">Minitest</a></h3>
+<pre><code class="language-ruby">require "minitest/autorun"
+require "pact_janus/minitest"
+
+class OrdersClientTest &lt; Minitest::Test
+  include PactJanus::Shapes
+
+  use_janus consumer: "web-app", provider: "orders-api"
+
+  def test_reads_an_order
+    get_order = janus.interaction("get an order")
+                     .request(method: "GET", path: "/orders/42")
+                     .response(status: 200, body: { id: integer(42), shippedAt: optional(string("2026-07-30")) })
+    janus.execute(get_order) { |mock| assert_equal 42, OrdersClient.new(mock.url).order(42).id }
+  end
+end
+</code></pre>
+<p>Minitest does not say when a class’s last test has run, so the contract is written after the whole run. A
+withheld one is reported after Minitest’s summary, and the run exits 1.</p>
+<p>It works in <code>Minitest::Spec</code>‘s <code>describe</code> blocks, and with <code>parallelize_me!</code>. Under Rails’ <code>parallelize</code>, each
+worker records its part and the parts are merged. A class that uses <code>each_variant</code> starts the engine as its file
+loads, which a forked worker cannot share, so run those with <code>parallelize(workers: 1)</code>.</p>
+<h3 id="anything-else-1"><a class="header" href="#anything-else-1">Anything else</a></h3>
+<p>Create the object yourself, and finalise it in your framework’s after-all hook:</p>
+<pre><code class="language-ruby">require "pact_janus"
+
+janus = PactJanus::Janus.new(consumer: "web-app", provider: "orders-api")
+# ... after the last test
+janus.finalise # raises PactJanus::ContractWithheldError if any variant failed
+</code></pre>
+<p><code>janus.variants(interaction)</code> returns each variant with a <code>name</code> and a <code>run { |mock| … }</code>.</p>
+<h3 id="options-1"><a class="header" href="#options-1">Options</a></h3>
+<p><code>use_janus</code> and <code>Janus.new</code> take the same ones:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Option</th><th>Default</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>consumer:</code>, <code>provider:</code></td><td>required</td><td>the names the contract is written for</td></tr>
+<tr><td><code>contract_dir:</code></td><td><code>contracts</code></td><td>where the contract is written, relative to the working directory</td></tr>
+<tr><td><code>overwrite_contract:</code></td><td><code>false</code></td><td>replace the file rather than merge into it</td></tr>
+<tr><td><code>logger:</code></td><td>none</td><td>a <code>Logger</code> for the engine’s log; without one, warnings go to standard error</td></tr>
+<tr><td><code>components:</code></td><td>none</td><td>components to load</td></tr>
+<tr><td><code>redaction:</code></td><td></td><td>extra members to redact, or credentials to keep: <code>{ add: [...], keep: [...] }</code></td></tr>
+<tr><td><code>engine:</code></td><td>the pinned release</td><td>the path of a <code>janus-engine</code> to run; <code>JANUS_ENGINE</code> does the same</td></tr>
+</tbody>
+</table>
+</div>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-contract-file"><a class="header" href="#the-contract-file">The contract file</a></h1>
 <p>A consumer suite produces one contract per consumer and provider pair:
@@ -1307,8 +1469,8 @@ the first one’s.</p>
 <p>Because merging keeps whatever the file already held, an interaction you deleted from your tests stays in
 the contract until the file is removed. <strong>Clear the contract directory before a test run</strong>, as you would a
 pact directory today. To replace the file rather than merge into it, set <code>overwriteContract: true</code>
-(TypeScript), <code>withContractOverwrite(true)</code> (Java) or <code>overwrite_contract(true)</code> (Rust); that only makes
-sense when a single test file records the pair.</p>
+(TypeScript), <code>withContractOverwrite(true)</code> (Java), <code>overwrite_contract(true)</code> (Rust) or
+<code>overwrite_contract: true</code> (Ruby); that only makes sense when a single test file records the pair.</p>
 <h2 id="where-it-is-written"><a class="header" href="#where-it-is-written">Where it is written</a></h2>
 <div class="table-wrapper">
 <table>
@@ -1319,6 +1481,7 @@ sense when a single test file records the pair.</p>
 <tr><td>TypeScript</td><td><code>contracts/</code> under the working directory</td><td><code>contractDir</code></td></tr>
 <tr><td>Java</td><td><code>contracts/</code> under the working directory</td><td><code>JanusOptions.withContractDirectory(Path)</code></td></tr>
 <tr><td>Rust</td><td><code>contracts/</code> under the working directory (the crate’s directory under <code>cargo test</code>)</td><td><code>Config::contract_dir</code></td></tr>
+<tr><td>Ruby</td><td><code>contracts/</code> under the working directory</td><td><code>contract_dir:</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -1335,7 +1498,8 @@ accepts), use the <code>redaction</code> option:</p>
   redaction: { add: ["request.headers.x-api-key", "request.body.password"], keep: ["request.headers.authorization"] },
 });
 </code></pre>
-<p>In Java, <code>JanusOptions.withRedacted(List)</code> and <code>withKept(List)</code>; in Rust, <code>Config::redaction(json!({ ... }))</code>.</p>
+<p>In Java, <code>JanusOptions.withRedacted(List)</code> and <code>withKept(List)</code>; in Rust, <code>Config::redaction(json!({ ... }))</code>;
+in Ruby, <code>redaction: { add: [...], keep: [...] }</code>.</p>
 <p>When the provider verifies a contract with redacted request headers, it supplies its own credentials,
 with a <code>before-request</code> hook or a request filter (see <a href="#hooks-and-verifierjanusyaml">Hooks</a>).</p>
 <h2 id="what-to-do-with-it"><a class="header" href="#what-to-do-with-it">What to do with it</a></h2>
@@ -1351,7 +1515,7 @@ again.</li>
 <p><code>janus verify</code> replays contracts against a running provider and checks every response. It verifies
 Janus contracts and v1 to v4 pact files alike, so a provider can switch to it before any of its consumers
 change anything.</p>
-<p>It works with a provider written in any language. If your provider is in TypeScript, Java or Rust, you
+<p>It works with a provider written in any language. If your provider is in TypeScript, Java, Rust or Ruby, you
 can also verify from its own test suite: see <a href="#verifying-in-a-test">Verifying in a test</a>.</p>
 <h2 id="a-first-run"><a class="header" href="#a-first-run">A first run</a></h2>
 <p>Start your provider, then point <code>janus verify</code> at it and at the contracts:</p>
@@ -1491,7 +1655,7 @@ the previous exchange may have changed the state.</p>
 </thead>
 <tbody>
 <tr><td>an HTTP endpoint on the provider (Pact’s state-change URL)</td><td><code>janus verify --state-change-url &lt;url&gt;</code>, or an <code>http</code> hook with <code>format: pact-state-change</code></td></tr>
-<tr><td>your provider’s test code (TypeScript, Java, Rust)</td><td>a state handler on the SDK’s <code>Verifier</code> (<a href="#verifying-in-a-test">Verifying in a test</a>)</td></tr>
+<tr><td>your provider’s test code (TypeScript, Java, Rust, Ruby)</td><td>a state handler on the SDK’s <code>Verifier</code> (<a href="#verifying-in-a-test">Verifying in a test</a>)</td></tr>
 <tr><td>a script or a command</td><td>a <code>script</code> or <code>exec</code> hook (<a href="#hooks-and-verifierjanusyaml">Hooks</a>)</td></tr>
 </tbody>
 </table>
@@ -1518,6 +1682,7 @@ a code fix. The provider says so by answering:</p>
 <tr><td>a TypeScript handler</td><td><code>throw new StateUnsupportedError("…")</code></td></tr>
 <tr><td>a Java handler</td><td><code>throw new StateUnsupportedException("…")</code></td></tr>
 <tr><td>a Rust handler</td><td>return <code>Err(StateUnsupported::new("…"))</code></td></tr>
+<tr><td>a Ruby handler</td><td><code>raise PactJanus::StateUnsupportedError, "…"</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -1688,7 +1853,7 @@ repeat them.</p>
 <a href="#components-and-plugins">Components and plugins</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="verifying-in-a-test"><a class="header" href="#verifying-in-a-test">Verifying in a test</a></h1>
-<p>If your provider is written in TypeScript, Java or Rust, you can verify it from its own test suite. The
+<p>If your provider is written in TypeScript, Java, Rust or Ruby, you can verify it from its own test suite. The
 test starts the provider (or a test instance of it), sets provider states up with ordinary functions, and
 fails when verification fails. It runs the same engine and the same checks as <code>janus verify</code>.</p>
 <p>Every SDK’s <code>Verifier</code> works the same way:</p>
@@ -1873,12 +2038,55 @@ provider on it, under <code>#[tokio::test]</code>.</li>
 <li><code>Source::broker(json!({ ... }))</code> and <code>Source::urls(json!({ ... }))</code> fetch contracts instead; <code>options</code>,
 <code>transport</code>, <code>config</code> and <code>components</code> are as in the TypeScript table.</li>
 </ul>
+<h2 id="ruby-3"><a class="header" href="#ruby-3">Ruby</a></h2>
+<pre><code class="language-ruby">require "pact_janus"
+
+RSpec.describe "the orders API" do
+  # A server for the examples: Puma, WEBrick, or your framework's own test server, on a free port.
+  before(:context) { @provider = start_provider }
+  after(:context) { @provider.stop }
+
+  it "satisfies its consumers" do
+    verifier = PactJanus::Verifier.new(provider_url: @provider.url,
+                                       pacts: "contracts/web-app-orders-api.janus.json")
+
+    verifier.state("an order exists", teardown: -&gt;(_params) { Order.delete_all }) do |params|
+      if params["status"] == "SHIPPED" &amp;&amp; params["shipped"] == false
+        raise PactJanus::StateUnsupportedError, "a shipped order always has a shipping date"
+      end
+
+      Order.create!(id: params["id"], status: params["status"] || "PENDING", shipped: params["shipped"] != false)
+      { id: params["id"] }
+    end
+
+    verifier.request_filter do |request|
+      request.merge("headers" =&gt; { **request["headers"].to_h, "authorization" =&gt; ["Bearer test-token"] })
+    end
+
+    expect(verifier.verify.status).to eq("verified")
+  end
+end
+</code></pre>
+<ul>
+<li><code>state(name, teardown:) { |params| … }</code>. The parameters’ keys are Strings. A Hash the block returns is values
+for the request, and anything else, such as a record it created, is ignored. Raise
+<code>PactJanus::StateUnsupportedError</code> when the provider cannot reach the state.</li>
+<li><code>request_filter(changes: ["headers"]) { |request| … }</code> returns the request, changed, or <code>nil</code> to leave it as it
+is. <code>changes:</code> names the parts it may change.</li>
+<li><code>verify</code> returns the result when the run verified, or was filtered, and raises a
+<code>PactJanus::VerificationFailedError</code> naming each failure otherwise.</li>
+<li>Handlers run on the test’s own thread, so they see its database transaction, its stubs and its
+thread-locals. End one early with <code>next</code>, not <code>return</code>.</li>
+<li><code>broker:</code> and <code>urls:</code> fetch contracts instead of <code>pacts:</code>. <code>options:</code>, <code>transport:</code>, <code>config:</code> and <code>components:</code> are
+as in the TypeScript table, and <code>logger:</code> is a <code>Logger</code>.</li>
+</ul>
+<p>It needs no RSpec: a <code>Verifier</code> works in any test.</p>
 <h2 id="what-the-report-looks-like"><a class="header" href="#what-the-report-looks-like">What the report looks like</a></h2>
 <p>Every SDK prints the engine’s report as the run goes, the same text <code>janus verify</code> prints: each
 interaction and variant, its provider states and outcome, each mismatch, and a summary. Logging is set as
 described in <a href="#logging">Installation</a>.</p>
 <h2 id="moving-from-pact-js-pact-jvm-or-pact_verifier"><a class="header" href="#moving-from-pact-js-pact-jvm-or-pact_verifier">Moving from pact-js, pact-jvm or pact_verifier</a></h2>
-<p>Each SDK also has the provider API you use today, on the engine: <code>pact-janus/verifier</code> for pact-js,
+<p>Three SDKs also have the provider API you use today, on the engine: <code>pact-janus/verifier</code> for pact-js,
 <code>janus-facade</code> for pact-jvm, and <code>pact_janus_verifier</code> for Rust. See
 <a href="#moving-from-pact">Moving from Pact</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -1921,6 +2129,13 @@ Verifier.forProvider(url).withPacts(pacts)
   })
   .verify()?;
 <span class="boring">}</span></code></pre>
+<pre><code class="language-ruby">verifier = PactJanus::Verifier.new(provider_url: url, pacts: "contracts/shipping-orders.janus.json")
+verifier.message("an order was placed") do
+  PactJanus::ProducedMessage.new(body: order_placed_event, content_type: "application/json",
+                                 metadata: { queue: "orders.placed" })
+end
+verifier.verify
+</code></pre>
 <p>The body may be bytes, a string, or any other value, which is written as JSON. Without a content type the
 body is unlabelled, and its type is read from the metadata’s <code>contentType</code>, or else from the bytes
 themselves. The request the producer receives is Pact’s: <code>description</code>, <code>providerStates</code>, and for a
@@ -2018,8 +2233,8 @@ named; results are published when a broker served the pact.</p>
 }).verify();
 </code></pre>
 <p><code>auth</code> is <code>{ kind: "bearer", token }</code> or <code>{ kind: "basic", username, password }</code>. In Java it is
-<code>withBroker(Map)</code> and <code>withOptions(Map)</code>; in Rust, <code>Source::broker(json!({ ... }))</code> and <code>.options(json!({ ... }))</code>,
-with the same members. The SDK reads no environment variable for these: pass what you want sent.</p>
+<code>withBroker(Map)</code> and <code>withOptions(Map)</code>; in Rust, <code>Source::broker(json!({ ... }))</code> and <code>.options(json!({ ... }))</code>;
+in Ruby, <code>broker: { ... }</code> and <code>options: { ... }</code>, all with the same members. The SDK reads no environment variable for these: pass what you want sent.</p>
 <h2 id="can-i-deploy"><a class="header" href="#can-i-deploy">Can I deploy?</a></h2>
 <p>Verification results published by Pact Janus are ordinary verification results, so the broker’s
 <code>can-i-deploy</code> works as it does today.</p>
@@ -2080,7 +2295,17 @@ recorder.observe(
 // ... after the last test
 recorder.finish()?;
 <span class="boring">}</span></code></pre>
-<p>Messages are recorded with <code>observeMessage</code> (<code>observe_message</code> in Rust), naming the message by what fixes
+<pre><code class="language-ruby">RSpec.describe "the orders API" do
+  use_shape_recorder provider: "orders-api" # from pact_janus/rspec, or pact_janus/minitest
+
+  it "returns a cancelled order" do
+    get "/orders/7" # rack-test's, or a Rails request spec's
+    path = PactJanus::Shapes.path_template("/orders/{id}")
+    shape_recorder.observe({ method: "GET", path: path }, last_response)
+  end
+end
+</code></pre>
+<p>Messages are recorded with <code>observeMessage</code> (<code>observe_message</code> in Rust and Ruby), naming the message by what fixes
 it, such as its queue: <code>{ metadata: { queue: "orders.placed" } }</code>.</p>
 <p>A recorded shape claims <strong>what the provider’s tests produced</strong>, not everything the provider can do. If no
 test ever produces a cancelled order, the shape will not mention <code>CANCELLED</code>. That is a gap in the
@@ -2245,7 +2470,7 @@ perhaps because it used another base URL than <code>mock.url</code>.</p>
 </li>
 </ul>
 <p>Raise the log level to see more: <code>logLevel: "debug"</code> (TypeScript), the <code>io.pact.janus.engine</code> logger
-(Java), your <code>tracing</code> subscriber (Rust), or <code>RUST_LOG=debug</code> for any of them.</p>
+(Java), your <code>tracing</code> subscriber (Rust), <code>logger: Logger.new($stderr)</code> (Ruby), or <code>RUST_LOG=debug</code> for any of them.</p>
 <h2 id="a-verification-failed"><a class="header" href="#a-verification-failed">A verification failed</a></h2>
 <p><code>janus verify</code> names each mismatch by its path:</p>
 <pre><code class="language-text">  FAILED  a request for an order
@@ -2349,7 +2574,7 @@ components:
     source: { kind: file, reference: ./janus-protobuf.wasm }
 </code></pre>
 <p>On the consumer side, pass the same declarations as the SDK’s <code>components</code> option (TypeScript),
-<code>JanusOptions.withComponents</code> (Java) or <code>Config::components</code> (Rust).</p>
+<code>JanusOptions.withComponents</code> (Java), <code>Config::components</code> (Rust) or <code>components:</code> (Ruby).</p>
 <h3 id="sources"><a class="header" href="#sources">Sources</a></h3>
 <div class="table-wrapper">
 <table>
@@ -2409,7 +2634,7 @@ under <code>PACT_PLUGIN_DIR</code> or <code>~/.pact/plugins</code>.</p>
 </thead>
 <tbody>
 <tr><td>verify a pact that uses a plugin</td><td>put <code>janus-plugin-bridge</code> beside <code>janus</code>, or set <code>JANUS_PLUGIN_BRIDGE</code>. <code>janus verify</code> loads the bridge for each plugin a pact names</td></tr>
-<tr><td>verify from a test</td><td>the same variable, or the verifier’s <code>pluginBridge</code> (TypeScript), <code>withPluginBridge</code> (Java), <code>plugin_bridge</code> (Rust)</td></tr>
+<tr><td>verify from a test</td><td>the same variable, or the verifier’s <code>pluginBridge</code> (TypeScript), <code>withPluginBridge</code> (Java), <code>plugin_bridge</code> (Rust), <code>plugin_bridge:</code> (Ruby)</td></tr>
 <tr><td>write a consumer test that uses a plugin</td><td>the Pact-compatible APIs: <code>usingPlugin</code> in <code>pact-janus/pact</code>, <code>usingPlugin</code> in <code>janus-facade</code>, <code>using_plugin</code> in <code>pact_janus_consumer</code>, with <code>JANUS_PLUGIN_BRIDGE</code> set</td></tr>
 </tbody>
 </table>
@@ -2448,7 +2673,8 @@ which also map every <code>pact_verifier_cli</code> option.</p>
 <a href="https://github.com/rholshausen/pact-janus/blob/main/Documentation/provider-test-migration.md">provider test migration notes</a>.</p>
 <p>Once a provider verifies with Pact Janus, its consumers can publish Janus contracts as well as pacts.</p>
 <h2 id="2-consumers-run-your-existing-tests-on-the-engine"><a class="header" href="#2-consumers-run-your-existing-tests-on-the-engine">2. Consumers: run your existing tests on the engine</a></h2>
-<p>Each SDK has a compatibility layer with the API you use today. Your tests change their imports, or their
+<p>The TypeScript, JVM and Rust SDKs have a compatibility layer with the API you use today. (One for the <code>pact</code>
+gem is planned; until then, a Ruby suite keeps the gem or moves to the SDK’s own DSL.) Your tests change their imports, or their
 dependency’s name, and run as they did:</p>
 <div class="table-wrapper">
 <table>
@@ -2526,8 +2752,9 @@ consumer test’s job.</p>
 <ul>
 <li><strong>Verifying providers.</strong> <code>janus verify</code> and the SDKs’ verifiers verify v1–v4 pacts as today’s verifier
 does, measured against it on every change. This is the most mature part, and the one to start with.</li>
-<li><strong>Consumer tests</strong> in TypeScript (Vitest, Jest), Java (JUnit 5, Spock) and Rust, with shapes, variants,
-HTTP and messages, and the Pact-compatible APIs for existing pact-js, pact-jvm and pact_consumer tests.</li>
+<li><strong>Consumer tests</strong> in TypeScript (Vitest, Jest), Java (JUnit 5, Spock), Rust and Ruby (RSpec, Minitest), with
+shapes, variants, HTTP and messages, and the Pact-compatible APIs for existing pact-js, pact-jvm and
+pact_consumer tests. Ruby has no Pact-compatible API yet.</li>
 <li><strong>Provider shapes and <code>janus check</code></strong>, from files.</li>
 <li><strong>Components</strong>: the built-in ones, declared WASM and subprocess components, and today’s Pact plugins
 through the plugin bridge.</li>
@@ -2543,8 +2770,8 @@ version (0.8 to 0.9); everything else moves the patch.</li>
 Pact community before they are frozen; see the
 <a href="https://github.com/rholshausen/pact-janus/blob/main/Documentation/native-dsl-review.md">native DSL review</a>.</li>
 <li><strong>Packages are on GitHub only.</strong> The SDKs are released from this repository. They are planned to move
-into pact-js, pact-jvm and pact-reference and to be published to npm, Maven Central and crates.io from
-there.</li>
+into pact-js, pact-jvm, pact-reference and pact-ruby and to be published to npm, Maven Central, crates.io
+and RubyGems from there.</li>
 <li><strong>Broker support is partial.</strong> Contracts and verification results work with any Pact Broker today.
 Storing Janus contracts as their own kind, and storing provider shapes, needs changes to the Pact
 Broker that are being proposed now.</li>
@@ -2564,6 +2791,7 @@ project is built so that a rename is mechanical.</li>
 <tr><td>TypeScript SDK</td><td>tagged <code>typescript-sdk/v&lt;version&gt;</code>, <a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/typescript/CHANGELOG.md">changelog</a></td></tr>
 <tr><td>JVM SDK</td><td>tagged <code>jvm-sdk/v&lt;version&gt;</code>, <a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/jvm/CHANGELOG.md">changelog</a></td></tr>
 <tr><td>Rust SDK</td><td>tagged <code>rust-sdk/v&lt;version&gt;</code>, <a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/rust/CHANGELOG.md">changelog</a></td></tr>
+<tr><td>Ruby SDK</td><td>tagged <code>ruby-sdk/v&lt;version&gt;</code>, <a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/ruby/CHANGELOG.md">changelog</a></td></tr>
 </tbody>
 </table>
 </div>
@@ -2686,7 +2914,7 @@ what a verification run loads and what it may do to the provider. It is read by:
 <ul>
 <li><code>janus verify --config &lt;file&gt;</code>;</li>
 <li><code>janus check --config &lt;file&gt;</code> and <code>janus explain --config &lt;file&gt;</code>, for its components;</li>
-<li>an SDK’s <code>Verifier</code>, through its <code>config</code> option (<code>withConfig</code> in Java, <code>.config(...)</code> in Rust).</li>
+<li>an SDK’s <code>Verifier</code>, through its <code>config</code> option (<code>withConfig</code> in Java, <code>.config(...)</code> in Rust, <code>config:</code> in Ruby).</li>
 </ul>
 <p>On the consumer side, the SDKs take the same <code>components</code> list as an option instead.</p>
 <h2 id="the-document"><a class="header" href="#the-document">The document</a></h2>
@@ -2893,6 +3121,7 @@ errors, and its test-framework integration:</p>
 <tr><td>TypeScript</td><td><a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/typescript/README.md">README</a></td><td><a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/typescript/STYLE.md">STYLE.md</a></td></tr>
 <tr><td>JVM</td><td><a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/jvm/README.md">README</a></td><td><a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/jvm/STYLE.md">STYLE.md</a></td></tr>
 <tr><td>Rust</td><td><a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/rust/README.md">README</a></td><td><a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/rust/STYLE.md">STYLE.md</a></td></tr>
+<tr><td>Ruby</td><td><a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/ruby/README.md">README</a></td><td><a href="https://github.com/rholshausen/pact-janus/blob/main/sdks/ruby/STYLE.md">STYLE.md</a></td></tr>
 </tbody>
 </table>
 </div>

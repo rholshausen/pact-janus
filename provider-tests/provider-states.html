@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -202,7 +202,7 @@ the previous exchange may have changed the state.</p>
 </thead>
 <tbody>
 <tr><td>an HTTP endpoint on the provider (Pact’s state-change URL)</td><td><code>janus verify --state-change-url &lt;url&gt;</code>, or an <code>http</code> hook with <code>format: pact-state-change</code></td></tr>
-<tr><td>your provider’s test code (TypeScript, Java, Rust)</td><td>a state handler on the SDK’s <code>Verifier</code> (<a href="verifying-in-a-test.html">Verifying in a test</a>)</td></tr>
+<tr><td>your provider’s test code (TypeScript, Java, Rust, Ruby)</td><td>a state handler on the SDK’s <code>Verifier</code> (<a href="verifying-in-a-test.html">Verifying in a test</a>)</td></tr>
 <tr><td>a script or a command</td><td>a <code>script</code> or <code>exec</code> hook (<a href="hooks.html">Hooks</a>)</td></tr>
 </tbody>
 </table>
@@ -229,6 +229,7 @@ a code fix. The provider says so by answering:</p>
 <tr><td>a TypeScript handler</td><td><code>throw new StateUnsupportedError("…")</code></td></tr>
 <tr><td>a Java handler</td><td><code>throw new StateUnsupportedException("…")</code></td></tr>
 <tr><td>a Rust handler</td><td>return <code>Err(StateUnsupported::new("…"))</code></td></tr>
+<tr><td>a Ruby handler</td><td><code>raise PactJanus::StateUnsupportedError, "…"</code></td></tr>
 </tbody>
 </table>
 </div>

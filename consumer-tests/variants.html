@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -233,7 +233,7 @@ response.body.items#cardinality=min+1;response.body.status#value=SHIPPED
 <p>and a shorter <strong>label</strong> for people, such as <code>shippedAt=absent</code>. Failures, logs and test names use the
 label; the contract and <code>janus verify --variant</code> use the id. The closure you pass to <code>execute</code> receives
 the variant, so you can tell which one is running (<code>variant.id</code>, <code>variant.label</code> in TypeScript;
-<code>variant.id()</code>, <code>variant.label()</code> in Java and Rust).</p>
+<code>variant.id()</code>, <code>variant.label()</code> in Java and Rust; <code>variant.id</code>, <code>variant.label</code> in Ruby).</p>
 <h2 id="excluding-combinations-that-cannot-happen"><a class="header" href="#excluding-combinations-that-cannot-happen">Excluding combinations that cannot happen</a></h2>
 <p>Sometimes two choices are independent in the shape but not in reality. Here, a <code>SHIPPED</code> order always
 has a shipping date, so a <code>SHIPPED</code> order without <code>shippedAt</code> will never be sent, and the provider cannot
@@ -255,6 +255,8 @@ set one up:</p>
 </span><span class="boring">fn main() {
 </span>.exclude([("status", "SHIPPED"), ("shippedAt", "absent")], "a shipped order always has a shipping date")
 <span class="boring">}</span></code></pre>
+<pre><code class="language-ruby">.exclude({ status: "SHIPPED", shippedAt: "absent" }, "a shipped order always has a shipping date")
+</code></pre>
 <p><code>exclude</code> takes a list of <code>(dimension, point)</code> pairs and a reason, which is required. No variant with
 all of those points runs. Each call adds one exclusion.</p>
 <p>An exclusion does not narrow the contract: the provider may still send that combination, and the
@@ -293,12 +295,12 @@ A variant at a point with no case takes the default, or leaves the parameter out
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th></th><th>TypeScript</th><th>Java (<code>io.pact.janus.sdk.VariantBinding</code>)</th><th>Rust (<code>pact_janus</code>)</th></tr>
+<tr><th></th><th>TypeScript</th><th>Java (<code>io.pact.janus.sdk.VariantBinding</code>)</th><th>Rust (<code>pact_janus</code>)</th><th>Ruby (<code>PactJanus</code>)</th></tr>
 </thead>
 <tbody>
-<tr><td>true at one point</td><td><code>whenVariant(d, p)</code></td><td><code>whenVariant(d, p)</code></td><td><code>when_variant(d, p)</code></td></tr>
-<tr><td>a value per point</td><td><code>variantCases(d, { … })</code></td><td><code>variantCases(d, map(…))</code></td><td><code>variant_cases(d, [(p, v), …])</code></td></tr>
-<tr><td>with a default</td><td><code>variantCases(d, { … }, x)</code></td><td><code>variantCases(d, map(…), x)</code></td><td><code>variant_cases_or(d, [ … ], x)</code></td></tr>
+<tr><td>true at one point</td><td><code>whenVariant(d, p)</code></td><td><code>whenVariant(d, p)</code></td><td><code>when_variant(d, p)</code></td><td><code>PactJanus.when_variant(d, p)</code></td></tr>
+<tr><td>a value per point</td><td><code>variantCases(d, { … })</code></td><td><code>variantCases(d, map(…))</code></td><td><code>variant_cases(d, [(p, v), …])</code></td><td><code>PactJanus.variant_cases(d, { p =&gt; v, … })</code></td></tr>
+<tr><td>with a default</td><td><code>variantCases(d, { … }, x)</code></td><td><code>variantCases(d, map(…), x)</code></td><td><code>variant_cases_or(d, [ … ], x)</code></td><td><code>PactJanus.variant_cases(d, { … }, default: x)</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -331,6 +333,11 @@ def "summarises an order"() {
   where:
   variant &lt;&lt; janus.variants(getOrder)
 }
+</code></pre>
+<pre><code class="language-ruby"># RSpec, in the example group, or Minitest, in the test class
+each_variant(get_order) do |mock, variant|
+  expect(OrdersClient.new(mock.url).order(42).summary).to start_with("Order 42: ")
+end
 </code></pre>
 <p>Each test is named by the variant’s label (<code>base</code> for the base variant). See
 <a href="test-frameworks.html">Test frameworks</a> for which frameworks support this.</p>

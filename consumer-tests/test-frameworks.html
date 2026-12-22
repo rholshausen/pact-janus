@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -197,6 +197,8 @@ contract, or withholds it and fails the suite. Each integration below does the f
 <tr><td>Spock 2</td><td><code>@Shared @AutoCleanup("finalise") Janus</code></td><td><code>where: variant &lt;&lt; janus.variants(i)</code></td></tr>
 <tr><td>Rust, <code>cargo test</code></td><td>a <code>static</code> <code>Janus</code> with <code>finalise_at_exit()</code></td><td>no</td></tr>
 <tr><td>Rust, <code>#[tokio::test]</code></td><td>the same, with <code>execute_async</code></td><td>no</td></tr>
+<tr><td>RSpec</td><td><code>use_janus(...)</code> from <code>pact_janus/rspec</code></td><td><code>each_variant(i) { … }</code></td></tr>
+<tr><td>Minitest</td><td><code>use_janus(...)</code> from <code>pact_janus/minitest</code></td><td><code>each_variant(i) { … }</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -335,6 +337,71 @@ Janus::with_config("web-app", "orders-api", Config::default().contract_dir("targ
 <span class="boring">}</span></code></pre>
 <p><code>Config</code> also has <code>overwrite_contract</code>, <code>components</code> and <code>redaction</code>. Without <code>finalise_at_exit</code>, call
 <code>JANUS.finalise()</code> yourself.</p>
+<h2 id="ruby"><a class="header" href="#ruby">Ruby</a></h2>
+<h3 id="rspec"><a class="header" href="#rspec">RSpec</a></h3>
+<pre><code class="language-ruby">require "pact_janus/rspec"
+
+RSpec.describe OrdersClient do
+  include PactJanus::Shapes
+
+  use_janus consumer: "web-app", provider: "orders-api"
+end
+</code></pre>
+<p><code>use_janus</code> makes the group’s one <code>Janus</code>, called <code>janus</code> in its examples, in the group itself and in the groups
+nested in it. It is finalised after the group’s last example. A withheld contract is reported as an error outside
+of examples, and fails the run.</p>
+<p><code>aggregate_failures</code> works as you would expect: a block’s failed expectations are all reported, and fail its
+variant. An example that calls <code>skip</code> inside a block is skipped, but its variant was not verified, so the contract
+is withheld.</p>
+<h3 id="minitest"><a class="header" href="#minitest">Minitest</a></h3>
+<pre><code class="language-ruby">require "minitest/autorun"
+require "pact_janus/minitest"
+
+class OrdersClientTest &lt; Minitest::Test
+  include PactJanus::Shapes
+
+  use_janus consumer: "web-app", provider: "orders-api"
+
+  def test_reads_an_order
+    get_order = janus.interaction("get an order")
+                     .request(method: "GET", path: "/orders/42")
+                     .response(status: 200, body: { id: integer(42), shippedAt: optional(string("2026-07-30")) })
+    janus.execute(get_order) { |mock| assert_equal 42, OrdersClient.new(mock.url).order(42).id }
+  end
+end
+</code></pre>
+<p>Minitest does not say when a class’s last test has run, so the contract is written after the whole run. A
+withheld one is reported after Minitest’s summary, and the run exits 1.</p>
+<p>It works in <code>Minitest::Spec</code>‘s <code>describe</code> blocks, and with <code>parallelize_me!</code>. Under Rails’ <code>parallelize</code>, each
+worker records its part and the parts are merged. A class that uses <code>each_variant</code> starts the engine as its file
+loads, which a forked worker cannot share, so run those with <code>parallelize(workers: 1)</code>.</p>
+<h3 id="anything-else-1"><a class="header" href="#anything-else-1">Anything else</a></h3>
+<p>Create the object yourself, and finalise it in your framework’s after-all hook:</p>
+<pre><code class="language-ruby">require "pact_janus"
+
+janus = PactJanus::Janus.new(consumer: "web-app", provider: "orders-api")
+# ... after the last test
+janus.finalise # raises PactJanus::ContractWithheldError if any variant failed
+</code></pre>
+<p><code>janus.variants(interaction)</code> returns each variant with a <code>name</code> and a <code>run { |mock| … }</code>.</p>
+<h3 id="options-1"><a class="header" href="#options-1">Options</a></h3>
+<p><code>use_janus</code> and <code>Janus.new</code> take the same ones:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Option</th><th>Default</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>consumer:</code>, <code>provider:</code></td><td>required</td><td>the names the contract is written for</td></tr>
+<tr><td><code>contract_dir:</code></td><td><code>contracts</code></td><td>where the contract is written, relative to the working directory</td></tr>
+<tr><td><code>overwrite_contract:</code></td><td><code>false</code></td><td>replace the file rather than merge into it</td></tr>
+<tr><td><code>logger:</code></td><td>none</td><td>a <code>Logger</code> for the engine’s log; without one, warnings go to standard error</td></tr>
+<tr><td><code>components:</code></td><td>none</td><td>components to load</td></tr>
+<tr><td><code>redaction:</code></td><td></td><td>extra members to redact, or credentials to keep: <code>{ add: [...], keep: [...] }</code></td></tr>
+<tr><td><code>engine:</code></td><td>the pinned release</td><td>the path of a <code>janus-engine</code> to run; <code>JANUS_ENGINE</code> does the same</td></tr>
+</tbody>
+</table>
+</div>
 
                     </main>
 

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -219,7 +219,7 @@ components:
     source: { kind: file, reference: ./janus-protobuf.wasm }
 </code></pre>
 <p>On the consumer side, pass the same declarations as the SDK’s <code>components</code> option (TypeScript),
-<code>JanusOptions.withComponents</code> (Java) or <code>Config::components</code> (Rust).</p>
+<code>JanusOptions.withComponents</code> (Java), <code>Config::components</code> (Rust) or <code>components:</code> (Ruby).</p>
 <h3 id="sources"><a class="header" href="#sources">Sources</a></h3>
 <div class="table-wrapper">
 <table>
@@ -279,7 +279,7 @@ under <code>PACT_PLUGIN_DIR</code> or <code>~/.pact/plugins</code>.</p>
 </thead>
 <tbody>
 <tr><td>verify a pact that uses a plugin</td><td>put <code>janus-plugin-bridge</code> beside <code>janus</code>, or set <code>JANUS_PLUGIN_BRIDGE</code>. <code>janus verify</code> loads the bridge for each plugin a pact names</td></tr>
-<tr><td>verify from a test</td><td>the same variable, or the verifier’s <code>pluginBridge</code> (TypeScript), <code>withPluginBridge</code> (Java), <code>plugin_bridge</code> (Rust)</td></tr>
+<tr><td>verify from a test</td><td>the same variable, or the verifier’s <code>pluginBridge</code> (TypeScript), <code>withPluginBridge</code> (Java), <code>plugin_bridge</code> (Rust), <code>plugin_bridge:</code> (Ruby)</td></tr>
 <tr><td>write a consumer test that uses a plugin</td><td>the Pact-compatible APIs: <code>usingPlugin</code> in <code>pact-janus/pact</code>, <code>usingPlugin</code> in <code>janus-facade</code>, <code>using_plugin</code> in <code>pact_janus_consumer</code>, with <code>JANUS_PLUGIN_BRIDGE</code> set</td></tr>
 </tbody>
 </table>

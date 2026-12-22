@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -205,7 +205,7 @@ perhaps because it used another base URL than <code>mock.url</code>.</p>
 </li>
 </ul>
 <p>Raise the log level to see more: <code>logLevel: "debug"</code> (TypeScript), the <code>io.pact.janus.engine</code> logger
-(Java), your <code>tracing</code> subscriber (Rust), or <code>RUST_LOG=debug</code> for any of them.</p>
+(Java), your <code>tracing</code> subscriber (Rust), <code>logger: Logger.new($stderr)</code> (Ruby), or <code>RUST_LOG=debug</code> for any of them.</p>
 <h2 id="a-verification-failed"><a class="header" href="#a-verification-failed">A verification failed</a></h2>
 <p><code>janus verify</code> names each mismatch by its path:</p>
 <pre><code class="language-text">  FAILED  a request for an order

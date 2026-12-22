@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -246,6 +246,25 @@ JANUS.execute(&amp;order_placed, |message, _variant| -&gt; Result&lt;(), Box&lt;
   Ok(())
 })
 <span class="boring">}</span></code></pre>
+<h3 id="ruby"><a class="header" href="#ruby">Ruby</a></h3>
+<pre><code class="language-ruby">RSpec.describe ShippingHandler do
+  include PactJanus::Shapes
+
+  use_janus consumer: "shipping", provider: "orders"
+
+  it "handles an order-placed event" do
+    order_placed = janus.message("an order was placed")
+                        .given("an order exists", noted: PactJanus.when_variant("note", "present"))
+                        .contents(metadata: { queue: "orders.placed" },
+                                  body: { id: integer(42), note: optional(string("fragile")) })
+    janus.execute(order_placed) do |message|
+      expect(ShippingHandler.new.handle(message.json)).to start_with("order 42")
+    end
+  end
+end
+</code></pre>
+<p><code>ReceivedMessage</code> has <code>body</code> (the octets, a binary String), <code>content_type</code>, <code>metadata</code>, <code>text</code>, <code>json</code> and
+<code>request</code>.</p>
 <h2 id="a-synchronous-message"><a class="header" href="#a-synchronous-message">A synchronous message</a></h2>
 <p>Some messaging is request and reply: the consumer sends a message and the provider answers with one.
 Describe the request with <code>.request(...)</code> and the reply with <code>.contents(...)</code>. The closure is handed the

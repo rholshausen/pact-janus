@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-8a541233.js";
+            window.path_to_searchindex_js = "searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1cb43fd5.js"></script>
@@ -197,10 +197,10 @@ replays each variant, setting up the provider state each one needs.</li>
 or derived from an OpenAPI or AsyncAPI document. <code>janus check</code> compares the two and tells you,
 before you deploy, what a provider may send that no consumer has tested.</li>
 <li><strong>It reads the pacts you have today.</strong> <code>janus verify</code> verifies v1 to v4 pact files as today’s
-verifier does, and each SDK has a compatibility layer for your existing Pact tests.</li>
+verifier does, and there is a compatibility layer for existing pact-js, pact-jvm and Rust tests.</li>
 </ul>
 <p>One engine, written in Rust, does all of the matching. The CLI and every language SDK drive that
-same engine, so a contract means the same thing in TypeScript, Java and Rust.</p>
+same engine, so a contract means the same thing in TypeScript, Java, Rust and Ruby.</p>
 <h2 id="where-to-start"><a class="header" href="#where-to-start">Where to start</a></h2>
 <div class="table-wrapper">
 <table>
@@ -227,6 +227,7 @@ same engine, so a contract means the same thing in TypeScript, Java and Rust.</p
 <tr><td>TypeScript / JavaScript (Node 22.6+)</td><td>yes</td><td>yes</td><td>Vitest, Jest, or any other</td></tr>
 <tr><td>Java and the JVM (Java 17+)</td><td>yes</td><td>yes</td><td>JUnit 5, Spock 2</td></tr>
 <tr><td>Rust</td><td>yes</td><td>yes</td><td><code>cargo test</code>, <code>#[tokio::test]</code></td></tr>
+<tr><td>Ruby (3.2+)</td><td>yes</td><td>yes</td><td>RSpec, Minitest, or any other</td></tr>
 <tr><td>Any language</td><td></td><td><code>janus verify</code>, the CLI</td><td></td></tr>
 </tbody>
 </table>

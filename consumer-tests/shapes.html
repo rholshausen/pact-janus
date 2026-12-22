@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -187,13 +187,13 @@ the shape’s example, and the provider is held to the shape.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>TypeScript</th><th>Java (<code>io.pact.janus.sdk.Shapes</code>)</th><th>Rust (<code>pact_janus::shapes</code>)</th></tr>
+<tr><th>TypeScript</th><th>Java (<code>io.pact.janus.sdk.Shapes</code>)</th><th>Rust (<code>pact_janus::shapes</code>)</th><th>Ruby (<code>PactJanus::Shapes</code>)</th></tr>
 </thead>
 <tbody>
-<tr><td><code>import { integer, … } from "pact-janus"</code></td><td><code>import static io.pact.janus.sdk.Shapes.*;</code></td><td><code>use pact_janus::{shapes::*, template};</code></td></tr>
-<tr><td><code>eachLike</code>, <code>anyOf</code>, <code>oneOf</code></td><td><code>eachLike</code>, <code>anyOf</code>, <code>oneOf</code></td><td><code>each_like</code>, <code>any_of</code>, <code>one_of</code></td></tr>
-<tr><td><code>boolean(true)</code></td><td><code>bool(true)</code> (<code>boolean</code> is a keyword)</td><td><code>boolean(true)</code></td></tr>
-<tr><td><code>{ a: 1 }</code></td><td><code>map("a", 1)</code></td><td><code>template!({ "a": 1 })</code></td></tr>
+<tr><td><code>import { integer, … } from "pact-janus"</code></td><td><code>import static io.pact.janus.sdk.Shapes.*;</code></td><td><code>use pact_janus::{shapes::*, template};</code></td><td><code>include PactJanus::Shapes</code></td></tr>
+<tr><td><code>eachLike</code>, <code>anyOf</code>, <code>oneOf</code></td><td><code>eachLike</code>, <code>anyOf</code>, <code>oneOf</code></td><td><code>each_like</code>, <code>any_of</code>, <code>one_of</code></td><td><code>each_like</code>, <code>any_of</code>, <code>one_of</code></td></tr>
+<tr><td><code>boolean(true)</code></td><td><code>bool(true)</code> (<code>boolean</code> is a keyword)</td><td><code>boolean(true)</code></td><td><code>boolean(true)</code></td></tr>
+<tr><td><code>{ a: 1 }</code></td><td><code>map("a", 1)</code></td><td><code>template!({ "a": 1 })</code></td><td><code>{ a: 1 }</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -226,8 +226,8 @@ insist a member is absent, use <a href="#forbidden"><code>forbidden</code></a>.<
 <tr><td><code>string("SKU-1")</code></td><td>any string</td><td></td></tr>
 <tr><td><code>boolean(true)</code></td><td><code>true</code> or <code>false</code></td><td><code>bool(true)</code> in Java</td></tr>
 <tr><td><code>datetime("2026-07-30T10:00:00Z")</code></td><td>a string that parses as an ISO 8601 date-time</td><td></td></tr>
-<tr><td><code>datetime("30/07/2026 10:00", "dd/MM/yyyy HH:mm")</code></td><td>a string that parses under the format</td><td>Formats use Java’s <code>DateTimeFormatter</code> patterns, as Pact’s do. Rust: <code>datetime_formatted</code></td></tr>
-<tr><td><code>date("2026-07-30")</code>, <code>time("10:00:00")</code></td><td>an ISO 8601 date, or time of day</td><td>Both take a format too. Rust: <code>date_formatted</code>, <code>time_formatted</code></td></tr>
+<tr><td><code>datetime("30/07/2026 10:00", "dd/MM/yyyy HH:mm")</code></td><td>a string that parses under the format</td><td>Formats use Java’s <code>DateTimeFormatter</code> patterns, as Pact’s do. Rust: <code>datetime_formatted</code>. Ruby: <code>datetime(…, format: …)</code></td></tr>
+<tr><td><code>date("2026-07-30")</code>, <code>time("10:00:00")</code></td><td>an ISO 8601 date, or time of day</td><td>Both take a format too. Rust: <code>date_formatted</code>, <code>time_formatted</code>. Ruby: <code>format:</code></td></tr>
 <tr><td><code>regex(/^[A-Z]{3}-\d+$/, "ABC-1")</code></td><td>a string the pattern matches</td><td>See below</td></tr>
 <tr><td><code>anyOf("PENDING", "SHIPPED")</code></td><td>one of the listed values</td><td>Strings, numbers, booleans or <code>null</code>. The first is the example. Each value is a variant</td></tr>
 </tbody>
@@ -242,8 +242,9 @@ interaction is added, with a message pointing at it.</p>
 the whole value, are anchored for you when they are read.)</li>
 <li>The syntax is that of Rust’s <a href="https://docs.rs/regex/latest/regex/#syntax"><code>regex</code> crate</a>, close to
 RE2’s: no backreferences and no look-around. The same pattern means the same thing in every SDK.</li>
-<li>In TypeScript, a <code>RegExp</code> or a string; in Java, a <code>String</code> or <code>Pattern</code>; in Rust, a <code>&amp;str</code>. Put flags
-inside the pattern, <code>(?i)</code>, rather than on a <code>RegExp</code> or <code>Pattern</code>.</li>
+<li>In TypeScript, a <code>RegExp</code> or a string; in Java, a <code>String</code> or <code>Pattern</code>; in Rust, a <code>&amp;str</code>; in
+Ruby, a <code>Regexp</code> or a <code>String</code>. Put flags inside the pattern, <code>(?i)</code>, rather than on a <code>RegExp</code>, <code>Pattern</code> or
+<code>Regexp</code>.</li>
 </ul>
 <h2 id="structure"><a class="header" href="#structure">Structure</a></h2>
 <h3 id="optional"><a class="header" href="#optional">optional</a></h3>
@@ -268,12 +269,12 @@ element</strong>, and the test runs with one element and with two.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>TypeScript</th><th>Java</th><th>Rust</th><th>Accepts</th></tr>
+<tr><th>TypeScript</th><th>Java</th><th>Rust</th><th>Ruby</th><th>Accepts</th></tr>
 </thead>
 <tbody>
-<tr><td><code>eachLike(e)</code></td><td><code>eachLike(e)</code></td><td><code>each_like(e)</code></td><td>1 or more</td></tr>
-<tr><td><code>eachLike(e, { min: 0 })</code></td><td><code>eachLike(e, Cardinality.min(0))</code></td><td><code>each_like_bounded(e, Bounds::default().min(0))</code></td><td>0 or more: also tested empty</td></tr>
-<tr><td><code>eachLike(e, { min: 2, max: 5 })</code></td><td><code>eachLike(e, Cardinality.between(2, 5))</code></td><td><code>each_like_bounded(e, Bounds::default().min(2).max(5))</code></td><td>2 to 5: tested with 2, 3 and 5</td></tr>
+<tr><td><code>eachLike(e)</code></td><td><code>eachLike(e)</code></td><td><code>each_like(e)</code></td><td><code>each_like(e)</code></td><td>1 or more</td></tr>
+<tr><td><code>eachLike(e, { min: 0 })</code></td><td><code>eachLike(e, Cardinality.min(0))</code></td><td><code>each_like_bounded(e, Bounds::default().min(0))</code></td><td><code>each_like(e, min: 0)</code></td><td>0 or more: also tested empty</td></tr>
+<tr><td><code>eachLike(e, { min: 2, max: 5 })</code></td><td><code>eachLike(e, Cardinality.between(2, 5))</code></td><td><code>each_like_bounded(e, Bounds::default().min(2).max(5))</code></td><td><code>each_like(e, min: 2, max: 5)</code></td><td>2 to 5: tested with 2, 3 and 5</td></tr>
 </tbody>
 </table>
 </div>
@@ -299,6 +300,11 @@ Each alternative is an object whose discriminator member is a fixed value:</p>
   ("invoice", template!({ "type": "invoice", "dueDate": date("2026-08-30") })),
 ]),
 <span class="boring">}</span></code></pre>
+<pre><code class="language-ruby">payment: one_of("type", {
+  card: { type: "card", last4: regex(/^\d{4}$/, "1234") },
+  invoice: { type: "invoice", dueDate: date("2026-08-30") }
+}),
+</code></pre>
 <p>Each alternative is a variant. A value whose <code>type</code> is something else fails with a message saying so,
 not with “nothing matched”.</p>
 <p>There is no union of arbitrary shapes: <code>anyOf</code> is a set of values, and <code>oneOf</code> a set of tagged objects.
@@ -322,7 +328,7 @@ number, a boolean or a shape. Values are compared exactly, so a provider that an
 <li><strong>A list of values</strong> for a header or query parameter (<code>tag: ["a", "b"]</code>) means it is sent that many
 times, with those values in that order.</li>
 <li><strong>A header whose value is a comma-separated list</strong>, such as <code>Accept</code> or <code>Cache-Control</code>, is
-<code>headerList("application/json", "text/plain")</code> (<code>header_list([...])</code> in Rust). It is compared element
+<code>headerList("application/json", "text/plain")</code> (<code>header_list([...])</code> in Rust, <code>header_list(...)</code> in Ruby). It is compared element
 by element, however the provider splits it across lines.</li>
 <li><strong>Headers and query parameters you do not name are ignored.</strong></li>
 <li><strong>The body</strong> is JSON unless you say otherwise.</li>
@@ -367,9 +373,11 @@ can use the id a state handler returned:</p>
 <code>pact:RandomString</code>, <code>pact:RandomBoolean</code>, <code>pact:Regex</code>, <code>pact:Uuid</code>, <code>pact:Date</code>, <code>pact:Time</code>,
 <code>pact:DateTime</code> and <code>pact:ProviderState</code>, configured as in Pact. A generator changes what is sent, never
 what is accepted. <code>generated</code> wraps a single value; wrap the result in <code>optional</code> if the member may be
-absent. Rust has <code>generated</code> and <code>generated_with</code> (with a configuration).</p>
+absent. Rust has <code>generated</code> and <code>generated_with</code> (with a configuration), and Ruby takes the
+configuration as <code>generated(integer(42), "pact:RandomInt", min: 1, max: 1000)</code>.</p>
 <h2 id="paths-with-parameters"><a class="header" href="#paths-with-parameters">Paths with parameters</a></h2>
-<p><code>pathTemplate("/orders/{id}", "/orders/42")</code> (<code>path_template</code> in Rust) is a path matched against a
+<p><code>pathTemplate("/orders/{id}", "/orders/42")</code> (<code>path_template</code> in Rust, and in Ruby
+<code>path_template("/orders/{id}", example: "/orders/42")</code>) is a path matched against a
 template, as OpenAPI writes one. It is most useful when <a href="../sharing/provider-shapes.html">recording a provider shape</a>.</p>
 <h2 id="when-a-shape-is-refused"><a class="header" href="#when-a-shape-is-refused">When a shape is refused</a></h2>
 <p>The engine checks an interaction when it is added, before any variant runs. A shape it cannot accept

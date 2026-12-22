@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -227,7 +227,17 @@ recorder.observe(
 // ... after the last test
 recorder.finish()?;
 <span class="boring">}</span></code></pre>
-<p>Messages are recorded with <code>observeMessage</code> (<code>observe_message</code> in Rust), naming the message by what fixes
+<pre><code class="language-ruby">RSpec.describe "the orders API" do
+  use_shape_recorder provider: "orders-api" # from pact_janus/rspec, or pact_janus/minitest
+
+  it "returns a cancelled order" do
+    get "/orders/7" # rack-test's, or a Rails request spec's
+    path = PactJanus::Shapes.path_template("/orders/{id}")
+    shape_recorder.observe({ method: "GET", path: path }, last_response)
+  end
+end
+</code></pre>
+<p>Messages are recorded with <code>observeMessage</code> (<code>observe_message</code> in Rust and Ruby), naming the message by what fixes
 it, such as its queue: <code>{ metadata: { queue: "orders.placed" } }</code>.</p>
 <p>A recorded shape claims <strong>what the provider’s tests produced</strong>, not everything the provider can do. If no
 test ever produces a cancelled order, the shape will not mention <code>CANCELLED</code>. That is a gap in the

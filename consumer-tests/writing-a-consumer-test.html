@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8a541233.js";
+            window.path_to_searchindex_js = "../searchindex-05297a53.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -187,7 +187,7 @@ a mock server once per variant, and writes a contract for the provider to verify
 <p>Install the SDK for your language first (<a href="../getting-started/installation.html">Installation</a>).</p>
 <h2 id="the-client-under-test"><a class="header" href="#the-client-under-test">The client under test</a></h2>
 <p>A consumer test exercises your real client code, not a hand-written request. Here is a small client in
-TypeScript; the Java and Rust versions further down assume one like it.</p>
+TypeScript; the Java, Rust and Ruby versions further down assume one like it.</p>
 <pre><code class="language-ts">// src/orders.ts
 export interface Order {
   id: number;
@@ -315,6 +315,40 @@ fn summarises_an_order() -&gt; Result&lt;(), pact_janus::Error&gt; {
 <span class="boring">}</span></code></pre>
 <p><code>template!</code> is a JSON-like literal that keeps members in the order written. Run it with <code>cargo test</code>.
 Under <code>#[tokio::test]</code>, use <code>execute_async</code> with an async closure.</p>
+<h2 id="ruby-with-rspec"><a class="header" href="#ruby-with-rspec">Ruby, with RSpec</a></h2>
+<pre><code class="language-ruby"># spec/orders_client_spec.rb
+require "pact_janus/rspec"
+require "orders_client"
+
+RSpec.describe OrdersClient do
+  include PactJanus::Shapes
+
+  # One per example group: it writes the contract after the group's last example.
+  use_janus consumer: "web-app", provider: "orders-api"
+
+  let(:get_order) do
+    janus.interaction("get an order")
+         .given("an order exists", id: "42")
+         .request(method: "GET", path: "/orders/42", headers: { Accept: "application/json" })
+         .response(status: 200, body: {
+           id: integer(42),
+           status: any_of("PENDING", "SHIPPED"),
+           shippedAt: optional(datetime("2026-07-30T10:00:00Z")),
+           items: each_like({ sku: string("SKU-1"), quantity: integer(1) })
+         })
+  end
+
+  it "summarises an order" do
+    janus.execute(get_order) do |mock|
+      order = OrdersClient.new(mock.url).order(42)
+      expect(order.summary).to start_with("Order 42: ")
+    end
+  end
+end
+</code></pre>
+<p>Run it with <code>bundle exec rspec</code>. With Minitest, require <code>pact_janus/minitest</code> instead, and call <code>use_janus</code> in the
+test class (<a href="test-frameworks.html">Test frameworks</a>). Names are written into the contract as you give them, so a
+member the provider calls <code>shippedAt</code> is <code>shippedAt:</code> here too.</p>
 <h2 id="what-happens-when-it-runs"><a class="header" href="#what-happens-when-it-runs">What happens when it runs</a></h2>
 <ol>
 <li><strong>The interaction is sent to the engine</strong>, which checks it and works out its variants. This one has
