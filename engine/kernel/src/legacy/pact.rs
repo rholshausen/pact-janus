@@ -661,13 +661,15 @@ pub fn message_plan(message: &MessageInteraction) -> Result<crate::plan::Plan, U
 pub fn message_parts(message: &MessageContents) -> Part {
   let mut part = Part::new();
   if !message.metadata.is_empty() {
+    // By name: `pact_models` keeps them in a hash map, and a contract is the same bytes whenever it is
+    // written (contract-file spec §2.4).
+    let metadata: BTreeMap<&String, &Value> = message.metadata.iter().collect();
     part.insert(
       "metadata".to_string(),
       SlotValue {
         content: Value::Object(
-          message
-            .metadata
-            .iter()
+          metadata
+            .into_iter()
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect(),
         ),

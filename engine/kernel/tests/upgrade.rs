@@ -1735,3 +1735,29 @@ fn a_list_whose_elements_differ_converts_by_position() {
     "each-like"
   );
 }
+
+/// A contract is the same bytes whenever it is written (contract-file spec §2.4). `pact_models` keeps a
+/// message's metadata in a hash map, whose order changes from one reading to the next.
+#[test]
+fn a_messages_metadata_is_recorded_as_the_same_bytes_every_time() {
+  let metadata: Value = (0..8)
+    .map(|key| (format!("key{key}"), json!(key)))
+    .collect::<serde_json::Map<_, _>>()
+    .into();
+  let contents = json!({ "content": { "id": 1 }, "contentType": "application/json", "encoded": false });
+  let message = json!({ "contents": contents, "metadata": metadata });
+  let pact = json!({
+    "consumer": { "name": "c" },
+    "provider": { "name": "p" },
+    "interactions": [
+      { "type": "Asynchronous/Messages", "description": "an event", "contents": contents, "metadata": metadata },
+      { "type": "Synchronous/Messages", "description": "a question", "request": message, "response": [message] }
+    ],
+    "metadata": { "pactSpecification": { "version": "4.0" } }
+  });
+  let written = || serde_json::to_string(&upgrade(&pact).contract).unwrap();
+  let first = written();
+  for _ in 0..5 {
+    assert_eq!(written(), first);
+  }
+}
