@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-05297a53.js";
+            window.path_to_searchindex_js = "../searchindex-0f1348f6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -210,8 +210,7 @@ which also map every <code>pact_verifier_cli</code> option.</p>
 <a href="https://github.com/rholshausen/pact-janus/blob/main/Documentation/provider-test-migration.md">provider test migration notes</a>.</p>
 <p>Once a provider verifies with Pact Janus, its consumers can publish Janus contracts as well as pacts.</p>
 <h2 id="2-consumers-run-your-existing-tests-on-the-engine"><a class="header" href="#2-consumers-run-your-existing-tests-on-the-engine">2. Consumers: run your existing tests on the engine</a></h2>
-<p>The TypeScript, JVM and Rust SDKs have a compatibility layer with the API you use today. (One for the <code>pact</code>
-gem is planned; until then, a Ruby suite keeps the gem or moves to the SDK’s own DSL.) Your tests change their imports, or their
+<p>Every SDK has a compatibility layer with the API you use today. Your tests change their imports, or their
 dependency’s name, and run as they did:</p>
 <div class="table-wrapper">
 <table>
@@ -222,6 +221,7 @@ dependency’s name, and run as they did:</p>
 <tr><td>pact-js: <code>@pact-foundation/pact</code> (<code>PactV3</code>, <code>PactV4</code>, <code>MatchersV3</code>, <code>MessageConsumerPact</code>, …)</td><td><code>pact-janus/pact</code></td></tr>
 <tr><td>pact-jvm JUnit 5: imports from <code>au.com.dius.pact.</code></td><td>imports from <code>io.pact.janus.facade.</code>, depending on <code>io.pact.janus:janus-facade</code></td></tr>
 <tr><td>pact_consumer (Rust)</td><td><code>pact_consumer = { package = "pact_janus_consumer", git = "https://github.com/rholshausen/pact-janus", tag = "rust-sdk/v&lt;version&gt;" }</code></td></tr>
+<tr><td>the <code>pact</code> gem 2.x (Ruby), consumer tests</td><td>the gem <code>pact_janus_facade</code>, in that gem’s place (<a href="#the-pact-gem">below</a>)</td></tr>
 </tbody>
 </table>
 </div>
@@ -244,6 +244,22 @@ provider the consumer has a contract with, on every branch that verifies, before
 instead) is in the
 <a href="https://github.com/rholshausen/pact-janus/blob/main/Documentation/consumer-test-migration.md">consumer test migration notes</a>.
 JUnit 4 is not supported.</p>
+<h3 id="the-pact-gem"><a class="header" href="#the-pact-gem">The pact gem</a></h3>
+<p><code>pact_janus_facade</code> takes the place of <code>pact</code> in the <code>Gemfile</code>, and answers to the same <code>require "pact/rspec"</code>:</p>
+<pre><code class="language-ruby">group :test do
+  git "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v&lt;version&gt;", glob: "sdks/ruby/*.gemspec" do
+    gem "pact_janus"
+    gem "pact_janus_facade"
+  end
+end
+</code></pre>
+<p>It has the 2.x API’s consumer tests: <code>has_http_pact_between</code>, <code>has_message_pact_between</code>,
+<code>has_grpc_pact_between</code> and the plugin ones, <code>new_interaction</code>, <code>execute</code>, and the <code>match_*</code> and <code>generate_*</code>
+calls. A test that uses a plugin, gRPC’s included, needs
+<a href="components-and-plugins.html#pact-plugins">the plugin bridge</a>. Provider tests are planned, and until then are
+refused by name: keep those suites on the <code>pact</code> gem, in a bundle of their own, since one bundle cannot have
+both. A suite written with 1.x (<code>Pact.service_consumer</code>, <code>has_pact_with</code>) stays on the gem, or moves to the
+SDK’s own DSL. Any Ruby provider can switch to <code>janus verify</code> or the SDK’s <code>Verifier</code> now.</p>
 <h2 id="3-consumers-write-new-tests-with-shapes-and-variants"><a class="header" href="#3-consumers-write-new-tests-with-shapes-and-variants">3. Consumers: write new tests with shapes and variants</a></h2>
 <p>The compatibility layers run each test once, as Pact does. The variants (your code tested with a field
 absent, with each status, with an empty list) come from writing tests in the Janus DSL:
