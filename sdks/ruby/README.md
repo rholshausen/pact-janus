@@ -108,8 +108,8 @@ too.
 
 ## A suite written with the pact gem
 
-`pact_janus_facade`, a second gem of the same release, has the API of the pact gem 2.x for HTTP and message
-consumer tests. It takes that gem's place in the `Gemfile`, and the tests stay as they are:
+`pact_janus_facade`, a second gem of the same release, has the API of the pact gem 2.x for consumer tests.
+It takes that gem's place in the `Gemfile`, and the tests stay as they are:
 
 ```ruby
 git "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec" do
@@ -120,8 +120,9 @@ end
 
 The
 [migration notes](https://github.com/rholshausen/pact-janus/blob/main/Documentation/consumer-test-migration.md#pact-ruby)
-give each call's verdict: kept, adapted or dropped. Plugin and provider tests, and the gem's 1.x API, are not in
-it yet.
+give each call's verdict: kept, adapted or dropped. A test that uses a pact plugin, gRPC's included, needs
+`JANUS_PLUGIN_BRIDGE` to name the engine release's `janus-plugin-bridge`. Provider tests, and the gem's 1.x API,
+are not in it yet.
 
 ## Logging
 
@@ -151,4 +152,5 @@ tree's `janus-engine`. `lib/pact_janus/generated/` is generated from the protoco
 does starts in the behavioural specification. Every source file belongs to a layer in `thinness.json`, and
 `cargo run -p pact_janus_thinness -- check` holds the hand-written layers to their budgets. `release-check/` is a
 bundle outside the SDK that depends on a release and uses it. `facade/` is the pact gem's API, whose
-specs `bundle exec rspec` runs too.
+specs `bundle exec rspec` runs too, and `plugin-tests/` its tests that run a pact plugin, which its README says how
+to run.

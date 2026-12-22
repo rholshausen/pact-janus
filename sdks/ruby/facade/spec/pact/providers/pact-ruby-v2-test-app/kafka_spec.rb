@@ -62,7 +62,7 @@ RSpec.describe 'PactProviders::Test::Kafka', :pact, skip_windows: true do
     end
   end
 
-  context 'with proto message payload', skip: 'staged plan S6.1b6c' do
+  context 'with proto message payload', plugins: true do
     let(:consumer) { PetProtoConsumer.consumer_klass }
     let(:interaction) do
       super()

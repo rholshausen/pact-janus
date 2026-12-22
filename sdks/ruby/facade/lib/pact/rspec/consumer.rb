@@ -38,11 +38,13 @@ module PactConsumerDsl
     end
 
     @_pact_executed = true
-    pact_config.serve(RSpec.current_example&.description, &)
+    pact_config.serve_all(Pact::Consumer::HttpInteractionBuilder::InteractionMismatchesError, &)
   end
 end
 
 RSpec.configure do |config|
   config.include PactConsumerDsl, pact_entity: :consumer
   config.extend PactConsumerDsl::ClassMethods, pact_entity: :consumer
+  # The configuration is the suite's, and an interaction an example never served is not the next one's.
+  config.after(:each, pact_entity: :consumer) { pact_config&.reset_pact }
 end

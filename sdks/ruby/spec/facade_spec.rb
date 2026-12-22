@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "fileutils"
 require "json"
 require "open3"
 require "rbconfig"
@@ -13,6 +14,10 @@ RSpec.describe "the pact gem's facade", :engine do
 
   it "passes its specs, which are the pact gem's own and what it does otherwise" do
     Dir.mktmpdir("janus-facade-") do |dir|
+      # Where the pact gem's own specs find this, from its root.
+      proto = "spec/internal/deps/services/pet_store/grpc/pet_store.proto"
+      FileUtils.mkdir_p(File.join(dir, File.dirname(proto)))
+      FileUtils.cp(File.join(facade, proto), File.join(dir, proto))
       # One seed for both, so that a failure is found again by running this again.
       seed = RSpec.configuration.seed.to_s
       output, status = Open3.capture2e(RbConfig.ruby, *libraries, "-S", "rspec", "--seed", seed,

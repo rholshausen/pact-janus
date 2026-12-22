@@ -4,22 +4,11 @@ module Pact
   module Consumer
     # What a suite said of the consumer and provider its tests are about, by kind of interaction.
     module PactConfig
-      NOT_PORTED = {
-        grpc: "S6.1b6c", plugin_sync_message: "S6.1b6c", plugin_async_message: "S6.1b6c",
-        plugin_http: "S6.1b6c"
-      }.freeze
-
       def self.new(transport_type, consumer_name:, provider_name:, opts: {})
-        case transport_type
-        when :http then return Http.new(consumer_name:, provider_name:, opts:)
-        when :message then return Message.new(consumer_name:, provider_name:, opts:)
-        end
-
-        item = NOT_PORTED.fetch(transport_type) do
-          raise ArgumentError, "unknown transport_type: #{transport_type}"
-        end
-        raise NotPortedError, "has_#{transport_type}_pact_between is not in pact_janus_facade yet " \
-                              "(staged plan #{item}): keep this suite on the pact gem until it is"
+        config = { http: Http, message: Message, grpc: Grpc, plugin_http: PluginHttp,
+                   plugin_sync_message: PluginSyncMessage, plugin_async_message: PluginAsyncMessage }
+        config.fetch(transport_type) { raise ArgumentError, "unknown transport_type: #{transport_type}" }
+              .new(consumer_name:, provider_name:, opts:)
       end
 
       class Base
@@ -32,6 +21,9 @@ module Pact
           @log_level = opts[:log_level]
         end
 
+        # Forgets what an example built, which only an HTTP suite's configuration keeps.
+        def reset_pact = nil
+
         private
 
         def session(specification)
@@ -40,21 +32,59 @@ module Pact
         end
       end
 
-      class Http < Base
-        attr_reader :mock_host, :mock_port, :pact_specification
+      # The configuration of a suite whose tests are served by a mock.
+      class Served < Base
+        PORT = 0
+
+        attr_reader :mock_host, :mock_port
+
+        def initialize(consumer_name:, provider_name:, opts: {})
+          super
+          @mock_host = opts[:mock_host] || "127.0.0.1"
+          @mock_port = opts[:mock_port] || self.class::PORT
+        end
+
+        def new_interaction(description = nil) = self.class::BUILDER.new(self, description:)
+
+        # Serves +interactions+ while the block runs, given the {MockServer}, and answers what the block did.
+        # Raises what the mock found wanting as a +mismatches+, or what the block raised.
+        def serve(interactions, mismatches, transport: MockServer::TRANSPORT_HTTP, specification: "V4", &test)
+          address = { host: mock_host, port: mock_port }
+          came_to = session(specification).run(interactions, transport, address) do |port|
+            test.call(MockServer.new(host: mock_host, port:, transport:))
+          end
+          if came_to.problems.any?
+            about = defined?(RSpec) && RSpec.current_example&.description
+            raise mismatches.new(about, came_to.problems), cause: came_to.raised
+          end
+          raise came_to.raised if came_to.raised
+
+          came_to.answer
+        end
+      end
+
+      class Http < Served
+        BUILDER = HttpInteractionBuilder
+
+        attr_reader :pact_specification
         # The interactions built since the last test that served some.
         attr_accessor :pact_handle
 
         def initialize(consumer_name:, provider_name:, opts: {})
           super
-          @mock_host = opts[:mock_host] || "127.0.0.1"
-          @mock_port = opts[:mock_port] || 0
           @pact_specification = get_pact_specification(opts)
           reset_pact
         end
 
-        def new_interaction(description = nil) = HttpInteractionBuilder.new(self, description:)
         def reset_pact = @pact_handle = []
+
+        # Serves every interaction built since the last, and then forgets them: a test that failed leaves none
+        # for the next.
+        def serve_all(mismatches, &)
+          serve(pact_handle, mismatches, specification: pact_specification, &)
+        ensure
+          reset_pact
+        end
 
         # The specification whose pact the calls build. The engine builds none older than V2's, which writes
         # each matcher as V1's does here.
@@ -68,24 +98,23 @@ module Pact
 
           "V#{[asked[/\d/].to_i, 2].max}"
         end
+      end
 
-        # Serves every interaction built since the last, while the block runs, and then forgets them: a test
-        # that failed leaves none for the next. Answers what the block did. +about+ names the test.
-        def serve(about, &test)
-          address = { host: mock_host, port: mock_port }
-          came_to = session(pact_specification).run(pact_handle, address) do |url|
-            test.call(MockServer.at(url, mock_host))
-          end
-          if came_to.problems.any?
-            raise HttpInteractionBuilder::InteractionMismatchesError.new(about, came_to.problems),
-                  cause: came_to.raised
-          end
-          raise came_to.raised if came_to.raised
+      class PluginHttp < Served
+        BUILDER = PluginHttpInteractionBuilder
+      end
 
-          came_to.answer
-        ensure
-          reset_pact
-        end
+      class PluginSyncMessage < Served
+        BUILDER = PluginSyncMessageInteractionBuilder
+      end
+
+      class PluginAsyncMessage < Served
+        BUILDER = PluginAsyncMessageInteractionBuilder
+      end
+
+      class Grpc < Served
+        BUILDER = GrpcInteractionBuilder
+        PORT = 3009
       end
 
       class Message < Base

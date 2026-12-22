@@ -1676,6 +1676,12 @@ SDK implements it, and the SDK specification covers only the consumer side.
   written the same way. The JVM SDK's takes an answer with no id as the outstanding request's, there being
   one at a time, and so does Ruby's. *Exit:* in every SDK, a test of a body too deep for the engine fails with the
   engine's error, as Ruby's has.
+- **S1.46 `janus upgrade` converts a pact whose interaction has an empty description** — **S**, found by
+  S6.1b6c. Today's libraries let a test give none, and the pact gem's own gRPC test records `""`.
+  `janus verify` verifies such a pact, as today's verifier does, but a contract's description cannot be empty,
+  so `janus upgrade` refuses the whole pact as `contract-invalid`. *Exit:* the pact upgrades, the interaction
+  with a description the upgrade makes and reports as a finding, and two such interactions with the same states
+  do not collide.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -4184,6 +4190,19 @@ content component exists written by someone outside the core team.
         two plugin message kinds, through `janus-plugin-bridge`, and a message's `with_proto_class` and
         `with_plugin`. *Exit:* the gem's plugin consumer tests run on the facade against the real plugins, with
         the contexts S6.1b6b skipped.
+        *Built 2026-12-22* (ADR 0142, with ADR 0116 and ADR 0117):
+        - The gem's gRPC, MATT and protobuf tests and its Kafka test run on the facade, unchanged, against the
+          pinned plugins (`sdks/ruby/plugin-tests`, a bundle of its own, in CI's `verifier-diff` job). Its avro
+          test skips, as it does in the gem's own suite where that plugin is not installed. The four builders'
+          specs run with the facade's others, with no plugin.
+        - Each of the six contracts is what `janus upgrade` writes from the gem's pact, but for a description
+          where the test gave none. The seventh, an asynchronous message's, is not: the gem never asked the
+          plugin, and recorded the text of what the test wrote.
+        - 38 probe tests ran on the gem and on the facade. The gem also left out a plugin HTTP interaction's
+          status, query and headers, kept only the last state, and raised `undefined method 'matched?' for nil`
+          for whatever stopped a mock from starting. The facade does what the test says, and names what failed.
+          Every row is `adapted`, so no `facade` case is needed.
+        - It found S1.46.
       - **S6.1b6d The provider side** — **M**. `http_pact_provider`, `message_pact_provider`,
         `mixed_pact_provider`, `grpc_pact_provider`, `provider_state`, `handle_message`, `Pact.configure`, its
         environment variables, and the `pact:verify` Rake task, over the SDK's `Verifier`. The gem's provider
@@ -4449,6 +4468,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S1.43 | A v4 message produced with no type passes `janus verify` where today's verifier holds it to its contents' type as metadata (done) | found by S1.42 |
 | S1.44 | An upgrade finding's `target` is an index in the pact's order, and the contract's interactions are in identity order (done) | found by S1.43 |
 | S1.45 | A frame the engine cannot read is answered with no id, and an SDK waits for ever | found by S6.1b2 |
+| S1.46 | `janus upgrade` refuses a pact that has an interaction with an empty description | found by S6.1b6c |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
 | S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |

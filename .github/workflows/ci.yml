@@ -370,6 +370,20 @@ jobs:
         env:
           JANUS_PLUGINS_REQUIRED: "1"
           PACT_DO_NOT_TRACK: "true"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: sdks/ruby/plugin-tests
+      - name: The pact gem's plugin tests, recorded
+        # S6.1b6c (ADR 0142): the pact gem's gRPC, MATT and protobuf consumer tests on its facade, with the
+        # engine, the bridge and the pinned plugins. Each contract is compared with janus upgrade of the pact
+        # the pact gem wrote. The tests skip where they are not set, so JANUS_PLUGINS_REQUIRED makes the run
+        # fail here instead.
+        working-directory: sdks/ruby/plugin-tests
+        run: JANUS_ENGINE="$GITHUB_WORKSPACE/target/debug/janus-engine" bundle exec rspec
+        env:
+          JANUS_PLUGINS_REQUIRED: "1"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

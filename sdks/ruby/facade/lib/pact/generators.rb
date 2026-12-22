@@ -24,6 +24,8 @@ module Pact
     module Base
       def as_basic = raise(NotImplementedError, "Subclasses must implement the as_basic method")
 
+      def as_plugin = raise(Error, "#{self.class} cannot be used in a plugin's contents")
+
       private
 
       def generated(generator, matcher, value, **options)

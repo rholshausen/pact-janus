@@ -155,7 +155,11 @@ module PactJanus
     end
 
     def mismatches(found)
-      (found || []).map { |mismatch| [mismatch["path"], mismatch["message"] || mismatch].compact.join(" ") }
+      (found || []).map do |mismatch|
+        # +at+ is a plugin's own place for what it found, as the engine's report writes it.
+        at = "(#{mismatch["at"]})" if mismatch["at"]
+        [mismatch["path"], at, mismatch["message"] || mismatch].compact.join(" ")
+      end
     end
 
     def indented(width, *texts)

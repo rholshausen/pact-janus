@@ -1,0 +1,13 @@
+# frozen_string_literal: true
+
+# The facade's tests that run a pact plugin (S6.1b6c), in a bundle of their own: the gRPC client they call a
+# plugin's mock with is a native library, which nothing else here needs.
+source "https://rubygems.org"
+
+gemspec path: "..", name: "pact_janus"
+gemspec path: "..", name: "pact_janus_facade"
+
+gem "faraday", "~> 2.14"
+gem "grpc", "~> 1.86"
+gem "logger", "~> 1.6"
+gem "rspec", "~> 3.13"

@@ -8,7 +8,7 @@ DSL under JUnit 5, as
 [ADR 0070](decisions/0070-port-pact-jvms-java-dsl-into-the-facade-and-submit-what-it-builds-as-ffi-calls.md)
 decides. S6.1a6a built pact_consumer's, for its HTTP builders, as
 [ADR 0129](decisions/0129-port-pact-consumers-builders-over-pact-models-and-serve-their-pact-from-an-engine-session.md)
-decides. S6.1b6a built the pact gem's, for its HTTP tests, as
+decides. S6.1b6a built the pact gem's, for its HTTP tests, and S6.1b6b and S6.1b6c its messages and plugins, as
 [ADR 0142](decisions/0142-put-the-pact-gems-2x-api-over-the-ruby-sdk-as-its-ffi-calls.md) decides.
 A provider test has its own note: [`provider-test-migration.md`](provider-test-migration.md).
 
@@ -493,15 +493,17 @@ end
 
 This is the API of the pact gem's 2.x, which runs over `pact_ffi`. A suite written with 1.x's
 (`Pact.service_consumer`, `has_pact_with`, `Pact.like`) is not moved by it: 1.x's API is staged plan
-S6.1b6e. Plugin and gRPC tests are S6.1b6c's, and provider tests S6.1b6d's. Until each is built, the call that declares such a test is refused by name, so keep those suites
-on the pact gem in a bundle of their own: a bundle with both gems is refused when `pact` is required.
+S6.1b6e. Provider tests are S6.1b6d's: until it is built, the call that declares one is refused by name, so
+keep those suites on the pact gem in a bundle of their own. A bundle with both gems is refused when `pact` is
+required.
 
 Each test starts the engine (`JANUS_ENGINE`, else the one the SDK was released with) and ends it as
 `execute` returns. The builders record the `pact_ffi` calls the pact gem's make, which the engine makes and
 converts. When a conversion loses something, the test prints the engine's finding to stderr, prefixed
 `pact-janus:` and naming the interaction, unless its `log_level` is `:error` or `:off`. The pact gem's own
 specs of its matchers, generators and builders, and its examples' HTTP, message and Kafka consumer tests, run
-on the facade (`sdks/ruby/facade/spec`).
+on the facade (`sdks/ruby/facade/spec`), and so do its plugin and gRPC consumer tests
+(`sdks/ruby/plugin-tests`).
 
 ### The suite and its options
 
@@ -513,7 +515,7 @@ on the facade (`sdks/ruby/facade/spec`).
 | `opts`' `pact_dir` | Where the contract is written, as `<consumer>-<provider>.janus.json`: a Janus contract, not a pact. Otherwise it is `pacts`, or the directory beside the application in Rails, as the pact gem has it. Tests recording one pair merge into one file, and an interaction recorded two ways is a `contract-conflict` ([ADR 0065](decisions/0065-let-the-engines-host-write-and-merge-contract-files-in-identity-order.md)) | adapted |
 | `opts`' `pact_specification` | The version of the pact the calls build, before it is converted: V4 unless it says otherwise, and V2 for `"1"` or `"1.1"`, which spells a matcher the same | adapted |
 | `opts`' `log_level` | The engine's log level, as `RUST_LOG` is, when no `RUST_LOG` is set | adapted |
-| `has_grpc_pact_between`, `has_plugin_http_pact_between`, `has_plugin_sync_message_pact_between`, `has_plugin_async_message_pact_between` | Refused by name, with the staged plan's item for it (S6.1b6c) | dropped |
+| `has_grpc_pact_between`, `has_plugin_http_pact_between`, `has_plugin_sync_message_pact_between`, `has_plugin_async_message_pact_between` | The same, through `janus-plugin-bridge`: see [plugins and gRPC](#plugins-and-grpc) | adapted |
 
 ### The builder
 
@@ -553,7 +555,28 @@ on the facade (`sdks/ruby/facade/spec`).
 | `outbox_headers` | The same, when `sbmt/outbox` is loaded | kept |
 | `execute` with a block, on a message | The same: the block is given the payload, read as JSON, and the metadata, whose `headers` are the headers, with each generator's value fresh. `execute` answers what the block does | kept |
 | A block that raises, on a message | What it raised is the test's failure, and the message is not recorded | kept |
-| `with_proto_class`, `with_proto_contents`, `with_pact_protobuf_plugin_version`, `with_plugin`, `with_plugin_contents` | Refused by name: they need a plugin, which is S6.1b6c's | dropped |
+| `with_proto_class`, `with_proto_contents`, `with_pact_protobuf_plugin_version`, `with_plugin`, `with_plugin_contents` | The same, through `janus-plugin-bridge`. The block is given the message's octets, as a binary String. A generator in the contents is refused by name, where the pact gem raised a `NoMethodError` | adapted |
+
+### Plugins and gRPC
+
+A plugin's test runs through `janus-plugin-bridge`, which `JANUS_PLUGIN_BRIDGE` names, and which loads the
+plugins installed for the pact gem. Without it, the test fails, naming the plugin. The pact gem's own gRPC,
+MATT and protobuf consumer tests run on the facade as they are, and each contract is what `janus upgrade`
+writes from the pact the gem wrote, apart from the rows below that say otherwise.
+
+| pact gem | Janus | Verdict |
+|---|---|---|
+| `with_plugin(name, version)`, `with_pact_protobuf_plugin_version(version)` | The same: the newest version installed that is no older than the one named is loaded, and the contract records which it was. The protobuf plugin's version is 0.6.5 unless the test names one. The plugin is loaded when the test is executed, so one that cannot be loaded fails it then, by name | adapted |
+| `new_interaction` with no description, for a gRPC call or a plugin's message | It is described as `a call to <Service>/<Method>` or `a <transport> message`. The pact gem recorded an empty description, which a contract does not have. Two such tests with the same states record one interaction two ways, a `contract-conflict`, so describe them | adapted |
+| `given` on those, and several states | Each state, with its parameters as given. The pact gem recorded only the last, and a parameter that is a Hash or a list as text | adapted |
+| `with_service(proto_path, "Service/Method", include_dirs)`, `with_request`, `will_respond_with`, `will_respond_with_meta` | The same | adapted |
+| `with_content_type`, `with_transport`, `with_plugin_metadata` on a plugin's message | The same | adapted |
+| `with_contents` on a plugin's asynchronous message | The plugin is asked to set the contents up. The pact gem asked it nothing, and recorded the JSON text of `{ "contents": … }` as the message, so a provider that answered that text must now produce the message itself | adapted |
+| `execute` with a block, for a gRPC call or a plugin's message | The block runs against the plugin's own mock. It is given `nil`, where the pact gem gave the FFI's handle, and then the mock's `url`, `host`, `port` and `transport`. The gRPC mock's port is 3009 unless `mock_port` says otherwise, and `0` is a free one | adapted |
+| What a plugin's mock finds | `InteractionMismatchesError`, and no contract is written. Whether a test that never calls the mock fails is up to the plugin: the gRPC one's does ([ADR 0117](decisions/0117-a-plugin-transports-mock-is-started-with-what-it-serves-and-judged-once-as-it-stops.md)) | adapted |
+| Contents the plugin refuses, or a mock that does not start | The test fails with the plugin's message. The pact gem raised `undefined method 'matched?' for nil` | adapted |
+| `with_request` and `will_respond_with` on a plugin's HTTP interaction | Everything they say is recorded and served, and a plugin sets up each body whose `content-type` it claims. The pact gem left out the status, the query and every other header, and recorded no body that no plugin claims | adapted |
+| `with_transport`, `with_content_type`, `with_plugin_metadata` on a plugin's HTTP interaction | The last two are accepted, with no effect, as in the pact gem. A transport other than `http` is refused: the interaction is HTTP's | adapted |
 
 ### The matchers and generators
 

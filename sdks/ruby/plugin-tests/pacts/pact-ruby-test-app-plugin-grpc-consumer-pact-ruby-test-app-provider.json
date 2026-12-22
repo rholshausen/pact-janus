@@ -1,0 +1,127 @@
+{
+  "consumer": {
+    "name": "pact-ruby-test-app-plugin-grpc-consumer"
+  },
+  "interactions": [
+    {
+      "description": "",
+      "interactionMarkup": {
+        "markup": "```protobuf\nmessage PetResponse {\n    message .pet_store.v1.Pet pet = 1;\n}\n```\n",
+        "markupType": "COMMON_MARK"
+      },
+      "pending": false,
+      "pluginConfiguration": {
+        "protobuf": {
+          "descriptorKey": "8e7d3423fdcf592883d454ea66ee2927",
+          "expectations": {
+            "request": {
+              "id": "matching(integer, 123)"
+            },
+            "response": {
+              "pet": {
+                "id": "matching(integer, 10)",
+                "name": "matching(regex, '(?-mix:.*)', 'any')"
+              }
+            }
+          },
+          "service": ".pet_store.v1.Pets/PetById"
+        }
+      },
+      "providerStates": [
+        {
+          "name": "pet exists",
+          "params": {
+            "pet_id": 123
+          }
+        }
+      ],
+      "request": {
+        "contents": {
+          "content": "CHs=",
+          "contentType": "application/protobuf;message=.pet_store.v1.PetByIdRequest",
+          "contentTypeHint": "BINARY",
+          "encoded": "base64"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "metadata": {
+          "contentType": "application/protobuf;message=.pet_store.v1.PetByIdRequest"
+        }
+      },
+      "response": [
+        {
+          "contents": {
+            "content": "CgcIChIDYW55",
+            "contentType": "application/protobuf;message=.pet_store.v1.PetResponse",
+            "contentTypeHint": "BINARY",
+            "encoded": "base64"
+          },
+          "matchingRules": {
+            "body": {
+              "$.pet.id": {
+                "combine": "AND",
+                "matchers": [
+                  {
+                    "match": "integer"
+                  }
+                ]
+              },
+              "$.pet.name": {
+                "combine": "AND",
+                "matchers": [
+                  {
+                    "match": "regex",
+                    "regex": "(?-mix:.*)"
+                  }
+                ]
+              }
+            }
+          },
+          "metadata": {
+            "contentType": "application/protobuf;message=.pet_store.v1.PetResponse"
+          }
+        }
+      ],
+      "transport": "grpc",
+      "type": "Synchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-ruby": {
+      "pact-ffi": "0.5.8"
+    },
+    "pactRust": {
+      "ffi": "0.5.8",
+      "mockserver": "0.5.8",
+      "models": "1.3.16"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    },
+    "plugins": [
+      {
+        "configuration": {
+          "8e7d3423fdcf592883d454ea66ee2927": {
+            "protoDescriptors": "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",
+            "protoFile": "syntax = \"proto3\";\npackage pet_store.v1;\noption ruby_package = \"PetStore::Grpc::PetStore::V1\";\n\nservice Pets {\n  rpc PetById (PetByIdRequest) returns (PetResponse);\n}\n\nmessage Pet {\n  int32 id = 1;\n  string name = 2;\n  repeated string tags = 3;\n  repeated PetColor colors = 4;\n}\n\nmessage PetColor {\n  enum BaseColor {\n    RED = 0;\n    GREEN = 1;\n    BLUE = 2;\n  }\n\n  string description = 1;\n  string link = 2;\n  repeated string relates_to = 3;\n  BaseColor color = 4;\n}\n\nmessage PetByIdRequest {\n  int32 id = 1;\n}\n\nmessage PetResponse {\n  Pet pet = 1;\n  map<string, string> metadata = 2;\n}\n"
+          }
+        },
+        "name": "protobuf",
+        "version": "0.8.1"
+      }
+    ]
+  },
+  "provider": {
+    "name": "pact-ruby-test-app-provider"
+  }
+}

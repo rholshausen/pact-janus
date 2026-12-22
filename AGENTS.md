@@ -542,6 +542,9 @@ Three sources are the source of truth and take precedence over this file when th
 > says. The gem's own specs run on it (`facade/spec`), and the `pact-ruby` facade's cases cover its `kept` rows.
 > S6.1b6b: `has_message_pact_between` hands a test the message `serve-variant` answers, its payload and its metadata
 > with the headers apart. A message's states keep their parameters as given, without the `contentType` the gem adds.
+> S6.1b6c: the gem's gRPC and plugin builders run through `JANUS_PLUGIN_BRIDGE`'s bridge, a message's plugin mock
+> started once it is armed (ADR 0117), a description made for one that has none. `sdks/ruby/plugin-tests`, a bundle of
+> its own, runs the gem's plugin tests, comparing each contract with `janus upgrade` of the gem's pact.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -596,7 +599,9 @@ sdks/ruby/       Ruby SDK (S6.1b, ADR 0139): the gem pact_janus, depending on no
                  lib/pact_janus/engine/pin.rb its copy of the engine pin, which tools/engine-pin writes,
                  and spec/conformance/ its conformance driver; release-check/ depends on it by git, and on
                  its .gem, and uses it, as a release does (ADR 0141); facade/ is the gem pact_janus_facade,
-                 the pact gem 2.x's API over it, whose facade/spec holds the pact gem's own specs (ADR 0142)
+                 the pact gem 2.x's API over it, whose facade/spec holds the pact gem's own specs (ADR 0142);
+                 plugin-tests/, in no release, a bundle of its own running that gem's gRPC and plugin
+                 tests on the facade against the real plugins (S6.1b6c)
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)
@@ -722,7 +727,8 @@ engine with `JANUS_ENGINE`: the pinned release may predate what they need.
 Ruby (from `sdks/ruby/`, Ruby 3.2 or later): `bundle install` once, then `bundle exec rspec` and
 `bundle exec rubocop`. The specs run the conformance suite against `JANUS_ENGINE`, or the pinned release with
 `JANUS_ENGINE_RELEASE=1`, or build this tree's `janus-engine`. They run the facade's specs too, in a process of
-their own; `bundle exec rspec` from `sdks/ruby/facade` runs those alone.
+their own; `bundle exec rspec` from `sdks/ruby/facade` runs those alone. `cd plugin-tests && bundle install &&
+bundle exec rspec` runs the facade against the real plugins as the Rust SDK's `plugin-tests` does, and skips as it does.
 
 JVM (from `sdks/jvm/`, JDK 17): `./gradlew build test`. `./gradlew :plugin-tests:check` also runs the facade
 against the real plugins, when `JANUS_PLUGIN_BRIDGE`, `PACT_PLUGIN_DIR` and `JANUS_AREA_CALCULATOR` are

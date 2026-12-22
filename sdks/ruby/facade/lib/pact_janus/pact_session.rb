@@ -44,10 +44,10 @@ module PactJanus
       @log = LevelledLog.new(log_level)
     end
 
-    # Serves +interactions+ from one mock at +options+' +host+ and +port+ while the block runs, which is given
-    # the mock's URL. Answers an {Outcome}, with the contract written if the test passed.
-    def run(interactions, options)
-      test(interactions, -> { start_mock(options) }) { |url, _| yield url }
+    # Serves +interactions+ from one mock of +transport+'s, at +options+' +host+ and +port+, while the block
+    # runs, which is given the mock's port. Answers an {Outcome}, the contract written if the test passed.
+    def run(interactions, transport, options)
+      test(interactions, { transport:, options: }) { |port, _| yield port }
     end
 
     # Hands the block the message +interaction+ describes, a {ReceivedMessage}. Answers as {#run} does.
@@ -57,12 +57,15 @@ module PactJanus
 
     private
 
-    def test(interactions, transport = -> {})
+    def test(interactions, mock = nil)
       @engine = Engine.start(nil, @log)
-      @session = call(Op::CONSUMER_SESSION_CREATE, P::Create.new(config: @parties)).session
-      url = transport.call
+      @session = call(Op::CONSUMER_SESSION_CREATE, P::Create.new(config: { **@parties, **bridge })).session
+      # A plugin's own mock is started with what it serves, once that is armed (ADR 0117).
+      hosted = mock && mock[:transport] != "http"
+      port = start(mock) if mock && !hosted
       added = interactions.map { |interaction| add(interaction) }
-      answer, raised = Blocks.outcome { yield url, added }
+      port = start(mock) if hosted
+      answer, raised = Blocks.outcome { yield port, added }
       problems = added.flat_map { |each| report(each, raised) }
       finalise(expected: raised.nil? && problems.empty?)
       Outcome.new(answer:, raised:, problems:)
@@ -70,9 +73,15 @@ module PactJanus
       @engine&.close
     end
 
-    def start_mock(options)
-      call(Op::CONSUMER_SESSION_START_TRANSPORT,
-           P::StartTransport.new(session: @session, transport: "http", options:)).endpoint.fetch("base-url")
+    def start(mock)
+      started = call(Op::CONSUMER_SESSION_START_TRANSPORT, P::StartTransport.new(session: @session, **mock))
+      URI(started.endpoint.fetch("base-url")).port
+    end
+
+    # What a session loads the plugins an interaction uses with, when +JANUS_PLUGIN_BRIDGE+ names it.
+    def bridge
+      program = ENV.fetch("JANUS_PLUGIN_BRIDGE", "")
+      program.empty? ? {} : { "plugin-bridge": Declarations.plugin_bridge(program) }
     end
 
     def call(op, body, context = nil) = @engine.call(op, body, context)

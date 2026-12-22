@@ -108,7 +108,7 @@ under `PACT_PLUGIN_DIR` or `~/.pact/plugins`.
 |---|---|
 | verify a pact that uses a plugin | put `janus-plugin-bridge` beside `janus`, or set `JANUS_PLUGIN_BRIDGE`. `janus verify` loads the bridge for each plugin a pact names |
 | verify from a test | the same variable, or the verifier's `pluginBridge` (TypeScript), `withPluginBridge` (Java), `plugin_bridge` (Rust), `plugin_bridge:` (Ruby) |
-| write a consumer test that uses a plugin | the Pact-compatible APIs: `usingPlugin` in `pact-janus/pact`, `usingPlugin` in `janus-facade`, `using_plugin` in `pact_janus_consumer`, with `JANUS_PLUGIN_BRIDGE` set |
+| write a consumer test that uses a plugin | the Pact-compatible APIs: `usingPlugin` in `pact-janus/pact`, `usingPlugin` in `janus-facade`, `using_plugin` in `pact_janus_consumer`, `has_grpc_pact_between` and `with_plugin` in `pact_janus_facade`, with `JANUS_PLUGIN_BRIDGE` set |
 
 A plugin's gRPC transport is supported, as a mock on the consumer side and against the provider when
 verifying. An interaction whose plugin cannot be loaded fails by name, and the rest of the pact still

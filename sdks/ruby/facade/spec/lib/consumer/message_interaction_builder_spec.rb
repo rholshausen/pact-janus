@@ -3,7 +3,7 @@
 RSpec.describe Pact::Consumer::MessageInteractionBuilder do
   subject { described_class.new(nil) }
 
-  context 'when proto message is used', skip: 'staged plan S6.1b6c' do
+  context 'when proto message is used' do
     let(:proto_path) { 'spec/internal/deps/services/pet_store/grpc/pet_store.proto' }
     let(:builder) do
       subject
@@ -23,7 +23,7 @@ RSpec.describe Pact::Consumer::MessageInteractionBuilder do
     end
   end
 
-  context 'when a plugin message is used', skip: 'staged plan S6.1b6c' do
+  context 'when a plugin message is used' do
     let(:builder) do
       subject
         .upon_receiving('message as avro')

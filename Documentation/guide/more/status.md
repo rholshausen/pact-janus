@@ -8,7 +8,7 @@ Pact Janus is usable today, and is being tried by its first users. It is not yet
   does, measured against it on every change. This is the most mature part, and the one to start with.
 - **Consumer tests** in TypeScript (Vitest, Jest), Java (JUnit 5, Spock), Rust and Ruby (RSpec, Minitest), with
   shapes, variants, HTTP and messages, and the Pact-compatible APIs for existing pact-js, pact-jvm and
-  pact_consumer tests. Ruby's covers the `pact` gem 2.x's HTTP and message consumer tests, so far.
+  pact_consumer tests. Ruby's covers the `pact` gem 2.x's consumer tests, so far.
 - **Provider shapes and `janus check`**, from files.
 - **Components**: the built-in ones, declared WASM and subprocess components, and today's Pact plugins
   through the plugin bridge.

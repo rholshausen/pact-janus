@@ -3,7 +3,7 @@
   "name": "pact-janus-ruby",
   "language": "Ruby",
   "extensions": [".rb"],
-  "ignore": ["vendor", "release-check"],
+  "ignore": ["vendor", "release-check", "plugin-tests/vendor"],
   "layers": {
     "generated": ["lib/pact_janus/generated", "lib/pact_janus/generated.rb", "lib/pact_janus/engine/pin.rb"],
     "idiomatic": [
@@ -24,13 +24,13 @@
     "loopback": ["lib/pact_janus/loopback.rb"],
     "integration": ["lib/pact_janus/rspec.rb", "lib/pact_janus/minitest.rb"],
     "facade": ["facade/lib"],
-    "tests": ["spec", "facade/spec"]
+    "tests": ["spec", "facade/spec", "plugin-tests"]
   },
   "budgets": {
     "idiomatic": 1000,
     "embedding": 270,
     "loopback": 100,
     "integration": 100,
-    "facade": 870
+    "facade": 1140
   }
 }

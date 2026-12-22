@@ -13,6 +13,9 @@ AllCops:
     - facade/spec/lib/**/*
     - facade/spec/pact/**/*
     - facade/spec/zoo_app/**/*
+    - plugin-tests/spec/internal/**/*
+    - plugin-tests/spec/pact/**/*
+    - plugin-tests/vendor/**/*
     - vendor/**/*
 
 Gemspec/DevelopmentDependencies:

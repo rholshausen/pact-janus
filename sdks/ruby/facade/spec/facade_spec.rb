@@ -21,11 +21,11 @@ RSpec.describe Pact::Consumer::PactConfig do
     expect(config(pact_dir: "/elsewhere").pact_dir).to eq("/elsewhere")
   end
 
-  it "refuses what it does not have yet by name" do
-    { grpc: "S6.1b6c", plugin_http: "S6.1b6c" }.each do |kind, item|
-      expect { described_class.new(kind, consumer_name: "web", provider_name: "api") }
-        .to raise_error(Pact::NotPortedError, /has_#{kind}_pact_between .*#{item}/)
-    end
+  it "has a mock's address as the pact gem does, and no other kind of suite" do
+    kinds = %i[http grpc plugin_http plugin_sync_message plugin_async_message]
+    configs = kinds.map { |kind| described_class.new(kind, consumer_name: "web", provider_name: "api") }
+    expect(configs.map(&:mock_port)).to eq([0, 3009, 0, 0, 0])
+    expect(configs.map(&:mock_host).uniq).to eq(["127.0.0.1"])
     expect { described_class.new(:pigeon, consumer_name: "web", provider_name: "api") }
       .to raise_error(ArgumentError, "unknown transport_type: pigeon")
   end
@@ -112,11 +112,19 @@ RSpec.describe "a message", pact_entity: :consumer do
     expect { nameless.execute { nil } }.to raise_error(/description is required/)
   end
 
-  it "refuses a plugin's calls by name" do
-    %i[with_proto_class with_proto_contents with_plugin with_plugin_contents].each do |call|
-      expect { described.public_send(call, "csv", "0.0.6") }
-        .to raise_error(Pact::NotPortedError, /#{call} .*S6.1b6c/)
-    end
+  it "names the plugin a test needs when there is no bridge to load it" do
+    named = ENV.delete("JANUS_PLUGIN_BRIDGE")
+    message = described.with_plugin("matt", "0.1.1").with_plugin_contents("application/matt", response: {})
+    expect { message.execute { nil } }.to raise_error(PactJanus::EngineError, /matt.*JANUS_PLUGIN_BRIDGE/m)
+  ensure
+    ENV["JANUS_PLUGIN_BRIDGE"] = named
+  end
+
+  it "asks for a plugin's contents" do
+    expect { described.with_proto_contents(id: 1).execute { nil } }.to raise_error(/#with_proto_class/)
+    expect { described.with_proto_class("nosuch.proto", "Pet") }.to raise_error(/nosuch.proto does not exist/)
+    expect { described.with_proto_contents(id: generate_uuid) }
+      .to raise_error("Pact::Generators::UuidGenerator cannot be used in a plugin's contents")
   end
 
   it "has the headers of an outbox item" do
@@ -128,6 +136,49 @@ RSpec.describe "a message", pact_entity: :consumer do
       expect(metadata["headers"]).to include("outbox" => "order_outbox_item", "sequence" => "68")
       expect(metadata["headers"].keys).to match_array(names.map(&:downcase))
     end
+  end
+end
+
+RSpec.describe "a message a plugin's mock serves" do
+  let(:proto) { File.join(__dir__, "internal/deps/services/pet_store/grpc/pet_store.proto") }
+
+  def refused(builder, message)
+    expect { builder.execute { nil } }.to raise_error(builder.class::InteractionBuilderError, message)
+  end
+
+  it "asks for its plugin, its type, its transport and its contents" do
+    sync = -> { Pact::Consumer::PluginSyncMessageInteractionBuilder.new(nil) }
+    refused(sync.call, /invalid request format/)
+    refused(sync.call.with_request(a: 1), /invalid response format/)
+    refused(sync.call.with_request(a: 1).will_respond_with_meta(b: 1), /#with_content_type/)
+    typed = -> { Pact::Consumer::PluginAsyncMessageInteractionBuilder.new(nil).with_contents(a: 1).with_content_type("a/b") }
+    refused(typed.call, /#with_transport/)
+    refused(typed.call.with_transport("matt"), /#with_plugin/)
+    refused(Pact::Consumer::PluginAsyncMessageInteractionBuilder.new(nil), /invalid contents format/)
+  end
+
+  it "asks for a gRPC call's service and its method" do
+    grpc = -> { Pact::Consumer::GrpcInteractionBuilder.new(nil) }
+    refused(grpc.call, /#with_service/)
+    refused(grpc.call.with_service(proto, "Pets/PetById"), /invalid request format/)
+    wrong = { "" => "cannot be blank", "PetById" => "PetById, should be like service/SomeMethod" }
+    wrong.each do |method, said|
+      expect { grpc.call.with_service(proto, method) }.to raise_error("invalid grpc method: #{said}")
+    end
+    expect { grpc.call.with_service("nosuch.proto", "Pets/PetById") }
+      .to raise_error("proto file nosuch.proto does not exist")
+  end
+
+  it "gives the plugin what the test says beside the contents" do
+    grpc = Pact::Consumer::GrpcInteractionBuilder.new(nil).with_service(proto, "Pets/PetById", ["protos"])
+                                                 .with_request(id: 1).will_respond_with_meta(status: "OK")
+    expect(JSON.parse(grpc.interaction_json)).to include(
+      "pact:protobuf-config" => { "additionalIncludes" => [File.expand_path("protos")] },
+      "responseMetadata" => { "status" => "OK" }
+    )
+    async = Pact::Consumer::PluginAsyncMessageInteractionBuilder.new(nil).with_contents(a: 1)
+    expect(JSON.parse(async.with_plugin_metadata("pact:proto" => "a.proto").interaction_json))
+      .to eq("a" => 1, "pact:proto" => "a.proto")
   end
 end
 
