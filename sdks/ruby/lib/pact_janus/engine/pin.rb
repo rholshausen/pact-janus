@@ -8,18 +8,18 @@ module PactJanus
   module Release
     PIN = Pin.new(
       repository: "rholshausen/pact-janus",
-      version: "0.8.6",
+      version: "0.9.0",
       sha256: {
         "janus-engine-aarch64-apple-darwin" =>
-          "c19f9672ef354e75573b1abcea6fcc8a72d6b85c5449962f2ef159608ffb78fa",
+          "71a82dd458eaa755cd9d80502674b854516b2be0243ab761b95fe0ba08a0376f",
         "janus-engine-aarch64-unknown-linux-musl" =>
-          "20060b75888df6e6722dc8d0b6defdeaafe0f1aef68f41c766e9244238982555",
+          "a97af32eb4ff4d0a1329ad9dce5fe769f1270e840b69312630445c4b7385dda7",
         "janus-engine-x86_64-apple-darwin" =>
-          "076c705eaadcba54d1c56e9e7d87821f21a13c71f400c29ce08454dbb507dc09",
+          "e26b2f5099d2790b5d03b4b45764c567a4b80c9d01bffce088311da485f91c5f",
         "janus-engine-x86_64-pc-windows-msvc.exe" =>
-          "96a5c2b4bae99e3388da42d5154ac5c1164fdda2b8515c1998bf2e417bd0546e",
+          "fcb7c3498fb1d3a4c08de32b6ce7eae32a73bb20f13f26656c7f80fe52bd3f0a",
         "janus-engine-x86_64-unknown-linux-musl" =>
-          "e7910e32a779d6afc21c409463aaf68b38b89a8f1a1975d2c618c2f5eac5df06"
+          "4c3c13785fc6b664344e0ee9e0db7bba8ace303ae9297299fe3fca18155fa0cc"
       }.freeze
     )
   end
