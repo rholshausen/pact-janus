@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "levelled_log"
+
 module PactJanus
   # One engine session for the interactions one test of the pact gem's uses (ADR 0142). Each is added as the
   # +pact_ffi+ calls that gem would make, which the engine converts as +janus upgrade+ converts a pact, and
@@ -19,22 +21,6 @@ module PactJanus
 
     Added = Data.define(:description, :handle, :variant, :served)
     private_constant :Added
-
-    # The SDK's log, with the engine told to log as much as the test's +log_level+ asks for, and what a
-    # conversion lost left out when that is no more than errors.
-    class LevelledLog < Log
-      def initialize(level)
-        super(nil)
-        @level = level
-      end
-
-      def warn(text) = %w[error off].include?(@level.to_s) || super
-
-      private
-
-      def level = @level ? @level.to_s : super
-    end
-    private_constant :LevelledLog
 
     # +contract_dir+ is where the contract is written, merged with what other tests recorded there.
     def initialize(consumer:, provider:, specification:, contract_dir:, log_level: nil)

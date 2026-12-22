@@ -2133,8 +2133,9 @@ fn prepare_janus(
 
 /// What the hooks are told about a contract's message (ADR 0067 decision 4), as
 /// `interaction.pact-message`: today's request for it, built from the contract, whether it is
-/// synchronous, and the transport it names when that is not the default kind, which the `http`
-/// hook's `pact-message` format routes by as `--transports` does (ADR 0046 decision 4).
+/// synchronous, the transport it names when that is not the default kind, which the `http`
+/// hook's `pact-message` format routes by as `--transports` does (ADR 0046 decision 4), and the type
+/// its body is expected to be (ADR 0143).
 fn produced_request(
   interaction: &contract::Interaction,
   kind: &str,
@@ -2164,7 +2165,25 @@ fn produced_request(
   if kind != MESSAGE_TRANSPORT_KIND {
     asked["transport"] = json!(kind);
   }
+  if let Some(content_type) = expected_message_type(interaction, recorded) {
+    asked["content-type"] = json!(content_type);
+  }
   asked
+}
+
+/// The type a contract expects its message's body to be: the one its recorded metadata names, which has the
+/// parameters a plugin's type has, else the one its body is declared as.
+fn expected_message_type<'a>(
+  interaction: &'a contract::Interaction,
+  recorded: &'a crate::component::Parts,
+) -> Option<&'a str> {
+  let stated = recorded
+    .get(PRODUCED_PART)
+    .and_then(|message| message.get("metadata")?.content.get("contentType")?.as_str());
+  stated.or_else(|| {
+    let types = interaction.content_types.as_ref()?.get(PRODUCED_PART)?;
+    types.get("body").map(String::as_str)
+  })
 }
 
 /// A produced message read as a reply is, with one addition (ADR 0067 decision 3): its metadata's
@@ -2406,6 +2425,9 @@ fn prepare_legacy_message(
   let mut pact_message = json!({ "request": message.request, "synchronous": message.synchronous });
   if let Some(named) = &message.transport {
     pact_message["transport"] = json!(named);
+  }
+  if let Some(content_type) = &expected.content_type {
+    pact_message["content-type"] = json!(content_type);
   }
   Prepared {
     at_provider: false,
@@ -3734,6 +3756,31 @@ fn sent_parts(parts: &Parts, names: &ExchangeParts) -> Option<Parts> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  /// ADR 0143: a plugin's body is declared by no content component, and its type's parameters are only in
+  /// the metadata, so what the metadata names comes first.
+  #[test]
+  fn a_contracts_message_is_expected_as_its_metadata_says_and_else_as_its_body_is_declared() {
+    let interaction: contract::Interaction = serde_json::from_value(json!({
+      "description": "an event", "transport": { "kind": "message", "mode": "emissive" }, "parts": {},
+      "content-types": { "message": { "body": "application/json" } },
+      "selection": { "report": {}, "variants": [] },
+    }))
+    .unwrap();
+    let recorded = |metadata: Value| {
+      serde_json::from_value(json!({ "message": { "metadata": { "content": metadata } } })).unwrap()
+    };
+    let protobuf = recorded(json!({ "contentType": "application/protobuf;message=.shop.Order" }));
+    assert_eq!(
+      expected_message_type(&interaction, &protobuf),
+      Some("application/protobuf;message=.shop.Order")
+    );
+    let untyped = recorded(json!({ "topic": "orders" }));
+    assert_eq!(
+      expected_message_type(&interaction, &untyped),
+      Some("application/json")
+    );
+  }
 
   #[test]
   fn a_run_that_panics_still_ends_its_stream_with_the_panic_as_its_error() {

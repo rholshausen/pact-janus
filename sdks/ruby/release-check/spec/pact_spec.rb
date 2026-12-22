@@ -21,3 +21,15 @@ RSpec.describe "a suite written with the pact gem", :pact, pact_entity: :consume
     expect(JSON.parse(File.read(contract))["interactions"].size).to eq(1)
   end
 end
+
+RSpec.describe "a provider's suite written with the pact gem", :pact, pact_entity: :provider do
+  order = { description: "get an order", request: { method: "GET", path: "/orders/42" },
+            response: { status: 200, body: { id: 42 } } }
+  pact = { consumer: { name: "release-check-web" }, provider: { name: "release-check-orders" },
+           interactions: [order], metadata: { pactSpecification: { version: "3.0.0" } } }
+  directory = Dir.mktmpdir
+  File.write(File.join(directory, "web.json"), JSON.generate(pact))
+  orders = ->(_) { [200, { "content-type" => "application/json" }, ['{"id":42}']] }
+
+  http_pact_provider "release-check-orders", opts: { app: orders, pact_dir: directory }
+end

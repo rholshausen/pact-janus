@@ -1682,6 +1682,17 @@ SDK implements it, and the SDK specification covers only the consumer side.
   so `janus upgrade` refuses the whole pact as `contract-invalid`. *Exit:* the pact upgrades, the interaction
   with a description the upgrade makes and reports as a finding, and two such interactions with the same states
   do not collide.
+- **S1.47 A v1–v4 rule about text is applied to a value that is not text as today's verifier applies it** — **S**,
+  found by S6.1b6d. Today's verifier compares the value's JSON text: `null` as nothing at all, `[1,2]`, `100`. So a
+  `regex` of `.*` passes `null`, a list and an object, `include` passes a number, a list and an object whose text has
+  it, and a `date` of `yyyy` passes the number 2026. The engine fails each as `Expected a string but got null`,
+  but for a `regex` on a number or a boolean. *Exit:* a fixture in the verifier corpus has each rule against each
+  kind of value, with today's verdicts from both verifiers, and what a contract says instead is a finding.
+- **S1.48 A run says everything that went wrong in it** — **S**, found by S6.1b6d. The TypeScript, JVM and Rust SDKs'
+  verification failures leave out the summary's `error`, so a broker with no pacts for the provider fails a test
+  with no reason given; Ruby's says it. And a `state-teardown` hook declared `on-failure: fail-exchange`
+  fails silently, since the report holds its error for a result it has already printed. *Exit:* each SDK's
+  failure has the reason, by a conformance case, and the report prints the hook's.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -4210,6 +4221,18 @@ content component exists written by someone outside the core team.
         side takes the type of a message a handler returns as text from its state's `contentType` parameter,
         which the facade's contracts do not have, so it must come from elsewhere. *Exit:* the gem's provider
         specs verify their pacts on the facade.
+        *Built 2026-12-23* (ADR 0143):
+        - The gem's five provider tests run on the facade by `rake pact:verify`, with its Rails test app
+          (`sdks/ruby/plugin-tests`), against the pacts the gem writes and against the contracts the facade
+          records. One skips, as it does in the gem's own suite. One is changed: it named a provider whose pact
+          its filter admits nothing of, so it had verified nothing.
+        - The type comes from the engine: a hook's context says what type a message is expected to be, of a pact
+          and of a contract.
+        - 34 probe suites ran on the gem and on the facade. The facade fails two that the gem passed, both of
+          which had verified nothing: a filter that admits no interaction, and a message with no handler.
+        - Three `facade` cases cover the section's 22 `kept` rows.
+        - The SDK's `VerificationFailedError` now says why a run ended before it verified anything.
+        - It found S1.47 and S1.48.
       - **S6.1b6e The 1.x API** — **L**, to be scoped with a pilot suite in hand. 1.67.5 alone has 3.3 million
         downloads to all of 2.x's 260,000, so most Ruby suites are written with it. It calls no FFI, so nothing
         above carries over but the engine session. ADR 0142's tripwire puts it before S6.1b6b if a suite's
@@ -4470,6 +4493,8 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S1.44 | An upgrade finding's `target` is an index in the pact's order, and the contract's interactions are in identity order (done) | found by S1.43 |
 | S1.45 | A frame the engine cannot read is answered with no id, and an SDK waits for ever | found by S6.1b2 |
 | S1.46 | `janus upgrade` refuses a pact that has an interaction with an empty description | found by S6.1b6c |
+| S1.47 | A v1–v4 rule about text fails a `null`, a list or a number today's verifier passes | found by S6.1b6d |
+| S1.48 | An SDK's verification failure, and a teardown hook's, may give no reason | found by S6.1b6d |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
 | S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |

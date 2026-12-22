@@ -1078,6 +1078,9 @@ fn a_v4_message_is_held_to_its_contents_type_as_metadata_only_when_it_states_one
   assert_eq!(status, json!("verified"), "{messages:?}");
   let (status, messages) = run("{ contentType: 'text/xml' }");
   assert_eq!(status, json!("verified"), "{messages:?}");
+  // The hook is told which type that is (ADR 0143).
+  let (status, messages) = run("{ contentType: ctx.interaction['pact-message']['content-type'] }");
+  assert_eq!(status, json!("verified"), "{messages:?}");
   let (status, messages) = run("{ contentType: '' }");
   assert_eq!(status, json!("failed"));
   assert_eq!(messages, ["Expected '' to equal 'text/xml'"]);

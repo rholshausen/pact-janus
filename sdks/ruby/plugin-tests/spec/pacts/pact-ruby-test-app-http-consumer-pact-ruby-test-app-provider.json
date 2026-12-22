@@ -1,0 +1,197 @@
+{
+  "consumer": {
+    "name": "pact-ruby-test-app-http-consumer"
+  },
+  "interactions": [
+    {
+      "description": "getting a pet",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "pet exists",
+          "params": {
+            "pet_id": 123
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/pets/123"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pet": {
+              "bark": true,
+              "breed": "Husky",
+              "id": 123
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pet.bark": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            },
+            "$.pet.breed": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "(?-mix:.*)"
+                }
+              ]
+            },
+            "$.pet.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "updating a pet",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "pet exists",
+          "params": {
+            "pet_id": 123
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "breed": "Shepherd"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Authorization": [
+            "some-token"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "(?-mix:.*)"
+                }
+              ]
+            }
+          }
+        },
+        "method": "PATCH",
+        "path": "/pets/123"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "pet": {
+              "bark": true,
+              "breed": "Shepherd",
+              "id": 123
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ],
+          "TRACE_ID": [
+            "xxx-xxx"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.pet.bark": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            },
+            "$.pet.breed": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "(?-mix:.*)"
+                }
+              ]
+            },
+            "$.pet.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          },
+          "header": {
+            "TRACE_ID": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "(?-mix:.*)"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    }
+  ],
+  "metadata": {
+    "pact-ruby": {
+      "pact-ffi": "0.5.8"
+    },
+    "pactRust": {
+      "ffi": "0.5.8",
+      "mockserver": "2.2.6",
+      "models": "1.3.16"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "pact-ruby-test-app-provider"
+  }
+}

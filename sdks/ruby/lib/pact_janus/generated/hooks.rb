@@ -372,15 +372,22 @@ module PactJanus
       class InteractionContext < Document
         # A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message
         # ('request': its description, its providerStates, and a synchronous message's request), whether
-        # it is 'synchronous', and the 'transport' the pact names for it, if any. What the 'http' hook's
-        # 'pact-message' format sends and routes by (spec.md §3.4, §8.4; staged plan S1.7).
+        # it is 'synchronous', the 'transport' the pact names for it, if any, and the 'content-type' its
+        # contents are expected to be, if it says. What the 'http' hook's 'pact-message' format sends and
+        # routes by (spec.md §3.4, §8.4; staged plan S1.7).
         class PactMessage < Document
           MEMBERS = {
+            content_type: "content-type",
             request: "request",
             synchronous: "synchronous",
             transport: "transport",
           }.freeze
           REQUIRED = [].freeze
+
+          # The type the pact or the contract expects the message's contents to be, with its parameters:
+          # what a producer that has octets and no type for them may label them with (ADR 0143).
+          # @return [String, nil]
+          def content_type = member("content-type")
 
           # @return [Hash{String => Object}, nil]
           def request = member("request")
@@ -405,8 +412,9 @@ module PactJanus
 
         # A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message
         # ('request': its description, its providerStates, and a synchronous message's request), whether
-        # it is 'synchronous', and the 'transport' the pact names for it, if any. What the 'http' hook's
-        # 'pact-message' format sends and routes by (spec.md §3.4, §8.4; staged plan S1.7).
+        # it is 'synchronous', the 'transport' the pact names for it, if any, and the 'content-type' its
+        # contents are expected to be, if it says. What the 'http' hook's 'pact-message' format sends and
+        # routes by (spec.md §3.4, §8.4; staged plan S1.7).
         # @return [PactMessage, nil]
         def pact_message = member("pact-message", PactMessage)
 

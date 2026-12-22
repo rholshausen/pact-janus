@@ -15,4 +15,6 @@
 source "https://rubygems.org"
 
 gem "minitest"
+# What serves a Rack 3 application, for a provider's test written with the pact gem.
+gem "rackup"
 gem "rspec"

@@ -38,7 +38,7 @@ dependency's name, and run as they did:
 | pact-js: `@pact-foundation/pact` (`PactV3`, `PactV4`, `MatchersV3`, `MessageConsumerPact`, …) | `pact-janus/pact` |
 | pact-jvm JUnit 5: imports from `au.com.dius.pact.` | imports from `io.pact.janus.facade.`, depending on `io.pact.janus:janus-facade` |
 | pact_consumer (Rust) | `pact_consumer = { package = "pact_janus_consumer", git = "https://github.com/rholshausen/pact-janus", tag = "rust-sdk/v<version>" }` |
-| the `pact` gem 2.x (Ruby), consumer tests | the gem `pact_janus_facade`, in that gem's place ([below](#the-pact-gem)) |
+| the `pact` gem 2.x (Ruby) | the gem `pact_janus_facade`, in that gem's place ([below](#the-pact-gem)) |
 
 These tests write a Janus contract (`<consumer>-<provider>.janus.json`), converted from the interaction
 your test built exactly as `janus upgrade` converts a pact. Each test still runs once, against its
@@ -75,10 +75,11 @@ end
 It has the 2.x API's consumer tests: `has_http_pact_between`, `has_message_pact_between`,
 `has_grpc_pact_between` and the plugin ones, `new_interaction`, `execute`, and the `match_*` and `generate_*`
 calls. A test that uses a plugin, gRPC's included, needs
-[the plugin bridge](components-and-plugins.md#pact-plugins). Provider tests are planned, and until then are
-refused by name: keep those suites on the `pact` gem, in a bundle of their own, since one bundle cannot have
-both. A suite written with 1.x (`Pact.service_consumer`, `has_pact_with`) stays on the gem, or moves to the
-SDK's own DSL. Any Ruby provider can switch to `janus verify` or the SDK's `Verifier` now.
+[the plugin bridge](components-and-plugins.md#pact-plugins). It has the provider tests too:
+`http_pact_provider` and the others, `provider_state`, `handle_message`, `Pact.configure` and
+`rake pact:verify`. Both sides of a suite move together, since one bundle cannot have both gems. A suite
+written with 1.x (`Pact.service_consumer`, `has_pact_with`) stays on the gem, or moves to the SDK's own DSL and
+`Verifier`.
 
 ## 3. Consumers: write new tests with shapes and variants
 

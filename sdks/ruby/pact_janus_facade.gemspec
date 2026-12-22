@@ -18,7 +18,10 @@ Gem::Specification.new do |gem|
   gem.metadata = { "allowed_push_host" => "https://rubygems.invalid", "rubygems_mfa_required" => "true",
                    "changelog_uri" => "#{documents}/sdks/ruby/CHANGELOG.md",
                    "documentation_uri" => "#{documents}/Documentation/consumer-test-migration.md" }
-  gem.files = Dir["facade/lib/**/*.rb", "facade/README.md", "facade/LICENSE-pact-ruby", base: __dir__]
+  gem.files = Dir["facade/lib/**/*.{rb,rake}", "facade/README.md", "facade/LICENSE-pact-ruby", base: __dir__]
   gem.require_paths = ["facade/lib"]
   gem.add_dependency "pact_janus", PactJanus::VERSION
+  # What a provider's app is served by while it is verified. The pact gem brings them too.
+  gem.add_dependency "rack", ">= 2.2"
+  gem.add_dependency "webrick", "~> 1.8"
 end

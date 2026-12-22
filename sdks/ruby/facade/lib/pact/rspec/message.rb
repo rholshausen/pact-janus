@@ -1,6 +1,26 @@
 # frozen_string_literal: true
 
+require_relative "waterdrop_client"
+
 module PactMessageHelpers
+  module ProviderHelpers
+    # The message the block has the client it is given produce.
+    def with_pact_producer
+      client = PactWaterdropClient.new
+      yield(client)
+      client.to_pact
+    end
+
+    def produce_outbox_item(item)
+      raise "Please require sbmt/kafka_producer to use helper" unless defined?(::Sbmt::KafkaProducer)
+
+      with_pact_producer do |client|
+        ::Sbmt::KafkaProducer::OutboxProducer.new(client:, topic: item.transports.first.topic)
+                                             .call(item, item.payload)
+      end
+    end
+  end
+
   module ConsumerHelpers
     # The headers +sbmt-outbox+ gives a message, for +with_headers+.
     def outbox_headers
@@ -17,5 +37,6 @@ module PactMessageHelpers
 end
 
 RSpec.configure do |config|
+  config.extend PactMessageHelpers::ProviderHelpers, pact_entity: :provider
   config.include PactMessageHelpers::ConsumerHelpers, pact_entity: :consumer
 end

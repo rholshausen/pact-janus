@@ -105,9 +105,10 @@ It spawns `janus-engine` as the other two do, its bindings generated with typify
 ([ADR 0139](../Documentation/decisions/0139-incubate-a-ruby-sdk-that-spawns-the-engine-with-bindings-the-pipeline-renders-as-views-over-a-hash.md)).
 It spawns `janus-engine` as the others do, and is spelled as [`STYLE.md`](ruby/STYLE.md) records. It has both
 sides, passes the whole conformance suite, and integrates with RSpec and Minitest. A second gem,
-`pact_janus_facade`, puts the `pact` gem 2.x's consumer API on the engine, its plugin and gRPC tests included
-([ADR 0142](../Documentation/decisions/0142-put-the-pact-gems-2x-api-over-the-ruby-sdk-as-its-ffi-calls.md));
-its provider API is staged plan S6.1b6d, and the gem's 1.x API S6.1b6e.
+`pact_janus_facade`, puts the `pact` gem 2.x's consumer and provider APIs on the engine, its plugin and gRPC tests included
+([ADR 0142](../Documentation/decisions/0142-put-the-pact-gems-2x-api-over-the-ruby-sdk-as-its-ffi-calls.md),
+[ADR 0143](../Documentation/decisions/0143-port-the-pact-gems-provider-tests-over-the-ruby-sdks-verifier.md));
+the gem's 1.x API is staged plan S6.1b6e.
 
 ## Conformance (task 6.4)
 

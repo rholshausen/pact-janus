@@ -1,0 +1,115 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "facade/pact-ruby-verify-provider",
+  "category": "facade",
+  "facade": "pact-ruby",
+  "title": "The pact gem's provider test serves its Rack application and verifies its pacts from a directory or a file, sets each state up and tears it down with the hooks around it, and fails for what the pact gem fails for.",
+  "covers": [],
+  "rows": [
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`http_pact_provider(provider, opts: {})`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`opts`' `app`, `http_port`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`opts`' `logger`, `log_level`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`provider_state(name, opts: { skip_hooks: true })` with `set_up` and `tear_down`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`before_state_setup`, `after_state_teardown`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`Pact.configure`'s `before_provider_state_setup`, `after_provider_state_teardown`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "A state with no `provider_state`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "A `set_up` or `tear_down` that raises"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "A provider that does not answer as its pact says"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`opts`' `pact_dir`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`pact_uri`, `PACT_URL`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`fail_if_no_pacts_found: false`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`rake pact:verify`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "WebMock and VCR"
+    }
+  ],
+  "why": "provider-test-migration.md, pact (Ruby): the suite's one example is a run against the Rack application; a state's hooks run around its set_up and tear_down, which are given its parameters, and not for one that skips them; a request's generator is filled from the state's parameters; a pact_uri names one pact; a failed interaction, a set_up or a tear_down that raises, and a directory with no pact of the provider's each fail the test, saying why; WebMock is as it was afterwards; and pact:verify runs the tests under spec/pact/consumers.",
+  "subjects": {
+    "ruby": "pact-ruby-verify-provider.rb"
+  },
+  "expect": {
+    "tests": [
+      {
+        "test": "verifiesInteractionsWithProviderOrders-api"
+      },
+      {
+        "test": "verifiesInteractionsWithProviderBy-path"
+      },
+      {
+        "test": "verifiesInteractionsWithProviderFailing-api",
+        "fails": [
+          "get an order",
+          "$.response.body.id Expected 42 to equal 43"
+        ]
+      },
+      {
+        "test": "verifiesInteractionsWithProviderUnready-api",
+        "fails": [
+          "get an order",
+          "the database is down"
+        ]
+      },
+      {
+        "test": "verifiesInteractionsWithProviderLeaking-api",
+        "fails": [
+          "the provider state \"an order\" was not torn down: the order is locked"
+        ]
+      },
+      {
+        "test": "verifiesInteractionsWithProviderUnknown-api",
+        "fails": [
+          "No pacts found for provider \"unknown-api\" in directory pacts/others-api. Found providers: others-api"
+        ]
+      },
+      {
+        "test": "verifiesInteractionsWithProviderUntested-api"
+      },
+      {
+        "test": "isAsTheSuiteHadItAfterTheProviderTests"
+      },
+      {
+        "test": "runsTheProviderTests"
+      }
+    ]
+  }
+}

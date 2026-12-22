@@ -277,8 +277,10 @@ this way (staged plan S1.7, [ADR 0046](../../decisions/0046-ask-a-provider-for-a
 Its hooks produce one part, `message`, with two slots: `metadata`, the message's metadata as one
 object, and `body`, its contents as octets labelled with their content type. A synchronous message's
 `message` is its response. The context's `interaction` carries `pact-message`: what today's verifier
-sends to ask for the message (`request`), whether it is `synchronous`, and the `transport` the pact
-names for it, if any. The occurrence's transport, which `when` selects on (§6.3), is that one, else
+sends to ask for the message (`request`), whether it is `synchronous`, the `transport` the pact
+names for it, if any, and the `content-type` its contents are expected to be, if the pact says
+([ADR 0143](../../decisions/0143-port-the-pact-gems-provider-tests-over-the-ruby-sdks-verifier.md)): a
+producer that has octets and nothing that says what they are may label them with it. The occurrence's transport, which `when` selects on (§6.3), is that one, else
 `message`. When no hook produces the `message` part, the variant fails as `component-unavailable`
 naming `hook/produce-message`, with `reason: message-not-produced`: the provider was never asked.
 `janus verify` adds a producer of its own when its configuration names none (§8.4). A produced
@@ -294,8 +296,9 @@ its hooks produce the `message` part, and the plan's `message` subtree, pinned t
 it. Its `interaction.pact-message` is what today's verifier would send for it, built from the contract:
 `request` holds its `description`, the variant's resolved states as `providerStates`, and, for a
 synchronous message, its recorded `request` part written as a v4 message's `contents` and `metadata`,
-with no `matchingRules`, since a contract has none; `synchronous` is whether it has that part; and
-`transport` is its `kind` unless that is `message`. So a producer cannot tell which document a message
+with no `matchingRules`, since a contract has none; `synchronous` is whether it has that part;
+`transport` is its `kind` unless that is `message`; and `content-type` is the `contentType` its recorded
+metadata names, else the type its body is declared as. So a producer cannot tell which document a message
 came from. The produced message's metadata `contentType` is read as the message's type, as today's
 verifier takes it: the body's label, else the metadata's own, else what the content registry detects
 its octets as, which is where a contract checks the type.

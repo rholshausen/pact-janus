@@ -1,0 +1,60 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "facade/pact-ruby-verify-broker",
+  "category": "facade",
+  "facade": "pact-ruby",
+  "title": "The pact gem's provider test fetches a Pact Broker's pacts by selector or tag, or a pact by its URL, publishes the results when asked, and fails when the broker has none unless that is allowed.",
+  "covers": [],
+  "rows": [
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`broker_url`, `broker_username`, `broker_password`, `broker_token`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`consumer_version_selectors`, `consumer_version_tags`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`enable_pending`, `include_wip_pacts_since`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`publish_verification_results`, `provider_version`, `provider_version_branch`, `provider_version_tags`, `provider_build_uri`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`pact_uri`, `PACT_URL`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`fail_if_no_pacts_found: false`"
+    }
+  ],
+  "why": "provider-test-migration.md, pact (Ruby): the broker is asked with the suite's credentials for the pacts its selectors choose, a tag being the latest with it; each pact's result is published for the provider's version, with its branch, its tags and the build; a pact fetched by URL is published too; and a broker with no pacts fails the test, in the engine's words, unless the suite allows it.",
+  "subjects": {
+    "ruby": "pact-ruby-verify-broker.rb"
+  },
+  "expect": {
+    "tests": [
+      {
+        "test": "verifiesInteractionsWithProviderOrders-api"
+      },
+      {
+        "test": "verifiesInteractionsWithProviderTagged-api"
+      },
+      {
+        "test": "verifiesInteractionsWithProviderFetched-api"
+      },
+      {
+        "test": "verifiesInteractionsWithProviderUnpublished-api",
+        "fails": [
+          "the broker has no pacts for 'unpublished-api'"
+        ]
+      },
+      {
+        "test": "verifiesInteractionsWithProviderUntested-api"
+      }
+    ]
+  }
+}

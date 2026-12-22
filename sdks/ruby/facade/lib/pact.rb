@@ -9,17 +9,17 @@ end
 require "pact_janus"
 
 # The pact gem's API (2.x) over the Janus engine (staged plan S6.1b6, ADR 0142): what a suite written with
-# that gem calls, spelled as it spells it. `Documentation/consumer-test-migration.md` says what each spelling
-# does here.
+# that gem calls, spelled as it spells it. `Documentation/consumer-test-migration.md` and
+# `Documentation/provider-test-migration.md` say what each spelling does here.
 #
 # Ported from pact-ruby at bbce15b (pact 2.1.2), under its MIT licence (`LICENSE-pact-ruby`).
 module Pact
   class Error < StandardError; end
-
-  # A part of the pact gem this facade does not have.
-  class NotPortedError < Error; end
 end
 
+require_relative "pact/configuration"
 require_relative "pact/matchers"
 require_relative "pact/generators"
 require_relative "pact/consumer"
+require_relative "pact/provider"
+require_relative "pact/railtie" if defined?(Rails::Railtie)

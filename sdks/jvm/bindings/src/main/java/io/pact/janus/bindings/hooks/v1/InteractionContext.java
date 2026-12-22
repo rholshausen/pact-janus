@@ -50,11 +50,11 @@ public class InteractionContext {
     @JsonPropertyDescription("The interaction's transport descriptor: 'kind' and 'mode' (passive or emissive), plus whatever the transport component put there (contract spec \u00a74.3).")
     private Map<String, Object> transport;
     /**
-     * A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message ('request': its description, its providerStates, and a synchronous message's request), whether it is 'synchronous', and the 'transport' the pact names for it, if any. What the 'http' hook's 'pact-message' format sends and routes by (spec.md §3.4, §8.4; staged plan S1.7).
+     * A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message ('request': its description, its providerStates, and a synchronous message's request), whether it is 'synchronous', the 'transport' the pact names for it, if any, and the 'content-type' its contents are expected to be, if it says. What the 'http' hook's 'pact-message' format sends and routes by (spec.md §3.4, §8.4; staged plan S1.7).
      * 
      */
     @JsonProperty("pact-message")
-    @JsonPropertyDescription("A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message ('request': its description, its providerStates, and a synchronous message's request), whether it is 'synchronous', and the 'transport' the pact names for it, if any. What the 'http' hook's 'pact-message' format sends and routes by (spec.md \u00a73.4, \u00a78.4; staged plan S1.7).")
+    @JsonPropertyDescription("A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message ('request': its description, its providerStates, and a synchronous message's request), whether it is 'synchronous', the 'transport' the pact names for it, if any, and the 'content-type' its contents are expected to be, if it says. What the 'http' hook's 'pact-message' format sends and routes by (spec.md \u00a73.4, \u00a78.4; staged plan S1.7).")
     private PactMessage pactMessage;
     @JsonIgnore
     private Map<java.lang.String, java.lang.Object> additionalProperties = new LinkedHashMap<java.lang.String, java.lang.Object>();
@@ -106,7 +106,7 @@ public class InteractionContext {
     }
 
     /**
-     * A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message ('request': its description, its providerStates, and a synchronous message's request), whether it is 'synchronous', and the 'transport' the pact names for it, if any. What the 'http' hook's 'pact-message' format sends and routes by (spec.md §3.4, §8.4; staged plan S1.7).
+     * A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message ('request': its description, its providerStates, and a synchronous message's request), whether it is 'synchronous', the 'transport' the pact names for it, if any, and the 'content-type' its contents are expected to be, if it says. What the 'http' hook's 'pact-message' format sends and routes by (spec.md §3.4, §8.4; staged plan S1.7).
      * 
      */
     @JsonProperty("pact-message")
@@ -115,7 +115,7 @@ public class InteractionContext {
     }
 
     /**
-     * A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message ('request': its description, its providerStates, and a synchronous message's request), whether it is 'synchronous', and the 'transport' the pact names for it, if any. What the 'http' hook's 'pact-message' format sends and routes by (spec.md §3.4, §8.4; staged plan S1.7).
+     * A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message ('request': its description, its providerStates, and a synchronous message's request), whether it is 'synchronous', the 'transport' the pact names for it, if any, and the 'content-type' its contents are expected to be, if it says. What the 'http' hook's 'pact-message' format sends and routes by (spec.md §3.4, §8.4; staged plan S1.7).
      * 
      */
     @JsonProperty("pact-message")

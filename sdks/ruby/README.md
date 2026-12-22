@@ -108,7 +108,7 @@ too.
 
 ## A suite written with the pact gem
 
-`pact_janus_facade`, a second gem of the same release, has the API of the pact gem 2.x for consumer tests.
+`pact_janus_facade`, a second gem of the same release, has the API of the pact gem 2.x, for consumer and provider tests.
 It takes that gem's place in the `Gemfile`, and the tests stay as they are:
 
 ```ruby
@@ -118,11 +118,12 @@ git "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v<version>", glo
 end
 ```
 
-The
-[migration notes](https://github.com/rholshausen/pact-janus/blob/main/Documentation/consumer-test-migration.md#pact-ruby)
+The migration notes, for
+[consumer tests](https://github.com/rholshausen/pact-janus/blob/main/Documentation/consumer-test-migration.md#pact-ruby)
+and for
+[provider tests](https://github.com/rholshausen/pact-janus/blob/main/Documentation/provider-test-migration.md#pact-ruby),
 give each call's verdict: kept, adapted or dropped. A test that uses a pact plugin, gRPC's included, needs
-`JANUS_PLUGIN_BRIDGE` to name the engine release's `janus-plugin-bridge`. Provider tests, and the gem's 1.x API,
-are not in it yet.
+`JANUS_PLUGIN_BRIDGE` to name the engine release's `janus-plugin-bridge`. The gem's 1.x API is not in it.
 
 ## Logging
 

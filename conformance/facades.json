@@ -26,7 +26,8 @@
     "pact-ruby": {
       "language": "ruby",
       "notes": {
-        "Documentation/consumer-test-migration.md": "pact (Ruby)"
+        "Documentation/consumer-test-migration.md": "pact (Ruby)",
+        "Documentation/provider-test-migration.md": "pact (Ruby)"
       }
     }
   }

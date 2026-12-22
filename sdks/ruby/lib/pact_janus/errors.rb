@@ -127,6 +127,9 @@ module PactJanus
         ["  ✗ #{about["description"]} [#{failure["variant"]}]",
          *Report.indented(6, *stopped(failure), *Report.mismatches(failure["mismatches"]))]
       end
+      # A run that ended before it verified anything, as when a broker refused it, says why in its summary.
+      ended = result.summary["error"]
+      lines += Report.indented(2, "#{ended["message"]} [#{ended["code"]}]") if ended
       super(["The provider's verification failed#{":" if lines.any?}", *lines].join("\n"))
     end
 

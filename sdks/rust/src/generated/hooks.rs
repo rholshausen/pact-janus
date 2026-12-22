@@ -403,9 +403,17 @@ pub struct InteractionContext {
     #[serde(flatten)]
     pub extra: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
 }
-///A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message ('request': its description, its providerStates, and a synchronous message's request), whether it is 'synchronous', and the 'transport' the pact names for it, if any. What the 'http' hook's 'pact-message' format sends and routes by (spec.md §3.4, §8.4; staged plan S1.7).
+///A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message ('request': its description, its providerStates, and a synchronous message's request), whether it is 'synchronous', the 'transport' the pact names for it, if any, and the 'content-type' its contents are expected to be, if it says. What the 'http' hook's 'pact-message' format sends and routes by (spec.md §3.4, §8.4; staged plan S1.7).
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct InteractionContextPactMessage {
+    ///The type the pact or the contract expects the message's contents to be, with its parameters: what a producer that has octets and no type for them may label them with (ADR 0143).
+    #[serde(
+        rename = "content-type",
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub content_type: ::std::option::Option<::std::string::String>,
     #[serde(default, skip_serializing_if = "::serde_json::Map::is_empty")]
     pub request: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
     #[serde(

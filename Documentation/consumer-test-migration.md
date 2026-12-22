@@ -493,9 +493,9 @@ end
 
 This is the API of the pact gem's 2.x, which runs over `pact_ffi`. A suite written with 1.x's
 (`Pact.service_consumer`, `has_pact_with`, `Pact.like`) is not moved by it: 1.x's API is staged plan
-S6.1b6e. Provider tests are S6.1b6d's: until it is built, the call that declares one is refused by name, so
-keep those suites on the pact gem in a bundle of their own. A bundle with both gems is refused when `pact` is
-required.
+S6.1b6e. The same gem runs the pact gem's provider tests:
+[`provider-test-migration.md`](provider-test-migration.md#pact-ruby). A bundle with both gems is refused when
+`pact` is required.
 
 Each test starts the engine (`JANUS_ENGINE`, else the one the SDK was released with) and ends it as
 `execute` returns. The builders record the `pact_ffi` calls the pact gem's make, which the engine makes and

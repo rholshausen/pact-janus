@@ -1,12 +1,13 @@
 # Moving a provider test to Janus
 
 How a provider that verifies inside its test suite moves to Janus: pact-js's `Verifier` and
-`MessageProviderPact`, pact-jvm's JUnit 5 provider runner, and pact_verifier's provider API in Rust
-(S6.1a6d, [ADR 0132](decisions/0132-port-pact-verifiers-provider-api-over-the-rust-sdks-verifier.md)).
+`MessageProviderPact`, pact-jvm's JUnit 5 provider runner, pact_verifier's provider API in Rust
+(S6.1a6d, [ADR 0132](decisions/0132-port-pact-verifiers-provider-api-over-the-rust-sdks-verifier.md)), and the
+pact gem's in Ruby (S6.1b6d,
+[ADR 0143](decisions/0143-port-the-pact-gems-provider-tests-over-the-ruby-sdks-verifier.md)).
 Staged plan S1.15 built the first two integrations, and [ADR 0056](decisions/0056-provider-test-integrations-message-producers-a-junit-extension-and-a-pact-js-shaped-verifier.md)
 decides them. A provider that verifies with the CLI has its own table:
-[`verifier-migration.md`](verifier-migration.md). The pact gem's provider API (`http_pact_provider`) is staged
-plan S6.1b6d's: until it is built, a Ruby provider verifies with the SDK's own `PactJanus::Verifier` or the CLI.
+[`verifier-migration.md`](verifier-migration.md).
 
 Each row is one of three things:
 
@@ -236,6 +237,90 @@ broker client's requests, which are now the engine's.
 | `verify_pact_internal` | The pact written as its JSON and verified as a file is | adapted |
 | `pact_broker`'s client functions, `provider_client`, `interaction_mismatch_output` | Not provided: the engine's broker client fetches and publishes, and the engine sends every request | dropped |
 
+## pact (Ruby)
+
+Name another gem in the `Gemfile`, and change nothing else in a provider's test written with the pact gem 2.x. The
+facade's gem is `pact_janus_facade`, from the Ruby SDK's release, and answers to the pact gem's
+`require "pact/rspec"`, as [its consumer side does](consumer-test-migration.md#pact-ruby)
+([ADR 0143](decisions/0143-port-the-pact-gems-provider-tests-over-the-ruby-sdks-verifier.md)):
+
+```ruby
+require "pact/rspec"
+
+RSpec.describe "Pact with its consumers", :pact do
+  http_pact_provider "Animal Service", opts: { app: AnimalService, pact_dir: "spec/pacts" }
+
+  provider_state "there is an alligator named Mary" do
+    set_up { |params| Alligator.create!(name: "Mary") }
+    tear_down { Alligator.delete_all }
+  end
+end
+```
+
+A suite is one example, which is one run of the Ruby SDK's `Verifier`: it serves the provider, starts the engine
+(`JANUS_ENGINE`, else the one the SDK was released with), and prints the run's report as it goes, as
+`janus verify` does. Its handlers run on the test's own thread, where the pact gem ran them on a server's, so they see
+what the test sees: a database transaction, or `Thread.current`'s values. The pact gem's own provider tests
+of its Rails test app run on the facade, against the pacts it wrote and the contracts the facade records
+(`sdks/ruby/plugin-tests`).
+
+### The suite and its options
+
+An option may also be given by the environment variable beside it, which wins, as in the pact gem.
+
+| pact gem | Janus | Verdict |
+|---|---|---|
+| `http_pact_provider(provider, opts: {})` | The same, declared once and at the top of a suite, whose example is a provider's: those under `spec/pact/consumers/`, or with `pact_entity: :provider` | kept |
+| `opts`' `app`, `http_port` | The Rack application, or Rails' when none is named, served by WEBrick while the example runs, on `http_port`, or on a free port when there is none. The provider is asked at `localhost` | kept |
+| `message_pact_provider(provider, opts: {})` | The same. No server is started | kept |
+| `mixed_pact_provider(provider, opts: {})` | The same, with any of `http:`, `grpc:` and `async:`. It is one run over one set of pacts, which `http:`'s options choose, then `grpc:`'s, then `async:`'s | kept |
+| `grpc_pact_provider(provider, opts: {})`, `grpc:`'s `grpc_services`, `grpc_port` | The same, served by Gruf, which the suite's bundle has. The pact is verified through `janus-plugin-bridge`: see [pacts that need a pact plugin](#pacts-that-need-a-pact-plugin) | adapted |
+| `opts`' `logger`, `log_level` | How much the engine logs, and where. The run's report is printed on standard output whatever they say. A `RUST_LOG` that is set wins | kept |
+| `opts`' `provider_setup_port`, `pact_proxy_port` | Accepted, no effect: the states' endpoint is on a port of its own, and nothing stands between the engine and the provider or the broker | dropped |
+| WebMock and VCR | Turned off while the example runs, and as they were after it | kept |
+| `rake pact:verify` | The same: it runs the tests under `spec/pact/consumers` with `rails_helper`. Rails has it, and another `Rakefile` has `load "pact/tasks/pact.rake"` | kept |
+| `Pact::Provider::PactBrokerProxyRunner`, `ProviderServerRunner`, `HttpServer.run` and the other classes under the calls above | Not provided: the engine fetches, asks and compares | dropped |
+
+### States
+
+| pact gem | Janus | Verdict |
+|---|---|---|
+| `provider_state(name, opts: { skip_hooks: true })` with `set_up` and `tear_down` | The same: each is given the state's parameters. What `set_up` returns is not a value for the pact's `ProviderState` generators, which are filled from the state's parameters. A suite that needs that uses the SDK's own `PactJanus::Verifier` | kept |
+| `before_state_setup`, `after_state_teardown` | The same: given the name and the parameters of each state the suite declares | kept |
+| Those hooks, for a state with only a `tear_down` | Both are called. The pact gem called neither | adapted |
+| `Pact.configure`'s `before_provider_state_setup`, `after_provider_state_teardown` | The same: called for every state, declared or not, before and after everything else done for it | kept |
+| Those, for an interaction with no state | Not called: the engine sets nothing up for it. The pact gem called them for it too, so put what every request needs in the application, or in the suite's own hooks | adapted |
+| Several states' `tear_down` | In reverse, the last state set up first. The pact gem tore them down in the order it set them up | adapted |
+| A state with no `provider_state` | The exchange runs with nothing set up, and the report warns of it (`state-unhandled`) | kept |
+| A `set_up` or `tear_down` that raises | The test fails, saying which and what was raised. The pact gem retried for two minutes and said neither. When a `tear_down` raised, the provider had already answered, so a result published for it stands | kept |
+
+### Messages
+
+| pact gem | Janus | Verdict |
+|---|---|---|
+| `handle_message(description)`, `opts`' `message_handlers` | The same: the block is given the message's first provider state, `{}` when it has none, and answers its body and its metadata. A String is the message's octets, and anything else is written as JSON | kept |
+| The type of a body that is a String | The metadata's `content_type`, when the handler gives one. Otherwise the type the pact expects of the message. The pact gem read it from the state's `contentType` parameter, which its own consumer side wrote there, and took everything else to be `application/protobuf` | adapted |
+| Metadata that is `nil`, or has a value that is not text | Compared as the value it is. A `nil` value is an empty text, as a broker has it for a message with no key. The pact gem failed the message | adapted |
+| `with_pact_producer`, `produce_outbox_item` | The same: the message the client was given, with its topic, key and headers as metadata | kept |
+| A message no handler has | The interaction fails, naming it. The pact gem answered `{}` for it, which a loose enough pact passed | adapted |
+
+### Pacts and the broker
+
+| pact gem | Janus | Verdict |
+|---|---|---|
+| `opts`' `pact_dir` | The directory's `.json` files that are about this provider, pacts and Janus contracts alike: Rails' `pacts` directory, or `pacts`, unless it says otherwise. None is a failure, naming the providers it did find | kept |
+| `pact_uri`, `PACT_URL` | One pact, by its path or its URL, whichever provider it names. It wins over a broker, and a broker over a directory | kept |
+| `broker_url`, `broker_username`, `broker_password`, `broker_token` | The broker, and what it is asked with. `PACT_BROKER_BASE_URL`, `PACT_BROKER_USERNAME`, `PACT_BROKER_PASSWORD`, `PACT_BROKER_TOKEN` | kept |
+| `consumer_version_selectors`, `consumer_version_tags` | The selectors, as the broker reads them, or the latest pact with each tag | kept |
+| `enable_pending`, `include_wip_pacts_since` | The same. `PACT_VERIFIER_ENABLE_PENDING`, `PACT_INCLUDE_WIP_PACTS_SINCE` | kept |
+| `fail_if_no_pacts_found: false` | The example passes when there is no pact to verify. `PACT_FAIL_IF_NO_PACTS_FOUND` | kept |
+| `publish_verification_results`, `provider_version`, `provider_version_branch`, `provider_version_tags`, `provider_build_uri` | The results of pacts from a broker or a URL, published for the version. Without a version nothing is published, and the run says so. `PACT_PUBLISH_VERIFICATION_RESULTS`, `PACT_PROVIDER_VERSION`, `PACT_PROVIDER_BRANCH`, `PACT_PROVIDER_VERSION_TAGS`, `PACT_PROVIDER_BUILD_URL` | kept |
+| A variable that is a list: `PACT_CONSUMER_VERSION_TAGS`, `PACT_PROVIDER_VERSION_TAGS`, `PACT_CONSUMER_VERSION_SELECTORS` | Tags with commas between them, and selectors as JSON, `[{"mainBranch": true}]`. The pact gem raised a `NoMethodError` for each | adapted |
+| A variable that is `false` | Turns the option off. The pact gem ignored it when the option was on | adapted |
+| `PACT_DESCRIPTION`, `PACT_PROVIDER_STATE`, `PACT_PROVIDER_NO_STATE` | The run's `filter`, as `janus verify`'s filters. A suite none of whose interactions they admit fails, where the pact gem passed it, and a filtered run is not published ([ADR 0041](decisions/0041-refuse-a-filter-that-names-no-recorded-variant-and-report-a-narrowed-run-as-filtered.md)). `PACT_PROVIDER_NO_STATE` is `true`, or has no effect | adapted |
+| `consumer_name`, `consumer_branch`, `consumer_version`, `verify_only` and `PACT_CONSUMER_FULL_NAME` | Accepted, no effect, as in the pact gem. Say which consumers with `consumer_version_selectors` | dropped |
+| A provider that does not answer as its pact says | `Pact::Provider::BaseVerifier::VerificationError`, naming each failed interaction and its mismatches. It is a `PactJanus::VerificationFailedError`, whose `result` is the run's | kept |
+
 ## Pacts that need a pact plugin
 
 A pact that names a pact plugin (protobuf, gRPC, CSV, …) is verified through `janus-plugin-bridge`, as
@@ -243,7 +328,7 @@ A pact that names a pact plugin (protobuf, gRPC, CSV, …) is verified through `
 release carries the bridge as `janus-plugin-bridge-<triple>`. Download the one for your platform from
 the release of the engine the SDK runs, and set `JANUS_PLUGIN_BRIDGE` to it where the tests run, or name
 it in the test: `pluginBridge` in the TypeScript `Verifier`'s options, `withPluginBridge(path)` on the
-JVM's. pact-js's and pact-jvm's provider APIs read `JANUS_PLUGIN_BRIDGE` too, so a test written with them
+JVM's. pact-js's, pact-jvm's and the pact gem's provider APIs read `JANUS_PLUGIN_BRIDGE` too, so a test written with them
 changes nothing
 ([ADR 0112](decisions/0112-release-janus-plugin-bridge-with-the-engine-and-let-a-verifier-find-it-where-it-is-named.md)).
 The plugins are installed as today. Without a bridge, an interaction that needs a plugin is refused by

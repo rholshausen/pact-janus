@@ -5,7 +5,8 @@ require "json"
 # What the pact gem's own tests recorded, compared with +janus upgrade+ of the pact the gem (2.1.2, FFI
 # 0.5.8.1) wrote running the same test with the same plugins, which is under pacts/.
 RSpec.describe "the contracts of the pact gem's plugin tests", :contracts do
-  pacts = Dir[File.expand_path("../pacts/*.json", __dir__)]
+  pacts = Dir[File.expand_path("pacts/*.json", __dir__)]
+          .select { |path| JSON.parse(File.read(path, encoding: "UTF-8")).dig("metadata", "plugins") }
 
   # The pact as the facade records the test: with a description where the test gave none, and without the
   # +contentType+ the gem adds to the parameters of a message's states (ADR 0142).

@@ -545,6 +545,10 @@ Three sources are the source of truth and take precedence over this file when th
 > S6.1b6c: the gem's gRPC and plugin builders run through `JANUS_PLUGIN_BRIDGE`'s bridge, a message's plugin mock
 > started once it is armed (ADR 0117), a description made for one that has none. `sdks/ruby/plugin-tests`, a bundle of
 > its own, runs the gem's plugin tests, comparing each contract with `janus upgrade` of the gem's pact.
+> S6.1b6d (ADR 0143): the gem's provider side. An example is one run of the SDK's `Verifier`, which has the Rack
+> application (WEBrick) or the Gruf services served while it lasts. A String a handler returns is of the type the hook's
+> context says is expected (`pact-message`'s `content-type`, which the engine fills). `plugin-tests` runs the gem's own
+> provider tests, of its Rails app, by `rake pact:verify` against the gem's pacts and the contracts just recorded.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -601,7 +605,8 @@ sdks/ruby/       Ruby SDK (S6.1b, ADR 0139): the gem pact_janus, depending on no
                  its .gem, and uses it, as a release does (ADR 0141); facade/ is the gem pact_janus_facade,
                  the pact gem 2.x's API over it, whose facade/spec holds the pact gem's own specs (ADR 0142);
                  plugin-tests/, in no release, a bundle of its own running that gem's gRPC and plugin
-                 tests on the facade against the real plugins (S6.1b6c)
+                 tests on the facade against the real plugins (S6.1b6c), and its provider tests with its
+                 Rails test app (S6.1b6d)
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)

@@ -1,0 +1,47 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "facade/pact-ruby-verify-messages",
+  "category": "facade",
+  "facade": "pact-ruby",
+  "title": "The pact gem's provider test of a message calls the handler of its description, or takes the message a Kafka client was given, and one of both messages and HTTP is one run.",
+  "covers": [],
+  "rows": [
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`message_pact_provider(provider, opts: {})`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`mixed_pact_provider(provider, opts: {})`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`handle_message(description)`, `opts`' `message_handlers`"
+    },
+    {
+      "note": "Documentation/provider-test-migration.md",
+      "row": "`with_pact_producer`, `produce_outbox_item`"
+    }
+  ],
+  "why": "provider-test-migration.md, pact (Ruby): a handler is given the message's first provider state and answers its body and its metadata, a Hash as JSON and a String as its octets; the message a Kafka client was given is caught with its topic, key and headers; a message that differs fails the test; and mixed_pact_provider verifies both kinds of a pact's interactions.",
+  "subjects": {
+    "ruby": "pact-ruby-verify-messages.rb"
+  },
+  "expect": {
+    "tests": [
+      {
+        "test": "verifiesInteractionsWithProviderOrders-events"
+      },
+      {
+        "test": "verifiesInteractionsWithProviderWrong-events",
+        "fails": [
+          "an order",
+          "$.message.body.id Expected 6 to equal 5"
+        ]
+      },
+      {
+        "test": "verifiesMixedInteractionsWithProviderOrders"
+      }
+    ]
+  }
+}

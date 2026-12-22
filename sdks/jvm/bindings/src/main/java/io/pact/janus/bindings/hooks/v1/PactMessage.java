@@ -13,18 +13,20 @@ import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
 
 /**
- * A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message ('request': its description, its providerStates, and a synchronous message's request), whether it is 'synchronous', and the 'transport' the pact names for it, if any. What the 'http' hook's 'pact-message' format sends and routes by (spec.md §3.4, §8.4; staged plan S1.7).
+ * A v1-v4 message interaction's: what today's verifier sends to ask a provider for the message ('request': its description, its providerStates, and a synchronous message's request), whether it is 'synchronous', the 'transport' the pact names for it, if any, and the 'content-type' its contents are expected to be, if it says. What the 'http' hook's 'pact-message' format sends and routes by (spec.md §3.4, §8.4; staged plan S1.7).
  * 
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonPropertyOrder({
     "request",
     "synchronous",
-    "transport"
+    "transport",
+    "content-type"
 })
 public class PactMessage {
 
@@ -34,6 +36,13 @@ public class PactMessage {
     private Boolean synchronous;
     @JsonProperty("transport")
     private java.lang.String transport;
+    /**
+     * The type the pact or the contract expects the message's contents to be, with its parameters: what a producer that has octets and no type for them may label them with (ADR 0143).
+     * 
+     */
+    @JsonProperty("content-type")
+    @JsonPropertyDescription("The type the pact or the contract expects the message's contents to be, with its parameters: what a producer that has octets and no type for them may label them with (ADR 0143).")
+    private java.lang.String contentType;
     @JsonIgnore
     private Map<java.lang.String, java.lang.Object> additionalProperties = new LinkedHashMap<java.lang.String, java.lang.Object>();
 
@@ -67,6 +76,24 @@ public class PactMessage {
         this.transport = transport;
     }
 
+    /**
+     * The type the pact or the contract expects the message's contents to be, with its parameters: what a producer that has octets and no type for them may label them with (ADR 0143).
+     * 
+     */
+    @JsonProperty("content-type")
+    public java.lang.String getContentType() {
+        return contentType;
+    }
+
+    /**
+     * The type the pact or the contract expects the message's contents to be, with its parameters: what a producer that has octets and no type for them may label them with (ADR 0143).
+     * 
+     */
+    @JsonProperty("content-type")
+    public void setContentType(java.lang.String contentType) {
+        this.contentType = contentType;
+    }
+
     @JsonAnyGetter
     public Map<java.lang.String, java.lang.Object> getAdditionalProperties() {
         return this.additionalProperties;
@@ -93,6 +120,10 @@ public class PactMessage {
         sb.append('=');
         sb.append(((this.transport == null)?"<null>":this.transport));
         sb.append(',');
+        sb.append("contentType");
+        sb.append('=');
+        sb.append(((this.contentType == null)?"<null>":this.contentType));
+        sb.append(',');
         sb.append("additionalProperties");
         sb.append('=');
         sb.append(((this.additionalProperties == null)?"<null>":this.additionalProperties));
@@ -111,6 +142,7 @@ public class PactMessage {
         result = ((result* 31)+((this.request == null)? 0 :this.request.hashCode()));
         result = ((result* 31)+((this.transport == null)? 0 :this.transport.hashCode()));
         result = ((result* 31)+((this.additionalProperties == null)? 0 :this.additionalProperties.hashCode()));
+        result = ((result* 31)+((this.contentType == null)? 0 :this.contentType.hashCode()));
         result = ((result* 31)+((this.synchronous == null)? 0 :this.synchronous.hashCode()));
         return result;
     }
@@ -124,7 +156,7 @@ public class PactMessage {
             return false;
         }
         PactMessage rhs = ((PactMessage) other);
-        return (((((this.request == rhs.request)||((this.request!= null)&&this.request.equals(rhs.request)))&&((this.transport == rhs.transport)||((this.transport!= null)&&this.transport.equals(rhs.transport))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.synchronous == rhs.synchronous)||((this.synchronous!= null)&&this.synchronous.equals(rhs.synchronous))));
+        return ((((((this.request == rhs.request)||((this.request!= null)&&this.request.equals(rhs.request)))&&((this.transport == rhs.transport)||((this.transport!= null)&&this.transport.equals(rhs.transport))))&&((this.additionalProperties == rhs.additionalProperties)||((this.additionalProperties!= null)&&this.additionalProperties.equals(rhs.additionalProperties))))&&((this.contentType == rhs.contentType)||((this.contentType!= null)&&this.contentType.equals(rhs.contentType))))&&((this.synchronous == rhs.synchronous)||((this.synchronous!= null)&&this.synchronous.equals(rhs.synchronous))));
     }
 
 }

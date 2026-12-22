@@ -29,12 +29,6 @@ RSpec.describe Pact::Consumer::PactConfig do
     expect { described_class.new(:pigeon, consumer_name: "web", provider_name: "api") }
       .to raise_error(ArgumentError, "unknown transport_type: pigeon")
   end
-
-  it "refuses a provider's test by name" do
-    dsl = Class.new { extend PactProducerDsl::ClassMethods }
-    expect { dsl.http_pact_provider("api", opts: {}) }
-      .to raise_error(Pact::NotPortedError, /http_pact_provider .*S6.1b6d.*PactJanus::Verifier/)
-  end
 end
 
 RSpec.describe "a test that fails", pact_entity: :consumer do

@@ -159,6 +159,7 @@ superseding ADR instead.
 | [0140](0140-finalise-a-ruby-suite-after-its-group-or-its-run-and-raise-a-blocks-failed-expectations-inside-it.md) | Finalise a Ruby suite after its group or its run, and raise a block's failed expectations inside it | accepted |
 | [0141](0141-release-the-ruby-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md) | Release the Ruby SDK on a GitHub release of its own, depended on through its tag | accepted |
 | [0142](0142-put-the-pact-gems-2x-api-over-the-ruby-sdk-as-its-ffi-calls.md) | Put the pact gem's 2.x API over the Ruby SDK, submitting its FFI calls | accepted |
+| [0143](0143-port-the-pact-gems-provider-tests-over-the-ruby-sdks-verifier.md) | Port the pact gem's provider tests over the Ruby SDK's `Verifier` | accepted |
 
 ## Decision backlog
 

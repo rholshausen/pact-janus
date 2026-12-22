@@ -245,7 +245,8 @@ fn a_recorded_message_contract_is_verified_through_its_producer() {
          const body = absent || !{note} ? {{ id: 7 }} : {{ id: 7, note: 'handle with care' }}; \
          return {{ outcome: 'ok', changes: {{ parts: {{ message: {{ \
            metadata: {{ content: {{ queue: 'orders.placed' }} }}, \
-           body: {{ content: JSON.stringify(body), encoded: 'text', 'content-type': 'application/json' }} }} }} }} }}; \
+           body: {{ content: JSON.stringify(body), encoded: 'text', \
+                    'content-type': ctx.interaction['pact-message']['content-type'] }} }} }} }} }}; \
        }}"
     );
     json!({ "version": 1, "hooks": { "produce-message": [{
