@@ -1,3 +1,29 @@
+## 0.9.2 (2026-12-22)
+
+### Features
+
+#### A `produce-message` hook is told what type of message is expected
+
+A hook's context has `interaction.pact-message.content-type`: the type a pact's message says its contents are, or a
+contract's says its message is. A hook that has a message's octets and no type for them can label them with it.
+Nothing changes for a hook that does not read it, and a message produced with no type is held to the same checks as
+before. The SDKs' generated types for a hook's context name it.
+
+### Fixes
+
+#### A message's contract is the same bytes each time it is written
+
+A contract converted from a pact's message, by `janus upgrade` or by an SDK's compatibility facade, recorded the
+message's metadata in an order that changed from one run to the next, so two runs that each wrote the file
+afresh wrote different files. The metadata is now recorded by name. A contract already written says the same
+thing, and a test run that merges into it leaves it as it is.
+
+#### The conformance suite has the pact gem's facade
+
+`janus-spec.tar.gz` has eight `facade` cases for `pact-ruby`, the Ruby SDK's port of the pact gem 2.x's consumer
+and provider APIs (ADR 0142, ADR 0143), and `conformance/facades.json` names it. No other SDK runs them, and the engine is
+unchanged.
+
 ## 0.9.1 (2026-12-22)
 
 ### Features
