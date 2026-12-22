@@ -4144,7 +4144,8 @@ content component exists written by someone outside the core team.
       graduates. *Exit:* a bundle outside the repository depends on a released version and runs a consumer
       and a provider test against the pinned engine.
       *Built 2026-12-22* ([ADR 0141](decisions/0141-release-the-ruby-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md)):
-      done when `ruby-sdk/v0.1.0` is released and `release-check` has depended on it by its tag.
+      *done* the same day, when `ruby-sdk/v0.1.0` was released and `release-check` had depended on it by its tag,
+      on Ruby 3.2 and 3.4 with an empty cache, and run against the engine it pins, 0.9.1.
       - `sdks/ruby/release-check/` ran here on Ruby 3.2 and 3.4, with no engine named and an empty cache, from
         this repository at a commit and from the `.gem`, and fetched the pinned engine 0.9.0.
       - Bundler needs a `glob:` for a gemspec two directories down, and checks the whole repository out, so CI

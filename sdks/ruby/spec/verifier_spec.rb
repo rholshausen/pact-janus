@@ -206,17 +206,19 @@ RSpec.describe PactJanus::Verifier do
       end
     end
 
-    # What a run given a second comes to, once its engine, its endpoint and its threads are gone.
+    # What a run given two seconds comes to, once its engine, its endpoint and its threads are gone. The
+    # engine has been run once before they start, since this may be the first test to fetch it.
     def cut_short(verifier)
+      PactJanus.const_get(:Engine).start(nil, PactJanus.const_get(:Log).new(nil)).close
       threads = Thread.list
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       raised = nil
       expect do
-        Timeout.timeout(1) { verifier.verify }
+        Timeout.timeout(2) { verifier.verify }
       rescue Timeout::Error, LocalJumpError => e
         raised = e
       end.to output.to_stdout
-      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 5
+      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 6
       expect((Thread.list - threads).size).to be <= 1 # Timeout's own
       raised
     end
