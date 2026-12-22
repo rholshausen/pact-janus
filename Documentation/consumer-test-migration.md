@@ -457,7 +457,7 @@ A row's verdict is what the conversion does with the rules the pattern writes.
 ## pact (Ruby)
 
 Name another gem in the `Gemfile`, and change nothing else in a test written with the pact gem 2.x's HTTP
-builders. The facade's gem is `pact_janus_facade`, from the Ruby SDK's release, and it answers to the pact
+or message builders. The facade's gem is `pact_janus_facade`, from the Ruby SDK's release, and it answers to the pact
 gem's `require "pact/rspec"`
 ([ADR 0142](decisions/0142-put-the-pact-gems-2x-api-over-the-ruby-sdk-as-its-ffi-calls.md)):
 
@@ -493,16 +493,15 @@ end
 
 This is the API of the pact gem's 2.x, which runs over `pact_ffi`. A suite written with 1.x's
 (`Pact.service_consumer`, `has_pact_with`, `Pact.like`) is not moved by it: 1.x's API is staged plan
-S6.1b6e. Message tests are S6.1b6b's, plugin and gRPC tests S6.1b6c's, and provider tests
-S6.1b6d's. Until each is built, the call that declares such a test is refused by name, so keep those suites
+S6.1b6e. Plugin and gRPC tests are S6.1b6c's, and provider tests S6.1b6d's. Until each is built, the call that declares such a test is refused by name, so keep those suites
 on the pact gem in a bundle of their own: a bundle with both gems is refused when `pact` is required.
 
 Each test starts the engine (`JANUS_ENGINE`, else the one the SDK was released with) and ends it as
 `execute` returns. The builders record the `pact_ffi` calls the pact gem's make, which the engine makes and
 converts. When a conversion loses something, the test prints the engine's finding to stderr, prefixed
 `pact-janus:` and naming the interaction, unless its `log_level` is `:error` or `:off`. The pact gem's own
-specs of its matchers, generators and HTTP builder, and its two examples' HTTP consumer tests, run on the
-facade (`sdks/ruby/facade/spec`).
+specs of its matchers, generators and builders, and its examples' HTTP, message and Kafka consumer tests, run
+on the facade (`sdks/ruby/facade/spec`).
 
 ### The suite and its options
 
@@ -514,7 +513,7 @@ facade (`sdks/ruby/facade/spec`).
 | `opts`' `pact_dir` | Where the contract is written, as `<consumer>-<provider>.janus.json`: a Janus contract, not a pact. Otherwise it is `pacts`, or the directory beside the application in Rails, as the pact gem has it. Tests recording one pair merge into one file, and an interaction recorded two ways is a `contract-conflict` ([ADR 0065](decisions/0065-let-the-engines-host-write-and-merge-contract-files-in-identity-order.md)) | adapted |
 | `opts`' `pact_specification` | The version of the pact the calls build, before it is converted: V4 unless it says otherwise, and V2 for `"1"` or `"1.1"`, which spells a matcher the same | adapted |
 | `opts`' `log_level` | The engine's log level, as `RUST_LOG` is, when no `RUST_LOG` is set | adapted |
-| `has_message_pact_between`, `has_grpc_pact_between`, `has_plugin_http_pact_between`, `has_plugin_sync_message_pact_between`, `has_plugin_async_message_pact_between` | Refused by name, with the staged plan's item for it (S6.1b6b, S6.1b6c) | dropped |
+| `has_grpc_pact_between`, `has_plugin_http_pact_between`, `has_plugin_sync_message_pact_between`, `has_plugin_async_message_pact_between` | Refused by name, with the staged plan's item for it (S6.1b6c) | dropped |
 
 ### The builder
 
@@ -538,6 +537,23 @@ facade (`sdks/ruby/facade/spec`).
 | A request that did not match, or an interaction never called | `InteractionMismatchesError`, naming each interaction and what was wanting, with what the block raised as its `cause`; no contract is written | kept |
 | A block that raises | What it raised is the test's failure. The interaction is not recorded, since a test that failed proves nothing of it ([ADR 0064](decisions/0064-report-each-variants-test-verdict-to-the-engine-and-answer-with-its-result.md)): the pact gem wrote the pact when the mock had been satisfied | adapted |
 | `execute` a second time | `InteractionBuilderError`, "interaction is designed to be used one-time only" | kept |
+
+### Messages
+
+| pact gem | Janus | Verdict |
+|---|---|---|
+| `has_message_pact_between(consumer, provider, opts: {})` | The same, with `opts`' `pact_dir` and `log_level`. The calls build a V4 pact, as the pact gem's do | kept |
+| `new_interaction`, `upon_receiving(description)` on a message | The same. A message with no description is refused when it is executed | kept |
+| `given(state)`, `given(state, params)` on a message | Each state, with its parameters as given. The pact gem recorded only the last state, wrote each parameter as text (`{ city: "Hobart" }` as `{:city=>"Hobart"}`, `nil` as an empty string), and added the message's `contentType` to them for its own provider side to read | adapted |
+| `with_json_contents` given a Hash or a matcher | The same | kept |
+| `with_json_contents` given an Array with no matcher around it | The list. The pact gem handed the test `{}`, and recorded that | adapted |
+| `with_metadata(hash)`, `with_headers(hash)`, `with_header(name, value)` | The same: a header is an entry of the message's metadata, and matchers and generators work in both. A second `with_metadata` or `with_headers` replaces what the first gave, and `with_header` adds to it | kept |
+| The metadata's `contentType` | `application/json`, unless `with_metadata` names another | kept |
+| Metadata or a header that is not text | Handed to the test as the value it is. The pact gem recorded it, but handed the test an empty string | adapted |
+| `outbox_headers` | The same, when `sbmt/outbox` is loaded | kept |
+| `execute` with a block, on a message | The same: the block is given the payload, read as JSON, and the metadata, whose `headers` are the headers, with each generator's value fresh. `execute` answers what the block does | kept |
+| A block that raises, on a message | What it raised is the test's failure, and the message is not recorded | kept |
+| `with_proto_class`, `with_proto_contents`, `with_pact_protobuf_plugin_version`, `with_plugin`, `with_plugin_contents` | Refused by name: they need a plugin, which is S6.1b6c's | dropped |
 
 ### The matchers and generators
 

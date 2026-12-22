@@ -540,6 +540,8 @@ Three sources are the source of truth and take precedence over this file when th
 > record the gem's `pact_ffi` calls, an example's `execute` is one engine session, and a generator's example is
 > fixed, so that a second run merges. Where the gem did other than its test said, the facade does what the test
 > says. The gem's own specs run on it (`facade/spec`), and the `pact-ruby` facade's cases cover its `kept` rows.
+> S6.1b6b: `has_message_pact_between` hands a test the message `serve-variant` answers, its payload and its metadata
+> with the headers apart. A message's states keep their parameters as given, without the `contentType` the gem adds.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

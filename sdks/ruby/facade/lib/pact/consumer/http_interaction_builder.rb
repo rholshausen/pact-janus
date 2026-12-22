@@ -4,6 +4,8 @@ module Pact
   module Consumer
     # Builds one HTTP interaction, as the +pact_ffi+ calls the pact gem makes to build it.
     class HttpInteractionBuilder
+      include References
+
       # The mock was sent something other than what the test described, or not sent it.
       class InteractionMismatchesError < Pact::Error
         def initialize(about, problems)
@@ -15,7 +17,6 @@ module Pact
 
       def initialize(pact_config, description: nil)
         @pact_config = pact_config
-        @references = []
         @interaction = PactJanus::PactSession::Interaction.new("", [])
         (pact_config.pact_handle ||= []) << @interaction
         upon_receiving(description) if description
@@ -45,15 +46,6 @@ module Pact
           end
         end
         part("request", headers, body)
-      end
-
-      # Accepted, with no effect: a contract records no references.
-      def reference(group, name, value)
-        { group:, name:, value: }.each do |what, given|
-          raise InteractionBuilderError, "#{what} is required" if given.to_s.strip.empty?
-        end
-        @references << [group, name, value]
-        self
       end
 
       def will_respond_with(status: nil, headers: {}, body: nil)

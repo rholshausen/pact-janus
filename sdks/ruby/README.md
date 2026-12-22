@@ -108,8 +108,8 @@ too.
 
 ## A suite written with the pact gem
 
-`pact_janus_facade`, a second gem of the same release, has the API of the pact gem 2.x for HTTP consumer tests.
-It takes that gem's place in the `Gemfile`, and the tests stay as they are:
+`pact_janus_facade`, a second gem of the same release, has the API of the pact gem 2.x for HTTP and message
+consumer tests. It takes that gem's place in the `Gemfile`, and the tests stay as they are:
 
 ```ruby
 git "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec" do
@@ -120,8 +120,8 @@ end
 
 The
 [migration notes](https://github.com/rholshausen/pact-janus/blob/main/Documentation/consumer-test-migration.md#pact-ruby)
-give each call's verdict: kept, adapted or dropped. Message, plugin and provider tests, and the gem's 1.x API, are
-not in it yet.
+give each call's verdict: kept, adapted or dropped. Plugin and provider tests, and the gem's 1.x API, are not in
+it yet.
 
 ## Logging
 

@@ -5,12 +5,15 @@ module Pact
     # What a suite said of the consumer and provider its tests are about, by kind of interaction.
     module PactConfig
       NOT_PORTED = {
-        grpc: "S6.1b6c", message: "S6.1b6b", plugin_sync_message: "S6.1b6c",
-        plugin_async_message: "S6.1b6c", plugin_http: "S6.1b6c"
+        grpc: "S6.1b6c", plugin_sync_message: "S6.1b6c", plugin_async_message: "S6.1b6c",
+        plugin_http: "S6.1b6c"
       }.freeze
 
       def self.new(transport_type, consumer_name:, provider_name:, opts: {})
-        return Http.new(consumer_name:, provider_name:, opts:) if transport_type == :http
+        case transport_type
+        when :http then return Http.new(consumer_name:, provider_name:, opts:)
+        when :message then return Message.new(consumer_name:, provider_name:, opts:)
+        end
 
         item = NOT_PORTED.fetch(transport_type) do
           raise ArgumentError, "unknown transport_type: #{transport_type}"
@@ -27,6 +30,13 @@ module Pact
           @provider_name = provider_name
           @pact_dir = opts[:pact_dir] || (defined?(Rails) ? Rails.root.join("../pacts").to_s : "pacts")
           @log_level = opts[:log_level]
+        end
+
+        private
+
+        def session(specification)
+          PactJanus::PactSession.new(consumer: consumer_name, provider: provider_name, log_level:,
+                                     specification:, contract_dir: pact_dir)
         end
       end
 
@@ -62,9 +72,8 @@ module Pact
         # Serves every interaction built since the last, while the block runs, and then forgets them: a test
         # that failed leaves none for the next. Answers what the block did. +about+ names the test.
         def serve(about, &test)
-          session = PactJanus::PactSession.new(consumer: consumer_name, provider: provider_name, log_level:,
-                                               specification: pact_specification, contract_dir: pact_dir)
-          came_to = session.run(pact_handle, { host: mock_host, port: mock_port }) do |url|
+          address = { host: mock_host, port: mock_port }
+          came_to = session(pact_specification).run(pact_handle, address) do |url|
             test.call(MockServer.at(url, mock_host))
           end
           if came_to.problems.any?
@@ -76,6 +85,18 @@ module Pact
           came_to.answer
         ensure
           reset_pact
+        end
+      end
+
+      class Message < Base
+        def new_interaction(description = nil) = MessageInteractionBuilder.new(self, description:)
+
+        # Hands the block the message the interaction describes, and answers what the block does.
+        def hand(interaction, &)
+          came_to = session("V4").hand(interaction, &)
+          raise came_to.raised if came_to.raised
+
+          came_to.answer
         end
       end
     end

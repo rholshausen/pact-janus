@@ -24,7 +24,9 @@ RSpec.describe "the pact gem's facade", :engine do
       end
       expect(contracts).to include(
         "Zoo App-Animal Service.janus.json" => 3,
-        "pact-ruby-test-app-http-consumer-pact-ruby-test-app-provider.janus.json" => 2
+        "pact-ruby-test-app-http-consumer-pact-ruby-test-app-provider.janus.json" => 2,
+        "pact-ruby-test-app-async-message-consumer-pact-ruby-test-app-async-message-provider.janus.json" => 1,
+        "pact-ruby-test-app-kakfa-consumer-pact-ruby-test-app-kafka-provider.janus.json" => 1
       )
     end
   end

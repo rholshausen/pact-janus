@@ -1,7 +1,7 @@
 # pact_janus_facade
 
 The API of the [pact gem](https://github.com/pact-foundation/pact-ruby) 2.x, on the Pact Janus engine. A suite
-written with that gem's HTTP consumer DSL runs unchanged with this gem in its place:
+written with that gem's HTTP or message consumer DSL runs unchanged with this gem in its place:
 
 ```ruby
 git "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec" do

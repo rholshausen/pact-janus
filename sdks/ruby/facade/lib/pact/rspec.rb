@@ -3,6 +3,7 @@
 require "rspec"
 require "pact"
 require_relative "rspec/consumer"
+require_relative "rspec/message"
 require_relative "rspec/provider"
 
 RSpec.configure do |config|

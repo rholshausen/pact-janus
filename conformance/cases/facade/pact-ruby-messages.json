@@ -1,0 +1,808 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "facade/pact-ruby-messages",
+  "category": "facade",
+  "facade": "pact-ruby",
+  "title": "The pact gem's message builder hands a test the message's payload and its metadata, and records the message when the test that took it passes.",
+  "covers": [],
+  "rows": [
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`has_message_pact_between(consumer, provider, opts: {})`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`new_interaction`, `upon_receiving(description)` on a message"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`given(state)`, `given(state, params)` on a message"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`with_json_contents` given a Hash or a matcher"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`with_json_contents` given an Array with no matcher around it"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`with_metadata(hash)`, `with_headers(hash)`, `with_header(name, value)`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "The metadata's `contentType`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "Metadata or a header that is not text"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`outbox_headers`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`execute` with a block, on a message"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "A block that raises, on a message"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`execute` a second time"
+    }
+  ],
+  "why": "consumer-test-migration.md, pact (Ruby), Messages: a message built with the pact gem's calls converts as `janus upgrade` converts that gem's pact, apart from its adapted rows; the test is handed the payload read as JSON and the metadata with its headers apart, a generator's value filled; and a test that raises records nothing.",
+  "subjects": {
+    "ruby": "pact-ruby-messages.rb"
+  },
+  "expect": {
+    "tests": [
+      {
+        "test": "aMessageWithMetadataAndHeaders"
+      },
+      {
+        "test": "aTypeOfItsOwn"
+      },
+      {
+        "test": "generatedValues"
+      },
+      {
+        "test": "theHeadersOfAnOutboxItem"
+      },
+      {
+        "test": "eachStateAndItsParameters"
+      },
+      {
+        "test": "metadataThatIsNotText"
+      },
+      {
+        "test": "aList"
+      },
+      {
+        "test": "aTestThatRaises",
+        "fails": [
+          "the worker read the audit wrongly"
+        ]
+      },
+      {
+        "test": "aSecondExecute",
+        "fails": [
+          "interaction is designed to be used one-time only"
+        ]
+      }
+    ],
+    "contracts": {
+      "ruby-auditor-orders-events.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "an audit of an order",
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": 5,
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "example": "application/json",
+                        "shape": "http:media-type",
+                        "type": "application/json"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"id\":5}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "metadata": {
+                          "content": {
+                            "contentType": "application/json"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "ruby-worker-orders-events.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "a list",
+              "parts": {
+                "message": {
+                  "body": {
+                    "entries": [
+                      {
+                        "example": 1,
+                        "shape": "equality"
+                      },
+                      {
+                        "example": 2,
+                        "shape": "equality"
+                      }
+                    ],
+                    "shape": "array"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "example": "application/json",
+                        "shape": "http:media-type",
+                        "type": "application/json"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "[1,2]",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "metadata": {
+                          "content": {
+                            "contentType": "application/json"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "a message with metadata and headers",
+              "states": [
+                {
+                  "name": "an order exists",
+                  "params": {
+                    "id": 5
+                  }
+                }
+              ],
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": 5,
+                        "shape": "integer"
+                      },
+                      "lines": {
+                        "items": {
+                          "members": {
+                            "sku": {
+                              "example": "A1",
+                              "pattern": "^(?:(?-mix:.*))$",
+                              "shape": "regex"
+                            }
+                          },
+                          "shape": "object"
+                        },
+                        "min": 1,
+                        "shape": "each-like"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "example": "application/json",
+                        "shape": "http:media-type",
+                        "type": "application/json"
+                      },
+                      "identity-key": {
+                        "example": "some-key",
+                        "pattern": "^(?:(?-mix:.*))$",
+                        "shape": "regex"
+                      },
+                      "key": {
+                        "example": "key",
+                        "pattern": "^(?:(?-mix:.*))$",
+                        "shape": "regex"
+                      },
+                      "topic": {
+                        "example": "orders",
+                        "pattern": "^(?:(?-mix:.+))$",
+                        "shape": "regex"
+                      },
+                      "trace": {
+                        "example": "abc",
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "states": [
+                      {
+                        "name": "an order exists",
+                        "params": {
+                          "id": 5
+                        }
+                      }
+                    ],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"id\":5,\"lines\":[{\"sku\":\"A1\"}]}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "metadata": {
+                          "content": {
+                            "trace": "abc",
+                            "contentType": "application/json",
+                            "topic": "orders",
+                            "key": "key",
+                            "identity-key": "some-key"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 1,
+                    "exact": true,
+                    "size": 2
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "a type of its own",
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": 5,
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "example": "application/vnd.orders+json",
+                        "shape": "http:media-type",
+                        "type": "application/vnd.orders+json"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"id\":5}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "metadata": {
+                          "content": {
+                            "contentType": "application/vnd.orders+json"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "each state and its parameters",
+              "states": [
+                {
+                  "name": "a warehouse"
+                },
+                {
+                  "name": "an order exists",
+                  "params": {
+                    "code": "5",
+                    "id": 5,
+                    "to": {
+                      "city": "Hobart"
+                    }
+                  }
+                }
+              ],
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": 5,
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "example": "application/json",
+                        "shape": "http:media-type",
+                        "type": "application/json"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "states": [
+                      {
+                        "name": "a warehouse"
+                      },
+                      {
+                        "name": "an order exists",
+                        "params": {
+                          "code": "5",
+                          "id": 5,
+                          "to": {
+                            "city": "Hobart"
+                          }
+                        }
+                      }
+                    ],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"id\":5}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "metadata": {
+                          "content": {
+                            "contentType": "application/json"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "generated values",
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": "e1d01e04-3a2b-4eed-a4fb-54f5cd257338",
+                        "generator": {
+                          "name": "pact:Uuid"
+                        },
+                        "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+                        "shape": "regex"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "example": "application/json",
+                        "shape": "http:media-type",
+                        "type": "application/json"
+                      },
+                      "key": {
+                        "example": "e1d01e04-3a2b-4eed-a4fb-54f5cd257338",
+                        "generator": {
+                          "name": "pact:Uuid"
+                        },
+                        "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+                        "shape": "regex"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"id\":\"e1d01e04-3a2b-4eed-a4fb-54f5cd257338\"}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "metadata": {
+                          "content": {
+                            "key": "e1d01e04-3a2b-4eed-a4fb-54f5cd257338",
+                            "contentType": "application/json"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "metadata that is not text",
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": 5,
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "attempt": {
+                        "example": 3,
+                        "shape": "integer"
+                      },
+                      "contentType": {
+                        "example": "application/json",
+                        "shape": "http:media-type",
+                        "type": "application/json"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"id\":5}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "metadata": {
+                          "content": {
+                            "attempt": 3,
+                            "contentType": "application/json"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "the headers of an outbox item",
+              "parts": {
+                "message": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": 5,
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "metadata": {
+                    "members": {
+                      "contentType": {
+                        "example": "application/json",
+                        "shape": "http:media-type",
+                        "type": "application/json"
+                      },
+                      "created-at": {
+                        "example": "2024-08-12T12:25:00.243118+03:00",
+                        "pattern": "^(?:(?i-mx:\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)*(.\\d{2}:\\d{2})*))$",
+                        "shape": "regex"
+                      },
+                      "dispatched-at": {
+                        "example": "2024-08-12T12:25:00.243118+03:00",
+                        "pattern": "^(?:(?i-mx:\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)*(.\\d{2}:\\d{2})*))$",
+                        "shape": "regex"
+                      },
+                      "idempotency-key": {
+                        "example": "e1d01e04-3a2b-4eed-a4fb-54f5cd257338",
+                        "pattern": "^(?:(?i-mx:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))$",
+                        "shape": "regex"
+                      },
+                      "outbox-name": {
+                        "example": "order_outbox_item",
+                        "pattern": "^(?:(?-mix:(.+?_)*outbox_item))$",
+                        "shape": "regex"
+                      },
+                      "sequence": {
+                        "example": "68",
+                        "pattern": "^(?:(?-mix:\\d+))$",
+                        "shape": "regex"
+                      }
+                    },
+                    "shape": "object"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "message": {
+                        "body": {
+                          "content": "{\"id\":5}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "metadata": {
+                          "content": {
+                            "dispatched-at": "2024-08-12T12:25:00.243118+03:00",
+                            "outbox-name": "order_outbox_item",
+                            "created-at": "2024-08-12T12:25:00.243118+03:00",
+                            "sequence": "68",
+                            "contentType": "application/json",
+                            "idempotency-key": "e1d01e04-3a2b-4eed-a4fb-54f5cd257338"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

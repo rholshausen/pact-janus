@@ -4170,13 +4170,26 @@ content component exists written by someone outside the core team.
       - **S6.1b6b Messages** — **S**. `has_message_pact_between`, its builder, JSON contents, metadata and
         headers, over `serve-variant` as pact_consumer's are (ADR 0130). *Exit:* the gem's message and Kafka
         consumer tests run on the facade.
+        *Built 2026-12-22*, but for the Kafka test's protobuf context, which needs a plugin and is S6.1b6c's:
+        - The gem's message test, its Kafka test's JSON context and its builder's specs run on the facade, with
+          what needs a plugin skipped by a tag naming S6.1b6c.
+        - 29 probe tests ran on the gem and on the facade. The gem did otherwise than its tests said in four
+          places: it kept only the last provider state, wrote a state's parameters as text with the message's
+          `contentType` added, recorded a list as `{}`, and handed a test metadata that is not text as an empty
+          string. The facade does what the test says, by ADR 0142 decision 5: three `adapted` rows.
+        - One `facade` case covers the section's eight `kept` rows about messages.
+        - Two runs' contracts differed in the order of a message's metadata, which `pact_models` keeps in a hash
+          map, for every facade and for `janus upgrade`. The engine now records it by name.
       - **S6.1b6c Plugins and gRPC** — **M**. `has_grpc_pact_between`, `has_plugin_http_pact_between` and the
-        two plugin message kinds, through `janus-plugin-bridge`. *Exit:* the gem's plugin consumer tests run on
-        the facade against the real plugins.
+        two plugin message kinds, through `janus-plugin-bridge`, and a message's `with_proto_class` and
+        `with_plugin`. *Exit:* the gem's plugin consumer tests run on the facade against the real plugins, with
+        the contexts S6.1b6b skipped.
       - **S6.1b6d The provider side** — **M**. `http_pact_provider`, `message_pact_provider`,
         `mixed_pact_provider`, `grpc_pact_provider`, `provider_state`, `handle_message`, `Pact.configure`, its
-        environment variables, and the `pact:verify` Rake task, over the SDK's `Verifier`. *Exit:* the gem's
-        provider specs verify their pacts on the facade.
+        environment variables, and the `pact:verify` Rake task, over the SDK's `Verifier`. The gem's provider
+        side takes the type of a message a handler returns as text from its state's `contentType` parameter,
+        which the facade's contracts do not have, so it must come from elsewhere. *Exit:* the gem's provider
+        specs verify their pacts on the facade.
       - **S6.1b6e The 1.x API** — **L**, to be scoped with a pilot suite in hand. 1.67.5 alone has 3.3 million
         downloads to all of 2.x's 260,000, so most Ruby suites are written with it. It calls no FFI, so nothing
         above carries over but the engine session. ADR 0142's tripwire puts it before S6.1b6b if a suite's

@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 module PactJanus
-  # One engine session for the interactions one test of the pact gem's serves (ADR 0142): each added as the
+  # One engine session for the interactions one test of the pact gem's uses (ADR 0142). Each is added as the
   # +pact_ffi+ calls that gem would make, which the engine converts as +janus upgrade+ converts a pact, and
-  # armed on one mock; and, once the test has run, its verdict reported and the contract merged into its file.
+  # armed on one mock or, when it is a message, handed to the test. Once the test has run, its verdict is
+  # reported and the contract merged into its file.
   # @api private
   class PactSession
     P = Generated::Protocol
@@ -16,7 +17,7 @@ module PactJanus
     # What a test came to: its block's answer, what it raised, and each thing the mock found wanting.
     Outcome = Data.define(:answer, :raised, :problems)
 
-    Added = Data.define(:description, :handle, :variant)
+    Added = Data.define(:description, :handle, :variant, :served)
     private_constant :Added
 
     # The SDK's log, with the engine told to log as much as the test's +log_level+ asks for, and what a
@@ -45,13 +46,23 @@ module PactJanus
 
     # Serves +interactions+ from one mock at +options+' +host+ and +port+ while the block runs, which is given
     # the mock's URL. Answers an {Outcome}, with the contract written if the test passed.
-    def run(interactions, options, &)
+    def run(interactions, options)
+      test(interactions, -> { start_mock(options) }) { |url, _| yield url }
+    end
+
+    # Hands the block the message +interaction+ describes, a {ReceivedMessage}. Answers as {#run} does.
+    def hand(interaction)
+      test([interaction]) { |_, (added)| yield ReceivedMessage.new(added.served.parts["message"] || {}) }
+    end
+
+    private
+
+    def test(interactions, transport = -> {})
       @engine = Engine.start(nil, @log)
       @session = call(Op::CONSUMER_SESSION_CREATE, P::Create.new(config: @parties)).session
-      started = call(Op::CONSUMER_SESSION_START_TRANSPORT,
-                     P::StartTransport.new(session: @session, transport: "http", options:))
+      url = transport.call
       added = interactions.map { |interaction| add(interaction) }
-      answer, raised = Blocks.outcome { yield started.endpoint.fetch("base-url") }
+      answer, raised = Blocks.outcome { yield url, added }
       problems = added.flat_map { |each| report(each, raised) }
       finalise(expected: raised.nil? && problems.empty?)
       Outcome.new(answer:, raised:, problems:)
@@ -59,7 +70,10 @@ module PactJanus
       @engine&.close
     end
 
-    private
+    def start_mock(options)
+      call(Op::CONSUMER_SESSION_START_TRANSPORT,
+           P::StartTransport.new(session: @session, transport: "http", options:)).endpoint.fetch("base-url")
+    end
 
     def call(op, body, context = nil) = @engine.call(op, body, context)
 
@@ -74,8 +88,8 @@ module PactJanus
       # A converted interaction's one variant is its example.
       about = { session: @session, handle: added.handle }
       variant = call(Op::CONSUMER_SESSION_VARIANTS, P::Variants.new(**about)).variants.first.id
-      call(Op::CONSUMER_SESSION_SERVE_VARIANT, P::ServeVariant.new(**about, variant:))
-      Added.new(description:, handle: added.handle, variant:)
+      served = call(Op::CONSUMER_SESSION_SERVE_VARIANT, P::ServeVariant.new(**about, variant:))
+      Added.new(description:, handle: added.handle, variant:, served:)
     end
 
     # Reports the test's verdict for one interaction, and answers what the mock found wanting in it.

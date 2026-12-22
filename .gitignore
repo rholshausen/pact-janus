@@ -35,3 +35,6 @@ sdks/jvm/build/
 # Bundler (the Ruby SDK), as CI installs it
 sdks/ruby/.bundle/
 sdks/ruby/vendor/
+
+# What the facade's specs write when run from its own directory
+sdks/ruby/facade/pacts/
