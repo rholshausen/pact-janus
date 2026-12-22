@@ -265,7 +265,13 @@ fn a_framework_case_is_run_by_each_language_it_has_a_subject_for() {
   std::fs::create_dir_all(&dir).unwrap();
   let both = cases
     .iter()
-    .find(|case| languages_of(&suite, case).is_some_and(|l| l.len() == 2))
+    .find(|case| {
+      languages_of(&suite, case).is_some_and(|l| {
+        ["jvm", "typescript"]
+          .iter()
+          .all(|both| l.iter().any(|own| own == both))
+      })
+    })
     .expect("a framework case for both languages");
   let jvm_only = cases
     .iter()

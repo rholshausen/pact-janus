@@ -4123,6 +4123,16 @@ content component exists written by someone outside the core team.
       A shape recorder shared by a file's examples is named after the file and finished after them.
       *Exit:* the three framework cases pass in both, and a variant that fails under `aggregate_failures`
       withholds the contract.
+      *Done 2026-12-22* (ADR 0140):
+      - `pact_janus/rspec` and `pact_janus/minitest` give a suite `use_janus`, `each_variant` and
+        `use_shape_recorder`. The three cases pass in both, and so does `framework/test-per-variant`.
+      - A block's failed expectations are raised when it ends, in `execute` and in a provider's handlers, whether
+        or not the suite requires the integration.
+      - Minitest says when a run has ended and not when a class has, so its suites are finalised after the run.
+      - Rails' parallel tests fork: each worker finalises its part, and a contract withheld in one fails the run.
+        A class that uses `each_variant` cannot be forked, since that starts the engine as the file loads.
+      - A trial with Rails found that a class including `PactJanus::Shapes` broke Minitest, whose runner calls
+        `time` on a test. A `time` with no argument is now Minitest's, and `boolean` rspec-mocks'.
     - **S6.1b5 Releasing it** — **S**. A `ruby-sdk` knope package, tagged `ruby-sdk/v<version>` (ADR 0060),
       its `.gem` a file on the release, depended on by Bundler through the tag, and never RubyGems until it
       graduates. *Exit:* a bundle outside the repository depends on a released version and runs a consumer

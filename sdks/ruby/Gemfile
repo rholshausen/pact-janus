@@ -7,6 +7,8 @@ gemspec
 # What the SDK is tested with. It depends on no gem itself (ADR 0139).
 # A test may give the SDK a Logger, which Ruby 4.0 no longer has built in.
 gem "logger", "~> 1.6"
+# The other framework the SDK integrates with, whose tests its specs run in processes of their own.
+gem "minitest", ">= 5.25"
 # A multipart parser a consumer uses, for the test that hands it a message's bytes.
 gem "rack", "~> 3.2"
 gem "rspec", "~> 3.13"

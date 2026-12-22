@@ -156,6 +156,7 @@ superseding ADR instead.
 | [0137](0137-hold-an-unlabelled-reply-to-its-detected-type-and-a-ruled-body-to-having-content.md) | Hold an unlabelled reply to its detected type, and a ruled body to having content | accepted |
 | [0138](0138-hold-a-message-to-its-contents-type-as-metadata-when-it-states-one.md) | Hold a message to its contents' type as metadata, when it states one | accepted |
 | [0139](0139-incubate-a-ruby-sdk-that-spawns-the-engine-with-bindings-the-pipeline-renders-as-views-over-a-hash.md) | Incubate a Ruby SDK that spawns the engine, with bindings the pipeline renders as views over a Hash | accepted |
+| [0140](0140-finalise-a-ruby-suite-after-its-group-or-its-run-and-raise-a-blocks-failed-expectations-inside-it.md) | Finalise a Ruby suite after its group or its run, and raise a block's failed expectations inside it | accepted |
 
 ## Decision backlog
 

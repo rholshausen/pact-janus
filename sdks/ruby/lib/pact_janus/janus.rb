@@ -17,6 +17,30 @@ module PactJanus
     def to_s = label == id ? id : "#{label} [#{id}]"
   end
 
+  # One variant to run as a test of its own, from {Janus#variants}.
+  class VariantTest
+    attr_reader :variant
+
+    # @api private
+    def initialize(variant, interaction, &run)
+      @variant = variant
+      @interaction = interaction
+      @run = run
+    end
+
+    # The variant's label and id, or <tt>"base"</tt>.
+    def name = variant.to_s
+
+    # Runs the block as {Janus#execute} runs one, for this variant alone. Raises what the block raised, or
+    # {VariantsFailedError} when it raised nothing and the engine did not verify the variant.
+    def run(&test)
+      raise ArgumentError, "run needs a block to run, and was given none" unless test
+
+      failure = @run.call(test) or return
+      raise failure.cause || VariantsFailedError.new(@interaction, [failure], 1)
+    end
+  end
+
   # What {Janus#finalise} answers: every interaction's result, and the contract's file, or +nil+ when nothing
   # was executed.
   Finalised = Data.define(:results, :contract_file)
@@ -77,6 +101,15 @@ module PactJanus
 
       raise VariantsFailedError.new(added.description, failures, added.variants.size),
             cause: failures.first.cause
+    end
+
+    # The variants of +interaction+ the engine selects, each a {VariantTest}, for a test framework that makes
+    # each a test of its own: +pact_janus/rspec+ and +pact_janus/minitest+ do. It starts the engine.
+    def variants(interaction)
+      added = add(interaction)
+      added.variants.map do |variant|
+        VariantTest.new(variant, added.description) { |test| run(added, variant, test) }
+      end
     end
 
     # Ends the session and its engine, and has the engine write the contract. Raises {ContractWithheldError}
@@ -147,20 +180,11 @@ module PactJanus
       about = { session: added.session, handle: added.handle, variant: variant.id }
       served = added.engine.call(Op::CONSUMER_SESSION_SERVE_VARIANT, P::ServeVariant.new(**about))
       handed = added.mock || received(served)
-      raised = watching(added.engine) { raised_by { test.call(handed, variant) } }
+      _, raised = watching(added.engine) { Blocks.outcome { test.call(handed, variant) } }
       verdict = raised ? { status: "failed", reason: Report.raised(raised) } : { status: "passed" }
       result = added.engine.call(Op::CONSUMER_SESSION_REPORT_VARIANT,
                                  P::ReportVariant.new(**about, **verdict)).result
       VariantFailure.new(variant:, result:, cause: raised) unless result.status == "verified"
-    end
-
-    def raised_by
-      yield
-      nil
-    rescue *PASSED_ON
-      raise
-    rescue Exception => e # rubocop:disable Lint/RescueException
-      e
     end
 
     def received(served)

@@ -184,5 +184,17 @@ module PactJanus
     def self.one(operator, example, facets = {})
       Shape.new({ "shape" => operator, **facets.compact, "example" => Literal.scalar(example) })
     end
+
+    public
+
+    # Two names a test framework has too: Minitest's runner asks each test for its +time+, and rspec-mocks'
+    # +boolean+ matches an argument. Neither takes one, and every shape does, so without one it is theirs.
+    %i[time boolean].each do |name|
+      shape = method(name)
+      remove_method name
+      define_method(name) do |*example, **options|
+        example.empty? && defined?(super) ? super() : shape.call(*example, **options)
+      end
+    end
   end
 end

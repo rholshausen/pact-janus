@@ -15,17 +15,20 @@
       "lib/pact_janus/message.rb",
       "lib/pact_janus/shapes.rb",
       "lib/pact_janus/errors.rb",
+      "lib/pact_janus/blocks.rb",
       "lib/pact_janus/declarations.rb",
       "lib/pact_janus/verifier.rb",
       "lib/pact_janus/recorder.rb"
     ],
     "embedding": ["lib/pact_janus/engine.rb", "lib/pact_janus/engine"],
     "loopback": ["lib/pact_janus/loopback.rb"],
+    "integration": ["lib/pact_janus/rspec.rb", "lib/pact_janus/minitest.rb"],
     "tests": ["spec"]
   },
   "budgets": {
-    "idiomatic": 960,
+    "idiomatic": 1000,
     "embedding": 270,
-    "loopback": 100
+    "loopback": 100,
+    "integration": 100
   }
 }

@@ -99,8 +99,8 @@ It spawns `janus-engine` as the other two do, its bindings generated with typify
 [`ruby/`](ruby/) is the gem `pact_janus`, which depends on no other and needs Ruby 3.2
 ([ADR 0139](../Documentation/decisions/0139-incubate-a-ruby-sdk-that-spawns-the-engine-with-bindings-the-pipeline-renders-as-views-over-a-hash.md)).
 It spawns `janus-engine` as the others do, and is spelled as [`STYLE.md`](ruby/STYLE.md) records. It has both
-sides, and passes every conformance case that is not a facade's or a framework's. Nothing of it is released:
-its test frameworks are next (staged plan S6.1b4), then its release.
+sides, passes every conformance case that is not a facade's, and integrates with RSpec and Minitest. Nothing of
+it is released: that is next (staged plan S6.1b5).
 
 ## Conformance (task 6.4)
 

@@ -5,6 +5,7 @@ require "net/http"
 require "tmpdir"
 require_relative "checks"
 require_relative "dsl"
+require_relative "framework"
 require_relative "provider"
 require_relative "recorder"
 require_relative "report"
@@ -23,7 +24,8 @@ module Conformance
     end
 
     def run
-      if @case.key?("subjects") then Subject.new(@case, @failures).run
+      if @case["category"] == "framework" then @digest = Framework.new(@case, @failures).run
+      elsif @case.key?("subjects") then Subject.new(@case, @failures).run
       elsif @case.key?("verifier") then Provider.new(@case, @failures).run
       elsif @case.key?("recorder") then Recorder.new(@case, @failures).run
       elsif @case["category"] == "translation" then translation
@@ -128,23 +130,6 @@ module Conformance
       same("#{where}: a contract was written", contract["written"], !text.nil?) if contract.key?("written")
       same("#{where}: the contract file's text", contract["text"], text) if contract.key?("text")
       content(where, contract["content"], text ? JSON.parse(text) : {}) if contract.key?("content")
-    end
-
-    # Interaction content and nothing else (ADR 0017): each interaction by its description, on the members
-    # the case names.
-    def content(where, expected, contract)
-      recorded = contract.fetch("interactions", [])
-      wanted = expected.fetch("interactions", [])
-      same("#{where}: how many interactions the contract records", wanted.size, recorded.size)
-      wanted.each do |interaction|
-        about = "#{where}: '#{interaction["description"]}'"
-        found = recorded.find { |each| each["description"] == interaction["description"] }
-        next @failures << "#{about} is not in the contract" unless found
-
-        interaction.each do |member, value|
-          same("#{about} recorded a different '#{member}'", value, found[member])
-        end
-      end
     end
 
     def received(where, expected, handed)

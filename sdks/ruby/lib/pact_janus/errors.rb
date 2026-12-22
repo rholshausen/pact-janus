@@ -1,14 +1,6 @@
 # frozen_string_literal: true
 
-require "timeout"
-
 module PactJanus
-  # What is not a test's failure, though one of its blocks may raise it: the process ending, and a Timeout
-  # around the test. An assertion is any other Exception, since RSpec's and Minitest's are not StandardErrors.
-  PASSED_ON = [NoMemoryError, SignalException, SystemExit,
-               (Timeout::ExitException if defined?(Timeout::ExitException))].compact.freeze
-  private_constant :PASSED_ON
-
   # What every error of this SDK's own is. A mistake in how a test calls it is Ruby's ArgumentError or
   # TypeError, raised at the call.
   class Error < StandardError

@@ -13,7 +13,9 @@
     "junit5": "ConsumerSuiteTest.java",
     "spock": "ConsumerSuiteSpec.groovy",
     "libtest": "consumer_suite.rs",
-    "tokio": "consumer_suite_tokio.rs"
+    "tokio": "consumer_suite_tokio.rs",
+    "rspec": "consumer_suite_spec.rb",
+    "minitest": "consumer_suite_test.rb"
   },
   "expect": {
     "tests": [{ "test": "gets an order" }, { "test": "deletes an order" }],

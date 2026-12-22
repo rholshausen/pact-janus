@@ -20,6 +20,23 @@ module Conformance
       expected.all? { |name, value| actual.key?(name) && subset?(value, actual[name]) }
     end
 
+    # Interaction content and nothing else (ADR 0017): each interaction by its description, on the members
+    # the case names.
+    def content(where, expected, contract)
+      recorded = contract.fetch("interactions", [])
+      wanted = expected.fetch("interactions", [])
+      same("#{where}: how many interactions the contract records", wanted.size, recorded.size)
+      wanted.each do |interaction|
+        about = "#{where}: '#{interaction["description"]}'"
+        found = recorded.find { |each| each["description"] == interaction["description"] }
+        next @failures << "#{about} is not in the contract" unless found
+
+        interaction.each do |member, value|
+          same("#{about} recorded a different '#{member}'", value, found[member])
+        end
+      end
+    end
+
     # What the scripted engine was sent, and whether it was ended.
     def check_engine
       return unless @engine

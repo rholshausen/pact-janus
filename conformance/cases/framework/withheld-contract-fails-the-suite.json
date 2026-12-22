@@ -13,7 +13,9 @@
     "junit5": "WithheldContractTest.java",
     "spock": "WithheldContractSpec.groovy",
     "libtest": "withheld_contract.rs",
-    "tokio": "withheld_contract_tokio.rs"
+    "tokio": "withheld_contract_tokio.rs",
+    "rspec": "withheld_contract_spec.rb",
+    "minitest": "withheld_contract_test.rb"
   },
   "expect": {
     "tests": [

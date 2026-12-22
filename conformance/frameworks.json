@@ -42,6 +42,16 @@
       "language": "rust",
       "subject": "_tokio.rs",
       "style": { "guide": "sdks/rust/STYLE.md", "sections": ["Test-framework integration"] }
+    },
+    "rspec": {
+      "language": "ruby",
+      "subject": "_spec.rb",
+      "style": { "guide": "sdks/ruby/STYLE.md", "sections": ["Test-framework integration"] }
+    },
+    "minitest": {
+      "language": "ruby",
+      "subject": "_test.rb",
+      "style": { "guide": "sdks/ruby/STYLE.md", "sections": ["Test-framework integration"] }
     }
   }
 }

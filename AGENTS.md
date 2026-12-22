@@ -526,6 +526,9 @@ Three sources are the source of truth and take precedence over this file when th
 > around it. S6.1b3: the Ruby SDK has the provider side, `Verifier` and `ShapeRecorder`, and passes every case it
 > runs. As ADR 0126 has it, handlers run on the test's thread while the run is driven on another; a `return` in
 > one is an error, since it would end the test with nothing verified.
+> S6.1b4 (ADR 0140): `pact_janus/rspec` and `pact_janus/minitest` give a suite `use_janus`, `each_variant` and
+> `use_shape_recorder`, finalised in `after(:context)` or after the Minitest run, in Rails' forked workers too.
+> Run a user's block through `Blocks.outcome`, never `yield` alone: it raises what `aggregate_failures` holds.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout

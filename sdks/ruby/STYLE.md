@@ -166,9 +166,9 @@ verifier.verify
 ## Recording a provider shape
 
 ```ruby
-recorder = PactJanus::ShapeRecorder.new(provider: "orders-api", source: __FILE__)
-recorder.observe({ method: "GET", path: path_template("/orders/{id}") }, last_response)
-recorder.finish # after the file's last test
+use_shape_recorder provider: "orders-api" # in the group or test class
+
+shape_recorder.observe({ method: "GET", path: path_template("/orders/{id}") }, last_response) # in a test
 ```
 
 - `observe` reads a `Net::HTTPResponse`, or anything with a `status`, `headers` and a String `body`: Rack's
@@ -179,7 +179,8 @@ recorder.finish # after the file's last test
   joins field lines. A body's octets are taken as they are, whatever encoding the String has.
 - `observe_message` takes `ProducedMessage`s, so a test records what its producer returns. `description:` is a
   required keyword.
-- **`source`** is `__FILE__`, for a recorder a file's tests share. A source that names a file is written as its
+- **`source`** is the test file, which `use_shape_recorder` gives. A `ShapeRecorder.new` of your own is given
+  `source: __FILE__`. A source that names a file is written as its
   path from the working directory, with `/`, so it is the same on every machine. `finish` with none raises an
   `ArgumentError`: a source guessed from the caller could be a helper's file, and two test files with one
   source would each replace what the other recorded.
@@ -187,11 +188,53 @@ recorder.finish # after the file's last test
 
 ## Test-framework integration
 
-S6.1b4's: RSpec with a variant as an example of its own, and Minitest. Until then a suite shares one `Janus` and
-finalises it after its last test, in `after(:context)` or `Minitest.after_run`.
+`require "pact_janus/rspec"` or `require "pact_janus/minitest"`, in place of `pact_janus`
+([ADR 0140](../../Documentation/decisions/0140-finalise-a-ruby-suite-after-its-group-or-its-run-and-raise-a-blocks-failed-expectations-inside-it.md)).
+The gem depends on neither. RSpec is 3, and Minitest 5.25 or later, 6 included.
 
-RSpec's `aggregate_failures` does not raise inside a block: a failed expectation is held until the example
-ends, so `execute` sees the variant pass. Until S6.1b4, do not wrap `execute` in it.
+```ruby
+RSpec.describe OrderClient do
+  include PactJanus::Shapes
+
+  use_janus consumer: "web-app", provider: "orders-api"
+
+  it "gets an order" do
+    janus.execute(get_order) { |mock| expect(OrderClient.new(mock.url).get(42).id).to eq(42) }
+  end
+end
+```
+
+- **`use_janus`**, with `Janus.new`'s arguments, makes the group's or class's one `Janus`, called `janus` in its
+  tests, in the group or class itself, and in a group nested in it. It is finalised for you:
+  - **RSpec** finalises it in `after(:context)`, after the group's last example. A withheld contract is an error
+    "outside of examples", and fails the run.
+  - **Minitest** has no hook for a class's last test, so it is finalised after the run's. A withheld contract is
+    written to standard error after Minitest's summary, and the run exits 1.
+- **`each_variant(interaction) { |mock, variant| … }`**, in the group or class, makes each variant the engine
+  selects a test of its own, named `label [id]` or `base`. The block is a test's: it sees `let`s, instance
+  variables and helpers. In a `Minitest::Test` the tests are numbered as `Minitest::Spec`'s are, and in a
+  `describe` they are its `it`s. It starts the engine as the file loads, since only the engine knows the
+  variants. Another framework has `janus.variants(interaction)`, each with a `name` and a `run`.
+  - Running one variant's test alone leaves the others unreported, so that run writes no contract and says so.
+- **`use_shape_recorder`**, with `ShapeRecorder.new`'s arguments, makes the group's or class's recorder, called
+  `shape_recorder`. The test file is its `source`, and it is finished where a `Janus` is finalised.
+- **`aggregate_failures` works inside a block.** RSpec would hold a failed expectation until the example ends,
+  after the engine had been told that the variant passed. A block's failures are gathered as RSpec gathers
+  them, and raised when the block ends. A provider's handler is run the same way. It is so with
+  `require "pact_janus"` alone, too.
+- **`skip` inside a block** skips the test, as it does outside one. The variant is not reported, so the
+  contract is withheld and the run fails: a skipped interaction is not a verified one.
+- **`include PactJanus::Shapes` is safe in a test class.** Minitest's runner calls `time` on a test, and
+  rspec-mocks has a `boolean` matcher. Called with no argument, those two shapes are the framework's own.
+- **In parallel.**
+  - Under `parallelize_me!`, threads share one `Janus`.
+  - Rails' `parallelize` forks. Each worker starts its own engine when a test first needs one, and finalises
+    its part, which the engine merges into the one contract (ADR 0065). A contract withheld in a worker fails
+    the run.
+  - An engine cannot be shared across a fork, and a test that tries is told so. `each_variant` starts it before
+    the fork, so a run whose classes use it has `parallelize(workers: 1)`.
+- **Another framework** calls `janus.finalise` in its own after-all hook. The provider side needs no
+  integration: a `Verifier` is called in any test.
 
 ## Logging
 

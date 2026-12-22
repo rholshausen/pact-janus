@@ -11,6 +11,9 @@ module PactJanus
     # How long an engine has to end by itself, in seconds.
     GRACE = 2
 
+    FORKED = "this process was forked from the one that started janus-engine, and two cannot share one: " \
+             "start it after the fork, by calling execute in a test and not each_variant as its file loads"
+
     # Starts +command+, or else what +JANUS_ENGINE+ names, or else the engine this SDK was released with,
     # fetched if this machine has not run it before.
     def self.start(command, log)
@@ -23,6 +26,7 @@ module PactJanus
     # +source+ is what named +command+, which an error says, or +nil+ for the pinned release.
     def initialize(command, source, log)
       @lock = Mutex.new
+      @started_by = Process.pid
       child_in, @stdin = IO.pipe(binmode: true)
       @stdout, child_out = IO.pipe(binmode: true)
       errors, child_err = IO.pipe if log.forwards?
@@ -44,6 +48,7 @@ module PactJanus
     def exchange(frame)
       @lock.synchronize do
         raise EmbeddingError, @broken if @broken
+        raise EmbeddingError, FORKED if @started_by != Process.pid
 
         @broken = "an earlier exchange with janus-engine was interrupted"
         write(frame)

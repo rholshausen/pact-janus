@@ -123,11 +123,8 @@ module PactJanus
 
     # What a block raised is its handler's failure, an assertion included.
     def attempt(result, context)
-      JSON.generate(result.call(context), max_nesting: 0)
-    rescue *PASSED_ON
-      raise
-    rescue Exception => e # rubocop:disable Lint/RescueException
-      JSON.generate(outcome("failed", "handler-failed", e))
+      answered, raised = Blocks.outcome { JSON.generate(result.call(context), max_nesting: 0) }
+      raised ? JSON.generate(outcome("failed", "handler-failed", raised)) : answered
     end
 
     def outcome(outcome, code, error)

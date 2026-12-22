@@ -202,8 +202,9 @@ A **framework case** (`category: "framework"`) is a scenario a test-framework in
 such as "a withheld contract fails the suite" (ADR 0078). Its `subjects` are keyed by framework, each a
 name [`frameworks.json`](frameworks.json) gives, and each file is a test file that framework runs, with
 the suffix the list gives it: `.test.cjs` for `jest-commonjs`, `.test.mjs` for `jest-esm`, `.test.ts`
-for `vitest`, a `.java` JUnit Jupiter class for `junit5`, a `.groovy` specification for `spock`, and a
-`.rs` test file for `libtest` (`#[test]`) and `tokio` (`#[tokio::test]`, `_tokio.rs`).
+for `vitest`, a `.java` JUnit Jupiter class for `junit5`, a `.groovy` specification for `spock`, a
+`.rs` test file for `libtest` (`#[test]`) and `tokio` (`#[tokio::test]`, `_tokio.rs`), and a `_spec.rb` file for
+`rspec` and a `_test.rb` one for `minitest`.
 A subject is written against the SDK's public entry points, as that framework's users write a test, and
 configures nothing a user's test would not: it names no contract directory, so its contract goes where
 the SDK writes one by default.
@@ -225,6 +226,10 @@ for a provider test).
   and the suite's failure what the run wrote to standard error that is not cargo's own
   ([ADR 0127](../Documentation/decisions/0127-a-rust-suite-is-a-test-files-shared-janus-finalised-when-its-process-exits.md)).
   A test is named as the case names it, in snake case (`gets an order` is `gets_an_order`).
+- **Ruby**: `rspec <file>` with its JSON formatter, or `ruby <file> --verbose` for Minitest, with the gem's
+  `lib` on the load path. The suite's failure is what RSpec reports outside of examples, or what a Minitest run
+  writes to standard error. A Minitest test is named in snake case, as a method is
+  ([ADR 0140](../Documentation/decisions/0140-finalise-a-ruby-suite-after-its-group-or-its-run-and-raise-a-blocks-failed-expectations-inside-it.md)).
 
 Every subject's run is held to the case's one expectation, so a case's subjects name their tests alike:
 a JUnit test by `@DisplayName`, as its users name a test in words. A case names a subject for every

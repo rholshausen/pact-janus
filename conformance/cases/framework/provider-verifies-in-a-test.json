@@ -13,7 +13,9 @@
     "junit5": "ProviderVerificationTest.java",
     "spock": "ProviderVerificationSpec.groovy",
     "libtest": "provider_verification.rs",
-    "tokio": "provider_verification_tokio.rs"
+    "tokio": "provider_verification_tokio.rs",
+    "rspec": "provider_verification_spec.rb",
+    "minitest": "provider_verification_test.rb"
   },
   "project": {
     "pacts/web-app-orders-api.json": {
