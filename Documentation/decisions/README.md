@@ -155,6 +155,7 @@ superseding ADR instead.
 | [0136](0136-read-yaml-bodies-through-a-built-in-yaml-component-by-the-core-schema.md) | Read YAML bodies through a built-in `yaml` component, by the core schema | accepted |
 | [0137](0137-hold-an-unlabelled-reply-to-its-detected-type-and-a-ruled-body-to-having-content.md) | Hold an unlabelled reply to its detected type, and a ruled body to having content | accepted |
 | [0138](0138-hold-a-message-to-its-contents-type-as-metadata-when-it-states-one.md) | Hold a message to its contents' type as metadata, when it states one | accepted |
+| [0139](0139-incubate-a-ruby-sdk-that-spawns-the-engine-with-bindings-the-pipeline-renders-as-views-over-a-hash.md) | Incubate a Ruby SDK that spawns the engine, with bindings the pipeline renders as views over a Hash | accepted |
 
 ## Decision backlog
 

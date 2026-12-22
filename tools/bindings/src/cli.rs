@@ -1,4 +1,4 @@
-//! `bindings [--spec <dir>] generate [--only typescript|jvm|rust [--sdk <dir>]]` — regenerates the SDKs'
+//! `bindings [--spec <dir>] generate [--only typescript|jvm|rust|ruby [--sdk <dir>]]` — regenerates the SDKs'
 //! protocol bindings from the spec schemas (plan task 6.1): the one command AGENTS.md's "regenerate
 //! them via the binding pipeline" means. Shared by this crate's own binary and `janus-sdk-gates
 //! bindings` (staged plan S0.11).
@@ -17,7 +17,8 @@
 //! 2. Clear each language's generated tree and run its generator over the normalised schemas:
 //!    `npm run generate:bindings` in the TypeScript SDK (json-schema-to-typescript), and
 //!    `./gradlew :bindings:generateBindings` in the JVM SDK (jsonschema2pojo). Rust's generator,
-//!    typify, is linked into this crate, so Rust's module is written here (ADR 0124 decision 3).
+//!    typify, is linked into this crate, so Rust's module is written here (ADR 0124 decision 3), and
+//!    Ruby's classes are rendered by this crate itself (ADR 0139).
 //! 3. Render each set's open vocabularies next to its generated types.
 //!
 //! `bindings stage` does step 1 alone. CI runs `generate` and then fails on any diff under the
@@ -31,16 +32,19 @@ use std::process::{Command, ExitCode};
 pub const MANIFEST: &str = "sdks/bindings.json";
 const STAGING: &str = "target/bindings";
 
-const USAGE: &str = "usage: bindings [--spec <dir>] generate [--only typescript|jvm|rust [--sdk <dir>]]\n       bindings [--spec <dir>] stage";
+const USAGE: &str = "usage: bindings [--spec <dir>] generate [--only typescript|jvm|rust|ruby [--sdk <dir>]]\n       bindings [--spec <dir>] stage";
 
 use crate::{
   Manifest, NamedSchema, Vocabulary, normalise, prepare_for_jvm, prepare_for_rust, prepare_for_typescript,
-  render_java_vocabularies, render_rust, render_typescript_vocabularies, vocabularies,
+  render_java_vocabularies, render_rust, render_typescript_vocabularies,
+  ruby::{render_ruby, render_ruby_index},
+  vocabularies,
 };
 /// Where each SDK keeps its generated bindings, relative to the SDK.
 const TYPESCRIPT_OUT: &str = "src/generated";
 const JVM_OUT: &str = "bindings/src/main/java";
 const RUST_OUT: &str = "src/generated";
+const RUBY_OUT: &str = "lib/pact_janus/generated";
 
 struct Staged {
   set: crate::SchemaSet,
@@ -118,6 +122,7 @@ fn stage(root: &Path) -> Result<Vec<Staged>, String> {
       "typescript": set.typescript,
       "jvm": set.jvm,
       "rust": set.rust,
+      "ruby": set.ruby,
     }));
     staged.push(Staged {
       set,
@@ -236,6 +241,19 @@ fn generate_rust(sdk: &Path, staged: &[Staged]) -> Result<(), String> {
   write(&out.join("mod.rs"), &index)
 }
 
+fn generate_ruby(sdk: &Path, staged: &[Staged]) -> Result<(), String> {
+  let out = sdk.join(RUBY_OUT);
+  reset(&out)?;
+  for s in staged {
+    let module = &s.set.ruby;
+    let source =
+      render_ruby(module, &s.schemas, &s.vocabularies).map_err(|err| format!("{}: {err}", s.set.name))?;
+    write(&out.join(format!("{module}.rb")), &source)?;
+  }
+  let modules: Vec<&str> = staged.iter().map(|s| s.set.ruby.as_str()).collect();
+  write(&out.with_extension("rb"), &render_ruby_index(&modules))
+}
+
 /// Runs the command on its arguments (the program name excluded).
 pub fn run(arguments: &[String]) -> ExitCode {
   match parse(arguments).and_then(|command| command.execute()) {
@@ -252,6 +270,7 @@ enum Language {
   TypeScript,
   Jvm,
   Rust,
+  Ruby,
 }
 
 #[derive(Debug, PartialEq)]
@@ -286,9 +305,10 @@ fn parse(arguments: &[String]) -> Result<Invocation, String> {
           "typescript" => Language::TypeScript,
           "jvm" => Language::Jvm,
           "rust" => Language::Rust,
+          "ruby" => Language::Ruby,
           other => {
             return Err(format!(
-              "--only takes typescript, jvm or rust, not '{other}'\n{USAGE}"
+              "--only takes typescript, jvm, rust or ruby, not '{other}'\n{USAGE}"
             ));
           }
         })
@@ -329,6 +349,9 @@ impl Invocation {
     }
     if wanted(Language::Rust) {
       generate_rust(&sdk("rust")?, &staged)?;
+    }
+    if wanted(Language::Ruby) {
+      generate_ruby(&sdk("ruby")?, &staged)?;
     }
     Ok(())
   }

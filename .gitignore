@@ -31,3 +31,7 @@ demo/web-app/contracts/
 .gradle/
 sdks/jvm/**/build/
 sdks/jvm/build/
+
+# Bundler (the Ruby SDK), as CI installs it
+sdks/ruby/.bundle/
+sdks/ruby/vendor/

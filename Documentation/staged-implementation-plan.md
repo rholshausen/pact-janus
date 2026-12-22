@@ -4057,28 +4057,52 @@ content component exists written by someone outside the core team.
           `dropped`.
     - **S6.1a7 A linked embedding** — **M**, only if users ask: the kernel linked in-process behind
       decision 1's trait, as a cargo feature. Its tripwire is ADR 0124's.
-  - **S6.1b Ruby** — **L**. Added 2026-12-18 by the Drift team's feedback
+  - **S6.1b Ruby** — **L**, started 2026-12-22
+    ([ADR 0139](decisions/0139-incubate-a-ruby-sdk-that-spawns-the-engine-with-bindings-the-pipeline-renders-as-views-over-a-hash.md)).
+    Added 2026-12-18 by the Drift team's feedback
     ([`feedback/drift-pact-8291.md`](feedback/drift-pact-8291.md), item 1): PactFlow is a Ruby
     application, so its consumer test of Drift's bundle stands in a TypeScript reader for the Ruby one
-    (`DriftResultParser`) the contract is meant to hold. Today's Ruby users have pact-ruby, its DSL
-    (`Pact.service_consumer`, `has_pact_with`, `Pact.like`) and its provider verification over Rake. The
-    SDK spawns `janus-engine` as the other three do, and incubates in `sdks/ruby/` until it graduates into
-    pact-ruby. It is S6.1a's parts in Ruby's terms:
-    - An ADR first, on what generates its bindings. `tools/bindings` has no Ruby target, and Ruby has no
-      typify. The candidates are quicktype's Ruby output, or plain hashes checked against the schemas
-      at the boundary; either way the bindings are generated and never edited (ADR 0017).
-    - Both sides from `behavioural-spec.json`: `Janus`, interactions, messages and shapes, `execute` with a
-      block, `finalise`, a `Verifier` with state handlers, request filters and message producers as
-      loopback hooks (ADR 0055, ADR 0056), a `ShapeRecorder`, `STYLE.md` and `thinness.json`.
-    - Test-framework integration: RSpec (`describe`/`it`, a variant as an example of its own) and
-      Minitest, as `framework` cases (ADR 0078).
-    - Releasing it as the others are (ADR 0060): a `ruby-sdk` knope package whose `.gem` is a file on a
-      GitHub release tagged `ruby-sdk/v<version>`, which Bundler depends on by that tag, and never
-      RubyGems until it graduates. CI already sets up Ruby (3.4) for the broker's WASM host.
-    - A facade for pact-ruby's consumer DSL and its provider verification, with rows in both migration
-      notes, as S2.5 and S6.1a6 did for the others.
+    (`DriftResultParser`) the contract is meant to hold. The SDK spawns `janus-engine` as the other three
+    do, and incubates in `sdks/ruby/` until it graduates into pact-ruby. Split into S6.1a's parts when it
+    started.
     *Exit:* stage 6's for an SDK: conformance passes on both sides, pact-ruby's example suites run on the
     facade, and a Ruby consumer test of a multipart message exercises a reader as PactFlow's would.
+    - **S6.1b1 Generated bindings** — **S**. What generates them (ADR 0139), and the gem's skeleton.
+      *Exit:* `cargo run -p pact_janus_bindings -- generate --only ruby` writes
+      `sdks/ruby/lib/pact_janus/generated/`, and every worked example and corpus contract is read whole.
+      *Done 2026-12-22* (ADR 0139):
+      - `tools/bindings` renders Ruby itself (`src/ruby.rs`): a class per type, a view over the Hash
+        `JSON.parse` returned, so a document read and written back is unchanged. quicktype cannot read
+        the `protocol` set, and dropped or added members in every corpus contract. The gem depends on no
+        other.
+      - `spec/bindings_spec.rb` builds each document again from its readers' answers, since a view compared
+        with its own Hash proves nothing. CI's `sdk-tooling` job runs it, with RuboCop, on Ruby 3.2 (Linux)
+        and 3.4 (macOS, Windows). The other three languages' bindings did not change.
+    - **S6.1b2 The consumer side** — **M**. The embedding (the engine resolved and its digest checked), the
+      idiomatic layer written from `behavioural-spec.json` (`Janus`, interactions, messages and shapes,
+      `execute` with a block, `finalise`), `STYLE.md`, and a conformance driver writing
+      `target/conformance/ruby.json`. `tools/engine-pin` writes a Ruby copy of the pin, which `release.yml`
+      carries. `thinness.json` needs the audit to read `#` comments, since its scanner knows only C's.
+      *Exit:* every case that is not a facade's, a framework's or the provider side's passes in Ruby, and a
+      consumer test of a multipart message hands its bytes to a reader.
+    - **S6.1b3 The provider side** — **M**. A `Verifier` with state handlers, request filters and message
+      producers as loopback hooks (ADR 0055, ADR 0056), and a `ShapeRecorder` (ADR 0086).
+      *Exit:* the `provider` and `live` cases pass, and the report's `not-implemented` list is empty.
+    - **S6.1b4 Test-framework integration** — **S**. RSpec, a variant as an example of its own, and Minitest,
+      as `framework` cases (ADR 0078). *Exit:* the three framework cases pass in both.
+    - **S6.1b5 Releasing it** — **S**. A `ruby-sdk` knope package, tagged `ruby-sdk/v<version>` (ADR 0060),
+      its `.gem` a file on the release, depended on by Bundler through the tag, and never RubyGems until it
+      graduates. *Exit:* a bundle outside the repository depends on a released version and runs a consumer
+      and a provider test against the pinned engine.
+    - **S6.1b6 The compatibility facade** — **L**, split when it starts, with an ADR on what it covers.
+      This item was first written for the `pact` gem's 1.x DSL (`Pact.service_consumer`, `has_pact_with`,
+      `Pact.like`, verification over Rake). The gem's current version is 2.1.2, and 2.0 (2026-03-18)
+      replaced that DSL with one for RSpec over `pact_ffi`: `has_http_pact_between`, `new_interaction`,
+      `match_*` matchers, and `http_pact_provider` with `provider_state`. Its builders make the calls
+      `add-pact-interaction` takes (ADR 0066), as pact-js's do, so 2.x is ported first. Whether 1.x is
+      ported too is the ADR's to decide, by who still uses it. Each primitive is a row in the migration
+      notes, and each `kept` row a `facade` case.
+      *Exit:* S6.1b's.
 - **S6.2 Message brokers for consumer-side message interactions**, as components: delivering an
   emissive interaction's message through a real broker rather than to the test. The contract form,
   `upgrade` and verification of a contract's messages moved to S2.12; the provider side landed in

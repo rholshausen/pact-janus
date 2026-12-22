@@ -7,7 +7,7 @@
 //! container file produces nothing, and names classes after files rather than titles. So the
 //! pipeline normalises first: one standalone schema per titled type (a non-container root, or a
 //! `$defs` entry), named by its title, every `$ref` rewritten to the file of the type it names.
-//! Both generators read the same normalised set, so neither sees a schema the other doesn't.
+//! Every generator reads the same normalised set, so none sees a schema the others don't.
 //!
 //! Neither generator does anything with `x-known-values` (engine-protocol spec §2.2 rule 1): an
 //! open vocabulary is a plain string to both, so an SDK would have to hand-copy operation names
@@ -39,6 +39,8 @@ pub struct SchemaSet {
   pub jvm: String,
   /// The Rust module the set generates, `src/generated/<module>.rs` (ADR 0124).
   pub rust: String,
+  /// The Ruby file the set generates, `lib/pact_janus/generated/<file>.rb`, and its module (ADR 0139).
+  pub ruby: String,
 }
 
 /// One standalone schema: a single type, named by its title, with every `$ref` pointing at
@@ -730,6 +732,7 @@ pub fn render_java_vocabularies(package: &str, vocabularies: &[Vocabulary]) -> R
 }
 
 pub mod cli;
+pub mod ruby;
 
 #[cfg(test)]
 mod tests;

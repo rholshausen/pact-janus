@@ -627,6 +627,19 @@ jobs:
           name: conformance-rust-${{ runner.os }}
           path: target/conformance/rust.json
           if-no-files-found: error
+      # Staged plan S6.1b, ADR 0139: the Ruby SDK. Its bindings read every example frame and corpus contract,
+      # and every member of each. Linux has the oldest Ruby it supports, the others the current one. After
+      # the bindings check above, since Bundler installs the gems under the SDK.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ runner.os == 'Linux' && '3.2' || '3.4' }}
+          bundler-cache: true
+          working-directory: sdks/ruby
+      - name: Ruby SDK
+        working-directory: sdks/ruby
+        run: |
+          bundle exec rubocop
+          bundle exec rspec
       # Plan task 4.5: the protocol-level client drives janus-engine frame by frame with no SDK in
       # the way — spawn, handshake, a consumer run through the mock, exit on stdin EOF. Spike 1.3
       # left exactly that open on Windows.

@@ -4,8 +4,8 @@ The binding-generation pipeline (plan task 6.1): layer 1 of every Janus SDK — 
 schemas (SDK specification §2) — produced by a command rather than by hand.
 
 ```bash
-cargo run -p pact_janus_bindings -- generate                    # both SDKs
-cargo run -p pact_janus_bindings -- generate --only typescript  # or --only jvm
+cargo run -p pact_janus_bindings -- generate                    # every SDK
+cargo run -p pact_janus_bindings -- generate --only typescript  # or --only jvm, rust or ruby
 cargo run -p pact_janus_bindings -- stage                       # normalise and prepare only
 ```
 
@@ -15,7 +15,7 @@ stderr when a schema cannot be turned into bindings.
 ## What it does
 
 1. **Reads [`sdks/bindings.json`](../../sdks/bindings.json)**: the schema version directories an SDK
-   is built from and what each language calls the result (a TypeScript module, a Java package).
+   is built from and what each language calls the result (a TypeScript module, a Java package, a Rust module, a Ruby file).
 2. **Normalises each set** into `target/bindings/schemas/<set>/`, one standalone schema per type.
    The spec schemas are written for people and for `schema-compat`: several types to a file under
    `$defs`, files that are pure `$defs` containers, `"$ref": "#"` recursion and references between
@@ -39,6 +39,12 @@ stderr when a schema cannot be turned into bindings.
    `sdks/typescript` (json-schema-to-typescript, one type at a time, concatenated per set) and
    `./gradlew :bindings:generateBindings` in `sdks/jvm` (jsonschema2pojo). Neither step changes a
    schema: every change is made in step 2 or 3, here, in tested Rust.
+   Rust and Ruby need no other tool. Rust's module is typify's, which is linked into this crate, over
+   `prepare_for_rust`'s copy
+   ([ADR 0124](../../Documentation/decisions/0124-incubate-a-rust-sdk-that-spawns-the-engine-with-bindings-typify-generates.md)).
+   Ruby has no generator that leaves a document as it was, so [`src/ruby.rs`](src/ruby.rs) renders its
+   classes from the normalised set
+   ([ADR 0139](../../Documentation/decisions/0139-incubate-a-ruby-sdk-that-spawns-the-engine-with-bindings-the-pipeline-renders-as-views-over-a-hash.md)).
 5. **Renders the open vocabularies.** Neither generator does anything with `x-known-values`
    (engine-protocol spec §2.2 rule 1), so an SDK would otherwise hand-copy operation names and error
    codes out of the specs. Each one becomes a constant named after its type and member

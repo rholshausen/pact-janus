@@ -517,6 +517,9 @@ Three sources are the source of truth and take precedence over this file when th
 > too, as today's verifier copies it, but only of a message that states one (`$.message.stated-type`): a
 > producer in a test that gives no type is held to its contents alone. A contract still reads it by ADR 0067.
 > S1.44: an upgrade finding's `target` is its interaction's place in the contract, set once it is sorted.
+> S6.1b (ADR 0139) is the Ruby SDK, `sdks/ruby/`, gem and module `pact_janus`/`PactJanus`, split as S6.1a was.
+> S6.1b1: `tools/bindings` renders its bindings itself (`src/ruby.rs`), a class per type that is a view over
+> the parsed Hash, over the hand-written `PactJanus::Document`. The consumer side is S6.1b2.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -566,6 +569,8 @@ sdks/rust/       Rust SDK (S6.1a, ADR 0124): a Cargo workspace of its own, depen
                  whose library is pact_verifier and whose tests are pact_verifier's (ADR 0132);
                  plugin-tests/, in no release, a workspace of its own running pact-plugins' Rust
                  examples on the facade against the real plugins (ADR 0131)
+sdks/ruby/       Ruby SDK (S6.1b, ADR 0139): the gem pact_janus, depending on no other; only its bindings
+                 yet, in lib/pact_janus/generated/, over lib/pact_janus/document.rb
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)
@@ -687,6 +692,9 @@ it is not set, and builds each Rust subject's tests in `target/conformance-subje
 `cd plugin-tests && cargo test` runs the facade against the real plugins when `JANUS_PLUGIN_BRIDGE` and
 `PACT_PLUGIN_DIR` are set, and skips otherwise, unless `JANUS_PLUGINS_REQUIRED` is set. Name this tree's
 engine with `JANUS_ENGINE`: the pinned release may predate what they need.
+
+Ruby (from `sdks/ruby/`, Ruby 3.2 or later): `bundle install` once, then `bundle exec rspec` and
+`bundle exec rubocop`.
 
 JVM (from `sdks/jvm/`, JDK 17): `./gradlew build test`. `./gradlew :plugin-tests:check` also runs the facade
 against the real plugins, when `JANUS_PLUGIN_BRIDGE`, `PACT_PLUGIN_DIR` and `JANUS_AREA_CALCULATOR` are
@@ -858,7 +866,7 @@ and fails on any diff:
 
 ```bash
 cargo run -p pact_janus_bindings -- generate                    # every SDK
-cargo run -p pact_janus_bindings -- generate --only typescript  # or --only jvm, or --only rust
+cargo run -p pact_janus_bindings -- generate --only typescript  # or --only jvm, rust or ruby
 janus-sdk-gates bindings --spec <unpacked janus-spec> generate --only jvm --sdk .   # one SDK, from a release
 ```
 

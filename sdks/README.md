@@ -1,7 +1,7 @@
 # Language SDKs
 
 The Janus SDKs: [`typescript/`](typescript/README.md), [`jvm/`](jvm/README.md) and
-[`rust/`](rust/README.md). How to use them is in the [user guide](../Documentation/guide/README.md);
+[`rust/`](rust/README.md), and [`ruby/`](#ruby-s61b), which has only its bindings yet. How to use them is in the [user guide](../Documentation/guide/README.md);
 this page is about how they are built. An SDK is generated protocol bindings, an idiomatic DSL and
 test-framework integration, and the conformance suite run. No matching logic, no orchestration beyond the
 engine-protocol operations. The [SDK specification](../Documentation/specs/sdk-specification/spec.md)
@@ -94,6 +94,13 @@ It spawns `janus-engine` as the other two do, its bindings generated with typify
 [`STYLE.md`](rust/STYLE.md) records. Its workspace also holds `pact_janus_consumer` and
 `pact_janus_verifier`, pact_consumer's and pact_verifier's APIs on the engine.
 
+## Ruby (S6.1b)
+
+[`ruby/`](ruby/) is the gem `pact_janus`, which depends on no other and needs Ruby 3.2
+([ADR 0139](../Documentation/decisions/0139-incubate-a-ruby-sdk-that-spawns-the-engine-with-bindings-the-pipeline-renders-as-views-over-a-hash.md)).
+It is being built and nothing of it is released: it has its generated bindings, and the consumer side is
+next (staged plan S6.1b2).
+
 ## Conformance (task 6.4)
 
 Layer 3 of every SDK, and the only one that can fail a build for the right reason: every SDK runs the
@@ -120,7 +127,9 @@ task 6.5's thinness audit can count the generated layer, and they are **never ha
 |---|---|---|
 | TypeScript | `typescript/src/generated/` — one module per set, plus `<set>.vocabulary.ts` | json-schema-to-typescript |
 | JVM | `jvm/bindings/src/main/java/io/pact/janus/bindings/<set>/v1/` — one class per type, plus `Vocabulary` | jsonschema2pojo (Jackson 2 annotations) |
+| Rust | `rust/src/generated/` — one module per set | typify, linked into `tools/bindings` |
+| Ruby | `ruby/lib/pact_janus/generated/` — one file per set | `tools/bindings` itself |
 
-Regenerate both with `cargo run -p pact_janus_bindings -- generate` from the repository root; CI does
+Regenerate them with `cargo run -p pact_janus_bindings -- generate` from the repository root; CI does
 the same and fails on any difference. [`tools/bindings`](../tools/bindings/README.md) explains what the
 pipeline does to a schema on its way to a generator, and why.

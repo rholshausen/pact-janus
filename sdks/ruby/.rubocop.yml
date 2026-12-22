@@ -1,0 +1,25 @@
+AllCops:
+  TargetRubyVersion: 3.2
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude:
+    # Written by tools/bindings, never by hand (ADR 0139).
+    - lib/pact_janus/generated.rb
+    - lib/pact_janus/generated/**/*
+    - vendor/**/*
+
+Gemspec/DevelopmentDependencies:
+  EnforcedStyle: Gemfile
+
+Layout/LineLength:
+  Max: 110
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
+
+# The thinness audit is what bounds this SDK's size (S6.1b2), layer by layer.
+Metrics:
+  Enabled: false
