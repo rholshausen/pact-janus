@@ -7,6 +7,7 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use pact_janus::engine::SubprocessOptions;
@@ -69,11 +70,14 @@ fn engine() -> SubprocessOptions {
   }
 }
 
+/// A pact file of the calling test's own: tests run at once, and one truncating a file another's engine is
+/// reading fails it.
 fn pact(text: &str) -> Source {
+  static WRITTEN: AtomicUsize = AtomicUsize::new(0);
   let file = std::env::temp_dir().join(format!(
     "janus-provider-{}-{}.json",
     std::process::id(),
-    text.len()
+    WRITTEN.fetch_add(1, Ordering::Relaxed)
   ));
   std::fs::write(&file, text).expect("the pact");
   Source::pacts([file])
