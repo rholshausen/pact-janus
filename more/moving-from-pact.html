@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0f1348f6.js";
+            window.path_to_searchindex_js = "../searchindex-de1c15f3.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1cb43fd5.js"></script>
@@ -221,7 +221,7 @@ dependency’s name, and run as they did:</p>
 <tr><td>pact-js: <code>@pact-foundation/pact</code> (<code>PactV3</code>, <code>PactV4</code>, <code>MatchersV3</code>, <code>MessageConsumerPact</code>, …)</td><td><code>pact-janus/pact</code></td></tr>
 <tr><td>pact-jvm JUnit 5: imports from <code>au.com.dius.pact.</code></td><td>imports from <code>io.pact.janus.facade.</code>, depending on <code>io.pact.janus:janus-facade</code></td></tr>
 <tr><td>pact_consumer (Rust)</td><td><code>pact_consumer = { package = "pact_janus_consumer", git = "https://github.com/rholshausen/pact-janus", tag = "rust-sdk/v&lt;version&gt;" }</code></td></tr>
-<tr><td>the <code>pact</code> gem 2.x (Ruby), consumer tests</td><td>the gem <code>pact_janus_facade</code>, in that gem’s place (<a href="#the-pact-gem">below</a>)</td></tr>
+<tr><td>the <code>pact</code> gem 2.x (Ruby)</td><td>the gem <code>pact_janus_facade</code>, in that gem’s place (<a href="#the-pact-gem">below</a>)</td></tr>
 </tbody>
 </table>
 </div>
@@ -256,10 +256,11 @@ end
 <p>It has the 2.x API’s consumer tests: <code>has_http_pact_between</code>, <code>has_message_pact_between</code>,
 <code>has_grpc_pact_between</code> and the plugin ones, <code>new_interaction</code>, <code>execute</code>, and the <code>match_*</code> and <code>generate_*</code>
 calls. A test that uses a plugin, gRPC’s included, needs
-<a href="components-and-plugins.html#pact-plugins">the plugin bridge</a>. Provider tests are planned, and until then are
-refused by name: keep those suites on the <code>pact</code> gem, in a bundle of their own, since one bundle cannot have
-both. A suite written with 1.x (<code>Pact.service_consumer</code>, <code>has_pact_with</code>) stays on the gem, or moves to the
-SDK’s own DSL. Any Ruby provider can switch to <code>janus verify</code> or the SDK’s <code>Verifier</code> now.</p>
+<a href="components-and-plugins.html#pact-plugins">the plugin bridge</a>. It has the provider tests too:
+<code>http_pact_provider</code> and the others, <code>provider_state</code>, <code>handle_message</code>, <code>Pact.configure</code> and
+<code>rake pact:verify</code>. Both sides of a suite move together, since one bundle cannot have both gems. A suite
+written with 1.x (<code>Pact.service_consumer</code>, <code>has_pact_with</code>) stays on the gem, or moves to the SDK’s own DSL and
+<code>Verifier</code>.</p>
 <h2 id="3-consumers-write-new-tests-with-shapes-and-variants"><a class="header" href="#3-consumers-write-new-tests-with-shapes-and-variants">3. Consumers: write new tests with shapes and variants</a></h2>
 <p>The compatibility layers run each test once, as Pact does. The variants (your code tested with a field
 absent, with each status, with an empty list) come from writing tests in the Janus DSL:
