@@ -6,6 +6,8 @@ AllCops:
     # Written by tools/bindings, never by hand (ADR 0139).
     - lib/pact_janus/generated.rb
     - lib/pact_janus/generated/**/*
+    # Written by tools/engine-pin.
+    - lib/pact_janus/engine/pin.rb
     - vendor/**/*
 
 Gemspec/DevelopmentDependencies:
@@ -13,6 +15,14 @@ Gemspec/DevelopmentDependencies:
 
 Layout/LineLength:
   Max: 110
+
+# `op` is what the protocol calls an operation, and `of` what the shape language calls a wrapped shape.
+Naming/MethodParameterName:
+  AllowedNames: [op, of]
+
+# Kernel#warn says nothing under -W0, and what the SDK writes there is not a warning about code.
+Style/StderrPuts:
+  Enabled: false
 
 Style/StringLiterals:
   EnforcedStyle: double_quotes

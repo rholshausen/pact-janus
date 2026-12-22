@@ -1669,6 +1669,13 @@ SDK implements it, and the SDK specification covers only the consumer side.
   its interaction's place once the contract is sorted. Two more cases had the same fault: a v3 message pact's
   targets were under `/messages`, which a contract has not got, and an interaction left out moved every one
   after it.
+- **S1.45 An SDK fails when the engine cannot read its frame** — **S**, found by S6.1b2. The engine reads JSON
+  to 128 levels, and answers a frame nested deeper with a `malformed-frame` error whose id is empty, since it
+  never read one (engine-protocol spec §4.4). The TypeScript SDK matches answers by id and waits for ever, so
+  a body about 60 objects deep hangs its test and says nothing. The Rust SDK's pipe is
+  written the same way. The JVM SDK's takes an answer with no id as the outstanding request's, there being
+  one at a time, and so does Ruby's. *Exit:* in every SDK, a test of a body too deep for the engine fails with the
+  engine's error, as Ruby's has.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -4085,11 +4092,26 @@ content component exists written by someone outside the core team.
       carries. `thinness.json` needs the audit to read `#` comments, since its scanner knows only C's.
       *Exit:* every case that is not a facade's, a framework's or the provider side's passes in Ruby, and a
       consumer test of a multipart message hands its bytes to a reader.
+      *Done 2026-12-22*:
+      - 81 cases pass on Ruby 3.2 and 3.4, and the 11 contracts the live ones write are the other SDKs', byte
+        for byte. The report names the provider side's nine primitives as not implemented (ADR 0125).
+      - `sdks/ruby/STYLE.md` says how each primitive is spelled. The gem still depends on no other: `open-uri`
+        fetches the engine, and a test's `Logger` gets its log.
+      - `execute` rescues `Exception`, since RSpec's and Minitest's assertions are not `StandardError`s, but for
+        the process ending and a `Timeout` around it.
+      - A Ruby subject is an RSpec file, since the facade S6.1b6 ports is RSpec's.
+      - `spec/janus_spec.rb` hands a multipart message's octets to Rack's parser, as PactFlow's reader would
+        have them.
+      - It found S1.45: the engine answers a frame it cannot read with no id, and the TypeScript and Rust SDKs wait for one.
     - **S6.1b3 The provider side** — **M**. A `Verifier` with state handlers, request filters and message
       producers as loopback hooks (ADR 0055, ADR 0056), and a `ShapeRecorder` (ADR 0086).
       *Exit:* the `provider` and `live` cases pass, and the report's `not-implemented` list is empty.
     - **S6.1b4 Test-framework integration** — **S**. RSpec, a variant as an example of its own, and Minitest,
-      as `framework` cases (ADR 0078). *Exit:* the three framework cases pass in both.
+      as `framework` cases (ADR 0078). RSpec's `aggregate_failures`, which a suite may turn on for every
+      example, holds a failed expectation until the example ends, so S6.1b2's `execute` reports the variant as
+      passed and the contract is written: the integration must have it raise inside the block.
+      *Exit:* the three framework cases pass in both, and a variant that fails under `aggregate_failures`
+      withholds the contract.
     - **S6.1b5 Releasing it** — **S**. A `ruby-sdk` knope package, tagged `ruby-sdk/v<version>` (ADR 0060),
       its `.gem` a file on the release, depended on by Bundler through the tag, and never RubyGems until it
       graduates. *Exit:* a bundle outside the repository depends on a released version and runs a consumer
@@ -4357,6 +4379,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S1.42 | An unlabelled reply today's verifier detects as another type, and an empty body under a `type` rule, pass `janus verify` (done) | found by S6.13 |
 | S1.43 | A v4 message produced with no type passes `janus verify` where today's verifier holds it to its contents' type as metadata (done) | found by S1.42 |
 | S1.44 | An upgrade finding's `target` is an index in the pact's order, and the contract's interactions are in identity order (done) | found by S1.43 |
+| S1.45 | A frame the engine cannot read is answered with no id, and an SDK waits for ever | found by S6.1b2 |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
 | S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |

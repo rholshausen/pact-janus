@@ -283,9 +283,10 @@ fn collect(root: &Path, directory: &Path, sdk: &Sdk, out: &mut Vec<PathBuf>) -> 
   Ok(())
 }
 
-/// Total lines, and lines that are neither blank nor wholly comment. Both languages here use C-style
-/// comments, so one scanner serves: it tracks `/* … */` across lines and treats a line whose first
-/// non-space text begins a `//` or sits inside a block comment as not code. A line with code *and* a
+/// Total lines, and lines that are neither blank nor wholly comment. Ruby's comments are its own
+/// ([`is_ruby_code`]); every other language here uses C-style ones, so one scanner serves them: it tracks
+/// `/* … */` across lines and treats a line whose first non-space text begins a `//` or sits inside a
+/// block comment as not code. A line with code *and* a
 /// trailing comment counts as code, which is the answer that matches what the number is for.
 fn count_file(path: &Path) -> Result<Count, Error> {
   let text = fs::read_to_string(path).map_err(|e| Error::Io(format!("{}: {e}", path.display())))?;
@@ -294,14 +295,29 @@ fn count_file(path: &Path) -> Result<Count, Error> {
     lines: 0,
     code: 0,
   };
+  let ruby = path.extension().is_some_and(|extension| extension == "rb");
+  let scan = if ruby { is_ruby_code } else { is_code };
   let mut in_block = false;
   for line in text.lines() {
     count.lines += 1;
-    if is_code(line, &mut in_block) {
+    if scan(line, &mut in_block) {
       count.code += 1;
     }
   }
   Ok(count)
+}
+
+/// Whether this line of Ruby carries code: one that is blank, begins with `#`, or is inside
+/// `=begin` … `=end` does not. A heredoc's line that begins with `#` is counted as a comment, the same
+/// kind of approximation as [`is_code`]'s.
+fn is_ruby_code(line: &str, in_block: &mut bool) -> bool {
+  if *in_block {
+    *in_block = !line.starts_with("=end");
+    return false;
+  }
+  *in_block = line.starts_with("=begin");
+  let text = line.trim_start();
+  !*in_block && !text.is_empty() && !text.starts_with('#')
 }
 
 /// Whether this line carries code, advancing `in_block` across `/* … */`. String literals holding
@@ -364,6 +380,17 @@ mod tests {
     assert!(!is_code(" * continued", &mut in_block));
     assert!(is_code(" */ let x = 1;", &mut in_block));
     assert!(!in_block);
+  }
+
+  #[test]
+  fn rubys_comments_are_not_code() {
+    let mut in_block = false;
+    let source = "# why\n\n  # indented\nx = 1 # trailing\n=begin\ny = 2\n=end\n\"#{x} // z\"\n";
+    let code: Vec<&str> = source
+      .lines()
+      .filter(|line| is_ruby_code(line, &mut in_block))
+      .collect();
+    assert_eq!(code, ["x = 1 # trailing", "\"#{x} // z\""]);
   }
 
   #[test]

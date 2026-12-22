@@ -90,6 +90,23 @@ impl Pin {
     text.push_str("  ],\n};\n");
     text
   }
+
+  /// The Ruby SDK's copy, `sdks/ruby/lib/pact_janus/engine/pin.rb` (ADR 0139): the same pin as a
+  /// constant, since a gem holds nothing outside its own directory.
+  pub fn render_ruby(&self) -> String {
+    let mut text = format!(
+      "{RUBY_HEADER}\nmodule PactJanus\n  module Release\n    PIN = Pin.new(\n      repository: {:?},\n      version: {:?},\n      sha256: {{\n",
+      self.repository, self.version
+    );
+    let entries: Vec<String> = self
+      .sha256
+      .iter()
+      .map(|(asset, digest)| format!("        {asset:?} =>\n          {digest:?}"))
+      .collect();
+    text.push_str(&entries.join(",\n"));
+    text.push_str("\n      }.freeze\n    )\n  end\nend\n");
+    text
+  }
 }
 
 /// What the TypeScript SDK's copy of the pin says about itself, and what it imports.
@@ -108,6 +125,14 @@ const RUST_HEADER: &str =
 //! `cargo run -p pact_janus_engine_pin -- <version>`; never edited by hand.
 
 use super::release::EnginePin;
+";
+
+/// What the Ruby SDK's copy of the pin says about itself.
+const RUBY_HEADER: &str = "# frozen_string_literal: true
+
+# The janus-engine this SDK runs when it is not told which (ADR 0139; ADR 0029 decision 3, ADR 0060
+# decision 6): sdks/engine-release.json, repeated as a constant. Written with it by
+# `cargo run -p pact_janus_engine_pin -- <version>`; never edited by hand.
 ";
 
 /// A version as a tag spells it or not: `0.1.0` and `v0.1.0` are both `0.1.0`.
@@ -218,6 +243,16 @@ mod tests {
       pin.render_rust(),
       include_str!("../../../sdks/rust/src/engine/pin.rs"),
       "sdks/rust/src/engine/pin.rs is not as engine-pin writes it from sdks/engine-release.json"
+    );
+  }
+
+  #[test]
+  fn the_ruby_sdks_copy_is_the_checked_in_pin() {
+    let pin: Pin = serde_json::from_str(include_str!("../../../sdks/engine-release.json")).unwrap();
+    pretty_assertions::assert_eq!(
+      pin.render_ruby(),
+      include_str!("../../../sdks/ruby/lib/pact_janus/engine/pin.rb"),
+      "sdks/ruby/lib/pact_janus/engine/pin.rb is not as engine-pin writes it from sdks/engine-release.json"
     );
   }
 

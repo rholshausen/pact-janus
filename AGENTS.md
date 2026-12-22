@@ -519,7 +519,11 @@ Three sources are the source of truth and take precedence over this file when th
 > S1.44: an upgrade finding's `target` is its interaction's place in the contract, set once it is sorted.
 > S6.1b (ADR 0139) is the Ruby SDK, `sdks/ruby/`, gem and module `pact_janus`/`PactJanus`, split as S6.1a was.
 > S6.1b1: `tools/bindings` renders its bindings itself (`src/ruby.rs`), a class per type that is a view over
-> the parsed Hash, over the hand-written `PactJanus::Document`. The consumer side is S6.1b2.
+> the parsed Hash, over the hand-written `PactJanus::Document`. S6.1b2: the Ruby SDK's consumer side passes every
+> conformance case but the provider side's, which its report names as `sdk.not-implemented`, as Rust's did. A
+> Ruby subject is an RSpec file whose examples are its tests, run by `rspec` in a process of its own. `execute`
+> rescues `Exception`, since a Ruby assertion is no `StandardError`, but for the process ending and a `Timeout`
+> around it. The provider side is S6.1b3.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -569,8 +573,10 @@ sdks/rust/       Rust SDK (S6.1a, ADR 0124): a Cargo workspace of its own, depen
                  whose library is pact_verifier and whose tests are pact_verifier's (ADR 0132);
                  plugin-tests/, in no release, a workspace of its own running pact-plugins' Rust
                  examples on the facade against the real plugins (ADR 0131)
-sdks/ruby/       Ruby SDK (S6.1b, ADR 0139): the gem pact_janus, depending on no other; only its bindings
-                 yet, in lib/pact_janus/generated/, over lib/pact_janus/document.rb
+sdks/ruby/       Ruby SDK (S6.1b, ADR 0139): the gem pact_janus, depending on no other;
+                 lib/pact_janus/generated/ holds its protocol bindings, over lib/pact_janus/document.rb,
+                 lib/pact_janus/engine/pin.rb its copy of the engine pin, which tools/engine-pin writes,
+                 and spec/conformance/ its conformance driver
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)
@@ -694,7 +700,8 @@ it is not set, and builds each Rust subject's tests in `target/conformance-subje
 engine with `JANUS_ENGINE`: the pinned release may predate what they need.
 
 Ruby (from `sdks/ruby/`, Ruby 3.2 or later): `bundle install` once, then `bundle exec rspec` and
-`bundle exec rubocop`.
+`bundle exec rubocop`. The specs run the conformance suite against `JANUS_ENGINE`, or the pinned release with
+`JANUS_ENGINE_RELEASE=1`, or build this tree's `janus-engine`.
 
 JVM (from `sdks/jvm/`, JDK 17): `./gradlew build test`. `./gradlew :plugin-tests:check` also runs the facade
 against the real plugins, when `JANUS_PLUGIN_BRIDGE`, `PACT_PLUGIN_DIR` and `JANUS_AREA_CALCULATOR` are
@@ -821,15 +828,16 @@ unless `JANUS_ENGINE` names another, fetching it on first use (`JANUS_ENGINE_CAC
 `JANUS_ENGINE_MIRROR`) and refusing a download with any other digest
 (`sdks/typescript/src/engine/release.ts`, whose pin is the generated `pin.ts`; the JVM SDK's
 `EngineRelease`, whose pin the build copies into the jar; the Rust SDK's `src/engine/release.rs`, whose
-pin is the generated `pin.rs`). Every SDK suite resolves it with `JANUS_ENGINE_RELEASE=1` (S0.10), so a
-contributor needs no Rust toolchain for the TypeScript and JVM ones, and builds from the tree otherwise;
+pin is the generated `pin.rs`; the Ruby SDK's `lib/pact_janus/engine/release.rb`, whose pin is the generated
+`pin.rb`). Every SDK suite resolves it with `JANUS_ENGINE_RELEASE=1` (S0.10), so a
+contributor needs no Rust toolchain for the TypeScript, JVM and Ruby ones, and builds from the tree otherwise;
 `JANUS_ENGINE` overrides both. The pin is never edited by hand: after publishing, `release.yml` writes it
-and the TypeScript and Rust copies, runs every SDK's suite against the release (with no Rust toolchain
+and the TypeScript, Rust and Ruby copies, runs every SDK's suite against the release (with no Rust toolchain
 reachable, but for the Rust SDK's), and pushes it as the `engine-pin` branch, with a change file for each SDK (or a
 line in the changelog entry of an SDK release waiting for it), to open a pull request from. By hand:
 
 ```bash
-cargo run -p pact_janus_engine_pin -- <version>   # gh attestation verify on SHA256SUMS, then the pin, pin.ts and pin.rs
+cargo run -p pact_janus_engine_pin -- <version>   # gh attestation verify on SHA256SUMS, then the pin, pin.ts, pin.rs and pin.rb
 ```
 
 The plugin bridge (S5.2c, ADR 0109) is its own workspace, versioned with the engine and released in its

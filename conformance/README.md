@@ -58,6 +58,7 @@ cargo run -p pact_janus_conformance -- lint   # the same checks, with a coverage
 cd sdks/typescript && npm test                # writes target/conformance/typescript.json
 cd sdks/jvm && ./gradlew test                 # writes target/conformance/jvm.json
 cd sdks/rust && cargo test                    # writes target/conformance/rust.json
+cd sdks/ruby && bundle exec rspec             # writes target/conformance/ruby.json
 
 cargo run -p pact_janus_conformance -- check target/conformance/*.json
 ```
@@ -68,8 +69,9 @@ this corpus does not have. CI runs all of it.
 The drivers are deliberately small and live with each SDK's tests, not in its published surface:
 [`sdks/typescript/test/conformance/`](../sdks/typescript/test/conformance) and
 [`sdks/jvm/sdk/src/test/java/io/pact/janus/sdk/conformance/`](../sdks/jvm/sdk/src/test/java/io/pact/janus/sdk/conformance)
-and [`sdks/rust/tests/conformance/`](../sdks/rust/tests/conformance). The Rust driver runs a live case
-against `JANUS_ENGINE`, or builds this tree's `janus-engine` when it is not set. A driver knows only how its language *spells* a primitive — `each-like` is `eachLike` in TypeScript
+, [`sdks/rust/tests/conformance/`](../sdks/rust/tests/conformance)
+and [`sdks/ruby/spec/conformance/`](../sdks/ruby/spec/conformance). The Rust and Ruby drivers run a live case
+against `JANUS_ENGINE`, or build this tree's `janus-engine` when it is not set. A driver knows only how its language *spells* a primitive — `each-like` is `eachLike` in TypeScript
 and `Shapes.eachLike` on the JVM. It never decides what a primitive means; that is what the case is
 for, and a driver that "helps" a case pass has broken the one property the suite has.
 
@@ -170,6 +172,10 @@ flags. A case for one names a **subject**, a test written in that language, in a
   pact_consumer's users name theirs (ADR 0129). A test that does not compile failed, and what the compiler said is its message: in Rust a
   refusal can be a type error, which a case expects as it expects any failure (ADR 0125). A case that
   expects `engine-log` reads the test's standard output and error together.
+- A **Ruby** subject is an RSpec file whose examples are its tests, each described by the case's name for it
+  in words (`patternWithFlags` is `"pattern with flags"`). The driver runs `rspec` on it in a process and a
+  directory of its own, with neither `RUST_LOG` nor `LOG_LEVEL` set. A case that expects `engine-log` reads
+  its standard output and error together.
 
 A subject is written as a user of the thing under test writes a test, from the row or the sentence it
 covers. A subject that does what no user would, so that its case passes, is the driver that helps of
@@ -307,7 +313,7 @@ An SDK that does not implement every primitive yet says which in `sdk.not-implem
 an SDK conformant when every primitive it implements passes every case naming it. `check` prints how
 many cases each report left out that way and for which primitives, and refuses a name that is not a
 primitive. It is how an SDK is built a side at a time; the Rust SDK named the provider side's until
-S6.1a3, and names none.
+S6.1a3, and names none; the Ruby SDK names them until S6.1b3.
 
 ## 6. Expected content, and how it was captured
 

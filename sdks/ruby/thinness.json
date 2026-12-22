@@ -1,0 +1,26 @@
+{
+  "$comment": "How this SDK's source divides into layers, for the thinness audit (plan task 6.5). Every source file under this directory must be claimed by exactly one layer: the tool fails on one that is not, so a new file is a classification decision somebody makes on purpose. Paths are relative to this file. Budgets apply to the hand-written layers only: 'generated' is not a cost an SDK maintainer pays, and 'tests' is not part of the surface a user installs. Measure with `janus-sdk-gates thinness` from this directory, or `cargo run -p pact_janus_thinness` from the repository root, which measures every SDK side by side (staged plan S0.11).",
+  "name": "pact-janus-ruby",
+  "language": "Ruby",
+  "extensions": [".rb"],
+  "ignore": ["vendor"],
+  "layers": {
+    "generated": ["lib/pact_janus/generated", "lib/pact_janus/generated.rb", "lib/pact_janus/engine/pin.rb"],
+    "idiomatic": [
+      "lib/pact_janus.rb",
+      "lib/pact_janus/version.rb",
+      "lib/pact_janus/document.rb",
+      "lib/pact_janus/janus.rb",
+      "lib/pact_janus/interaction.rb",
+      "lib/pact_janus/message.rb",
+      "lib/pact_janus/shapes.rb",
+      "lib/pact_janus/errors.rb"
+    ],
+    "embedding": ["lib/pact_janus/engine.rb", "lib/pact_janus/engine"],
+    "tests": ["spec"]
+  },
+  "budgets": {
+    "idiomatic": 650,
+    "embedding": 260
+  }
+}

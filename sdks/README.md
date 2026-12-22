@@ -1,7 +1,7 @@
 # Language SDKs
 
 The Janus SDKs: [`typescript/`](typescript/README.md), [`jvm/`](jvm/README.md) and
-[`rust/`](rust/README.md), and [`ruby/`](#ruby-s61b), which has only its bindings yet. How to use them is in the [user guide](../Documentation/guide/README.md);
+[`rust/`](rust/README.md), and [`ruby/`](#ruby-s61b), which has its consumer side. How to use them is in the [user guide](../Documentation/guide/README.md);
 this page is about how they are built. An SDK is generated protocol bindings, an idiomatic DSL and
 test-framework integration, and the conformance suite run. No matching logic, no orchestration beyond the
 engine-protocol operations. The [SDK specification](../Documentation/specs/sdk-specification/spec.md)
@@ -98,8 +98,9 @@ It spawns `janus-engine` as the other two do, its bindings generated with typify
 
 [`ruby/`](ruby/) is the gem `pact_janus`, which depends on no other and needs Ruby 3.2
 ([ADR 0139](../Documentation/decisions/0139-incubate-a-ruby-sdk-that-spawns-the-engine-with-bindings-the-pipeline-renders-as-views-over-a-hash.md)).
-It is being built and nothing of it is released: it has its generated bindings, and the consumer side is
-next (staged plan S6.1b2).
+It spawns `janus-engine` as the others do, and is spelled as [`STYLE.md`](ruby/STYLE.md) records. It has the
+consumer side, which passes every conformance case that is not the provider side's. Nothing of it is
+released: the provider side is next (staged plan S6.1b3), then its test frameworks and its release.
 
 ## Conformance (task 6.4)
 

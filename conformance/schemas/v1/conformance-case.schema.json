@@ -51,9 +51,9 @@
     },
     "subjects": {
       "type": "object",
-      "description": "Language -> a file beside this case: a test written in that language, for a spelling data cannot carry (ADR 0076 decision 1). 'typescript': a module whose exported async functions are its tests. 'jvm': a JUnit Jupiter test class, its file named after it. 'rust': a test file whose #[test] functions are its tests, named in snake_case, each compiled on its own so a call the compiler refuses fails its own test (ADR 0125). A facade case has one, in its facade's language; any other case that has subjects has one per language, and a driver fails it when its language has none. In a framework case, the keys are frameworks instead, each a name conformance/frameworks.json gives, and each file a test file that framework runs, with the suffix the list gives it (ADR 0078).",
+      "description": "Language -> a file beside this case: a test written in that language, for a spelling data cannot carry (ADR 0076 decision 1). 'typescript': a module whose exported async functions are its tests. 'jvm': a JUnit Jupiter test class, its file named after it. 'rust': a test file whose #[test] functions are its tests, named in snake_case, each compiled on its own so a call the compiler refuses fails its own test (ADR 0125). 'ruby': an RSpec file whose examples are its tests, each described by the case's name for it in words ('patternWithFlags' is \"pattern with flags\"). A facade case has one, in its facade's language; any other case that has subjects has one per language, and a driver fails it when its language has none. In a framework case, the keys are frameworks instead, each a name conformance/frameworks.json gives, and each file a test file that framework runs, with the suffix the list gives it (ADR 0078).",
       "minProperties": 1,
-      "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9_-]+(\\.test)?\\.(ts|cjs|mjs|java|groovy|rs)$" }
+      "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9_-]+(\\.test)?\\.(ts|cjs|mjs|java|groovy|rs|rb)$" }
     },
     "project": {
       "type": "object",
