@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797911900803,
+  "lastUpdate": 1797911903435,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -102828,6 +102828,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 98.2,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "6894a645cd64606f3152cb4e1bbfb2a55f0459c4",
+          "message": "feat: S6.1b5, the Ruby SDK is released on a GitHub release of its own, depended on through its tag (ADR 0141)\n\nThe Ruby SDK is the `ruby-sdk` knope package, released by release-sdks.yml as\nthe other SDKs are (ADR 0060): a GitHub release tagged `ruby-sdk/v<version>`,\ncarrying the `.gem` with SHA256SUMS and attestations. Bundler cannot depend on\na gem by a file's URL, so a user depends on the tag:\n\n  gem \"pact_janus\", git: <repository>, tag: \"ruby-sdk/v<version>\",\n      glob: \"sdks/ruby/*.gemspec\"\n\nNot RubyGems, for ADR 0128's reasons: a name there is permanent, and both the\ncodename and the graduation would leave it behind.\n\nBefore publishing, the suite runs against the pinned engine, and\nsdks/ruby/release-check/, copied out of the repository, runs a consumer and a\nprovider test with no engine named: with the `.gem`, and on each operating\nsystem with the SDK by git at the commit to be tagged; after, by the tag.\nAn engine release gives the Ruby SDK a change file. The first release takes\n`--override-version ruby-sdk=0.1.0`.\n\nknope applies only the last of two patterns for one file, so one pattern moves\nboth of Gemfile.lock's lines. Bundler checks the whole repository out, so CI\nholds every path to 150 characters, for Windows.\n\nThe SDK's first CI run on Windows stopped at RuboCop, whose line endings are\nthe system's by default: it is told LF. The Minitest integration no longer\nreads a pipe without blocking after a run, which Windows may not support.\n\nThe guide has its examples in Ruby, and the SDK a README.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-22T14:49:40+11:00",
+          "tree_id": "8499740477aca0635fcd26865ecb016495e61abf",
+          "url": "https://github.com/rholshausen/pact-janus/commit/6894a645cd64606f3152cb4e1bbfb2a55f0459c4"
+        },
+        "date": 1797911902734,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 36343,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 26624,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 54.7,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 34.8,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 132.4,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 87.7,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
