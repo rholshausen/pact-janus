@@ -4,9 +4,13 @@
 # 7, ADR 0141). release-sdk.yml copies it out of the repository and adds the line a release's notes give, as a
 # user adds it:
 #
-#   gem "pact_janus", git: "<repository>", tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec"
+#   git "<repository>", tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec" do
+#     gem "pact_janus"
+#     gem "pact_janus_facade"
+#   end
 #
-# or, before there is a tag, `ref:` and the commit about to be tagged. Nothing here is the SDK's, and it has
+# or, before there is a tag, `ref:` and the commit about to be tagged. Its Pact tests, the facade's (ADR
+# 0142), are run as that gem's are, by `rspec --tag pact`. Nothing here is the SDK's, and it has
 # no lockfile: a user's resolves fresh.
 source "https://rubygems.org"
 

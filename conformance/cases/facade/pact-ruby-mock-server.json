@@ -1,0 +1,642 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "facade/pact-ruby-mock-server",
+  "category": "facade",
+  "facade": "pact-ruby",
+  "title": "The pact gem's mock serves the interactions an example built while its block runs, and fails an example whose requests did not match or that raised, recording nothing of it.",
+  "covers": [],
+  "rows": [
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`opts`' `mock_host`, `mock_port`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`execute` with a block"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`execute_http_pact` with a block"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`reset_pact`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "A request that did not match, or an interaction never called"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "A block that raises"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`execute` a second time"
+    }
+  ],
+  "why": "consumer-test-migration.md, pact (Ruby): execute answers what its block does; a request that did not match, an interaction never called and a block that raises each fail the test, and leave the contract without the interaction.",
+  "subjects": {
+    "ruby": "pact-ruby-mock-server.rb"
+  },
+  "expect": {
+    "tests": [
+      {
+        "test": "answersWhatTheBlockDoes"
+      },
+      {
+        "test": "servesEveryInteractionTheExampleBuilt"
+      },
+      {
+        "test": "forgetsWhatItIsToldTo"
+      },
+      {
+        "test": "listensWhereItIsToldTo"
+      },
+      {
+        "test": "failsARequestThatDoesNotMatch",
+        "fails": [
+          "fails a request that does not match has mismatches:",
+          "'a mismatched invoice': $.request.path",
+          "/invoices/2"
+        ]
+      },
+      {
+        "test": "failsAnInteractionNeverCalled",
+        "fails": [
+          "fails an interaction never called has mismatches:",
+          "'an uncalled invoice': expected, and no request arrived that it matches best"
+        ]
+      },
+      {
+        "test": "failsWithWhatTheBlockRaised",
+        "fails": [
+          "the client read the invoice wrongly"
+        ]
+      },
+      {
+        "test": "hasWhatTheBlockRaisedAsItsCause"
+      },
+      {
+        "test": "executesOnce",
+        "fails": [
+          "interaction is designed to be used one-time only"
+        ]
+      }
+    ],
+    "contracts": {
+      "ruby-web-app-billing-api.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "an invoice",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/invoices/1",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/invoices/1"
+                        }
+                      },
+                      "response": {
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "an invoice read once",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/invoices/1",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/invoices/1"
+                        }
+                      },
+                      "response": {
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "ruby-web-app-stock-api.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "a count",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/count",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "members": {
+                      "count": {
+                        "example": 3,
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/count"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "{\"count\":3}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "a count after a reset",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/count/after",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "members": {
+                      "count": {
+                        "example": 3,
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/count/after"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "{\"count\":3}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "a count of books",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/count/books",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "members": {
+                      "count": {
+                        "example": 3,
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/count/books"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "{\"count\":3}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "a count of pens",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/count/pens",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "members": {
+                      "count": {
+                        "example": 3,
+                        "shape": "equality"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/count/pens"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "{\"count\":3}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

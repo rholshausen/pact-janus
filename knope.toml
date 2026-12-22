@@ -36,14 +36,15 @@ changelog = "sdks/jvm/CHANGELOG.md"
 versioned_files = ["sdks/rust/Cargo.toml", "sdks/rust/consumer/Cargo.toml", "sdks/rust/verifier/Cargo.toml"]
 changelog = "sdks/rust/CHANGELOG.md"
 
-# `ruby-sdk`: the Ruby SDK, the gem pact_janus (ADR 0139), released the same way and depended on through its
-# tag (ADR 0141). knope reads no Ruby, so its version is the line that names it. The SDK's Gemfile.lock, which
-# CI installs from frozen, names it twice, where it was resolved and among the checksums, and one pattern has to
-# find both: of two patterns for one file, knope 0.23 applies only the last.
+# `ruby-sdk`: the Ruby SDK, the gems pact_janus (ADR 0139) and pact_janus_facade (ADR 0142), released the same
+# way and depended on through its tag (ADR 0141). knope reads no Ruby, so its version is the line that names it.
+# The SDK's Gemfile.lock, which CI installs from frozen, names it once for each gem, again in the facade's
+# dependency on the SDK (`(= x)`), and among the checksums, and one pattern has to find them all: of two
+# patterns for one file, knope 0.23 applies only the last.
 [packages.ruby-sdk]
 versioned_files = [
   { path = "sdks/ruby/lib/pact_janus/version.rb", regex = 'VERSION = "(?<version>[^"]+)"' },
-  { path = "sdks/ruby/Gemfile.lock", regex = '(?m)^ +pact_janus \((?<version>[^)]+)\)$' },
+  { path = "sdks/ruby/Gemfile.lock", regex = '(?m)^ +pact_janus(?:_facade)? \((?:= )?(?<version>[^)]+)\)$' },
 ]
 changelog = "sdks/ruby/CHANGELOG.md"
 

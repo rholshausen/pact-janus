@@ -22,6 +22,7 @@ module PactJanus
       Op::ENGINE_HELLO => P::HelloResult,
       Op::CONSUMER_SESSION_CREATE => P::CreateResult,
       Op::CONSUMER_SESSION_ADD_INTERACTION => P::AddInteractionResult,
+      Op::CONSUMER_SESSION_ADD_PACT_INTERACTION => P::AddPactInteractionResult,
       Op::CONSUMER_SESSION_START_TRANSPORT => P::StartTransportResult,
       Op::CONSUMER_SESSION_VARIANTS => P::VariantsResult,
       Op::CONSUMER_SESSION_SERVE_VARIANT => P::ServeVariantResult,

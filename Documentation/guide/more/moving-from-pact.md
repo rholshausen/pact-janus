@@ -30,8 +30,7 @@ Once a provider verifies with Pact Janus, its consumers can publish Janus contra
 
 ## 2. Consumers: run your existing tests on the engine
 
-The TypeScript, JVM and Rust SDKs have a compatibility layer with the API you use today. (One for the `pact`
-gem is planned; until then, a Ruby suite keeps the gem or moves to the SDK's own DSL.) Your tests change their imports, or their
+Every SDK has a compatibility layer with the API you use today. Your tests change their imports, or their
 dependency's name, and run as they did:
 
 | Today | Change to |
@@ -39,6 +38,7 @@ dependency's name, and run as they did:
 | pact-js: `@pact-foundation/pact` (`PactV3`, `PactV4`, `MatchersV3`, `MessageConsumerPact`, …) | `pact-janus/pact` |
 | pact-jvm JUnit 5: imports from `au.com.dius.pact.` | imports from `io.pact.janus.facade.`, depending on `io.pact.janus:janus-facade` |
 | pact_consumer (Rust) | `pact_consumer = { package = "pact_janus_consumer", git = "https://github.com/rholshausen/pact-janus", tag = "rust-sdk/v<version>" }` |
+| the `pact` gem 2.x (Ruby), HTTP tests | the gem `pact_janus_facade`, in that gem's place ([below](#the-pact-gem)) |
 
 These tests write a Janus contract (`<consumer>-<provider>.janus.json`), converted from the interaction
 your test built exactly as `janus upgrade` converts a pact. Each test still runs once, against its
@@ -58,6 +58,25 @@ What each option, matcher and builder does on the engine (kept, adapted, or drop
 instead) is in the
 [consumer test migration notes](https://github.com/rholshausen/pact-janus/blob/main/Documentation/consumer-test-migration.md).
 JUnit 4 is not supported.
+
+### The pact gem
+
+`pact_janus_facade` takes the place of `pact` in the `Gemfile`, and answers to the same `require "pact/rspec"`:
+
+```ruby
+group :test do
+  git "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec" do
+    gem "pact_janus"
+    gem "pact_janus_facade"
+  end
+end
+```
+
+It has the 2.x API's HTTP consumer tests: `has_http_pact_between`, `new_interaction`, `execute`, and the
+`match_*` and `generate_*` calls. Message, plugin, gRPC and provider tests are planned, and until then are
+refused by name: keep those suites on the `pact` gem, in a bundle of their own, since one bundle cannot have
+both. A suite written with 1.x (`Pact.service_consumer`, `has_pact_with`) stays on the gem, or moves to the
+SDK's own DSL. Any Ruby provider can switch to `janus verify` or the SDK's `Verifier` now.
 
 ## 3. Consumers: write new tests with shapes and variants
 

@@ -8,6 +8,10 @@ AllCops:
     - lib/pact_janus/generated/**/*
     # Written by tools/engine-pin.
     - lib/pact_janus/engine/pin.rb
+    # The pact gem's own specs, as it has them (facade/spec/README.md).
+    - facade/spec/lib/**/*
+    - facade/spec/pact/**/*
+    - facade/spec/zoo_app/**/*
     - vendor/**/*
 
 Gemspec/DevelopmentDependencies:

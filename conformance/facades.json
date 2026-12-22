@@ -22,6 +22,12 @@
         "Documentation/consumer-test-migration.md": "pact_consumer (Rust)",
         "Documentation/provider-test-migration.md": "pact_verifier (Rust)"
       }
+    },
+    "pact-ruby": {
+      "language": "ruby",
+      "notes": {
+        "Documentation/consumer-test-migration.md": "pact (Ruby)"
+      }
     }
   }
 }

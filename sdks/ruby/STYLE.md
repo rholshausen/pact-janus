@@ -250,6 +250,12 @@ end
 
 - One gem, `pact_janus`, with the module `PactJanus`, for Ruby 3.2 and later. It depends on no other gem, and
   uses only the standard library. It graduates into pact-ruby.
+- **The pact gem's facade is a gem of its own**, `pact_janus_facade`, in `facade/`, whose files answer to
+  `require "pact/rspec"`, so a suite moves by its `Gemfile` alone
+  ([ADR 0142](../../Documentation/decisions/0142-put-the-pact-gems-2x-api-over-the-ruby-sdk-as-its-ffi-calls.md)).
+  Its gemspec is beside the SDK's, so that one `glob:` finds both, and it has the SDK's version. It reaches the
+  engine through `PactJanus::PactSession`, its own class in the SDK's namespace, where the private `Engine` is,
+  which the thinness audit counts in the facade layer.
 - **Released on a GitHub release of its own**, tagged `ruby-sdk/v<version>`, and depended on through that tag, not
   from RubyGems until it graduates
   ([ADR 0141](../../Documentation/decisions/0141-release-the-ruby-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md)):

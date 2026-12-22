@@ -48,6 +48,7 @@ on:
       - sdks/rust/src/engine/**
       - sdks/rust/release-check/**
       - sdks/ruby/pact_janus.gemspec
+      - sdks/ruby/pact_janus_facade.gemspec
       - sdks/ruby/Gemfile.lock
       - sdks/ruby/lib/pact_janus/version.rb
       - sdks/ruby/lib/pact_janus/engine/**

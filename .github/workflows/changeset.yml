@@ -48,7 +48,7 @@ jobs:
             [typescript-sdk]='^(sdks/typescript/(src/|package(-lock)?\.json$|tsconfig(\.build|\.cjs)?\.json$|scripts/commonjs-package\.ts$)|sdks/engine-release\.json$)'
             [jvm-sdk]='^(sdks/jvm/((sdk|bindings)/(src/main/|build\.gradle\.kts$)|build\.gradle\.kts$|settings\.gradle\.kts$|gradle\.properties$|gradle/)|sdks/engine-release\.json$)'
             [rust-sdk]='^(sdks/rust/(src/|consumer/(src/|Cargo\.toml$)|Cargo\.(toml|lock)$)|sdks/engine-release\.json$)'
-            [ruby-sdk]='^(sdks/ruby/(lib/|pact_janus\.gemspec$)|sdks/engine-release\.json$)'
+            [ruby-sdk]='^(sdks/ruby/((facade/)?lib/|pact_janus(_facade)?\.gemspec$)|sdks/engine-release\.json$)'
           )
           declare -A changelog=([engine]=CHANGELOG.md [typescript-sdk]=sdks/typescript/CHANGELOG.md [jvm-sdk]=sdks/jvm/CHANGELOG.md [rust-sdk]=sdks/rust/CHANGELOG.md [ruby-sdk]=sdks/ruby/CHANGELOG.md)
           # The packages the added change files name, one per line of their front matter.

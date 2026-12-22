@@ -534,6 +534,12 @@ Three sources are the source of truth and take precedence over this file when th
 > tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec"`); never RubyGems until it graduates. Bundler checks the
 > whole repository out, so no path in it may be longer than 150 characters (Windows), which CI checks: keep an
 > ADR's file name short.
+> S6.1b6 is split into five (ADR 0142: a HTTP consumer tests, b messages, c plugins and gRPC, d the provider side,
+> e the 1.x API). S6.1b6a: `pact_janus_facade` (`sdks/ruby/facade/`, its gemspec beside the SDK's) is the pact gem
+> 2.x's HTTP consumer API, answering to `require "pact/rspec"`, so a suite moves by its `Gemfile`. Its builders
+> record the gem's `pact_ffi` calls, an example's `execute` is one engine session, and a generator's example is
+> fixed, so that a second run merges. Where the gem did other than its test said, the facade does what the test
+> says. The gem's own specs run on it (`facade/spec`), and the `pact-ruby` facade's cases cover its `kept` rows.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -587,7 +593,8 @@ sdks/ruby/       Ruby SDK (S6.1b, ADR 0139): the gem pact_janus, depending on no
                  lib/pact_janus/generated/ holds its protocol bindings, over lib/pact_janus/document.rb,
                  lib/pact_janus/engine/pin.rb its copy of the engine pin, which tools/engine-pin writes,
                  and spec/conformance/ its conformance driver; release-check/ depends on it by git, and on
-                 its .gem, and uses it, as a release does (ADR 0141)
+                 its .gem, and uses it, as a release does (ADR 0141); facade/ is the gem pact_janus_facade,
+                 the pact gem 2.x's API over it, whose facade/spec holds the pact gem's own specs (ADR 0142)
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)
@@ -712,7 +719,8 @@ engine with `JANUS_ENGINE`: the pinned release may predate what they need.
 
 Ruby (from `sdks/ruby/`, Ruby 3.2 or later): `bundle install` once, then `bundle exec rspec` and
 `bundle exec rubocop`. The specs run the conformance suite against `JANUS_ENGINE`, or the pinned release with
-`JANUS_ENGINE_RELEASE=1`, or build this tree's `janus-engine`.
+`JANUS_ENGINE_RELEASE=1`, or build this tree's `janus-engine`. They run the facade's specs too, in a process of
+their own; `bundle exec rspec` from `sdks/ruby/facade` runs those alone.
 
 JVM (from `sdks/jvm/`, JDK 17): `./gradlew build test`. `./gradlew :plugin-tests:check` also runs the facade
 against the real plugins, when `JANUS_PLUGIN_BRIDGE`, `PACT_PLUGIN_DIR` and `JANUS_AREA_CALCULATOR` are
@@ -738,7 +746,7 @@ either language fails CI. So does a row of `consumer-test-migration.md` or `prov
 whose verdict is `kept` and which no `facade` case names (ADR 0076): the lint matches a row by its first
 cell, verbatim, so rewording one means changing the cases that name it. A facade case's subject is a
 test in the facade's language (`.ts` beside the JSON for pact-js, a JUnit class for pact-jvm, a `.rs`
-file for pact_consumer, depending on it as `pact_consumer`); its
+file for pact_consumer, depending on it as `pact_consumer`, an RSpec file for the pact gem); its
 pinned contracts are captured with `JANUS_CONFORMANCE_RECORD=<dir>` and read against the row first.
 A `framework` case's subjects are keyed by framework (ADR 0078): a `.test.cjs`, `.test.mjs` or
 `.test.ts` file Jest or Vitest runs, a JUnit class, or a Spock specification, each written as that
@@ -828,7 +836,7 @@ alone, checks that each binary is statically linked and runs, verifies a protobu
 whose version (`sdks/typescript/package.json`, `sdks/jvm/gradle.properties`, `sdks/rust/Cargo.toml`,
 `sdks/ruby/lib/pact_janus/version.rb`) has no tag is released by `release-sdks.yml` the same way (S1.36, ADR 0060): its suite against its pinned
 engine with no Rust (but the Rust SDK's), its files (`npm pack`'s tarball; `./gradlew releaseFiles`'s
-jars, Ivy descriptors and POMs; `cargo package`'s `.crate`; `gem build`'s `.gem`) installed by `sdks/<sdk>/release-check`
+jars, Ivy descriptors and POMs; `cargo package`'s `.crate`; `gem build`'s two `.gem`s) installed by `sdks/<sdk>/release-check`
 outside the repository on every operating system (the Rust and Ruby ones depend on the SDK by git at the
 commit to be tagged, as a user depends on it by the tag, ADR 0128, ADR 0141), then tagged
 `<package>/v<version>` and published, each SDK on its own (`release-sdk.yml`). An SDK is released

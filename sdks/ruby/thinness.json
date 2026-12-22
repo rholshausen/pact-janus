@@ -23,12 +23,14 @@
     "embedding": ["lib/pact_janus/engine.rb", "lib/pact_janus/engine"],
     "loopback": ["lib/pact_janus/loopback.rb"],
     "integration": ["lib/pact_janus/rspec.rb", "lib/pact_janus/minitest.rb"],
-    "tests": ["spec"]
+    "facade": ["facade/lib"],
+    "tests": ["spec", "facade/spec"]
   },
   "budgets": {
     "idiomatic": 1000,
     "embedding": 270,
     "loopback": 100,
-    "integration": 100
+    "integration": 100,
+    "facade": 740
   }
 }

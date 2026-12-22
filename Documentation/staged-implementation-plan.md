@@ -4147,15 +4147,40 @@ content component exists written by someone outside the core team.
         lines. Two would have prepared a release whose CI could not install its gems.
       - CI's first run of the SDK on Windows stopped at RuboCop, whose line endings are the system's by default.
       - The guide has every example in Ruby, and the SDK a README.
-    - **S6.1b6 The compatibility facade** — **L**, split when it starts, with an ADR on what it covers.
-      This item was first written for the `pact` gem's 1.x DSL (`Pact.service_consumer`, `has_pact_with`,
-      `Pact.like`, verification over Rake). The gem's current version is 2.1.2, and 2.0 (2026-03-18)
-      replaced that DSL with one for RSpec over `pact_ffi`: `has_http_pact_between`, `new_interaction`,
-      `match_*` matchers, and `http_pact_provider` with `provider_state`. Its builders make the calls
-      `add-pact-interaction` takes (ADR 0066), as pact-js's do, so 2.x is ported first. Whether 1.x is
-      ported too is the ADR's to decide, by who still uses it. Each primitive is a row in the migration
-      notes, and each `kept` row a `facade` case.
+    - **S6.1b6 The compatibility facade** — **L**, split when it started, 2026-12-22, by
+      [ADR 0142](decisions/0142-put-the-pact-gems-2x-api-over-the-ruby-sdk-as-its-ffi-calls.md).
+      The `pact` gem has two APIs: 1.x's own (`Pact.service_consumer`, `has_pact_with`, `Pact.like`,
+      verification over Rake), and 2.x's, for RSpec over `pact_ffi` (2.0, 2026-03-18). 2.x's builders make the
+      calls `add-pact-interaction` takes (ADR 0066), so it is ported first. Each primitive is a row in the
+      migration notes, and each `kept` row a `facade` case.
       *Exit:* S6.1b's.
+      - **S6.1b6a HTTP consumer tests** — **M**. `has_http_pact_between`, the interaction builder, every matcher
+        and generator, and the gem `pact_janus_facade`, released with the SDK. *Exit:* the gem's own HTTP
+        consumer tests run on the facade, and each contract is what `janus upgrade` writes from the gem's pact,
+        apart from the rows that say otherwise.
+        *Built 2026-12-22* (ADR 0142):
+        - A suite moves by its `Gemfile` alone. The gem's specs of its matchers, generators and builder, its
+          test app's HTTP test and its zoo example's run on it (`sdks/ruby/facade/spec`), one line of one
+          changed.
+        - 54 probe tests ran on the gem and on the facade at V2, V3 and V4. The gem did otherwise than its
+          tests said in six places (a matcher as a path, a list as a body, a body that is not JSON, a generator
+          in a matcher, a failed test's interactions, a new example each run). The facade does what the test
+          says, and each is an `adapted` row.
+        - Four `facade` cases cover the section's 29 `kept` rows.
+      - **S6.1b6b Messages** — **S**. `has_message_pact_between`, its builder, JSON contents, metadata and
+        headers, over `serve-variant` as pact_consumer's are (ADR 0130). *Exit:* the gem's message and Kafka
+        consumer tests run on the facade.
+      - **S6.1b6c Plugins and gRPC** — **M**. `has_grpc_pact_between`, `has_plugin_http_pact_between` and the
+        two plugin message kinds, through `janus-plugin-bridge`. *Exit:* the gem's plugin consumer tests run on
+        the facade against the real plugins.
+      - **S6.1b6d The provider side** — **M**. `http_pact_provider`, `message_pact_provider`,
+        `mixed_pact_provider`, `grpc_pact_provider`, `provider_state`, `handle_message`, `Pact.configure`, its
+        environment variables, and the `pact:verify` Rake task, over the SDK's `Verifier`. *Exit:* the gem's
+        provider specs verify their pacts on the facade.
+      - **S6.1b6e The 1.x API** — **L**, to be scoped with a pilot suite in hand. 1.67.5 alone has 3.3 million
+        downloads to all of 2.x's 260,000, so most Ruby suites are written with it. It calls no FFI, so nothing
+        above carries over but the engine session. ADR 0142's tripwire puts it before S6.1b6b if a suite's
+        owner asks.
 - **S6.2 Message brokers for consumer-side message interactions**, as components: delivering an
   emissive interaction's message through a real broker rather than to the test. The contract form,
   `upgrade` and verification of a contract's messages moved to S2.12; the provider side landed in

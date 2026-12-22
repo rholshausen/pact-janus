@@ -133,7 +133,9 @@ jobs:
             ./gradlew releaseFiles
             cp build/release/files/* "$GITHUB_WORKSPACE/release/dist/"
           elif [ "$SDK" = ruby ]; then
-            gem build --strict pact_janus.gemspec --output "$GITHUB_WORKSPACE/release/dist/pact_janus-$VERSION.gem"
+            for gem in pact_janus pact_janus_facade; do
+              gem build --strict "$gem.gemspec" --output "$GITHUB_WORKSPACE/release/dist/$gem-$VERSION.gem"
+            done
           else
             # The sources a user's build reads, built once more on their own to show they are all there.
             cargo package --locked
@@ -150,8 +152,8 @@ jobs:
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
       # A bundle depends on the Ruby SDK through git, so the check below reads the repository and never the
-      # `.gem`: whether that holds all of the SDK is seen here, where Bundler installs it from vendor/cache.
-      - name: The gem, used on its own
+      # `.gem`s: whether they hold all of the SDK is seen here, where Bundler installs them from vendor/cache.
+      - name: The gems, used on their own
         if: inputs.sdk == 'ruby'
         run: |
           unset JANUS_ENGINE_RELEASE BUNDLE_GEMFILE
@@ -159,10 +161,11 @@ jobs:
           cp -R sdks/ruby/release-check "$RUNNER_TEMP/gem-check"
           cd "$RUNNER_TEMP/gem-check"
           mkdir -p vendor/cache
-          cp "$GITHUB_WORKSPACE/release/dist/pact_janus-$VERSION.gem" vendor/cache/
-          echo "gem \"pact_janus\", \"$VERSION\"" >> Gemfile
+          cp "$GITHUB_WORKSPACE/release/dist/"*.gem vendor/cache/
+          for gem in pact_janus pact_janus_facade; do echo "gem \"$gem\", \"$VERSION\"" >> Gemfile; done
           bundle install
           bundle exec rspec
+          bundle exec rspec --tag pact
           bundle exec ruby test/release_test.rb
       - name: Release notes
         run: |
@@ -206,6 +209,15 @@ jobs:
               echo '```'
               echo
               echo "It is not on RubyGems (ADR 0141): do not depend on it there by name. \`pact_janus-$VERSION.gem\` is the same gem, for a bundle that keeps its gems in \`vendor/cache\` or a gem server of your own."
+              echo
+              echo "A suite written with the pact gem 2.x's HTTP consumer API moves to the engine by its \`Gemfile\` alone (ADR 0142), with the facade in that gem's place:"
+              echo
+              echo '```ruby'
+              echo "git \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag: \"$TAG\", glob: \"sdks/ruby/*.gemspec\" do"
+              echo '  gem "pact_janus"'
+              echo '  gem "pact_janus_facade"'
+              echo 'end'
+              echo '```'
               echo
               echo 'On Windows, a bundle in a deep directory may need `git config --global core.longpaths true`, since Bundler checks this whole repository out.'
             else
@@ -325,9 +337,12 @@ jobs:
             repository="$GITHUB_WORKSPACE"
             if [ "$RUNNER_OS" = Windows ]; then repository="$(cygpath -m "$GITHUB_WORKSPACE")"; fi
             cd "$RUNNER_TEMP/release-check"
-            echo "gem \"pact_janus\", git: \"file:///${repository#/}\", ref: \"$GITHUB_SHA\", glob: \"sdks/ruby/*.gemspec\"" >> Gemfile
+            for gem in pact_janus pact_janus_facade; do
+              echo "gem \"$gem\", git: \"file:///${repository#/}\", ref: \"$GITHUB_SHA\", glob: \"sdks/ruby/*.gemspec\"" >> Gemfile
+            done
             bundle install
             bundle exec rspec
+            bundle exec rspec --tag pact
             bundle exec ruby test/release_test.rb
           else
             # Laid out as the release serves it: <base>/jvm-sdk/v<version>/<file>.
@@ -419,10 +434,16 @@ jobs:
             cargo add --dev pact_janus_verifier --rename pact_verifier --git "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --tag "$TAG"
             cargo test
           elif [ "$SDK" = ruby ]; then
-            # The line the release's notes give.
-            echo "gem \"pact_janus\", git: \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag: \"$TAG\", glob: \"sdks/ruby/*.gemspec\"" >> Gemfile
+            # The lines the release's notes give.
+            {
+              echo "git \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag: \"$TAG\", glob: \"sdks/ruby/*.gemspec\" do"
+              echo '  gem "pact_janus"'
+              echo '  gem "pact_janus_facade"'
+              echo 'end'
+            } >> Gemfile
             bundle install
             bundle exec rspec
+            bundle exec rspec --tag pact
             bundle exec ruby test/release_test.rb
           else
             ../../jvm/gradlew -p . test --no-daemon -PjanusVersion="$VERSION" -PjanusRelease="$download"

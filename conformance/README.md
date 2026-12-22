@@ -174,7 +174,9 @@ flags. A case for one names a **subject**, a test written in that language, in a
   expects `engine-log` reads the test's standard output and error together.
 - A **Ruby** subject is an RSpec file whose examples are its tests, each described by the case's name for it
   in words (`patternWithFlags` is `"pattern with flags"`). The driver runs `rspec` on it in a process and a
-  directory of its own, with neither `RUST_LOG` nor `LOG_LEVEL` set. A case that expects `engine-log` reads
+  directory of its own, with neither `RUST_LOG` nor `LOG_LEVEL` set. A `pact-ruby` case's requires
+  `pact/rspec`, as the pact gem's users do, and is run with `--tag pact`; its contracts are the ones under
+  `pacts/`, where the gem writes by default (ADR 0142). A case that expects `engine-log` reads
   its standard output and error together.
 
 A subject is written as a user of the thing under test writes a test, from the row or the sentence it
@@ -331,7 +333,8 @@ compared against. A change to it is an engine or contract-format change, and is 
 
 A facade case's `contracts` were captured the same way, by its own language's driver: the TypeScript
 driver's record mode for pact-js's, and the JVM driver's (`JANUS_CONFORMANCE_RECORD=<dir> ./gradlew
-:sdk:test --tests '*ConformanceTest*'`) for pact-jvm's, which write each file's content in the form
+:sdk:test --tests '*ConformanceTest*'`) for pact-jvm's, and the Ruby driver's (`JANUS_CONFORMANCE_RECORD=<dir>
+bundle exec rspec spec/conformance_spec.rb`) for the pact gem's, which write each file's content in the form
 `contracts` expects. Each was read against the row it covers before it was checked in: that is what
 makes the pin say the row is `kept` (ADR 0076 decision 4). A framework case's `contracts` are captured by either
 driver's record mode, which writes what each subject's run wrote: the subjects of one case write the

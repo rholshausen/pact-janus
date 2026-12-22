@@ -1,0 +1,696 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "facade/pact-ruby-generators",
+  "category": "facade",
+  "facade": "pact-ruby",
+  "title": "The pact gem's generators fill a fresh value in each reply, and the contract records one example however often the suite runs.",
+  "covers": [],
+  "rows": [
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`generate_random_int`, `generate_random_decimal`, `generate_random_string`, `generate_random_boolean`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`generate_random_hexadecimal`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`generate_uuid`, `generate_date`, `generate_time`, `generate_datetime`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "`generate_from_provider_state(expression:, example:)`"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "A generator's example"
+    },
+    {
+      "note": "Documentation/consumer-test-migration.md",
+      "row": "A generator inside a matcher"
+    }
+  ],
+  "why": "consumer-test-migration.md, pact (Ruby), The matchers and generators: each generator is the contract's own beside a fixed example, and one inside a matcher is a generator there too.",
+  "subjects": {
+    "ruby": "pact-ruby-generators.rb"
+  },
+  "expect": {
+    "tests": [
+      {
+        "test": "randomValues"
+      },
+      {
+        "test": "randomDigits"
+      },
+      {
+        "test": "identifiersAndTimes"
+      },
+      {
+        "test": "valuesFromAProviderState"
+      },
+      {
+        "test": "aGeneratorInsideAMatcher"
+      }
+    ],
+    "contracts": {
+      "ruby-web-app-generators-api.janus.json": {
+        "content": {
+          "interactions": [
+            {
+              "description": "a generator inside a matcher",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/value",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "items": {
+                      "members": {
+                        "id": {
+                          "example": "e1d01e04-3a2b-4eed-a4fb-54f5cd257338",
+                          "generator": {
+                            "name": "pact:Uuid"
+                          },
+                          "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+                          "shape": "regex"
+                        }
+                      },
+                      "shape": "object"
+                    },
+                    "min": 1,
+                    "shape": "each-like"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/value"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "[{\"id\":\"e1d01e04-3a2b-4eed-a4fb-54f5cd257338\"}]",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 1,
+                    "exact": true,
+                    "size": 2
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "identifiers and times",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/value",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": "e1d01e04-3a2b-4eed-a4fb-54f5cd257338",
+                        "generator": {
+                          "name": "pact:Uuid"
+                        },
+                        "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+                        "shape": "regex"
+                      },
+                      "given": {
+                        "example": "00000000-0000-4000-8000-000000000001",
+                        "generator": {
+                          "name": "pact:Uuid"
+                        },
+                        "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+                        "shape": "regex"
+                      },
+                      "d": {
+                        "example": "2020-05-21",
+                        "format": "yyyy-MM-dd",
+                        "generator": {
+                          "name": "pact:Date",
+                          "config": {
+                            "format": "yyyy-MM-dd"
+                          }
+                        },
+                        "shape": "date"
+                      },
+                      "t": {
+                        "example": "13:45",
+                        "format": "HH:mm",
+                        "generator": {
+                          "name": "pact:Time",
+                          "config": {
+                            "format": "HH:mm"
+                          }
+                        },
+                        "shape": "time"
+                      },
+                      "dt": {
+                        "example": "2000-01-31T13:45:30",
+                        "format": "yyyy-MM-dd'T'HH:mm:ss",
+                        "generator": {
+                          "name": "pact:DateTime",
+                          "config": {
+                            "format": "yyyy-MM-dd'T'HH:mm:ss"
+                          }
+                        },
+                        "shape": "datetime"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/value"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "{\"id\":\"e1d01e04-3a2b-4eed-a4fb-54f5cd257338\",\"given\":\"00000000-0000-4000-8000-000000000001\",\"d\":\"2020-05-21\",\"t\":\"13:45\",\"dt\":\"2000-01-31T13:45:30\"}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "random digits",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/value",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "members": {
+                      "h": {
+                        "example": "01234567",
+                        "generator": {
+                          "name": "pact:RandomHexadecimal",
+                          "config": {
+                            "digits": 8
+                          }
+                        },
+                        "shape": "decimal"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/value"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "{\"h\":\"01234567\"}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "random values",
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/value",
+                    "shape": "equality"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "members": {
+                      "i": {
+                        "example": 1,
+                        "generator": {
+                          "name": "pact:RandomInt",
+                          "config": {
+                            "max": 1000000,
+                            "min": 1
+                          }
+                        },
+                        "shape": "integer"
+                      },
+                      "d": {
+                        "example": 0.12345678,
+                        "generator": {
+                          "name": "pact:RandomDecimal",
+                          "config": {
+                            "digits": 8
+                          }
+                        },
+                        "shape": "decimal"
+                      },
+                      "s": {
+                        "example": "abcdefghijkl",
+                        "generator": {
+                          "name": "pact:RandomString",
+                          "config": {
+                            "size": 12
+                          }
+                        },
+                        "shape": "type"
+                      },
+                      "b": {
+                        "example": true,
+                        "generator": {
+                          "name": "pact:RandomBoolean"
+                        },
+                        "shape": "boolean"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/value"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "{\"i\":1,\"d\":0.12345678,\"s\":\"abcdefghijkl\",\"b\":true}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            },
+            {
+              "description": "values from a provider state",
+              "states": [
+                {
+                  "name": "an order",
+                  "params": {
+                    "id": 5
+                  }
+                }
+              ],
+              "parts": {
+                "request": {
+                  "method": {
+                    "example": "GET",
+                    "shape": "equality"
+                  },
+                  "path": {
+                    "example": "/orders/5",
+                    "generator": {
+                      "name": "pact:ProviderState",
+                      "config": {
+                        "expression": "/orders/${id}"
+                      }
+                    },
+                    "shape": "type"
+                  }
+                },
+                "response": {
+                  "body": {
+                    "members": {
+                      "id": {
+                        "example": "5",
+                        "generator": {
+                          "name": "pact:ProviderState",
+                          "config": {
+                            "expression": "${id}"
+                          }
+                        },
+                        "shape": "type"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "headers": {
+                    "members": {
+                      "content-type": {
+                        "entries": [
+                          {
+                            "example": "application/json",
+                            "shape": "http:media-type",
+                            "type": "application/json"
+                          }
+                        ],
+                        "shape": "array"
+                      }
+                    },
+                    "shape": "object"
+                  },
+                  "status": {
+                    "example": 200,
+                    "shape": "equality"
+                  }
+                }
+              },
+              "selection": {
+                "variants": [
+                  {
+                    "id": "base",
+                    "origin": "base",
+                    "assignment": [],
+                    "states": [
+                      {
+                        "name": "an order",
+                        "params": {
+                          "id": 5
+                        }
+                      }
+                    ],
+                    "parts": {
+                      "request": {
+                        "method": {
+                          "content": "GET"
+                        },
+                        "path": {
+                          "content": "/orders/5"
+                        }
+                      },
+                      "response": {
+                        "body": {
+                          "content": "{\"id\":\"5\"}",
+                          "encoded": "text",
+                          "content-type": "application/json"
+                        },
+                        "headers": {
+                          "content": {
+                            "content-type": [
+                              "application/json"
+                            ]
+                          }
+                        },
+                        "status": {
+                          "content": 200
+                        }
+                      }
+                    }
+                  }
+                ],
+                "report": {
+                  "algorithm": "janus-ipog-v1",
+                  "boundaries": false,
+                  "budgets": {
+                    "exhaustive-threshold": 8,
+                    "max-variants": 50
+                  },
+                  "coverage": {
+                    "covered": 0,
+                    "dropped": 0,
+                    "removed": 0,
+                    "targets": 0
+                  },
+                  "selected": 1,
+                  "space": {
+                    "dimensions": 0,
+                    "exact": true,
+                    "size": 1
+                  },
+                  "strategy": "base-only"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

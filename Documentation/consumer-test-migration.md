@@ -1,6 +1,6 @@
 # Moving a consumer test to Janus
 
-How a consumer test written with pact-js, pact-jvm or pact_consumer moves to Janus. Staged plan S2.5a built
+How a consumer test written with pact-js, pact-jvm, pact_consumer or the pact gem moves to Janus. Staged plan S2.5a built
 pact-js's, and
 [ADR 0066](decisions/0066-let-a-compatibility-facade-submit-todays-builder-calls-and-convert-them-as-upgrade-does.md)
 decides how; S2.5c added pact-js's message consumer API to it. S2.5b built pact-jvm's, for its Java
@@ -8,10 +8,12 @@ DSL under JUnit 5, as
 [ADR 0070](decisions/0070-port-pact-jvms-java-dsl-into-the-facade-and-submit-what-it-builds-as-ffi-calls.md)
 decides. S6.1a6a built pact_consumer's, for its HTTP builders, as
 [ADR 0129](decisions/0129-port-pact-consumers-builders-over-pact-models-and-serve-their-pact-from-an-engine-session.md)
-decides. A provider test has its own note: [`provider-test-migration.md`](provider-test-migration.md).
+decides. S6.1b6a built the pact gem's, for its HTTP tests, as
+[ADR 0142](decisions/0142-put-the-pact-gems-2x-api-over-the-ruby-sdk-as-its-ffi-calls.md) decides.
+A provider test has its own note: [`provider-test-migration.md`](provider-test-migration.md).
 
 Today's builders hand the engine the calls `pact_ffi` would make to build their interaction:
-pact-js's record the calls they make, and pact-jvm's and pact_consumer's, which call no FFI, build what
+pact-js's and the pact gem's record the calls they make, and pact-jvm's and pact_consumer's, which call no FFI, build what
 their library builds and submit it as those calls. The engine makes the calls itself, then converts the interaction they
 build as `janus upgrade` converts a pact's
 ([contract-file spec §8](specs/contract-file/spec.md#8-converting-v1v4-pacts)). So a test
@@ -451,3 +453,116 @@ A row's verdict is what the conversion does with the rules the pattern writes.
 | `object_matching!`, `ObjectMatching`, with `each_value` | `each-entry`, its values held to the pattern | kept |
 | `object_matching!` with both `each_key` and `each_value` | `each-entry`, its keys held to the one and its values to the other, in either order | kept |
 | `object_matching!` with `each_key` alone | `each-entry` with the keys held and the values open: today's verifier also compared each member the example names, which `each-entry` cannot say. Give it an `each_value` too | dropped |
+
+## pact (Ruby)
+
+Name another gem in the `Gemfile`, and change nothing else in a test written with the pact gem 2.x's HTTP
+builders. The facade's gem is `pact_janus_facade`, from the Ruby SDK's release, and it answers to the pact
+gem's `require "pact/rspec"`
+([ADR 0142](decisions/0142-put-the-pact-gems-2x-api-over-the-ruby-sdk-as-its-ffi-calls.md)):
+
+```ruby
+# before
+gem "pact", "~> 2.1"
+# after
+git "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec" do
+  gem "pact_janus"
+  gem "pact_janus_facade"
+end
+```
+
+```ruby
+require "pact/rspec"
+
+RSpec.describe "AnimalServiceClient", :pact do
+  has_http_pact_between "Zoo App", "Animal Service"
+
+  it "finds an alligator by its name" do
+    interaction = new_interaction
+      .given("there is an alligator named Mary")
+      .upon_receiving("a request for an alligator")
+      .with_request(method: :get, path: "/alligators/Mary", headers: { "Accept" => "application/json" })
+      .will_respond_with(status: 200, body: { name: match_any_string("Mary") })
+
+    interaction.execute do |mock_server|
+      expect(AnimalServiceClient.new(mock_server.url).find("Mary").name).to eq("Mary")
+    end
+  end
+end
+```
+
+This is the API of the pact gem's 2.x, which runs over `pact_ffi`. A suite written with 1.x's
+(`Pact.service_consumer`, `has_pact_with`, `Pact.like`) is not moved by it: 1.x's API is staged plan
+S6.1b6e. Message tests are S6.1b6b's, plugin and gRPC tests S6.1b6c's, and provider tests
+S6.1b6d's. Until each is built, the call that declares such a test is refused by name, so keep those suites
+on the pact gem in a bundle of their own: a bundle with both gems is refused when `pact` is required.
+
+Each test starts the engine (`JANUS_ENGINE`, else the one the SDK was released with) and ends it as
+`execute` returns. The builders record the `pact_ffi` calls the pact gem's make, which the engine makes and
+converts. When a conversion loses something, the test prints the engine's finding to stderr, prefixed
+`pact-janus:` and naming the interaction, unless its `log_level` is `:error` or `:off`. The pact gem's own
+specs of its matchers, generators and HTTP builder, and its two examples' HTTP consumer tests, run on the
+facade (`sdks/ruby/facade/spec`).
+
+### The suite and its options
+
+| pact gem | Janus | Verdict |
+|---|---|---|
+| `has_http_pact_between(consumer, provider, opts: {})` | The same, declared once and at the top of a suite, whose examples are a consumer's: those under `spec/pact/providers/`, or with `pact_entity: :consumer` | kept |
+| `:pact`, and `spec/pact/` | The same: Pact's examples run only when asked for, with `--tag pact` | kept |
+| `opts`' `mock_host`, `mock_port` | The mock's address: `127.0.0.1` and a free port unless they say otherwise | kept |
+| `opts`' `pact_dir` | Where the contract is written, as `<consumer>-<provider>.janus.json`: a Janus contract, not a pact. Otherwise it is `pacts`, or the directory beside the application in Rails, as the pact gem has it. Tests recording one pair merge into one file, and an interaction recorded two ways is a `contract-conflict` ([ADR 0065](decisions/0065-let-the-engines-host-write-and-merge-contract-files-in-identity-order.md)) | adapted |
+| `opts`' `pact_specification` | The version of the pact the calls build, before it is converted: V4 unless it says otherwise, and V2 for `"1"` or `"1.1"`, which spells a matcher the same | adapted |
+| `opts`' `log_level` | The engine's log level, as `RUST_LOG` is, when no `RUST_LOG` is set | adapted |
+| `has_message_pact_between`, `has_grpc_pact_between`, `has_plugin_http_pact_between`, `has_plugin_sync_message_pact_between`, `has_plugin_async_message_pact_between` | Refused by name, with the staged plan's item for it (S6.1b6b, S6.1b6c) | dropped |
+
+### The builder
+
+| pact gem | Janus | Verdict |
+|---|---|---|
+| `new_interaction`, `new_interaction(description)` | The same | kept |
+| `given(state)`, `given(state, params)`, several states | The same | kept |
+| `upon_receiving(description)` | The same | kept |
+| `with_request(method:, path:, query:, headers:, body:)` | The same. `query` is a Hash, or a list of Hashes that may name a parameter more than once | kept |
+| `path` given a matcher | The path is held to the matcher. In the pact gem only `generate_from_provider_state` worked there, and any other matcher matched no path | adapted |
+| A list as a parameter's or a header's value | A list of values. The pact gem's parameter then matched only the last, and its header no single `a, b` line | adapted |
+| `will_respond_with(status:, headers:, body:)` | The same | kept |
+| A `body` that is a Hash, a matcher or JSON text | The same: the document, or what the matcher says of it | kept |
+| A `body` that is an Array with no matcher around it | The list. The pact gem served and recorded `{ "value": [...] }`, so a provider that answers the list failed | adapted |
+| A `body` with a `Content-Type` that is not JSON | The body is read as that type, so text is compared as text. The pact gem called every body JSON, and its mock refused the request | adapted |
+| A String `body` that is not JSON, with no `Content-Type` | Served as written, as `application/json`, and nothing is asserted about it. Give it its `Content-Type` | dropped |
+| `reference(group, name, value)` | Accepted, no effect: a contract records no references. A blank one is refused, as it is by the pact gem | dropped |
+| `execute` with a block | The same: the block runs against a mock serving this interaction, given its `url`, `host`, `port` and `transport`, and `execute` answers what the block does | kept |
+| `execute_http_pact` with a block | The same: one mock serves every interaction the example has built | kept |
+| `reset_pact` | The same, and needed less: a test's interactions are forgotten when it ends. In the pact gem those of a test that failed were still expected of every test after it | kept |
+| A request that did not match, or an interaction never called | `InteractionMismatchesError`, naming each interaction and what was wanting, with what the block raised as its `cause`; no contract is written | kept |
+| A block that raises | What it raised is the test's failure. The interaction is not recorded, since a test that failed proves nothing of it ([ADR 0064](decisions/0064-report-each-variants-test-verdict-to-the-engine-and-answer-with-its-result.md)): the pact gem wrote the pact when the mock had been satisfied | adapted |
+| `execute` a second time | `InteractionBuilderError`, "interaction is designed to be used one-time only" | kept |
+
+### The matchers and generators
+
+A row's verdict is what the conversion does with the rules the matcher writes.
+
+| pact gem | The contract | Verdict |
+|---|---|---|
+| `match_exactly`, and a value with no matcher | `equality` | kept |
+| `match_type_of` | `type`, for each member and element under it; a list may be empty | kept |
+| `match_include` | `include` | kept |
+| `match_any_string`, `match_regex`, `match_uuid`, `match_iso8601` | `regex`, anchored, since the pact gem's patterns match the whole value (S1.18). A `Regexp`'s flags are the pattern's | kept |
+| `match_any_integer`, `match_any_decimal`, `match_any_number`, `match_any_boolean` | `integer`, `decimal`, `number`, `boolean` | kept |
+| `match_datetime`, `match_date`, `match_time` | `datetime`, `date`, `time`, with the format | kept |
+| `match_each(template, min)` | `each-like`, at least one element unless `min` says more, each held to the template | kept |
+| `match_each_regex`, and `match_each_value` on a list | `each-like`, which may be empty, each element held to the matcher | kept |
+| `match_each_value` on a Hash | `each-entry`, its values held to the matcher | kept |
+| `match_each_kv` | `each-entry`, its keys held to the matcher and its values to the template | kept |
+| `match_each_key` | `each-entry` with the keys held and the values open: today's verifier also compared each member the example names, which `each-entry` cannot say. Use `match_each_kv` | dropped |
+| `match_semver`, `match_content_type`, `match_not_empty` | `semver`, `content-type`, `not-empty`. Give the first and last an example: with none the mock serves `null`, as the pact gem's does | kept |
+| `match_status_code` in a body | The example, held exactly: it is a rule for a status, and `status:` takes a number | dropped |
+| `Pact::Matchers::V3::Null`, `Pact::Matchers::V3::Values` | `null`; and for `Values`, the example held exactly, since the rule has no meaning on its own | dropped |
+| `generate_random_int`, `generate_random_decimal`, `generate_random_string`, `generate_random_boolean` | The type, with the generator, which the mock fills fresh in each reply | kept |
+| `generate_random_hexadecimal` | The same, held to `decimal`, as the pact gem writes it. No value with a letter in it is a decimal, so a provider's reply fails: use `match_regex(/\h+/, ...)` | kept |
+| `generate_uuid`, `generate_date`, `generate_time`, `generate_datetime` | The format's `regex`, `date`, `time` or `datetime`, with the generator | kept |
+| `generate_from_provider_state(expression:, example:)` | The example, with the generator a verifier fills from the state's values | kept |
+| `generate_mock_server_url` | `regex`, and the example: the mock serves the example, not its own URL, which no generator writes yet. Reported when the test runs | dropped |
+| A generator's example | A fixed value that fits it, where the pact gem made up one each run, so a second run records the same contract. A date's quoted text is written without its quotes | adapted |
+| A generator inside a matcher | The generator. The pact gem wrote Ruby's inspection of the object, `#<Pact::Generators::...>` | adapted |

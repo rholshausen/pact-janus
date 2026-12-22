@@ -106,6 +106,23 @@ prints the engine's report. It returns the result when everything verified, and 
 Pact Broker, and `options:` can ask for the results to be published there. It reads today's v1–v4 pact files
 too.
 
+## A suite written with the pact gem
+
+`pact_janus_facade`, a second gem of the same release, has the API of the pact gem 2.x for HTTP consumer tests.
+It takes that gem's place in the `Gemfile`, and the tests stay as they are:
+
+```ruby
+git "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec" do
+  gem "pact_janus"
+  gem "pact_janus_facade"
+end
+```
+
+The
+[migration notes](https://github.com/rholshausen/pact-janus/blob/main/Documentation/consumer-test-migration.md#pact-ruby)
+give each call's verdict: kept, adapted or dropped. Message, plugin and provider tests, and the gem's 1.x API, are
+not in it yet.
+
 ## Logging
 
 `logger:` is a `Logger` (`Rails.logger`, say) that gets the engine's log and the SDK's, each event at its own
@@ -133,4 +150,5 @@ tree's `janus-engine`. `lib/pact_janus/generated/` is generated from the protoco
 `cargo run -p pact_janus_bindings -- generate --only ruby` from the repository's root. A change to what the DSL
 does starts in the behavioural specification. Every source file belongs to a layer in `thinness.json`, and
 `cargo run -p pact_janus_thinness -- check` holds the hand-written layers to their budgets. `release-check/` is a
-bundle outside the SDK that depends on a release and uses it.
+bundle outside the SDK that depends on a release and uses it. `facade/` is the pact gem's API, whose
+specs `bundle exec rspec` runs too.

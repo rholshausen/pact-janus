@@ -11,8 +11,8 @@ module Conformance
   module Cases
     module_function
 
-    # Every case that is Ruby's to run, by id: not a facade's, of which it has none yet, and a framework's
-    # when it has a subject for a Ruby one.
+    # Every case that is Ruby's to run, by id: a facade's when Ruby ships the facade, and a framework's when
+    # it has a subject for a Ruby one.
     def to_run
       SUITE.glob("cases/*/*.json").map { |path| JSON.parse(path.read(encoding: "UTF-8")) }
            .select { |test_case| ours?(test_case) }
@@ -20,15 +20,23 @@ module Conformance
     end
 
     def ours?(test_case)
-      return framework_subjects(test_case).any? if test_case["category"] == "framework"
-
-      test_case["category"] != "facade"
+      case test_case["category"]
+      when "framework" then framework_subjects(test_case).any?
+      when "facade" then listed("facades").fetch(test_case["facade"])["language"] == LANGUAGE
+      else true
+      end
     end
 
     # A framework case's subjects for Ruby's frameworks, by framework.
     def framework_subjects(test_case)
-      @frameworks ||= JSON.parse(SUITE.join("frameworks.json").read(encoding: "UTF-8")).fetch("frameworks")
-      test_case["subjects"].select { |framework, _| @frameworks.fetch(framework)["language"] == LANGUAGE }
+      test_case["subjects"].select do |framework, _|
+        listed("frameworks").fetch(framework)["language"] == LANGUAGE
+      end
+    end
+
+    # What +facades.json+ or +frameworks.json+ says of each one it lists.
+    def listed(kind)
+      (@listed ||= {})[kind] ||= JSON.parse(SUITE.join("#{kind}.json").read(encoding: "UTF-8")).fetch(kind)
     end
 
     # The file that is a case's test in Ruby.

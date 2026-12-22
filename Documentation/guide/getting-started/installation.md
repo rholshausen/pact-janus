@@ -108,6 +108,9 @@ name would not be this one, and its gemspec is not at the repository's root.
 | `pact_janus/rspec` | the same, with `use_janus`, `each_variant` and `use_shape_recorder` for RSpec |
 | `pact_janus/minitest` | the same for Minitest |
 
+The release has a second gem, `pact_janus_facade`, for a suite written with the `pact` gem
+([Moving from Pact](../more/moving-from-pact.md#the-pact-gem)).
+
 The release also carries `pact_janus-<version>.gem`, for a bundle that keeps its gems in `vendor/cache`. Bundler
 checks the whole repository out, so on Windows a bundle in a deep directory may need
 `git config --global core.longpaths true`.

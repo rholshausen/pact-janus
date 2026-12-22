@@ -5,7 +5,8 @@ How a provider that verifies inside its test suite moves to Janus: pact-js's `Ve
 (S6.1a6d, [ADR 0132](decisions/0132-port-pact-verifiers-provider-api-over-the-rust-sdks-verifier.md)).
 Staged plan S1.15 built the first two integrations, and [ADR 0056](decisions/0056-provider-test-integrations-message-producers-a-junit-extension-and-a-pact-js-shaped-verifier.md)
 decides them. A provider that verifies with the CLI has its own table:
-[`verifier-migration.md`](verifier-migration.md).
+[`verifier-migration.md`](verifier-migration.md). The pact gem's provider API (`http_pact_provider`) is staged
+plan S6.1b6d's: until it is built, a Ruby provider verifies with the SDK's own `PactJanus::Verifier` or the CLI.
 
 Each row is one of three things:
 

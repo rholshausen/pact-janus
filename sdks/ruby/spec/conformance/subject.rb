@@ -5,11 +5,14 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 require_relative "cases"
+require_relative "checks"
 
 module Conformance
   # A case whose test is Ruby's own (conformance/README.md §3.1): an RSpec file, run by RSpec's command line
   # in a process and a directory of its own, as its users run one.
   class Subject
+    include Checks
+
     def initialize(test_case, failures)
       @case = test_case
       @failures = failures
@@ -18,19 +21,58 @@ module Conformance
     def run
       Dir.mktmpdir("janus-subject-") do |dir|
         report = File.join(dir, "rspec.json")
-        lib = File.expand_path("../../lib", __dir__)
         # A user's test asks for no log; and rspec finds no options file here to load.
         environment = { "RUST_LOG" => nil, "LOG_LEVEL" => nil }
-        command = [RbConfig.ruby, "-I", lib, "-S", "rspec", "--format", "json", "--out", report,
-                   Cases.subject(@case).to_s]
+        command = [RbConfig.ruby, *libraries, "-S", "rspec", "--format", "json", "--out", report,
+                   *(%w[--tag pact] if @case["category"] == "facade"), Cases.subject(@case).to_s]
         output, = Open3.capture2e(environment, *command, chdir: dir)
         raise "RSpec wrote no report:\n#{output}" unless File.exist?(report)
 
         check(JSON.parse(File.read(report, encoding: "UTF-8")), output.force_encoding(Encoding::UTF_8))
+        contracts(dir)
       end
     end
 
     private
+
+    # The SDK, and the pact gem's API over it for a facade's case.
+    def libraries
+      ["lib", *("facade/lib" if @case["category"] == "facade")].flat_map do |lib|
+        ["-I", File.expand_path("../../#{lib}", __dir__)]
+      end
+    end
+
+    # The contracts the run wrote, where the pact gem's users have theirs, against those the case names.
+    def contracts(dir)
+      expected = @case.dig("expect", "contracts") or return
+      written = Dir[File.join(dir, "pacts/**/*.json")].to_h do |path|
+        [File.basename(path), JSON.parse(File.read(path, encoding: "UTF-8"))]
+      end
+      record(written)
+      (written.keys - expected.keys).each do |name|
+        @failures << "the run wrote '#{name}', which the case does not name"
+      end
+      expected.each do |name, contract|
+        same("whether '#{name}' was written", contract.fetch("written", true), written.key?(name))
+        next unless contract.key?("content") && written.key?(name)
+
+        content("'#{name}'", contract["content"], written[name])
+      end
+    end
+
+    # Record mode (conformance/README.md §6): with +JANUS_CONFORMANCE_RECORD+ naming a directory, each
+    # contract's content is written there as a case's +contracts+ expects it, to be read before it is pinned.
+    def record(written)
+      directory = ENV.fetch("JANUS_CONFORMANCE_RECORD", "")
+      return if directory.empty?
+
+      members = %w[description states parts policy selection]
+      contents = written.transform_values do |document|
+        { "content" => { "interactions" => document["interactions"].map { |each| each.slice(*members) } } }
+      end
+      file = "#{@case["id"].tr("/", "-")}.json"
+      File.write(File.join(directory, file), "#{JSON.pretty_generate(contents)}\n")
+    end
 
     def check(report, output)
       outside = report.dig("summary", "errors_outside_of_examples_count")
