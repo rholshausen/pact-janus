@@ -30,7 +30,8 @@ Once a provider verifies with Pact Janus, its consumers can publish Janus contra
 
 ## 2. Consumers: run your existing tests on the engine
 
-Each SDK has a compatibility layer with the API you use today. Your tests change their imports, or their
+The TypeScript, JVM and Rust SDKs have a compatibility layer with the API you use today. (One for the `pact`
+gem is planned; until then, a Ruby suite keeps the gem or moves to the SDK's own DSL.) Your tests change their imports, or their
 dependency's name, and run as they did:
 
 | Today | Change to |

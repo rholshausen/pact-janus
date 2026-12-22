@@ -4,7 +4,7 @@
 Janus contracts and v1 to v4 pact files alike, so a provider can switch to it before any of its consumers
 change anything.
 
-It works with a provider written in any language. If your provider is in TypeScript, Java or Rust, you
+It works with a provider written in any language. If your provider is in TypeScript, Java, Rust or Ruby, you
 can also verify from its own test suite: see [Verifying in a test](verifying-in-a-test.md).
 
 ## A first run

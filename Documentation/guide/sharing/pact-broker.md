@@ -78,8 +78,8 @@ await new Verifier({
 ```
 
 `auth` is `{ kind: "bearer", token }` or `{ kind: "basic", username, password }`. In Java it is
-`withBroker(Map)` and `withOptions(Map)`; in Rust, `Source::broker(json!({ ... }))` and `.options(json!({ ... }))`,
-with the same members. The SDK reads no environment variable for these: pass what you want sent.
+`withBroker(Map)` and `withOptions(Map)`; in Rust, `Source::broker(json!({ ... }))` and `.options(json!({ ... }))`;
+in Ruby, `broker: { ... }` and `options: { ... }`, all with the same members. The SDK reads no environment variable for these: pass what you want sent.
 
 ## Can I deploy?
 

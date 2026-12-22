@@ -2,7 +2,7 @@ name: Change file
 
 # Staged plan S0.4, ADR 0028: a release's version and changelog come from change files, so a pull
 # request that changes what a release ships has to carry one — or say why it needs none. Since S1.36
-# (ADR 0060) there are three packages, the engine and the two SDKs, and the change file has to name
+# (ADR 0060) each SDK is a package beside the engine, and the change file has to name
 # the one whose release the change is in. The same
 # shape as the corpora rule: a claim somebody would otherwise have to remember, made into a check.
 #
@@ -48,14 +48,15 @@ jobs:
             [typescript-sdk]='^(sdks/typescript/(src/|package(-lock)?\.json$|tsconfig(\.build|\.cjs)?\.json$|scripts/commonjs-package\.ts$)|sdks/engine-release\.json$)'
             [jvm-sdk]='^(sdks/jvm/((sdk|bindings)/(src/main/|build\.gradle\.kts$)|build\.gradle\.kts$|settings\.gradle\.kts$|gradle\.properties$|gradle/)|sdks/engine-release\.json$)'
             [rust-sdk]='^(sdks/rust/(src/|consumer/(src/|Cargo\.toml$)|Cargo\.(toml|lock)$)|sdks/engine-release\.json$)'
+            [ruby-sdk]='^(sdks/ruby/(lib/|pact_janus\.gemspec$)|sdks/engine-release\.json$)'
           )
-          declare -A changelog=([engine]=CHANGELOG.md [typescript-sdk]=sdks/typescript/CHANGELOG.md [jvm-sdk]=sdks/jvm/CHANGELOG.md [rust-sdk]=sdks/rust/CHANGELOG.md)
+          declare -A changelog=([engine]=CHANGELOG.md [typescript-sdk]=sdks/typescript/CHANGELOG.md [jvm-sdk]=sdks/jvm/CHANGELOG.md [rust-sdk]=sdks/rust/CHANGELOG.md [ruby-sdk]=sdks/ruby/CHANGELOG.md)
           # The packages the added change files name, one per line of their front matter.
           named="$(for file in $added; do awk 'NR == 1 && $0 == "---" { on = 1; next } on && $0 == "---" { exit } on { sub(/:.*/, ""); print }' "$file"; done | sort -u)"
           reason="$(grep -iE '^No-Changeset:[[:space:]]*[^[:space:]]' <<<"$DESCRIPTION" || true)"
 
           missing=()
-          for package in engine typescript-sdk jvm-sdk rust-sdk; do
+          for package in engine typescript-sdk jvm-sdk rust-sdk ruby-sdk; do
             shipped="$(grep -E "${ships[$package]}" <<<"$changed" || true)"
             if [ -z "$shipped" ]; then
               continue

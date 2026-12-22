@@ -1,7 +1,7 @@
 # Installation
 
 Pact Janus is released on [GitHub](https://github.com/rholshausen/pact-janus/releases), not yet on npm,
-Maven Central or crates.io. There are four kinds of release, each with its own version:
+Maven Central, crates.io or RubyGems. There are five kinds of release, each with its own version:
 
 | Release | Tag | What it holds |
 |---|---|---|
@@ -9,6 +9,7 @@ Maven Central or crates.io. There are four kinds of release, each with its own v
 | TypeScript SDK | `typescript-sdk/v<version>` | `pact-janus-<version>.tgz` |
 | JVM SDK | `jvm-sdk/v<version>` | jars, POMs and Ivy descriptors |
 | Rust SDK | `rust-sdk/v<version>` | the crate, depended on through the tag |
+| Ruby SDK | `ruby-sdk/v<version>` | the gem, depended on through the tag |
 
 Replace `<version>` below with the version you want from the
 [releases page](https://github.com/rholshausen/pact-janus/releases). Each release's notes give its
@@ -88,6 +89,29 @@ pact_janus = { git = "https://github.com/rholshausen/pact-janus", tag = "rust-sd
 `pact_janus` builds with no C toolchain. The release also carries `pact_janus-<version>.crate`, for a
 build that vendors its dependencies.
 
+## Ruby
+
+You need Ruby 3.2 or later. Depend on the gem through its release tag, in your `Gemfile`:
+
+```ruby
+group :test do
+  gem "pact_janus", git: "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec"
+end
+```
+
+`pact_janus` depends on no other gem. Keep the `git:` and `glob:`: it is not on RubyGems, where a gem of that
+name would not be this one, and its gemspec is not at the repository's root.
+
+| Require | What it is |
+|---|---|
+| `pact_janus` | the DSL, `PactJanus::Janus`, `Verifier`, `ShapeRecorder` |
+| `pact_janus/rspec` | the same, with `use_janus`, `each_variant` and `use_shape_recorder` for RSpec |
+| `pact_janus/minitest` | the same for Minitest |
+
+The release also carries `pact_janus-<version>.gem`, for a bundle that keeps its gems in `vendor/cache`. Bundler
+checks the whole repository out, so on Windows a bundle in a deep directory may need
+`git config --global core.longpaths true`.
+
 ## The engine the SDKs run
 
 No SDK bundles the engine. Each SDK version is pinned to one `janus-engine` release, by version and by
@@ -103,7 +127,8 @@ an engine on your `PATH`.
 
 In CI, cache the `JANUS_ENGINE_CACHE` directory between runs, or download the engine in an earlier
 step and name it with `JANUS_ENGINE`. Behind a proxy, Node uses `HTTPS_PROXY` only when
-`NODE_USE_ENV_PROXY=1` is set, and the JVM uses its own proxy properties (`https.proxyHost`).
+`NODE_USE_ENV_PROXY=1` is set, the JVM uses its own proxy properties (`https.proxyHost`), and Ruby uses
+`https_proxy`.
 
 The engine is released for these platforms:
 
@@ -163,6 +188,7 @@ How much the engine logs is set the way your language sets logging:
 | TypeScript | the `logLevel` option, else `LOG_LEVEL`, else `warn`, as in pact-js |
 | JVM | the SLF4J logger `io.pact.janus.engine` (`logging.level.io.pact.janus.engine=debug` under Spring Boot) |
 | Rust | your `tracing` subscriber's level, under the target `pact_janus::engine` |
+| Ruby | the `Logger` given as `logger:`, at its level, else `warn` on standard error |
 | CLI | `--log-level <level>`, else `RUST_LOG`, else `warn` |
 
 `RUST_LOG`, when it is set, overrides all of them.

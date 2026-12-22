@@ -45,8 +45,8 @@ the first one's.
 Because merging keeps whatever the file already held, an interaction you deleted from your tests stays in
 the contract until the file is removed. **Clear the contract directory before a test run**, as you would a
 pact directory today. To replace the file rather than merge into it, set `overwriteContract: true`
-(TypeScript), `withContractOverwrite(true)` (Java) or `overwrite_contract(true)` (Rust); that only makes
-sense when a single test file records the pair.
+(TypeScript), `withContractOverwrite(true)` (Java), `overwrite_contract(true)` (Rust) or
+`overwrite_contract: true` (Ruby); that only makes sense when a single test file records the pair.
 
 ## Where it is written
 
@@ -55,6 +55,7 @@ sense when a single test file records the pair.
 | TypeScript | `contracts/` under the working directory | `contractDir` |
 | Java | `contracts/` under the working directory | `JanusOptions.withContractDirectory(Path)` |
 | Rust | `contracts/` under the working directory (the crate's directory under `cargo test`) | `Config::contract_dir` |
+| Ruby | `contracts/` under the working directory | `contract_dir:` |
 
 ## Credentials are not recorded
 
@@ -74,7 +75,8 @@ useJanus({
 });
 ```
 
-In Java, `JanusOptions.withRedacted(List)` and `withKept(List)`; in Rust, `Config::redaction(json!({ ... }))`.
+In Java, `JanusOptions.withRedacted(List)` and `withKept(List)`; in Rust, `Config::redaction(json!({ ... }))`;
+in Ruby, `redaction: { add: [...], keep: [...] }`.
 
 When the provider verifies a contract with redacted request headers, it supplies its own credentials,
 with a `before-request` hook or a request filter (see [Hooks](../provider-tests/hooks.md)).

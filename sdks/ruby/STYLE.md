@@ -250,7 +250,10 @@ end
 
 - One gem, `pact_janus`, with the module `PactJanus`, for Ruby 3.2 and later. It depends on no other gem, and
   uses only the standard library. It graduates into pact-ruby.
-- It is not released yet (S6.1b5), and will never be pushed to RubyGems before it graduates.
+- **Released on a GitHub release of its own**, tagged `ruby-sdk/v<version>`, and depended on through that tag, not
+  from RubyGems until it graduates
+  ([ADR 0141](../../Documentation/decisions/0141-release-the-ruby-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md)):
+  `gem "pact_janus", git: "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec"`.
 - **The engine is not in it.** It runs `janus-engine`: the `engine:` option's, else `JANUS_ENGINE`'s, else the
   release `lib/pact_janus/engine/pin.rb` names, fetched on first use into `JANUS_ENGINE_CACHE` (or the user
   cache's `pact-janus/engines`, which every SDK shares), from `JANUS_ENGINE_MIRROR` when it is set, and

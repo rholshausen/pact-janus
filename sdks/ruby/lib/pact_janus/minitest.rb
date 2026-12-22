@@ -70,8 +70,10 @@ module PactJanus
         @told, @tell = IO.pipe
         ::Minitest.after_run do
           finish
+          # A byte of its own, so that the read never waits: Windows does not say whether a pipe is empty.
+          @tell.write(" ")
           # Nothing Minitest runs by now can fail the run.
-          at_exit { exit(1) } if @told.read_nonblock(1, exception: false).is_a?(String)
+          at_exit { exit(1) } if @told.readpartial(4096).include?(".")
         end
       end
 

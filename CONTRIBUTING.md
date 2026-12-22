@@ -38,11 +38,11 @@ on it, start with:
 
 A release's version and its changelog come from **change files**, not from commit subjects
 ([ADR 0028](Documentation/decisions/0028-change-files-decide-a-releases-version-and-merging-their-pull-request-releases.md)).
-There are four packages, each released on its own
+There are five packages, each released on its own
 ([ADR 0060](Documentation/decisions/0060-release-each-sdk-as-files-on-a-github-release-of-its-own-and-fetch-its-pinned-engine.md)):
 `engine` (the engine and the CLI, `corpora/`, `conformance/`, the spec schemas and the SDK gates),
-`typescript-sdk` (`sdks/typescript/`'s sources and manifests), `jvm-sdk` (`sdks/jvm/`'s) and `rust-sdk`
-(`sdks/rust/`'s). A change to `sdks/engine-release.json`, the engine the SDKs run, ships in every SDK. If your pull request changes
+`typescript-sdk` (`sdks/typescript/`'s sources and manifests), `jvm-sdk` (`sdks/jvm/`'s), `rust-sdk`
+(`sdks/rust/`'s) and `ruby-sdk` (`sdks/ruby/`'s). A change to `sdks/engine-release.json`, the engine the SDKs run, ships in every SDK. If your pull request changes
 what a release ships, add a change file naming each package it ships in. [knope](https://knope.tech)
 writes it for you (`knope document-change`), or write `.changeset/<any_name>.md` by hand:
 

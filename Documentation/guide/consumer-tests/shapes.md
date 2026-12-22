@@ -5,12 +5,12 @@ the shape's example, and the provider is held to the shape.
 
 The helpers are the same in every SDK, spelled the language's way:
 
-| TypeScript | Java (`io.pact.janus.sdk.Shapes`) | Rust (`pact_janus::shapes`) |
-|---|---|---|
-| `import { integer, … } from "pact-janus"` | `import static io.pact.janus.sdk.Shapes.*;` | `use pact_janus::{shapes::*, template};` |
-| `eachLike`, `anyOf`, `oneOf` | `eachLike`, `anyOf`, `oneOf` | `each_like`, `any_of`, `one_of` |
-| `boolean(true)` | `bool(true)` (`boolean` is a keyword) | `boolean(true)` |
-| `{ a: 1 }` | `map("a", 1)` | `template!({ "a": 1 })` |
+| TypeScript | Java (`io.pact.janus.sdk.Shapes`) | Rust (`pact_janus::shapes`) | Ruby (`PactJanus::Shapes`) |
+|---|---|---|---|
+| `import { integer, … } from "pact-janus"` | `import static io.pact.janus.sdk.Shapes.*;` | `use pact_janus::{shapes::*, template};` | `include PactJanus::Shapes` |
+| `eachLike`, `anyOf`, `oneOf` | `eachLike`, `anyOf`, `oneOf` | `each_like`, `any_of`, `one_of` | `each_like`, `any_of`, `one_of` |
+| `boolean(true)` | `bool(true)` (`boolean` is a keyword) | `boolean(true)` | `boolean(true)` |
+| `{ a: 1 }` | `map("a", 1)` | `template!({ "a": 1 })` | `{ a: 1 }` |
 
 ## Plain values
 
@@ -35,8 +35,8 @@ insist a member is absent, use [`forbidden`](#forbidden).
 | `string("SKU-1")` | any string | |
 | `boolean(true)` | `true` or `false` | `bool(true)` in Java |
 | `datetime("2026-07-30T10:00:00Z")` | a string that parses as an ISO 8601 date-time | |
-| `datetime("30/07/2026 10:00", "dd/MM/yyyy HH:mm")` | a string that parses under the format | Formats use Java's `DateTimeFormatter` patterns, as Pact's do. Rust: `datetime_formatted` |
-| `date("2026-07-30")`, `time("10:00:00")` | an ISO 8601 date, or time of day | Both take a format too. Rust: `date_formatted`, `time_formatted` |
+| `datetime("30/07/2026 10:00", "dd/MM/yyyy HH:mm")` | a string that parses under the format | Formats use Java's `DateTimeFormatter` patterns, as Pact's do. Rust: `datetime_formatted`. Ruby: `datetime(…, format: …)` |
+| `date("2026-07-30")`, `time("10:00:00")` | an ISO 8601 date, or time of day | Both take a format too. Rust: `date_formatted`, `time_formatted`. Ruby: `format:` |
 | `regex(/^[A-Z]{3}-\d+$/, "ABC-1")` | a string the pattern matches | See below |
 | `anyOf("PENDING", "SHIPPED")` | one of the listed values | Strings, numbers, booleans or `null`. The first is the example. Each value is a variant |
 
@@ -50,8 +50,9 @@ interaction is added, with a message pointing at it.
   the whole value, are anchored for you when they are read.)
 - The syntax is that of Rust's [`regex` crate](https://docs.rs/regex/latest/regex/#syntax), close to
   RE2's: no backreferences and no look-around. The same pattern means the same thing in every SDK.
-- In TypeScript, a `RegExp` or a string; in Java, a `String` or `Pattern`; in Rust, a `&str`. Put flags
-  inside the pattern, `(?i)`, rather than on a `RegExp` or `Pattern`.
+- In TypeScript, a `RegExp` or a string; in Java, a `String` or `Pattern`; in Rust, a `&str`; in
+  Ruby, a `Regexp` or a `String`. Put flags inside the pattern, `(?i)`, rather than on a `RegExp`, `Pattern` or
+  `Regexp`.
 
 ## Structure
 
@@ -88,11 +89,11 @@ body: { id: integer(1), passwordHash: forbidden() }
 `eachLike(element)`: a list whose every element matches `element`. By default it has **at least one
 element**, and the test runs with one element and with two.
 
-| TypeScript | Java | Rust | Accepts |
-|---|---|---|---|
-| `eachLike(e)` | `eachLike(e)` | `each_like(e)` | 1 or more |
-| `eachLike(e, { min: 0 })` | `eachLike(e, Cardinality.min(0))` | `each_like_bounded(e, Bounds::default().min(0))` | 0 or more: also tested empty |
-| `eachLike(e, { min: 2, max: 5 })` | `eachLike(e, Cardinality.between(2, 5))` | `each_like_bounded(e, Bounds::default().min(2).max(5))` | 2 to 5: tested with 2, 3 and 5 |
+| TypeScript | Java | Rust | Ruby | Accepts |
+|---|---|---|---|---|
+| `eachLike(e)` | `eachLike(e)` | `each_like(e)` | `each_like(e)` | 1 or more |
+| `eachLike(e, { min: 0 })` | `eachLike(e, Cardinality.min(0))` | `each_like_bounded(e, Bounds::default().min(0))` | `each_like(e, min: 0)` | 0 or more: also tested empty |
+| `eachLike(e, { min: 2, max: 5 })` | `eachLike(e, Cardinality.between(2, 5))` | `each_like_bounded(e, Bounds::default().min(2).max(5))` | `each_like(e, min: 2, max: 5)` | 2 to 5: tested with 2, 3 and 5 |
 
 Every element is like the one you described, so an `optional` member inside the element is either present
 in every element or absent from every element, within one variant.
@@ -124,6 +125,13 @@ payment: oneOf("type", {
 ]),
 ```
 
+```ruby
+payment: one_of("type", {
+  card: { type: "card", last4: regex(/^\d{4}$/, "1234") },
+  invoice: { type: "invoice", dueDate: date("2026-08-30") }
+}),
+```
+
 Each alternative is a variant. A value whose `type` is something else fails with a message saying so,
 not with "nothing matched".
 
@@ -151,7 +159,7 @@ That keeps every failure message specific and every variant nameable.
 - **A list of values** for a header or query parameter (`tag: ["a", "b"]`) means it is sent that many
   times, with those values in that order.
 - **A header whose value is a comma-separated list**, such as `Accept` or `Cache-Control`, is
-  `headerList("application/json", "text/plain")` (`header_list([...])` in Rust). It is compared element
+  `headerList("application/json", "text/plain")` (`header_list([...])` in Rust, `header_list(...)` in Ruby). It is compared element
   by element, however the provider splits it across lines.
 - **Headers and query parameters you do not name are ignored.**
 - **The body** is JSON unless you say otherwise.
@@ -202,11 +210,13 @@ The built-in generators are Pact's: `pact:RandomInt`, `pact:RandomDecimal`, `pac
 `pact:RandomString`, `pact:RandomBoolean`, `pact:Regex`, `pact:Uuid`, `pact:Date`, `pact:Time`,
 `pact:DateTime` and `pact:ProviderState`, configured as in Pact. A generator changes what is sent, never
 what is accepted. `generated` wraps a single value; wrap the result in `optional` if the member may be
-absent. Rust has `generated` and `generated_with` (with a configuration).
+absent. Rust has `generated` and `generated_with` (with a configuration), and Ruby takes the
+configuration as `generated(integer(42), "pact:RandomInt", min: 1, max: 1000)`.
 
 ## Paths with parameters
 
-`pathTemplate("/orders/{id}", "/orders/42")` (`path_template` in Rust) is a path matched against a
+`pathTemplate("/orders/{id}", "/orders/42")` (`path_template` in Rust, and in Ruby
+`path_template("/orders/{id}", example: "/orders/42")`) is a path matched against a
 template, as OpenAPI writes one. It is most useful when [recording a provider shape](../sharing/provider-shapes.md).
 
 ## When a shape is refused

@@ -25,7 +25,7 @@ the previous exchange may have changed the state.
 | Where your setup code lives | Use |
 |---|---|
 | an HTTP endpoint on the provider (Pact's state-change URL) | `janus verify --state-change-url <url>`, or an `http` hook with `format: pact-state-change` |
-| your provider's test code (TypeScript, Java, Rust) | a state handler on the SDK's `Verifier` ([Verifying in a test](verifying-in-a-test.md)) |
+| your provider's test code (TypeScript, Java, Rust, Ruby) | a state handler on the SDK's `Verifier` ([Verifying in a test](verifying-in-a-test.md)) |
 | a script or a command | a `script` or `exec` hook ([Hooks](hooks.md)) |
 
 An existing Pact state-change endpoint keeps working unchanged: it receives exactly the document it
@@ -52,6 +52,7 @@ a code fix. The provider says so by answering:
 | a TypeScript handler | `throw new StateUnsupportedError("…")` |
 | a Java handler | `throw new StateUnsupportedException("…")` |
 | a Rust handler | return `Err(StateUnsupported::new("…"))` |
+| a Ruby handler | `raise PactJanus::StateUnsupportedError, "…"` |
 
 The variant is then reported as **state unavailable**, with the reason, separately from failures. The
 consumer can [exclude](../consumer-tests/variants.md#excluding-combinations-that-cannot-happen) the

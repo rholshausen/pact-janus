@@ -16,7 +16,7 @@ on:
         description: >-
           The versions to release, where one is a decision rather than the sum of the change files,
           as `<package>=<version>` separated by spaces (an SDK's first release is
-          `rust-sdk=0.1.0`). Empty: what the change files add up to.
+          `ruby-sdk=0.1.0`). Empty: what the change files add up to.
         required: false
         type: string
 
@@ -57,6 +57,7 @@ jobs:
             echo "typescript-sdk=$(jq -r .version sdks/typescript/package.json)"
             echo "jvm-sdk=$(sed -n 's/^version=//p' sdks/jvm/gradle.properties)"
             echo "rust-sdk=$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' sdks/rust/Cargo.toml)"
+            echo "ruby-sdk=$(sed -n 's/^  VERSION = "\(.*\)"$/\1/p' sdks/ruby/lib/pact_janus/version.rb)"
           }
           versions > "$RUNNER_TEMP/before"
           git switch -c release

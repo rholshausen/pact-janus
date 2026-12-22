@@ -1,0 +1,14 @@
+# frozen_string_literal: true
+
+# A bundle outside the SDK that depends on a Ruby SDK release and uses it as a user would (ADR 0060 decision
+# 7, ADR 0141). release-sdk.yml copies it out of the repository and adds the line a release's notes give, as a
+# user adds it:
+#
+#   gem "pact_janus", git: "<repository>", tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec"
+#
+# or, before there is a tag, `ref:` and the commit about to be tagged. Nothing here is the SDK's, and it has
+# no lockfile: a user's resolves fresh.
+source "https://rubygems.org"
+
+gem "minitest"
+gem "rspec"

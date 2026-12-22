@@ -13,6 +13,8 @@ contract, or withholds it and fails the suite. Each integration below does the f
 | Spock 2 | `@Shared @AutoCleanup("finalise") Janus` | `where: variant << janus.variants(i)` |
 | Rust, `cargo test` | a `static` `Janus` with `finalise_at_exit()` | no |
 | Rust, `#[tokio::test]` | the same, with `execute_async` | no |
+| RSpec | `use_janus(...)` from `pact_janus/rspec` | `each_variant(i) { … }` |
+| Minitest | `use_janus(...)` from `pact_janus/minitest` | `each_variant(i) { … }` |
 
 ## TypeScript
 
@@ -172,3 +174,80 @@ Janus::with_config("web-app", "orders-api", Config::default().contract_dir("targ
 
 `Config` also has `overwrite_contract`, `components` and `redaction`. Without `finalise_at_exit`, call
 `JANUS.finalise()` yourself.
+
+## Ruby
+
+### RSpec
+
+```ruby
+require "pact_janus/rspec"
+
+RSpec.describe OrdersClient do
+  include PactJanus::Shapes
+
+  use_janus consumer: "web-app", provider: "orders-api"
+end
+```
+
+`use_janus` makes the group's one `Janus`, called `janus` in its examples, in the group itself and in the groups
+nested in it. It is finalised after the group's last example. A withheld contract is reported as an error outside
+of examples, and fails the run.
+
+`aggregate_failures` works as you would expect: a block's failed expectations are all reported, and fail its
+variant. An example that calls `skip` inside a block is skipped, but its variant was not verified, so the contract
+is withheld.
+
+### Minitest
+
+```ruby
+require "minitest/autorun"
+require "pact_janus/minitest"
+
+class OrdersClientTest < Minitest::Test
+  include PactJanus::Shapes
+
+  use_janus consumer: "web-app", provider: "orders-api"
+
+  def test_reads_an_order
+    get_order = janus.interaction("get an order")
+                     .request(method: "GET", path: "/orders/42")
+                     .response(status: 200, body: { id: integer(42), shippedAt: optional(string("2026-07-30")) })
+    janus.execute(get_order) { |mock| assert_equal 42, OrdersClient.new(mock.url).order(42).id }
+  end
+end
+```
+
+Minitest does not say when a class's last test has run, so the contract is written after the whole run. A
+withheld one is reported after Minitest's summary, and the run exits 1.
+
+It works in `Minitest::Spec`'s `describe` blocks, and with `parallelize_me!`. Under Rails' `parallelize`, each
+worker records its part and the parts are merged. A class that uses `each_variant` starts the engine as its file
+loads, which a forked worker cannot share, so run those with `parallelize(workers: 1)`.
+
+### Anything else
+
+Create the object yourself, and finalise it in your framework's after-all hook:
+
+```ruby
+require "pact_janus"
+
+janus = PactJanus::Janus.new(consumer: "web-app", provider: "orders-api")
+# ... after the last test
+janus.finalise # raises PactJanus::ContractWithheldError if any variant failed
+```
+
+`janus.variants(interaction)` returns each variant with a `name` and a `run { |mock| … }`.
+
+### Options
+
+`use_janus` and `Janus.new` take the same ones:
+
+| Option | Default | What it does |
+|---|---|---|
+| `consumer:`, `provider:` | required | the names the contract is written for |
+| `contract_dir:` | `contracts` | where the contract is written, relative to the working directory |
+| `overwrite_contract:` | `false` | replace the file rather than merge into it |
+| `logger:` | none | a `Logger` for the engine's log; without one, warnings go to standard error |
+| `components:` | none | components to load |
+| `redaction:` | | extra members to redact, or credentials to keep: `{ add: [...], keep: [...] }` |
+| `engine:` | the pinned release | the path of a `janus-engine` to run; `JANUS_ENGINE` does the same |

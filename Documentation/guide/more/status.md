@@ -6,8 +6,9 @@ Pact Janus is usable today, and is being tried by its first users. It is not yet
 
 - **Verifying providers.** `janus verify` and the SDKs' verifiers verify v1–v4 pacts as today's verifier
   does, measured against it on every change. This is the most mature part, and the one to start with.
-- **Consumer tests** in TypeScript (Vitest, Jest), Java (JUnit 5, Spock) and Rust, with shapes, variants,
-  HTTP and messages, and the Pact-compatible APIs for existing pact-js, pact-jvm and pact_consumer tests.
+- **Consumer tests** in TypeScript (Vitest, Jest), Java (JUnit 5, Spock), Rust and Ruby (RSpec, Minitest), with
+  shapes, variants, HTTP and messages, and the Pact-compatible APIs for existing pact-js, pact-jvm and
+  pact_consumer tests. Ruby has no Pact-compatible API yet.
 - **Provider shapes and `janus check`**, from files.
 - **Components**: the built-in ones, declared WASM and subprocess components, and today's Pact plugins
   through the plugin bridge.
@@ -23,8 +24,8 @@ Pact Janus is usable today, and is being tried by its first users. It is not yet
   Pact community before they are frozen; see the
   [native DSL review](https://github.com/rholshausen/pact-janus/blob/main/Documentation/native-dsl-review.md).
 - **Packages are on GitHub only.** The SDKs are released from this repository. They are planned to move
-  into pact-js, pact-jvm and pact-reference and to be published to npm, Maven Central and crates.io from
-  there.
+  into pact-js, pact-jvm, pact-reference and pact-ruby and to be published to npm, Maven Central, crates.io
+  and RubyGems from there.
 - **Broker support is partial.** Contracts and verification results work with any Pact Broker today.
   Storing Janus contracts as their own kind, and storing provider shapes, needs changes to the Pact
   Broker that are being proposed now.
@@ -41,6 +42,7 @@ Pact Janus is usable today, and is being tried by its first users. It is not yet
 | TypeScript SDK | tagged `typescript-sdk/v<version>`, [changelog](https://github.com/rholshausen/pact-janus/blob/main/sdks/typescript/CHANGELOG.md) |
 | JVM SDK | tagged `jvm-sdk/v<version>`, [changelog](https://github.com/rholshausen/pact-janus/blob/main/sdks/jvm/CHANGELOG.md) |
 | Rust SDK | tagged `rust-sdk/v<version>`, [changelog](https://github.com/rholshausen/pact-janus/blob/main/sdks/rust/CHANGELOG.md) |
+| Ruby SDK | tagged `ruby-sdk/v<version>`, [changelog](https://github.com/rholshausen/pact-janus/blob/main/sdks/ruby/CHANGELOG.md) |
 
 Each SDK release names the engine version it runs. The engine's performance is measured on every merge,
 and the trend is charted at [rholshausen.github.io/pact-janus/bench](https://rholshausen.github.io/pact-janus/bench/).

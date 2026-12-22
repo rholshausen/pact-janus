@@ -5,7 +5,7 @@ what a verification run loads and what it may do to the provider. It is read by:
 
 - `janus verify --config <file>`;
 - `janus check --config <file>` and `janus explain --config <file>`, for its components;
-- an SDK's `Verifier`, through its `config` option (`withConfig` in Java, `.config(...)` in Rust).
+- an SDK's `Verifier`, through its `config` option (`withConfig` in Java, `.config(...)` in Rust, `config:` in Ruby).
 
 On the consumer side, the SDKs take the same `components` list as an option instead.
 

@@ -157,6 +157,7 @@ superseding ADR instead.
 | [0138](0138-hold-a-message-to-its-contents-type-as-metadata-when-it-states-one.md) | Hold a message to its contents' type as metadata, when it states one | accepted |
 | [0139](0139-incubate-a-ruby-sdk-that-spawns-the-engine-with-bindings-the-pipeline-renders-as-views-over-a-hash.md) | Incubate a Ruby SDK that spawns the engine, with bindings the pipeline renders as views over a Hash | accepted |
 | [0140](0140-finalise-a-ruby-suite-after-its-group-or-its-run-and-raise-a-blocks-failed-expectations-inside-it.md) | Finalise a Ruby suite after its group or its run, and raise a block's failed expectations inside it | accepted |
+| [0141](0141-release-the-ruby-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md) | Release the Ruby SDK on a GitHub release of its own, depended on through its tag | accepted |
 
 ## Decision backlog
 

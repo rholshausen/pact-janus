@@ -77,6 +77,29 @@ JANUS.execute(&order_placed, |message, _variant| -> Result<(), Box<dyn std::erro
 })
 ```
 
+### Ruby
+
+```ruby
+RSpec.describe ShippingHandler do
+  include PactJanus::Shapes
+
+  use_janus consumer: "shipping", provider: "orders"
+
+  it "handles an order-placed event" do
+    order_placed = janus.message("an order was placed")
+                        .given("an order exists", noted: PactJanus.when_variant("note", "present"))
+                        .contents(metadata: { queue: "orders.placed" },
+                                  body: { id: integer(42), note: optional(string("fragile")) })
+    janus.execute(order_placed) do |message|
+      expect(ShippingHandler.new.handle(message.json)).to start_with("order 42")
+    end
+  end
+end
+```
+
+`ReceivedMessage` has `body` (the octets, a binary String), `content_type`, `metadata`, `text`, `json` and
+`request`.
+
 ## A synchronous message
 
 Some messaging is request and reply: the consumer sends a message and the provider answers with one.

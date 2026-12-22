@@ -60,7 +60,7 @@ response.body.items#cardinality=min+1;response.body.status#value=SHIPPED
 and a shorter **label** for people, such as `shippedAt=absent`. Failures, logs and test names use the
 label; the contract and `janus verify --variant` use the id. The closure you pass to `execute` receives
 the variant, so you can tell which one is running (`variant.id`, `variant.label` in TypeScript;
-`variant.id()`, `variant.label()` in Java and Rust).
+`variant.id()`, `variant.label()` in Java and Rust; `variant.id`, `variant.label` in Ruby).
 
 ## Excluding combinations that cannot happen
 
@@ -87,6 +87,10 @@ janus
 
 ```rust
 .exclude([("status", "SHIPPED"), ("shippedAt", "absent")], "a shipped order always has a shipping date")
+```
+
+```ruby
+.exclude({ status: "SHIPPED", shippedAt: "absent" }, "a shipped order always has a shipping date")
 ```
 
 `exclude` takes a list of `(dimension, point)` pairs and a reason, which is required. No variant with
@@ -134,11 +138,11 @@ import { variantCases, whenVariant } from "pact-janus";
 - `variantCases(dimension, cases, default?)` takes the value of the case named by the variant's point.
   A variant at a point with no case takes the default, or leaves the parameter out if there is none.
 
-| | TypeScript | Java (`io.pact.janus.sdk.VariantBinding`) | Rust (`pact_janus`) |
-|---|---|---|---|
-| true at one point | `whenVariant(d, p)` | `whenVariant(d, p)` | `when_variant(d, p)` |
-| a value per point | `variantCases(d, { … })` | `variantCases(d, map(…))` | `variant_cases(d, [(p, v), …])` |
-| with a default | `variantCases(d, { … }, x)` | `variantCases(d, map(…), x)` | `variant_cases_or(d, [ … ], x)` |
+| | TypeScript | Java (`io.pact.janus.sdk.VariantBinding`) | Rust (`pact_janus`) | Ruby (`PactJanus`) |
+|---|---|---|---|---|
+| true at one point | `whenVariant(d, p)` | `whenVariant(d, p)` | `when_variant(d, p)` | `PactJanus.when_variant(d, p)` |
+| a value per point | `variantCases(d, { … })` | `variantCases(d, map(…))` | `variant_cases(d, [(p, v), …])` | `PactJanus.variant_cases(d, { p => v, … })` |
+| with a default | `variantCases(d, { … }, x)` | `variantCases(d, map(…), x)` | `variant_cases_or(d, [ … ], x)` | `PactJanus.variant_cases(d, { … }, default: x)` |
 
 The contract records each variant's resolved parameters, so the provider's state handler receives plain
 values (`{ "id": "42", "status": "SHIPPED", "shipped": true, "items": 1 }`) and needs to know nothing about
@@ -177,6 +181,13 @@ def "summarises an order"() {
   where:
   variant << janus.variants(getOrder)
 }
+```
+
+```ruby
+# RSpec, in the example group, or Minitest, in the test class
+each_variant(get_order) do |mock, variant|
+  expect(OrdersClient.new(mock.url).order(42).summary).to start_with("Order 42: ")
+end
 ```
 
 Each test is named by the variant's label (`base` for the base variant). See

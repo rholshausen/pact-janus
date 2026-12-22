@@ -8,11 +8,11 @@ on:
   workflow_call:
     inputs:
       sdk:
-        description: "typescript, jvm or rust: the directory under sdks/"
+        description: "typescript, jvm, rust or ruby: the directory under sdks/"
         type: string
         required: true
       title:
-        description: "What a release's title calls it: TypeScript SDK, JVM SDK, Rust SDK"
+        description: "What a release's title calls it: TypeScript SDK, JVM SDK, Rust SDK, Ruby SDK"
         type: string
         required: true
       version:
@@ -102,6 +102,13 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: release-sdks-rust
           workspaces: sdks/rust
+      # The oldest Ruby it supports.
+      - uses: ruby/setup-ruby@v1
+        if: inputs.sdk == 'ruby'
+        with:
+          ruby-version: "3.2"
+          bundler-cache: true
+          working-directory: sdks/ruby
       - name: The suite, against the pinned engine
         working-directory: sdks/${{ inputs.sdk }}
         run: |
@@ -110,9 +117,11 @@ jobs:
             ../../.github/scripts/without-rust.sh bash -c 'npm ci && npm run lint && npm test'
           elif [ "$SDK" = jvm ]; then
             ../../.github/scripts/without-rust.sh ./gradlew build
-          else
+          elif [ "$SDK" = rust ]; then
             cargo clippy --locked --workspace --all-targets -- -D warnings
             cargo test --locked --workspace
+          else
+            ../../.github/scripts/without-rust.sh bash -c 'bundle exec rubocop && bundle exec rspec'
           fi
       - name: The release's files
         working-directory: sdks/${{ inputs.sdk }}
@@ -123,6 +132,8 @@ jobs:
           elif [ "$SDK" = jvm ]; then
             ./gradlew releaseFiles
             cp build/release/files/* "$GITHUB_WORKSPACE/release/dist/"
+          elif [ "$SDK" = ruby ]; then
+            gem build --strict pact_janus.gemspec --output "$GITHUB_WORKSPACE/release/dist/pact_janus-$VERSION.gem"
           else
             # The sources a user's build reads, built once more on their own to show they are all there.
             cargo package --locked
@@ -138,6 +149,21 @@ jobs:
           done
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
+      # A bundle depends on the Ruby SDK through git, so the check below reads the repository and never the
+      # `.gem`: whether that holds all of the SDK is seen here, where Bundler installs it from vendor/cache.
+      - name: The gem, used on its own
+        if: inputs.sdk == 'ruby'
+        run: |
+          unset JANUS_ENGINE_RELEASE BUNDLE_GEMFILE
+          export JANUS_ENGINE_CACHE="$RUNNER_TEMP/gem-engine-cache"
+          cp -R sdks/ruby/release-check "$RUNNER_TEMP/gem-check"
+          cd "$RUNNER_TEMP/gem-check"
+          mkdir -p vendor/cache
+          cp "$GITHUB_WORKSPACE/release/dist/pact_janus-$VERSION.gem" vendor/cache/
+          echo "gem \"pact_janus\", \"$VERSION\"" >> Gemfile
+          bundle install
+          bundle exec rspec
+          bundle exec ruby test/release_test.rb
       - name: Release notes
         run: |
           awk -v version="$VERSION" '$1 == "##" { on = ($2 == version); next } on' "sdks/$SDK/CHANGELOG.md" > release/notes.md 2>/dev/null || true
@@ -170,6 +196,18 @@ jobs:
               echo "pact_consumer = { package = \"pact_janus_consumer\", git = \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag = \"$TAG\" }"
               echo "pact_verifier = { package = \"pact_janus_verifier\", git = \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag = \"$TAG\" }"
               echo '```'
+            elif [ "$SDK" = ruby ]; then
+              echo 'Bundler depends on it through its tag. In the `Gemfile`:'
+              echo
+              echo '```ruby'
+              echo 'group :test do'
+              echo "  gem \"pact_janus\", git: \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag: \"$TAG\", glob: \"sdks/ruby/*.gemspec\""
+              echo 'end'
+              echo '```'
+              echo
+              echo "It is not on RubyGems (ADR 0141): do not depend on it there by name. \`pact_janus-$VERSION.gem\` is the same gem, for a bundle that keeps its gems in \`vendor/cache\` or a gem server of your own."
+              echo
+              echo 'On Windows, a bundle in a deep directory may need `git config --global core.longpaths true`, since Bundler checks this whole repository out.'
             else
               echo 'Gradle reads the release in place:'
               echo
@@ -231,7 +269,7 @@ jobs:
       VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
-        if: inputs.sdk != 'rust'
+        if: inputs.sdk != 'rust' && inputs.sdk != 'ruby'
         with:
           sparse-checkout: |
             /sdks/${{ inputs.sdk }}/release-check/
@@ -239,10 +277,11 @@ jobs:
             /sdks/jvm/gradlew.bat
             /sdks/jvm/gradle/
           sparse-checkout-cone-mode: false
-      # Cargo depends on the Rust SDK through git, so the check reads it from this commit's repository,
-      # as a user reads it from the tag about to be made there: the whole history, for Cargo to fetch from.
+      # Cargo depends on the Rust SDK through git, and Bundler on the Ruby one, so the check reads it from this
+      # commit's repository, as a user reads it from the tag about to be made there: the whole history, to
+      # fetch from.
       - uses: actions/checkout@v4
-        if: inputs.sdk == 'rust'
+        if: inputs.sdk == 'rust' || inputs.sdk == 'ruby'
         with:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
@@ -260,6 +299,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # The oldest Ruby it supports, and the current one.
+      - uses: ruby/setup-ruby@v1
+        if: inputs.sdk == 'ruby'
+        with:
+          ruby-version: ${{ runner.os == 'Linux' && '3.2' || '3.4' }}
       - name: Install the release outside the repository, and use it
         run: |
           unset JANUS_ENGINE
@@ -277,6 +321,14 @@ jobs:
             cargo add --dev pact_janus_consumer --rename pact_consumer --git "file:///${repository#/}" --rev "$GITHUB_SHA"
             cargo add --dev pact_janus_verifier --rename pact_verifier --git "file:///${repository#/}" --rev "$GITHUB_SHA"
             cargo test
+          elif [ "$SDK" = ruby ]; then
+            repository="$GITHUB_WORKSPACE"
+            if [ "$RUNNER_OS" = Windows ]; then repository="$(cygpath -m "$GITHUB_WORKSPACE")"; fi
+            cd "$RUNNER_TEMP/release-check"
+            echo "gem \"pact_janus\", git: \"file:///${repository#/}\", ref: \"$GITHUB_SHA\", glob: \"sdks/ruby/*.gemspec\"" >> Gemfile
+            bundle install
+            bundle exec rspec
+            bundle exec ruby test/release_test.rb
           else
             # Laid out as the release serves it: <base>/jvm-sdk/v<version>/<file>.
             mkdir -p "$RUNNER_TEMP/download/jvm-sdk/v$VERSION"
@@ -349,6 +401,10 @@ jobs:
           java-version: 17
       - uses: dtolnay/rust-toolchain@stable
         if: inputs.sdk == 'rust'
+      - uses: ruby/setup-ruby@v1
+        if: inputs.sdk == 'ruby'
+        with:
+          ruby-version: "3.4"
       - name: The published release installs by its URL
         working-directory: repository/sdks/${{ inputs.sdk }}/release-check
         run: |
@@ -362,6 +418,12 @@ jobs:
             cargo add --dev pact_janus_consumer --rename pact_consumer --git "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --tag "$TAG"
             cargo add --dev pact_janus_verifier --rename pact_verifier --git "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --tag "$TAG"
             cargo test
+          elif [ "$SDK" = ruby ]; then
+            # The line the release's notes give.
+            echo "gem \"pact_janus\", git: \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag: \"$TAG\", glob: \"sdks/ruby/*.gemspec\"" >> Gemfile
+            bundle install
+            bundle exec rspec
+            bundle exec ruby test/release_test.rb
           else
             ../../jvm/gradlew -p . test --no-daemon -PjanusVersion="$VERSION" -PjanusRelease="$download"
           fi

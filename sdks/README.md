@@ -1,8 +1,8 @@
 # Language SDKs
 
-The Janus SDKs: [`typescript/`](typescript/README.md), [`jvm/`](jvm/README.md) and
-[`rust/`](rust/README.md), and [`ruby/`](#ruby-s61b), which is not released yet. How to use them is in the [user guide](../Documentation/guide/README.md);
-this page is about how they are built. An SDK is generated protocol bindings, an idiomatic DSL and
+The Janus SDKs: [`typescript/`](typescript/README.md), [`jvm/`](jvm/README.md),
+[`rust/`](rust/README.md) and [`ruby/`](ruby/README.md). How to use them is in the
+[user guide](../Documentation/guide/README.md); this page is about how they are built. An SDK is generated protocol bindings, an idiomatic DSL and
 test-framework integration, and the conformance suite run. No matching logic, no orchestration beyond the
 engine-protocol operations. The [SDK specification](../Documentation/specs/sdk-specification/spec.md)
 (task 2.9) governs what goes here; each SDK's own `STYLE.md` is a copy of that design's style-guide
@@ -10,9 +10,9 @@ skeleton, filled in once per language.
 
 ## Installing a release
 
-Until they graduate into pact-js, pact-jvm and pact-reference (staged plan S2.9, S6.1a), each SDK is
+Until they graduate into pact-js, pact-jvm, pact-reference and pact-ruby (staged plan S2.9, S6.1), each SDK is
 released from this repository as files on a GitHub release of its own, tagged `typescript-sdk/v<version>`,
-`jvm-sdk/v<version>` or `rust-sdk/v<version>`, and published to no registry
+`jvm-sdk/v<version>`, `rust-sdk/v<version>` or `ruby-sdk/v<version>`, and published to no registry
 ([ADR 0060](../Documentation/decisions/0060-release-each-sdk-as-files-on-a-github-release-of-its-own-and-fetch-its-pinned-engine.md)).
 Each release's notes say how to install it, with its version filled in:
 
@@ -42,19 +42,24 @@ dependencies {
 cargo add --dev pact_janus --git https://github.com/rholshausen/pact-janus --tag rust-sdk/v<version>
 ```
 
-Neither carries the engine. Told no other one to run (`JANUS_ENGINE`), an SDK runs the
+```ruby
+gem "pact_janus", git: "https://github.com/rholshausen/pact-janus", tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec"
+```
+
+None carries the engine. Told no other one to run (`JANUS_ENGINE`), an SDK runs the
 `janus-engine` release its pin names, which it fetches on first use into `JANUS_ENGINE_CACHE` (by
 default `pact-janus/engines` in the user's cache directory), and refuses any file whose SHA-256 is not
 the pinned one. A network that cannot reach GitHub names a server holding the same files as
 `JANUS_ENGINE_MIRROR`, laid out as `<mirror>/v<version>/janus-engine-<triple>`. Node's `fetch` uses
 `HTTPS_PROXY` only when `NODE_USE_ENV_PROXY=1` is set; the JVM uses its own proxy properties
-(`https.proxyHost`).
+(`https.proxyHost`), and Ruby uses `https_proxy`.
 
 How much the engine logs is set as the language sets any logging
 ([ADR 0061](../Documentation/decisions/0061-the-engines-logs-are-the-runtimes-own-set-and-shown-by-its-logging-configuration.md)):
 in TypeScript, the `logLevel` option or `LOG_LEVEL`, as in pact-js; on the JVM, the SLF4J logger
 `io.pact.janus.engine` (`logging.level.io.pact.janus.engine=debug` under Spring Boot), to which the
-engine's events are logged; in Rust, the `tracing` subscriber's level, under `pact_janus::engine`.
+engine's events are logged; in Rust, the `tracing` subscriber's level, under `pact_janus::engine`;
+in Ruby, the level of the `Logger` given as `logger:`.
 `RUST_LOG`, when it is set, overrides all of them.
 
 `release-check/` in each SDK is a project outside it that installs a release and uses it as a user
@@ -99,8 +104,8 @@ It spawns `janus-engine` as the other two do, its bindings generated with typify
 [`ruby/`](ruby/) is the gem `pact_janus`, which depends on no other and needs Ruby 3.2
 ([ADR 0139](../Documentation/decisions/0139-incubate-a-ruby-sdk-that-spawns-the-engine-with-bindings-the-pipeline-renders-as-views-over-a-hash.md)).
 It spawns `janus-engine` as the others do, and is spelled as [`STYLE.md`](ruby/STYLE.md) records. It has both
-sides, passes every conformance case that is not a facade's, and integrates with RSpec and Minitest. Nothing of
-it is released: that is next (staged plan S6.1b5).
+sides, passes every conformance case that is not a facade's, and integrates with RSpec and Minitest. A port of
+the `pact` gem's DSL is next (staged plan S6.1b6).
 
 ## Conformance (task 6.4)
 

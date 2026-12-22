@@ -4137,6 +4137,16 @@ content component exists written by someone outside the core team.
       its `.gem` a file on the release, depended on by Bundler through the tag, and never RubyGems until it
       graduates. *Exit:* a bundle outside the repository depends on a released version and runs a consumer
       and a provider test against the pinned engine.
+      *Built 2026-12-22* ([ADR 0141](decisions/0141-release-the-ruby-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md)):
+      done when `ruby-sdk/v0.1.0` is released and `release-check` has depended on it by its tag.
+      - `sdks/ruby/release-check/` ran here on Ruby 3.2 and 3.4, with no engine named and an empty cache, from
+        this repository at a commit and from the `.gem`, and fetched the pinned engine 0.9.0.
+      - Bundler needs a `glob:` for a gemspec two directories down, and checks the whole repository out, so CI
+        now holds every path to 150 characters, for Windows.
+      - knope applies only the last of two patterns for one file, so one pattern moves both of `Gemfile.lock`'s
+        lines. Two would have prepared a release whose CI could not install its gems.
+      - CI's first run of the SDK on Windows stopped at RuboCop, whose line endings are the system's by default.
+      - The guide has every example in Ruby, and the SDK a README.
     - **S6.1b6 The compatibility facade** — **L**, split when it starts, with an ADR on what it covers.
       This item was first written for the `pact` gem's 1.x DSL (`Pact.service_consumer`, `has_pact_with`,
       `Pact.like`, verification over Rake). The gem's current version is 2.1.2, and 2.0 (2026-03-18)

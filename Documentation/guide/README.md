@@ -16,10 +16,10 @@ and rebuilds everything underneath it.
   or derived from an OpenAPI or AsyncAPI document. `janus check` compares the two and tells you,
   before you deploy, what a provider may send that no consumer has tested.
 - **It reads the pacts you have today.** `janus verify` verifies v1 to v4 pact files as today's
-  verifier does, and each SDK has a compatibility layer for your existing Pact tests.
+  verifier does, and there is a compatibility layer for existing pact-js, pact-jvm and Rust tests.
 
 One engine, written in Rust, does all of the matching. The CLI and every language SDK drive that
-same engine, so a contract means the same thing in TypeScript, Java and Rust.
+same engine, so a contract means the same thing in TypeScript, Java, Rust and Ruby.
 
 ## Where to start
 
@@ -39,6 +39,7 @@ same engine, so a contract means the same thing in TypeScript, Java and Rust.
 | TypeScript / JavaScript (Node 22.6+) | yes | yes | Vitest, Jest, or any other |
 | Java and the JVM (Java 17+) | yes | yes | JUnit 5, Spock 2 |
 | Rust | yes | yes | `cargo test`, `#[tokio::test]` |
+| Ruby (3.2+) | yes | yes | RSpec, Minitest, or any other |
 | Any language | | `janus verify`, the CLI | |
 
 ## About the name

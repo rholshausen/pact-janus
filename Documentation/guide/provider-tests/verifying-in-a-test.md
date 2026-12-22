@@ -1,6 +1,6 @@
 # Verifying in a test
 
-If your provider is written in TypeScript, Java or Rust, you can verify it from its own test suite. The
+If your provider is written in TypeScript, Java, Rust or Ruby, you can verify it from its own test suite. The
 test starts the provider (or a test instance of it), sets provider states up with ordinary functions, and
 fails when verification fails. It runs the same engine and the same checks as `janus verify`.
 
@@ -195,6 +195,52 @@ fn satisfies_its_consumers() -> Result<(), pact_janus::Error> {
 - `Source::broker(json!({ ... }))` and `Source::urls(json!({ ... }))` fetch contracts instead; `options`,
   `transport`, `config` and `components` are as in the TypeScript table.
 
+## Ruby
+
+```ruby
+require "pact_janus"
+
+RSpec.describe "the orders API" do
+  # A server for the examples: Puma, WEBrick, or your framework's own test server, on a free port.
+  before(:context) { @provider = start_provider }
+  after(:context) { @provider.stop }
+
+  it "satisfies its consumers" do
+    verifier = PactJanus::Verifier.new(provider_url: @provider.url,
+                                       pacts: "contracts/web-app-orders-api.janus.json")
+
+    verifier.state("an order exists", teardown: ->(_params) { Order.delete_all }) do |params|
+      if params["status"] == "SHIPPED" && params["shipped"] == false
+        raise PactJanus::StateUnsupportedError, "a shipped order always has a shipping date"
+      end
+
+      Order.create!(id: params["id"], status: params["status"] || "PENDING", shipped: params["shipped"] != false)
+      { id: params["id"] }
+    end
+
+    verifier.request_filter do |request|
+      request.merge("headers" => { **request["headers"].to_h, "authorization" => ["Bearer test-token"] })
+    end
+
+    expect(verifier.verify.status).to eq("verified")
+  end
+end
+```
+
+- `state(name, teardown:) { |params| … }`. The parameters' keys are Strings. A Hash the block returns is values
+  for the request, and anything else, such as a record it created, is ignored. Raise
+  `PactJanus::StateUnsupportedError` when the provider cannot reach the state.
+- `request_filter(changes: ["headers"]) { |request| … }` returns the request, changed, or `nil` to leave it as it
+  is. `changes:` names the parts it may change.
+- `verify` returns the result when the run verified, or was filtered, and raises a
+  `PactJanus::VerificationFailedError` naming each failure otherwise.
+- Handlers run on the test's own thread, so they see its database transaction, its stubs and its
+  thread-locals. End one early with `next`, not `return`.
+- `broker:` and `urls:` fetch contracts instead of `pacts:`. `options:`, `transport:`, `config:` and `components:` are
+  as in the TypeScript table, and `logger:` is a `Logger`.
+
+It needs no RSpec: a `Verifier` works in any test.
+
 ## What the report looks like
 
 Every SDK prints the engine's report as the run goes, the same text `janus verify` prints: each
@@ -203,6 +249,6 @@ described in [Installation](../getting-started/installation.md#logging).
 
 ## Moving from pact-js, pact-jvm or pact_verifier
 
-Each SDK also has the provider API you use today, on the engine: `pact-janus/verifier` for pact-js,
+Three SDKs also have the provider API you use today, on the engine: `pact-janus/verifier` for pact-js,
 `janus-facade` for pact-jvm, and `pact_janus_verifier` for Rust. See
 [Moving from Pact](../more/moving-from-pact.md).

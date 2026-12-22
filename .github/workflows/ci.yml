@@ -64,6 +64,16 @@ jobs:
               cargo metadata --locked --format-version 1 --manifest-path "$(dirname "$lock")/Cargo.toml" > /dev/null
             fi
           done
+      # ADR 0141 decision 6: Bundler and Cargo check this repository out under a user's own directories, where
+      # Windows allows a path 260 characters unless git is told otherwise.
+      - name: No path is too long to check out on Windows
+        run: |
+          long="$(git ls-files | awk 'length > 150')"
+          if [ -n "$long" ]; then
+            echo "$long"
+            echo "::error::A path in the repository is longer than 150 characters (ADR 0141). Shorten its name."
+            exit 1
+          fi
       # ADR 0112 decision 2: janus-plugin-bridge ships in the engine's release at the engine's version,
       # which `knope prepare-release` writes into both manifests. A hand edit to one is found here, not by
       # the release's smoke test.

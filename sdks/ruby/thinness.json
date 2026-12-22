@@ -3,7 +3,7 @@
   "name": "pact-janus-ruby",
   "language": "Ruby",
   "extensions": [".rb"],
-  "ignore": ["vendor"],
+  "ignore": ["vendor", "release-check"],
   "layers": {
     "generated": ["lib/pact_janus/generated", "lib/pact_janus/generated.rb", "lib/pact_janus/engine/pin.rb"],
     "idiomatic": [

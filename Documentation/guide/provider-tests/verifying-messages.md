@@ -45,6 +45,15 @@ Verifier::new(url, Source::pacts(["contracts/shipping-orders.janus.json"]))
   .verify()?;
 ```
 
+```ruby
+verifier = PactJanus::Verifier.new(provider_url: url, pacts: "contracts/shipping-orders.janus.json")
+verifier.message("an order was placed") do
+  PactJanus::ProducedMessage.new(body: order_placed_event, content_type: "application/json",
+                                 metadata: { queue: "orders.placed" })
+end
+verifier.verify
+```
+
 The body may be bytes, a string, or any other value, which is written as JSON. Without a content type the
 body is unlabelled, and its type is read from the metadata's `contentType`, or else from the bytes
 themselves. The request the producer receives is Pact's: `description`, `providerStates`, and for a

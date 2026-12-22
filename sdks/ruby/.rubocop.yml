@@ -13,6 +13,10 @@ AllCops:
 Gemspec/DevelopmentDependencies:
   EnforcedStyle: Gemfile
 
+# .gitattributes has every checkout LF. RuboCop's default is the system's own, which on Windows is CRLF.
+Layout/EndOfLine:
+  EnforcedStyle: lf
+
 Layout/LineLength:
   Max: 110
 

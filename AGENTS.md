@@ -529,6 +529,11 @@ Three sources are the source of truth and take precedence over this file when th
 > S6.1b4 (ADR 0140): `pact_janus/rspec` and `pact_janus/minitest` give a suite `use_janus`, `each_variant` and
 > `use_shape_recorder`, finalised in `after(:context)` or after the Minitest run, in Rails' forked workers too.
 > Run a user's block through `Blocks.outcome`, never `yield` alone: it raises what `aggregate_failures` holds.
+> S6.1b5 (ADR 0141): the Ruby SDK is the `ruby-sdk` knope package, released as the Rust one is, on a GitHub release
+> tagged `ruby-sdk/v<version>` with its `.gem`, and depended on through the tag (`gem "pact_janus", git: <repository>,
+> tag: "ruby-sdk/v<version>", glob: "sdks/ruby/*.gemspec"`); never RubyGems until it graduates. Bundler checks the
+> whole repository out, so no path in it may be longer than 150 characters (Windows), which CI checks: keep an
+> ADR's file name short.
 > The layout and commands below describe the repo as built; trust the repo over this file if they diverge.
 
 ## Intended repository layout
@@ -581,7 +586,8 @@ sdks/rust/       Rust SDK (S6.1a, ADR 0124): a Cargo workspace of its own, depen
 sdks/ruby/       Ruby SDK (S6.1b, ADR 0139): the gem pact_janus, depending on no other;
                  lib/pact_janus/generated/ holds its protocol bindings, over lib/pact_janus/document.rb,
                  lib/pact_janus/engine/pin.rb its copy of the engine pin, which tools/engine-pin writes,
-                 and spec/conformance/ its conformance driver
+                 and spec/conformance/ its conformance driver; release-check/ depends on it by git, and on
+                 its .gem, and uses it, as a release does (ADR 0141)
 sdks/bindings.json  Which spec schema sets the SDKs' bindings are generated from
 sdks/engine-release.json  The released janus-engine an SDK runs when it is told no other: a
                  version and a SHA-256 per target triple (ADR 0029, ADR 0060)
@@ -797,7 +803,8 @@ it with [mdBook](https://rust-lang.github.io/mdBook/), at the version `.github/w
 ```
 
 Releases (S0.4, ADR 0028 and ADR 0029) are decided by **change files**, never by commit subjects.
-There are four packages (ADR 0060, ADR 0128): `engine`, `typescript-sdk`, `jvm-sdk` and `rust-sdk`. A pull
+There are five packages (ADR 0060, ADR 0128, ADR 0141): `engine`, `typescript-sdk`, `jvm-sdk`, `rust-sdk` and
+`ruby-sdk`. A pull
 request that changes what a release ships — the engine's or the CLI's sources or manifests, `Cargo.lock`,
 `corpora/`, `conformance/`; an SDK's sources or manifests; the engine pin, which ships in every SDK —
 adds a file under `.changeset/` naming each package it ships in, or carries a line
@@ -818,12 +825,12 @@ builds `janus-engine`, `janus`, `janus-sdk-gates` and `janus-plugin-bridge` for 
 alone, checks that each binary is statically linked and runs, verifies a protobuf pact with the release's
 `janus` and bridge (ADR 0112), runs the protobuf component's conformance cases on the file it ships
 (ADR 0123), attests every file, and only then tags `v<version>` and publishes. It rehearses everything but the publishing on any pull request that touches it. An SDK
-whose version (`sdks/typescript/package.json`, `sdks/jvm/gradle.properties`, `sdks/rust/Cargo.toml`) has
-no tag is released by `release-sdks.yml` the same way (S1.36, ADR 0060): its suite against its pinned
+whose version (`sdks/typescript/package.json`, `sdks/jvm/gradle.properties`, `sdks/rust/Cargo.toml`,
+`sdks/ruby/lib/pact_janus/version.rb`) has no tag is released by `release-sdks.yml` the same way (S1.36, ADR 0060): its suite against its pinned
 engine with no Rust (but the Rust SDK's), its files (`npm pack`'s tarball; `./gradlew releaseFiles`'s
-jars, Ivy descriptors and POMs; `cargo package`'s `.crate`) installed by `sdks/<sdk>/release-check`
-outside the repository on every operating system (the Rust one depends on the SDK by git at the commit
-to be tagged, as a user depends on it by the tag, ADR 0128), then tagged
+jars, Ivy descriptors and POMs; `cargo package`'s `.crate`; `gem build`'s `.gem`) installed by `sdks/<sdk>/release-check`
+outside the repository on every operating system (the Rust and Ruby ones depend on the SDK by git at the
+commit to be tagged, as a user depends on it by the tag, ADR 0128, ADR 0141), then tagged
 `<package>/v<version>` and published, each SDK on its own (`release-sdk.yml`). An SDK is released
 against the engine the tree is at: when a release pull request also releases the engine, the SDKs
 wait for the pull request that pins it, and merging that releases them. Never push a tag by hand,

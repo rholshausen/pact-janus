@@ -28,6 +28,7 @@ errors, and its test-framework integration:
 | TypeScript | [README](https://github.com/rholshausen/pact-janus/blob/main/sdks/typescript/README.md) | [STYLE.md](https://github.com/rholshausen/pact-janus/blob/main/sdks/typescript/STYLE.md) |
 | JVM | [README](https://github.com/rholshausen/pact-janus/blob/main/sdks/jvm/README.md) | [STYLE.md](https://github.com/rholshausen/pact-janus/blob/main/sdks/jvm/STYLE.md) |
 | Rust | [README](https://github.com/rholshausen/pact-janus/blob/main/sdks/rust/README.md) | [STYLE.md](https://github.com/rholshausen/pact-janus/blob/main/sdks/rust/STYLE.md) |
+| Ruby | [README](https://github.com/rholshausen/pact-janus/blob/main/sdks/ruby/README.md) | [STYLE.md](https://github.com/rholshausen/pact-janus/blob/main/sdks/ruby/STYLE.md) |
 
 ## Design decisions
 

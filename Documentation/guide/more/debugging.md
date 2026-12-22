@@ -22,7 +22,7 @@ closure's error or the engine's mismatches.
   perhaps because it used another base URL than `mock.url`.
 
 Raise the log level to see more: `logLevel: "debug"` (TypeScript), the `io.pact.janus.engine` logger
-(Java), your `tracing` subscriber (Rust), or `RUST_LOG=debug` for any of them.
+(Java), your `tracing` subscriber (Rust), `logger: Logger.new($stderr)` (Ruby), or `RUST_LOG=debug` for any of them.
 
 ## A verification failed
 

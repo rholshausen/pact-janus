@@ -56,7 +56,19 @@ recorder.observe(
 recorder.finish()?;
 ```
 
-Messages are recorded with `observeMessage` (`observe_message` in Rust), naming the message by what fixes
+```ruby
+RSpec.describe "the orders API" do
+  use_shape_recorder provider: "orders-api" # from pact_janus/rspec, or pact_janus/minitest
+
+  it "returns a cancelled order" do
+    get "/orders/7" # rack-test's, or a Rails request spec's
+    path = PactJanus::Shapes.path_template("/orders/{id}")
+    shape_recorder.observe({ method: "GET", path: path }, last_response)
+  end
+end
+```
+
+Messages are recorded with `observeMessage` (`observe_message` in Rust and Ruby), naming the message by what fixes
 it, such as its queue: `{ metadata: { queue: "orders.placed" } }`.
 
 A recorded shape claims **what the provider's tests produced**, not everything the provider can do. If no
