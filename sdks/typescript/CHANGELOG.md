@@ -1,5 +1,7 @@
 ## 0.2.11 (2026-12-21)
 
+The SDK runs janus-engine 0.9.0, where it ran 0.8.6: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.9.0) says what changed.
+
 ### Fixes
 
 #### The bindings name the `empty-body-admitted` upgrade finding
