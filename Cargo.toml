@@ -41,6 +41,15 @@ license = "Apache-2.0"
 repository = "https://github.com/rholshausen/pact-janus"
 authors = ["Pact Janus contributors"]
 
+# Full debug information makes each binary about 600 MB, and there are some hundred of them, of which cargo
+# keeps every version it has built. This keeps a backtrace's line numbers in our own code. To look at
+# variables in a debugger, build with CARGO_PROFILE_DEV_DEBUG=full.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [workspace.lints.rust]
 unsafe_code = "deny"
 
