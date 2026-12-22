@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797980966143,
+  "lastUpdate": 1797980968617,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -104964,6 +104964,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 90.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": false,
+          "id": "d4e0db2d96fe8757d132247b28a248c3497cad2f",
+          "message": "feat: S6.1b6d, a provider suite written with the pact gem 2.x runs on the engine (ADR 0143)\n\npact_janus_facade has the gem's provider API: http_, grpc_, message_ and mixed_pact_provider, provider_state,\nhandle_message, Pact.configure, its environment variables and rake pact:verify. An example is one run of the\nSDK's Verifier, with the Rack application or the Gruf services served while it lasts.\n\nThe engine tells a hook what type a message is expected to be, as pact-message's content-type, so a handler's\ntext is labelled with it. The gem read it from a state's parameter, which a contract does not record.\n\nThe gem's own provider tests, of its Rails test app, verify the pacts the gem writes and the contracts the\nfacade records. One of them had verified nothing, and is given the provider its filter is about. They and the\ncode they test are ported from pact-ruby at bbce15b (2.1.2), under its MIT licence.\n\nThe Ruby SDK's VerificationFailedError says why a run ended before it verified anything. S1.47 and S1.48 are new\nin the plan.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-23T09:58:35+11:00",
+          "tree_id": "b80298c259018848c524c1cc64a14eef60be9089",
+          "url": "https://github.com/rholshausen/pact-janus/commit/d4e0db2d96fe8757d132247b28a248c3497cad2f"
+        },
+        "date": 1797980968199,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 32433,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 40164,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 43.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 31.9,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 106.5,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 75.9,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
