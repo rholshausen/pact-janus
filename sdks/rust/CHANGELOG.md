@@ -1,3 +1,18 @@
+## 0.1.5 (2026-12-22)
+
+### Fixes
+
+#### The SDK runs janus-engine 0.9.1
+
+The SDK runs janus-engine 0.9.1, where it ran 0.9.0: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.9.1) says what changed.
+
+#### A `produce-message` hook is told what type of message is expected
+
+A hook's context has `interaction.pact-message.content-type`: the type a pact's message says its contents are, or a
+contract's says its message is. A hook that has a message's octets and no type for them can label them with it.
+Nothing changes for a hook that does not read it, and a message produced with no type is held to the same checks as
+before. The SDKs' generated types for a hook's context name it.
+
 ## 0.1.4 (2026-12-21)
 
 The SDK runs janus-engine 0.9.0, where it ran 0.8.6: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.9.0) says what changed.
