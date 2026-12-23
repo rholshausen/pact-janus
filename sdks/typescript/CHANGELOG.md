@@ -1,3 +1,24 @@
+## 0.2.13 (2026-12-23)
+
+### Fixes
+
+#### The bindings know the `description-made` finding
+
+The generated vocabularies have `description-made`, the finding an upgrade reports for an interaction whose pact gave no
+description.
+
+#### A body too deep for the engine fails the test
+
+A body nested deeper than the engine reads, about 60 objects, fails its test with the engine's `malformed-frame` error.
+With the TypeScript and Rust SDKs the test waited for ever, and with the JVM SDK it failed with a `JanusEmbeddingException`,
+where it is now the `JanusEngineException` any other engine error is.
+
+#### A failed verification says why
+
+The failure `verify` ends with gives the reason a run ended early: the engine's error, as when a broker has no pacts for
+the provider, or the hook that aborted the run and what it said. It also gives a failed result's own error, a state
+handler's say, and names the hook.
+
 ## 0.2.12 (2026-12-22)
 
 The SDK runs janus-engine 0.9.2, where it ran 0.9.1: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.9.2) says what changed.

@@ -1,3 +1,18 @@
+## 0.1.2 (2026-12-23)
+
+### Fixes
+
+#### The bindings know the `description-made` finding
+
+The generated vocabularies have `description-made`, the finding an upgrade reports for an interaction whose pact gave no
+description.
+
+#### A failed verification says why
+
+The failure `verify` ends with gives the reason a run ended early: the engine's error, as when a broker has no pacts for
+the provider, or the hook that aborted the run and what it said. It also gives a failed result's own error, a state
+handler's say, and names the hook.
+
 ## 0.1.1 (2026-12-22)
 
 The SDK runs janus-engine 0.9.2, where it ran 0.9.1: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.9.2) says what changed.
