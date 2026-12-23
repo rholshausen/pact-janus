@@ -58,7 +58,9 @@
           ),
           :"$.alligator.feet" (
             %match:regex (
-              $.response.body.alligator.feet,
+              %legacy:json-text (
+                $.response.body.alligator.feet
+              ),
               '^(?:[0-9])$'
             )
           ),

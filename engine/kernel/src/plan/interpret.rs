@@ -1542,6 +1542,60 @@ fn dispatch(name: &str, children: &[Executed], content: Option<&dyn ContentDetec
       }
     }
 
+    // What a rule about text compares of a JSON value (ADR 0144): text as it is, and any other value
+    // as today's verifier writes it, compact and with an object's members by name.
+    "legacy:json-text" => NodeResult::Value(match value_of(&children[0]) {
+      value @ (RuntimeValue::Absent | RuntimeValue::String(_) | RuntimeValue::Bytes(_)) => value,
+      other => RuntimeValue::String(crate::contract::canonical::sorted(&other.to_json()).to_string()),
+    }),
+
+    // The octets a v1–v4 `contentType` rule reads of a JSON value (ADR 0145): those a string is the
+    // base64 of, or else its text, and any other value's text as `legacy:json-text` writes it.
+    "legacy:json-octets" => NodeResult::Value(match value_of(&children[0]) {
+      value @ (RuntimeValue::Absent | RuntimeValue::Bytes(_)) => value,
+      RuntimeValue::String(text) => {
+        match base64::Engine::decode(&base64::engine::general_purpose::STANDARD, &text) {
+          Ok(octets) => RuntimeValue::Bytes(octets),
+          Err(_) => RuntimeValue::String(text),
+        }
+      }
+      other => RuntimeValue::String(crate::contract::canonical::sorted(&other.to_json()).to_string()),
+    }),
+
+    // The v1–v4 `contentType` rule: what the octets are detected as, never what they are labelled
+    // (ADR 0145). `match:content-type`, a shape's, asks the content components instead.
+    "legacy:content-type" => {
+      let value = value_of(&children[0]);
+      let expected = plain_text(&value_of(&children[1]));
+      let octets = match &value {
+        RuntimeValue::Bytes(octets) => octets.as_slice(),
+        RuntimeValue::String(text) => text.as_bytes(),
+        _ => {
+          return failed(
+            vec![
+              Marked::plain("Expected content type "),
+              quoted(&expected),
+              Marked::plain(" but got "),
+              shown(&value),
+            ],
+            locus(children),
+          );
+        }
+      };
+      match crate::legacy::content::octets_are(&expected, octets) {
+        Ok(()) => NodeResult::Value(RuntimeValue::Bool(true)),
+        Err(detected) => failed(
+          vec![
+            Marked::plain("Expected content type "),
+            quoted(&expected),
+            Marked::plain(" but detected "),
+            quoted(&detected),
+          ],
+          locus(children),
+        ),
+      }
+    }
+
     // A string read as today's verifier reads one against a type rule (ADR 0039): `number` and
     // `decimal` parse as a floating-point number, `integer` as an unsigned one, `boolean` is `true`
     // or `false`. Every v1–v4 value that is text — a path, a header, a query or form value, an XML

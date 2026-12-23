@@ -352,15 +352,15 @@ set is these six, so a namespace outside it is a component's to take and stays t
 | `expect` | structural assertions | `expect:object`, `expect:array`, `expect:empty`, `expect:not-empty`, `expect:count`, `expect:size`, `expect:entries`, `expect:absent` | |
 | `check` | boolean checks | `check:exists`, `check:equals`, `check:null` | |
 | `match` | one per value operator of the shape language (§4.3) | `match:*` | |
-| `legacy` | v1–v4 semantics no shape compiles to (§4.4) | `legacy:only-entries`, `legacy:array-contains`, `legacy:for-each-by-index`, `legacy:min-type`, `legacy:max-type`, `legacy:min-max-type`, `legacy:header-value`, `legacy:header-text`, `legacy:body-type`, `legacy:message-type`, `legacy:xml-children`, `legacy:xml-only-children`, `legacy:parses-as`, `legacy:mime-part` | |
+| `legacy` | v1–v4 semantics no shape compiles to (§4.4) | `legacy:only-entries`, `legacy:array-contains`, `legacy:for-each-by-index`, `legacy:min-type`, `legacy:max-type`, `legacy:min-max-type`, `legacy:header-value`, `legacy:header-text`, `legacy:body-type`, `legacy:message-type`, `legacy:xml-children`, `legacy:xml-only-children`, `legacy:parses-as`, `legacy:mime-part`, `legacy:json-text`, `legacy:json-octets`, `legacy:content-type` | |
 
 **Every core action takes at least a fixed number of children**, and a node with fewer is malformed:
 
 | Least children | Actions |
 |---|---|
 | 0 | `flow:and`, `flow:or`, `flow:apply`, `flow:tee`, `value:join` |
-| 1 | `flow:error`; `value:join-with`, `value:length`, `value:lower-case`, `value:upper-case`, `value:to-string`; `check:exists`, `check:null`; `expect:object`, `expect:array`, `expect:empty`, `expect:not-empty`, `expect:absent`; `match:any`, `match:string`, `match:number`, `match:integer`, `match:decimal`, `match:boolean`, `match:null`, `match:datetime`, `match:date`, `match:time`, `match:semver`, `match:any-of`, `match:contains`; `legacy:only-entries`, `legacy:xml-children`, `legacy:xml-only-children` |
-| 2 | `flow:if`, `flow:for-each`; `check:equals`; `expect:count`, `expect:entries`; `match:equality`, `match:type`, `match:regex`, `match:include`, `match:content-type`; `legacy:array-contains`, `legacy:for-each-by-index`, `legacy:header-value`, `legacy:header-text`, `legacy:body-type`, `legacy:message-type`, `legacy:parses-as` |
+| 1 | `flow:error`; `value:join-with`, `value:length`, `value:lower-case`, `value:upper-case`, `value:to-string`; `check:exists`, `check:null`; `expect:object`, `expect:array`, `expect:empty`, `expect:not-empty`, `expect:absent`; `match:any`, `match:string`, `match:number`, `match:integer`, `match:decimal`, `match:boolean`, `match:null`, `match:datetime`, `match:date`, `match:time`, `match:semver`, `match:any-of`, `match:contains`; `legacy:only-entries`, `legacy:xml-children`, `legacy:xml-only-children`, `legacy:json-text`, `legacy:json-octets` |
+| 2 | `flow:if`, `flow:for-each`; `check:equals`; `expect:count`, `expect:entries`; `match:equality`, `match:type`, `match:regex`, `match:include`, `match:content-type`; `legacy:array-contains`, `legacy:for-each-by-index`, `legacy:header-value`, `legacy:header-text`, `legacy:body-type`, `legacy:message-type`, `legacy:parses-as`, `legacy:content-type` |
 | 3 | `expect:size`; `legacy:min-type`, `legacy:max-type`, `legacy:mime-part` |
 | 4 | `legacy:min-max-type` |
 
@@ -466,6 +466,9 @@ one is the shape compiler's but for a single v1–v4 use:
 | `legacy:xml-only-children` | legacy only | an XML element has no child element but those its children name (ADR 0039), failing with today's `Unexpected child <name/>`. A response's element is held to it where a type rule reaches its children; a request's is closed by `legacy:only-entries` |
 | `legacy:parses-as` | legacy only | a string read as today's verifier reads one against a type rule (ADR 0039): its second child is `number` or `decimal` (parses as a floating-point number), `integer` (as an unsigned one) or `boolean` (`true` or `false`). Shapes compare a value's kind with `match:number` and the rest instead |
 | `legacy:mime-part` | legacy only | a multipart part is there and of the pact's kind (ADR 0040): its children are the part, `field` or `file`, and the part's name. A field has a `Content-Disposition` header and no `filename`; any other part is a file. Fails with today's `Expected a MIME part '<name>' but was missing` or `Expected a MIME field '<name>' but was file` (or the reverse) |
+| `legacy:json-text` | legacy only | what v1–v4's rules about text (`regex`, `include`, `date`, `time`, `timestamp`) compare of a JSON value: text as it is, and any other value as today's verifier writes it, compact JSON with an object's members by name ([ADR 0144](../../decisions/0144-apply-a-v1-v4-rule-about-text-to-a-json-values-text.md)). An absent value stays absent. Shapes apply their operators to the value itself |
+| `legacy:json-octets` | legacy only | the octets a v1–v4 `contentType` rule reads of a JSON value: those a string is the base64 of, or else its text, and any other value's `legacy:json-text` ([ADR 0145](../../decisions/0145-detect-a-v1-v4-content-type-from-the-octets-alone.md)) |
+| `legacy:content-type` | legacy only | a v1–v4 `contentType` rule: what the octets are detected as, by their first bytes and then as text, whatever they are labelled ([ADR 0145](../../decisions/0145-detect-a-v1-v4-content-type-from-the-octets-alone.md)). `match:content-type`, a shape's, reads the label and asks the content components |
 | `match:any-of` | shapes only | v1–v4 has no enumeration |
 | `expect:absent` | shapes; v1–v4 for an empty body only | v1–v4 asserts one absence: a body the pact declares empty or null fails when the actual one has content, as today's verifier fails it ("Expected empty body but received …") and passes it when the actual one is missing or empty. The v1–v4 compiler emits `expect:absent` on the body slot for that, and nowhere else |
 
@@ -519,7 +522,7 @@ mapping**, one name to one name:
 | `match:array-contains` | `legacy:array-contains` |
 | `match:min-type`, `match:max-type`, `match:min-max-type` | `legacy:min-type`, `legacy:max-type`, `legacy:min-max-type` |
 | `match:header-value` | `legacy:header-value` |
-| — | `legacy:for-each-by-index`, `legacy:body-type`, `legacy:message-type`, `legacy:xml-children`, `legacy:xml-only-children`, `legacy:parses-as` and `legacy:mime-part`, which v0 did not have |
+| — | `legacy:for-each-by-index`, `legacy:body-type`, `legacy:message-type`, `legacy:xml-children`, `legacy:xml-only-children`, `legacy:parses-as`, `legacy:mime-part`, `legacy:json-text`, `legacy:json-octets` and `legacy:content-type`, which v0 did not have |
 | every other `expect:*`, `check:*` and `match:*` action | the same name |
 | `<component>:<name>` | the same name |
 

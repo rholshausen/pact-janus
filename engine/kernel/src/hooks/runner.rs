@@ -453,7 +453,7 @@ impl HookRunner {
 
   /// `unsupported` at a state point is variant-semantics §6.7's status; anywhere else it is a hook
   /// answering something its point has no meaning for, which is a failure rather than a silent
-  /// pass — the outcome vocabulary is open, and guessing what an out-of-place value meant is what
+  /// pass (at a teardown, whose exchange has its result, it is a warning) — the outcome vocabulary is open, and guessing what an out-of-place value meant is what
   /// the open-discriminator rule forbids.
   fn unsupported(
     &mut self,
@@ -466,7 +466,10 @@ impl HookRunner {
       || json!({ "code": "state-unsupported", "message": "the provider cannot reach this state" }),
     );
     invocation.error = Some(error.clone());
-    if point.scope == Scope::State {
+    if point.scope == Scope::State && !point.decides_an_exchange() {
+      invocation.effect = Effect::Warned;
+      PointOutcome::Continue
+    } else if point.scope == Scope::State {
       invocation.effect = Effect::StateUnavailable;
       PointOutcome::StateUnavailable {
         hook: entry.name.clone(),
@@ -495,7 +498,12 @@ impl HookRunner {
         }
       }
       Policy::FailExchange => {
-        invocation.effect = Effect::FailedExchange;
+        // With no exchange left to fail, the policy only stops the point's other hooks, and the run
+        // warned (spec §5.2).
+        invocation.effect = match point.decides_an_exchange() {
+          true => Effect::FailedExchange,
+          false => Effect::Warned,
+        };
         PointOutcome::FailExchange {
           hook: entry.name.clone(),
           error,

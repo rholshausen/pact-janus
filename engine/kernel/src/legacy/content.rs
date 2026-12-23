@@ -14,7 +14,7 @@ use crate::component::{
 use crate::plan::RuntimeValue;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use pact_models::content_types::ContentType;
+use pact_models::content_types::{ContentType, detect_content_type_from_bytes};
 use std::sync::Arc;
 
 /// `registry`, as a v1–v4 pact is verified through it: the same components, a multipart body's parts
@@ -71,6 +71,33 @@ impl ContentComponent for Uncompared {
 
   fn detect(&self, _req: Detect) -> Result<DetectResult, ComponentError> {
     Err(ComponentError::operation_unsupported("content/detect"))
+  }
+}
+
+/// Whether a v1–v4 `contentType` rule finds `octets` to be `expected`, or else the type it finds them to be
+/// (ADR 0145). Today's `match_content_type`, step by step: `infer` by their first bytes, whose answer is
+/// final; else any octets without a NUL are `text/plain`, and are also what `pact_models` reads their
+/// first 32 as; else `application/octet-stream`. Between the first two, today's verifier also asks the
+/// MIME database of the machine it runs on, which is left out.
+pub(crate) fn octets_are(expected: &str, octets: &[u8]) -> Result<(), String> {
+  if let Some(found) = infer::get(octets) {
+    let found = found.mime_type();
+    return (found == expected).then_some(()).ok_or_else(|| found.to_string());
+  }
+  if octets.contains(&0) {
+    const OCTETS: &str = "application/octet-stream";
+    return (expected == OCTETS)
+      .then_some(())
+      .ok_or_else(|| OCTETS.to_string());
+  }
+  if expected == TEXT {
+    return Ok(());
+  }
+  // Parsed, so that the two are compared in one case and with their parameters.
+  let expected = ContentType::from(expected);
+  match detect_content_type_from_bytes(octets) {
+    Some(found) if found == expected => Ok(()),
+    found => Err(found.map_or_else(|| TEXT.to_string(), |found| found.to_string())),
   }
 }
 
@@ -153,6 +180,31 @@ mod tests {
       .decode(Decode::of(content_type, slot(json!("aGk="), "base64")))
       .unwrap();
     assert_eq!(decoded.document, expected);
+  }
+
+  /// Each step of today's `match_content_type`, and what the machine's MIME database would answer left out:
+  /// with one, `[1]` can be `text/x-mpl2`.
+  #[rstest]
+  #[case::magic(b"\x89PNG\r\n\x1a\n", "image/png", None)]
+  #[case::magic_is_final(b"<?xml version='1.0'?><a/>", "application/xml", Some("text/xml"))]
+  #[case::text(b"hello", "text/plain", None)]
+  #[case::json_is_text(b"{}", "text/plain", None)]
+  #[case::json(b"{}", "application/json", None)]
+  #[case::a_list(b"[1]", "application/json", None)]
+  #[case::a_literal(b"null", "application/json", None)]
+  #[case::text_in_another_case(b"hello", "TEXT/PLAIN", None)]
+  #[case::parameters_differ(b"{}", "application/json; charset=utf-8", Some("application/json"))]
+  #[case::words_are_not_json(b"hello", "application/json", Some("text/plain"))]
+  #[case::not_utf8_and_no_nul(b"\xff\xfe", "application/json", Some("text/plain"))]
+  #[case::a_nul(b"\xff\x00", "application/octet-stream", None)]
+  #[case::a_nul_is_not_text(b"a\x00", "text/plain", Some("application/octet-stream"))]
+  #[case::nothing(b"", "text/plain", None)]
+  fn octets_are_what_today_detects(
+    #[case] octets: &[u8],
+    #[case] expected: &str,
+    #[case] detected: Option<&str>,
+  ) {
+    assert_eq!(octets_are(expected, octets).err().as_deref(), detected);
   }
 
   /// With no component for text, text is what it was without this view: nothing's.

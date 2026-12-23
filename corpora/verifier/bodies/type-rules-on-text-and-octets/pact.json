@@ -1,0 +1,3117 @@
+{
+  "consumer": {
+    "name": "web-app"
+  },
+  "provider": {
+    "name": "value-service"
+  },
+  "interactions": [
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: integer, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/0"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "Nw=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: integer, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/1"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "Nw=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: integer, sent a number",
+      "request": {
+        "method": "GET",
+        "path": "/values/2"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "Nw=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: integer, sent a number",
+      "request": {
+        "method": "GET",
+        "path": "/values/3"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "Nw=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: integer, sent a fraction",
+      "request": {
+        "method": "GET",
+        "path": "/values/4"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "Nw=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: integer, sent a fraction",
+      "request": {
+        "method": "GET",
+        "path": "/values/5"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "Nw=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: integer, sent true",
+      "request": {
+        "method": "GET",
+        "path": "/values/6"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "Nw=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: integer, sent true",
+      "request": {
+        "method": "GET",
+        "path": "/values/7"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "Nw=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: integer, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/8"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "Nw=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: integer, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/9"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "Nw=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: integer, sent HTML",
+      "request": {
+        "method": "GET",
+        "path": "/values/10"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "Nw=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: integer, sent HTML",
+      "request": {
+        "method": "GET",
+        "path": "/values/11"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "Nw=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: decimal, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/12"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "Ny41"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: decimal, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/13"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "Ny41"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: decimal, sent a number",
+      "request": {
+        "method": "GET",
+        "path": "/values/14"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "Ny41"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: decimal, sent a number",
+      "request": {
+        "method": "GET",
+        "path": "/values/15"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "Ny41"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: decimal, sent a fraction",
+      "request": {
+        "method": "GET",
+        "path": "/values/16"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "Ny41"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: decimal, sent a fraction",
+      "request": {
+        "method": "GET",
+        "path": "/values/17"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "Ny41"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: decimal, sent true",
+      "request": {
+        "method": "GET",
+        "path": "/values/18"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "Ny41"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: decimal, sent true",
+      "request": {
+        "method": "GET",
+        "path": "/values/19"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "Ny41"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: decimal, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/20"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "Ny41"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: decimal, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/21"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "Ny41"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: decimal, sent HTML",
+      "request": {
+        "method": "GET",
+        "path": "/values/22"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "Ny41"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: decimal, sent HTML",
+      "request": {
+        "method": "GET",
+        "path": "/values/23"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "Ny41"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: boolean, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/24"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "ZmFsc2U="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: boolean, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/25"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "ZmFsc2U="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: boolean, sent a number",
+      "request": {
+        "method": "GET",
+        "path": "/values/26"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "ZmFsc2U="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: boolean, sent a number",
+      "request": {
+        "method": "GET",
+        "path": "/values/27"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "ZmFsc2U="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: boolean, sent a fraction",
+      "request": {
+        "method": "GET",
+        "path": "/values/28"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "ZmFsc2U="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: boolean, sent a fraction",
+      "request": {
+        "method": "GET",
+        "path": "/values/29"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "ZmFsc2U="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: boolean, sent true",
+      "request": {
+        "method": "GET",
+        "path": "/values/30"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "ZmFsc2U="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: boolean, sent true",
+      "request": {
+        "method": "GET",
+        "path": "/values/31"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "ZmFsc2U="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: boolean, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/32"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "ZmFsc2U="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: boolean, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/33"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "ZmFsc2U="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: boolean, sent HTML",
+      "request": {
+        "method": "GET",
+        "path": "/values/34"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "ZmFsc2U="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: boolean, sent HTML",
+      "request": {
+        "method": "GET",
+        "path": "/values/35"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "ZmFsc2U="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of JSON, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/36"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "eyJiIjoyfQ=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of JSON, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/37"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "eyJiIjoyfQ=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of JSON, sent a number",
+      "request": {
+        "method": "GET",
+        "path": "/values/38"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "eyJiIjoyfQ=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of JSON, sent a number",
+      "request": {
+        "method": "GET",
+        "path": "/values/39"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "eyJiIjoyfQ=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of JSON, sent a fraction",
+      "request": {
+        "method": "GET",
+        "path": "/values/40"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "eyJiIjoyfQ=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of JSON, sent a fraction",
+      "request": {
+        "method": "GET",
+        "path": "/values/41"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "eyJiIjoyfQ=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of JSON, sent true",
+      "request": {
+        "method": "GET",
+        "path": "/values/42"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "eyJiIjoyfQ=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of JSON, sent true",
+      "request": {
+        "method": "GET",
+        "path": "/values/43"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "eyJiIjoyfQ=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of JSON, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/44"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "eyJiIjoyfQ=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of JSON, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/45"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "eyJiIjoyfQ=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of JSON, sent HTML",
+      "request": {
+        "method": "GET",
+        "path": "/values/46"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "eyJiIjoyfQ=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of JSON, sent HTML",
+      "request": {
+        "method": "GET",
+        "path": "/values/47"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "eyJiIjoyfQ=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of text, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/48"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "d29yZHM="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of text, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/49"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "d29yZHM="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of text, sent a number",
+      "request": {
+        "method": "GET",
+        "path": "/values/50"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "d29yZHM="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of text, sent a number",
+      "request": {
+        "method": "GET",
+        "path": "/values/51"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "d29yZHM="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of text, sent a fraction",
+      "request": {
+        "method": "GET",
+        "path": "/values/52"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "d29yZHM="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of text, sent a fraction",
+      "request": {
+        "method": "GET",
+        "path": "/values/53"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "d29yZHM="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of text, sent true",
+      "request": {
+        "method": "GET",
+        "path": "/values/54"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "d29yZHM="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of text, sent true",
+      "request": {
+        "method": "GET",
+        "path": "/values/55"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "d29yZHM="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of text, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/56"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "d29yZHM="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of text, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/57"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "d29yZHM="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of text, sent HTML",
+      "request": {
+        "method": "GET",
+        "path": "/values/58"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "d29yZHM="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of text, sent HTML",
+      "request": {
+        "method": "GET",
+        "path": "/values/59"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "d29yZHM="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of HTML, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/60"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "PGh0bWw+PC9odG1sPg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/html"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of HTML, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/61"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "PGh0bWw+PC9odG1sPg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/html"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of HTML, sent a number",
+      "request": {
+        "method": "GET",
+        "path": "/values/62"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "PGh0bWw+PC9odG1sPg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/html"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of HTML, sent a number",
+      "request": {
+        "method": "GET",
+        "path": "/values/63"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "PGh0bWw+PC9odG1sPg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/html"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of HTML, sent a fraction",
+      "request": {
+        "method": "GET",
+        "path": "/values/64"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "PGh0bWw+PC9odG1sPg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/html"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of HTML, sent a fraction",
+      "request": {
+        "method": "GET",
+        "path": "/values/65"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "PGh0bWw+PC9odG1sPg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/html"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of HTML, sent true",
+      "request": {
+        "method": "GET",
+        "path": "/values/66"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "PGh0bWw+PC9odG1sPg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/html"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of HTML, sent true",
+      "request": {
+        "method": "GET",
+        "path": "/values/67"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "PGh0bWw+PC9odG1sPg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/html"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of HTML, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/68"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "PGh0bWw+PC9odG1sPg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/html"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of HTML, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/69"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "PGh0bWw+PC9odG1sPg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/html"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "text: contentType of HTML, sent HTML",
+      "request": {
+        "method": "GET",
+        "path": "/values/70"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "text/plain"
+          ]
+        },
+        "body": {
+          "contentType": "text/plain",
+          "encoded": "base64",
+          "content": "PGh0bWw+PC9odG1sPg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/html"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of HTML, sent HTML",
+      "request": {
+        "method": "GET",
+        "path": "/values/71"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "PGh0bWw+PC9odG1sPg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/html"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of image/png, sent a PNG",
+      "request": {
+        "method": "GET",
+        "path": "/values/72"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "iVBORw0KGgoAAAAN"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a part: contentType of image/png, sent a PNG",
+      "request": {
+        "method": "GET",
+        "path": "/values/73"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=B"
+          ]
+        },
+        "body": {
+          "contentType": "multipart/form-data; boundary=B",
+          "encoded": "base64",
+          "content": "LS1CDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZpbGUiOyBmaWxlbmFtZT0iZiINCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vb2N0ZXQtc3RyZWFtDQoNColQTkcNChoKAAAADQ0KLS1CLS0NCg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$.file": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "multipart/form-data;.*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of image/png, sent a PDF",
+      "request": {
+        "method": "GET",
+        "path": "/values/74"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "iVBORw0KGgoAAAAN"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a part: contentType of image/png, sent a PDF",
+      "request": {
+        "method": "GET",
+        "path": "/values/75"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=B"
+          ]
+        },
+        "body": {
+          "contentType": "multipart/form-data; boundary=B",
+          "encoded": "base64",
+          "content": "LS1CDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZpbGUiOyBmaWxlbmFtZT0iZiINCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vb2N0ZXQtc3RyZWFtDQoNColQTkcNChoKAAAADQ0KLS1CLS0NCg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$.file": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "multipart/form-data;.*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of image/png, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/76"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "iVBORw0KGgoAAAAN"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a part: contentType of image/png, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/77"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=B"
+          ]
+        },
+        "body": {
+          "contentType": "multipart/form-data; boundary=B",
+          "encoded": "base64",
+          "content": "LS1CDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZpbGUiOyBmaWxlbmFtZT0iZiINCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vb2N0ZXQtc3RyZWFtDQoNColQTkcNChoKAAAADQ0KLS1CLS0NCg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$.file": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "multipart/form-data;.*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of image/png, sent octets of no type",
+      "request": {
+        "method": "GET",
+        "path": "/values/78"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "iVBORw0KGgoAAAAN"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a part: contentType of image/png, sent octets of no type",
+      "request": {
+        "method": "GET",
+        "path": "/values/79"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=B"
+          ]
+        },
+        "body": {
+          "contentType": "multipart/form-data; boundary=B",
+          "encoded": "base64",
+          "content": "LS1CDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZpbGUiOyBmaWxlbmFtZT0iZiINCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vb2N0ZXQtc3RyZWFtDQoNColQTkcNChoKAAAADQ0KLS1CLS0NCg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$.file": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "multipart/form-data;.*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of application/pdf, sent a PNG",
+      "request": {
+        "method": "GET",
+        "path": "/values/80"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "iVBORw0KGgoAAAAN"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/pdf"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a part: contentType of application/pdf, sent a PNG",
+      "request": {
+        "method": "GET",
+        "path": "/values/81"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=B"
+          ]
+        },
+        "body": {
+          "contentType": "multipart/form-data; boundary=B",
+          "encoded": "base64",
+          "content": "LS1CDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZpbGUiOyBmaWxlbmFtZT0iZiINCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vb2N0ZXQtc3RyZWFtDQoNColQTkcNChoKAAAADQ0KLS1CLS0NCg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$.file": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/pdf"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "multipart/form-data;.*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of application/pdf, sent a PDF",
+      "request": {
+        "method": "GET",
+        "path": "/values/82"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "iVBORw0KGgoAAAAN"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/pdf"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a part: contentType of application/pdf, sent a PDF",
+      "request": {
+        "method": "GET",
+        "path": "/values/83"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=B"
+          ]
+        },
+        "body": {
+          "contentType": "multipart/form-data; boundary=B",
+          "encoded": "base64",
+          "content": "LS1CDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZpbGUiOyBmaWxlbmFtZT0iZiINCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vb2N0ZXQtc3RyZWFtDQoNColQTkcNChoKAAAADQ0KLS1CLS0NCg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$.file": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/pdf"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "multipart/form-data;.*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of application/pdf, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/84"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "iVBORw0KGgoAAAAN"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/pdf"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a part: contentType of application/pdf, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/85"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=B"
+          ]
+        },
+        "body": {
+          "contentType": "multipart/form-data; boundary=B",
+          "encoded": "base64",
+          "content": "LS1CDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZpbGUiOyBmaWxlbmFtZT0iZiINCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vb2N0ZXQtc3RyZWFtDQoNColQTkcNChoKAAAADQ0KLS1CLS0NCg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$.file": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/pdf"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "multipart/form-data;.*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "octets: contentType of application/pdf, sent octets of no type",
+      "request": {
+        "method": "GET",
+        "path": "/values/86"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "body": {
+          "contentType": "application/octet-stream",
+          "encoded": "base64",
+          "content": "iVBORw0KGgoAAAAN"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/pdf"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a part: contentType of application/pdf, sent octets of no type",
+      "request": {
+        "method": "GET",
+        "path": "/values/87"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "multipart/form-data; boundary=B"
+          ]
+        },
+        "body": {
+          "contentType": "multipart/form-data; boundary=B",
+          "encoded": "base64",
+          "content": "LS1CDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZpbGUiOyBmaWxlbmFtZT0iZiINCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vb2N0ZXQtc3RyZWFtDQoNColQTkcNChoKAAAADQ0KLS1CLS0NCg=="
+        },
+        "matchingRules": {
+          "body": {
+            "$.file": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/pdf"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "multipart/form-data;.*"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a header: contentType of JSON, sent JSON",
+      "request": {
+        "method": "GET",
+        "path": "/values/88"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Value": [
+            "{}"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "X-Value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a header: contentType of JSON, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/89"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Value": [
+            "{}"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "X-Value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  }
+}

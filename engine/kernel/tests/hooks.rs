@@ -630,6 +630,117 @@ fn a_teardown_failure_warns_and_leaves_the_result_alone() {
   assert_eq!(summary(&events)["status"], json!("verified"));
 }
 
+/// The run's report, as one text: what a host prints.
+fn report_of(engine: &mut Engine, contract: Value, base_url: &str, hooks: Value) -> (Vec<Value>, String) {
+  let started = send(
+    engine,
+    "v-1",
+    "verification/verify",
+    json!({
+      "source": { "kind": "inline", "contracts": [contract] },
+      "target": {
+        "transports": [ { "transport": "http", "options": { "base-url": base_url } } ],
+        "hooks": hooks,
+      },
+      "options": { "report": true }
+    }),
+  );
+  let stream = started["ok"]["stream"]
+    .as_str()
+    .unwrap_or_else(|| panic!("{started}"));
+  let events = drain_run(engine, stream);
+  let text: Vec<&str> = payloads(&events, "verification/report")
+    .into_iter()
+    .filter_map(|payload| payload["text"].as_str())
+    .collect();
+  let text = text.join("\n");
+  (events, text)
+}
+
+/// A script hook that answers `answer`, with `policy` as its `on-failure` when there is one.
+fn answering(name: &str, answer: &str, policy: Option<&str>) -> Value {
+  let mut entry = json!({
+    "name": name,
+    "run": { "kind": "script", "source": format!("function hook(ctx) {{ return {answer} }}") },
+  });
+  if let Some(policy) = policy {
+    entry["on-failure"] = json!(policy);
+  }
+  entry
+}
+
+/// Lifecycle-hooks spec §5.2 (staged plan S1.48): where there is no exchange left to fail, a failure is a
+/// warning whatever its policy, and the report says it.
+#[rstest::rstest]
+#[case::teardown_told_to_fail("state-teardown", "failed", Some("fail-exchange"))]
+#[case::teardown_unsupported("state-teardown", "unsupported", None)]
+#[case::after_the_run("after-verification", "failed", Some("fail-exchange"))]
+#[case::before_the_run("before-verification", "failed", Some("fail-exchange"))]
+fn a_failure_with_no_exchange_to_fail_is_reported_as_a_warning(
+  #[case] point: &str,
+  #[case] outcome: &str,
+  #[case] policy: Option<&str>,
+) {
+  let provider = provider_without_auth();
+  let mut engine = engine_with_hooks();
+  let contract = contract_with_two_variants(&mut engine);
+
+  let answer = format!(
+    r#"{{ outcome: "{outcome}", error: {{ code: "left-behind", message: "order 7 is still there" }} }}"#
+  );
+  let mut hooks = json!({ "hooks": { "state-setup": [
+    { "name": "fixtures",
+      "run": { "kind": "http", "url": format!("{}/_pact/provider-states", provider.base_url()),
+               "format": "pact-state-change" } } ] } });
+  hooks["hooks"][point] = json!([answering("leaks", &answer, policy)]);
+  let (events, report) = report_of(&mut engine, contract, provider.base_url(), hooks);
+
+  assert_eq!(summary(&events)["status"], json!("verified"), "{report}");
+  let leaks: Vec<&Value> = hook_events(&events)
+    .into_iter()
+    .filter(|event| event["hook"] == json!("leaks"))
+    .collect();
+  assert!(!leaks.is_empty());
+  for event in &leaks {
+    assert_eq!(event["effect"], json!("warned"));
+    assert_eq!(event["outcome"], json!(outcome));
+  }
+  assert_eq!(
+    report.matches("order 7 is still there").count(),
+    leaks.len(),
+    "{report}"
+  );
+}
+
+/// Lifecycle-hooks spec §5.2: `after-response`'s default policy is `fail-exchange`, so a check there that
+/// fails is a failed result, with the hook's error as its cause, however well the reply matched.
+#[test]
+fn an_after_response_hook_that_fails_fails_its_exchange() {
+  let provider = provider_without_auth();
+  let mut engine = engine_with_hooks();
+  let contract = contract_with_two_variants(&mut engine);
+
+  let answer = r#"{ outcome: "failed", error: { code: "no-trace", message: "the reply has no trace id" } }"#;
+  let hooks = json!({ "hooks": {
+    "state-setup": [
+      { "name": "fixtures",
+        "run": { "kind": "http", "url": format!("{}/_pact/provider-states", provider.base_url()),
+                 "format": "pact-state-change" } } ],
+    "after-response": [answering("traced", answer, None)]
+  } });
+  let (events, report) = report_of(&mut engine, contract, provider.base_url(), hooks);
+
+  assert_eq!(summary(&events)["status"], json!("failed"));
+  let results = results(&events);
+  assert_eq!(results.len(), 2);
+  for result in &results {
+    assert_eq!(result["status"], json!("failed"));
+    assert_eq!(result["hook"], json!("traced"));
+    assert_eq!(result["error"]["code"], json!("no-trace"));
+  }
+  assert_eq!(report.matches("the reply has no trace id").count(), 2, "{report}");
+}
+
 /// Lifecycle-hooks spec §7.3, one member at a time (staged plan S1.9): a hook's `config`, its
 /// `run.env` and `run.headers`, the user information in an `http` hook's URL, and the `data` a hook
 /// returns are where a project's secrets land. None reaches an event, the hook report or the

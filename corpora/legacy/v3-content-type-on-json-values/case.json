@@ -1,0 +1,94 @@
+{
+  "description": "a v1-v4 contentType rule detects the type of a JSON value's octets, those its text is the base64 of or its JSON text, and a boolean rule reads a value's text (staged plan S1.49, ADR 0145)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "consumer"
+      },
+      "provider": {
+        "name": "provider"
+      },
+      "interactions": [
+        {
+          "description": "get a delivery",
+          "request": {
+            "method": "GET",
+            "path": "/delivery"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "flag": true,
+              "noted": "{}",
+              "image": "iVBORw0KGgo=",
+              "words": "hello"
+            },
+            "matchingRules": {
+              "body": {
+                "$.flag": {
+                  "matchers": [
+                    {
+                      "match": "boolean"
+                    }
+                  ]
+                },
+                "$.noted": {
+                  "matchers": [
+                    {
+                      "match": "contentType",
+                      "value": "application/json"
+                    }
+                  ]
+                },
+                "$.image": {
+                  "matchers": [
+                    {
+                      "match": "contentType",
+                      "value": "image/png"
+                    }
+                  ]
+                },
+                "$.words": {
+                  "matchers": [
+                    {
+                      "match": "contentType",
+                      "value": "text/plain"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "3.0.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/delivery",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers.content-type": "application/json",
+    "$.response.body": {
+      "flag": "true",
+      "noted": [
+        1
+      ],
+      "image": "iVBORw0KGgoAAAAN",
+      "words": "hello there"
+    }
+  },
+  "result": {
+    "status": "matched"
+  }
+}

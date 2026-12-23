@@ -41,7 +41,9 @@
         ) => BOOL(true),
         :"$.token" (
           %match:regex (
-            $.response.body.token => 'xqz-90',
+            %legacy:json-text (
+              $.response.body.token => 'xqz-90'
+            ) => 'xqz-90',
             '^(?:[a-z]+-\\d+)$'
           ) => BOOL(true)
         ) => BOOL(true)

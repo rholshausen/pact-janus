@@ -76,6 +76,9 @@ const CORE: &[(&str, Option<&str>, usize)] = &[
   ("legacy:xml-only-children", None, 1),
   ("legacy:parses-as", None, 2),
   ("legacy:mime-part", None, 3),
+  ("legacy:json-text", None, 1),
+  ("legacy:json-octets", None, 1),
+  ("legacy:content-type", None, 2),
 ];
 
 /// The grammar a document's action names are read under. The two differ only in names.

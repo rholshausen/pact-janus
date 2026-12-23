@@ -42,7 +42,9 @@
             :"$.animals[*]" (
               :"$.animals[*].phoneNumber" (
                 %match:regex (
-                  ~>.phoneNumber,
+                  %legacy:json-text (
+                    ~>.phoneNumber
+                  ),
                   '^(?:\\d+)$'
                 )
               ),

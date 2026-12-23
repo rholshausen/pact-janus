@@ -40,7 +40,9 @@
         :"$.id" (
           %flow:or (
             %match:regex (
-              $.response.body.id,
+              %legacy:json-text (
+                $.response.body.id
+              ),
               '^(?:x+)$'
             ),
             %match:type (

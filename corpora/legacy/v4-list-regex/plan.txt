@@ -47,7 +47,9 @@
             ),
             :"$.labels[*]" (
               %match:regex (
-                ~>,
+                %legacy:json-text (
+                  ~>
+                ),
                 '^(?:[a-z]+)$'
               )
             )

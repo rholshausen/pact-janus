@@ -1,0 +1,75 @@
+(
+  :"get a delivery" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method => 'GET'
+          ) => 'GET',
+          'GET'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :path (
+        %match:equality (
+          $.request.path => '/delivery',
+          '/delivery'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :query (
+        %legacy:only-entries (
+          $.request.query => {}
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status => 200,
+          200
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :headers (
+        :"$.Content-Type" (
+          %legacy:header-value (
+            $.response.headers.content-type => 'application/json',
+            'application/json'
+          ) => BOOL(true)
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :body (
+        :"$.flag" (
+          %legacy:parses-as (
+            %legacy:json-text (
+              $.response.body.flag => NULL
+            ) => 'null',
+            'boolean'
+          ) => ERROR(Expected 'null' to match a boolean)
+        ) => BOOL(false),
+        :"$.image" (
+          %legacy:content-type (
+            %legacy:json-octets (
+              $.response.body.image => 'hello there'
+            ) => 'hello there',
+            'image/png'
+          ) => ERROR(Expected content type 'image/png' but detected 'text/plain')
+        ) => BOOL(false),
+        :"$.noted" (
+          %legacy:content-type (
+            %legacy:json-octets (
+              $.response.body.noted => 'hello'
+            ) => 'hello',
+            'application/json'
+          ) => ERROR(Expected content type 'application/json' but detected 'text/plain')
+        ) => BOOL(false),
+        :"$.words" (
+          %legacy:content-type (
+            %legacy:json-octets (
+              $.response.body.words => ABSENT
+            ) => ABSENT,
+            'text/plain'
+          ) => ERROR(Expected content type 'text/plain' but got <absent>)
+        ) => BOOL(false)
+      ) => BOOL(false)
+    ) => BOOL(false)
+  ) => BOOL(false)
+)

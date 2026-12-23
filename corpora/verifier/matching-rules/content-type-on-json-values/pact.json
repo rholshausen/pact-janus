@@ -1,0 +1,2369 @@
+{
+  "consumer": {
+    "name": "web-app"
+  },
+  "provider": {
+    "name": "value-service"
+  },
+  "interactions": [
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean, sent null",
+      "request": {
+        "method": "GET",
+        "path": "/values/0"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": true
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean, sent a boolean",
+      "request": {
+        "method": "GET",
+        "path": "/values/1"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": true
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean, sent an integer",
+      "request": {
+        "method": "GET",
+        "path": "/values/2"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": true
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean, sent a list",
+      "request": {
+        "method": "GET",
+        "path": "/values/3"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": true
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean, sent an object",
+      "request": {
+        "method": "GET",
+        "path": "/values/4"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": true
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean, sent the text true",
+      "request": {
+        "method": "GET",
+        "path": "/values/5"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": true
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/6"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": true
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean, sent JSON text",
+      "request": {
+        "method": "GET",
+        "path": "/values/7"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": true
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean, sent XML text",
+      "request": {
+        "method": "GET",
+        "path": "/values/8"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": true
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean, sent a PNG's base64",
+      "request": {
+        "method": "GET",
+        "path": "/values/9"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": true
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean, sent an empty string",
+      "request": {
+        "method": "GET",
+        "path": "/values/10"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": true
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean whose example is text, sent null",
+      "request": {
+        "method": "GET",
+        "path": "/values/11"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "true"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean whose example is text, sent a boolean",
+      "request": {
+        "method": "GET",
+        "path": "/values/12"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "true"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean whose example is text, sent an integer",
+      "request": {
+        "method": "GET",
+        "path": "/values/13"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "true"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean whose example is text, sent a list",
+      "request": {
+        "method": "GET",
+        "path": "/values/14"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "true"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean whose example is text, sent an object",
+      "request": {
+        "method": "GET",
+        "path": "/values/15"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "true"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean whose example is text, sent the text true",
+      "request": {
+        "method": "GET",
+        "path": "/values/16"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "true"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean whose example is text, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/17"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "true"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean whose example is text, sent JSON text",
+      "request": {
+        "method": "GET",
+        "path": "/values/18"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "true"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean whose example is text, sent XML text",
+      "request": {
+        "method": "GET",
+        "path": "/values/19"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "true"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean whose example is text, sent a PNG's base64",
+      "request": {
+        "method": "GET",
+        "path": "/values/20"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "true"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a boolean whose example is text, sent an empty string",
+      "request": {
+        "method": "GET",
+        "path": "/values/21"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "true"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of JSON, sent null",
+      "request": {
+        "method": "GET",
+        "path": "/values/22"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "{\"a\":1}"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of JSON, sent a boolean",
+      "request": {
+        "method": "GET",
+        "path": "/values/23"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "{\"a\":1}"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of JSON, sent an integer",
+      "request": {
+        "method": "GET",
+        "path": "/values/24"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "{\"a\":1}"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of JSON, sent a list",
+      "request": {
+        "method": "GET",
+        "path": "/values/25"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "{\"a\":1}"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of JSON, sent an object",
+      "request": {
+        "method": "GET",
+        "path": "/values/26"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "{\"a\":1}"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of JSON, sent the text true",
+      "request": {
+        "method": "GET",
+        "path": "/values/27"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "{\"a\":1}"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of JSON, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/28"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "{\"a\":1}"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of JSON, sent JSON text",
+      "request": {
+        "method": "GET",
+        "path": "/values/29"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "{\"a\":1}"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of JSON, sent XML text",
+      "request": {
+        "method": "GET",
+        "path": "/values/30"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "{\"a\":1}"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of JSON, sent a PNG's base64",
+      "request": {
+        "method": "GET",
+        "path": "/values/31"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "{\"a\":1}"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of JSON, sent an empty string",
+      "request": {
+        "method": "GET",
+        "path": "/values/32"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "{\"a\":1}"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "application/json"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of text, sent null",
+      "request": {
+        "method": "GET",
+        "path": "/values/33"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "hello"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of text, sent a boolean",
+      "request": {
+        "method": "GET",
+        "path": "/values/34"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "hello"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of text, sent an integer",
+      "request": {
+        "method": "GET",
+        "path": "/values/35"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "hello"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of text, sent a list",
+      "request": {
+        "method": "GET",
+        "path": "/values/36"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "hello"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of text, sent an object",
+      "request": {
+        "method": "GET",
+        "path": "/values/37"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "hello"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of text, sent the text true",
+      "request": {
+        "method": "GET",
+        "path": "/values/38"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "hello"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of text, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/39"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "hello"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of text, sent JSON text",
+      "request": {
+        "method": "GET",
+        "path": "/values/40"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "hello"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of text, sent XML text",
+      "request": {
+        "method": "GET",
+        "path": "/values/41"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "hello"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of text, sent a PNG's base64",
+      "request": {
+        "method": "GET",
+        "path": "/values/42"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "hello"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of text, sent an empty string",
+      "request": {
+        "method": "GET",
+        "path": "/values/43"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "hello"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of XML, sent null",
+      "request": {
+        "method": "GET",
+        "path": "/values/44"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "<?xml version=\"1.0\"?><a/>"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/xml"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of XML, sent a boolean",
+      "request": {
+        "method": "GET",
+        "path": "/values/45"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "<?xml version=\"1.0\"?><a/>"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/xml"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of XML, sent an integer",
+      "request": {
+        "method": "GET",
+        "path": "/values/46"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "<?xml version=\"1.0\"?><a/>"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/xml"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of XML, sent a list",
+      "request": {
+        "method": "GET",
+        "path": "/values/47"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "<?xml version=\"1.0\"?><a/>"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/xml"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of XML, sent an object",
+      "request": {
+        "method": "GET",
+        "path": "/values/48"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "<?xml version=\"1.0\"?><a/>"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/xml"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of XML, sent the text true",
+      "request": {
+        "method": "GET",
+        "path": "/values/49"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "<?xml version=\"1.0\"?><a/>"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/xml"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of XML, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/50"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "<?xml version=\"1.0\"?><a/>"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/xml"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of XML, sent JSON text",
+      "request": {
+        "method": "GET",
+        "path": "/values/51"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "<?xml version=\"1.0\"?><a/>"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/xml"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of XML, sent XML text",
+      "request": {
+        "method": "GET",
+        "path": "/values/52"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "<?xml version=\"1.0\"?><a/>"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/xml"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of XML, sent a PNG's base64",
+      "request": {
+        "method": "GET",
+        "path": "/values/53"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "<?xml version=\"1.0\"?><a/>"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/xml"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of XML, sent an empty string",
+      "request": {
+        "method": "GET",
+        "path": "/values/54"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "<?xml version=\"1.0\"?><a/>"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "text/xml"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of PNG, sent null",
+      "request": {
+        "method": "GET",
+        "path": "/values/55"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "iVBORw0KGgoAAAAN"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of PNG, sent a boolean",
+      "request": {
+        "method": "GET",
+        "path": "/values/56"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "iVBORw0KGgoAAAAN"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of PNG, sent an integer",
+      "request": {
+        "method": "GET",
+        "path": "/values/57"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "iVBORw0KGgoAAAAN"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of PNG, sent a list",
+      "request": {
+        "method": "GET",
+        "path": "/values/58"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "iVBORw0KGgoAAAAN"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of PNG, sent an object",
+      "request": {
+        "method": "GET",
+        "path": "/values/59"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "iVBORw0KGgoAAAAN"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of PNG, sent the text true",
+      "request": {
+        "method": "GET",
+        "path": "/values/60"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "iVBORw0KGgoAAAAN"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of PNG, sent words",
+      "request": {
+        "method": "GET",
+        "path": "/values/61"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "iVBORw0KGgoAAAAN"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of PNG, sent JSON text",
+      "request": {
+        "method": "GET",
+        "path": "/values/62"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "iVBORw0KGgoAAAAN"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of PNG, sent XML text",
+      "request": {
+        "method": "GET",
+        "path": "/values/63"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "iVBORw0KGgoAAAAN"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of PNG, sent a PNG's base64",
+      "request": {
+        "method": "GET",
+        "path": "/values/64"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "iVBORw0KGgoAAAAN"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "a contentType of PNG, sent an empty string",
+      "request": {
+        "method": "GET",
+        "path": "/values/65"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "contentType": "application/json",
+          "encoded": false,
+          "content": {
+            "value": "iVBORw0KGgoAAAAN"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "contentType",
+                  "value": "image/png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  }
+}

@@ -52,13 +52,17 @@
             ) => ['blue', 'green'],
             :"$.labels[*]" (
               %match:regex (
-                ~> => 'blue',
+                %legacy:json-text (
+                  ~> => 'blue'
+                ) => 'blue',
                 '^(?:[a-z]+)$'
               ) => BOOL(true)
             ) => BOOL(true),
             :"$.labels[*]" (
               %match:regex (
-                ~> => 'green',
+                %legacy:json-text (
+                  ~> => 'green'
+                ) => 'green',
                 '^(?:[a-z]+)$'
               ) => BOOL(true)
             ) => BOOL(true)

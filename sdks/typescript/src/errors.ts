@@ -137,7 +137,7 @@ export interface VerificationResult {
   warnings: Array<Record<string, unknown>>;
 }
 
-/** The run's status was `failed`. Names each failed result that is not pending. */
+/** The run's status was `failed`. Names each failed result that is not pending, and why a run ended early. */
 export class VerificationFailedError extends Error {
   readonly result: VerificationResult;
   readonly failures: VerificationResultEntry[];
@@ -146,13 +146,37 @@ export class VerificationFailedError extends Error {
     const failures = result.results.filter((r) => r.status === "failed" && r.pending !== true);
     const lines = failures.flatMap((r) => [
       `  ✗ ${describe(r.interaction)} (${r.variant})`,
+      // Why it was never compared, or a hook that failed it: a handler's own error, after which it was.
+      ...(isRecord(r.error) ? [`      ${typeof r.hook === "string" ? `${r.hook}: ` : ""}${reason(r.error)}`] : []),
       ...(r.mismatches ?? []).map((m) => `      ${String(m.path ?? "")} ${String(m.message ?? JSON.stringify(m))}`),
     ]);
-    super(`The provider verification failed${failures.length > 0 ? `:\n${lines.join("\n")}` : ""}`);
+    lines.push(...ended(result.summary).map((line) => `  ${line}`));
+    super(`The provider verification failed${lines.length > 0 ? `:\n${lines.join("\n")}` : ""}`);
     this.name = "VerificationFailedError";
     this.result = result;
     this.failures = failures;
   }
+}
+
+/** Why a run ended before it was done: the engine's error, or the hook that aborted it. No result says so. */
+function ended({ error, aborted }: Record<string, unknown>): string[] {
+  const lines = isRecord(error) ? [reason(error)] : [];
+  if (isRecord(aborted)) {
+    const why = isRecord(aborted.error) ? `: ${reason(aborted.error)}` : "";
+    lines.push(`The run was aborted by the '${String(aborted.hook)}' hook at ${String(aborted.point)}${why}`);
+  }
+  return lines;
+}
+
+function reason(error: Record<string, unknown>): string {
+  return [error.message, error.code === undefined ? undefined : `[${String(error.code)}]`]
+    .filter((said) => said !== undefined)
+    .map(String)
+    .join(" ");
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
 function describe(interaction: unknown): string {

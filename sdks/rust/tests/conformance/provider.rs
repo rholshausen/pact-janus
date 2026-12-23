@@ -151,7 +151,7 @@ pub fn run(case: &Case, failures: &mut Vec<String>) {
     if printing {
       println!("{PRINTED_TO}");
     }
-    let (outcome, result) = outcome(verified);
+    let (outcome, result) = outcome(verified, &expected["outcome"]["says"]);
     match outcome {
       Ok(outcome) => check_outcome(expected, &outcome, failures),
       Err(error) => failures.push(format!(
@@ -272,6 +272,7 @@ pub fn message(script: &Value) -> ProducedMessage {
 /// This SDK's ways of ending `verify`, as the case's outcomes (README §4).
 fn outcome(
   verified: Result<VerificationResult, Error>,
+  wanted: &Value,
 ) -> (Result<Value, String>, Option<VerificationResult>) {
   match verified {
     Ok(result) => (Ok(Value::from("ok")), Some(result)),
@@ -281,8 +282,11 @@ fn outcome(
         .iter()
         .map(|f| json!({ "interaction": f["interaction"], "variant": f["variant"] }))
         .collect();
+      let message = failed.to_string();
+      let wanted = wanted.as_array().into_iter().flatten().filter_map(Value::as_str);
+      let says: Vec<&str> = wanted.filter(|text| message.contains(text)).collect();
       (
-        Ok(json!({ "error": "verification-failed", "failed": named })),
+        Ok(json!({ "error": "verification-failed", "failed": named, "says": says })),
         Some(failed.result.clone()),
       )
     }

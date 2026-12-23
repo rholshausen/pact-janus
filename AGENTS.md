@@ -517,6 +517,12 @@ Three sources are the source of truth and take precedence over this file when th
 > too, as today's verifier copies it, but only of a message that states one (`$.message.stated-type`): a
 > producer in a test that gives no type is held to its contents alone. A contract still reads it by ADR 0067.
 > S1.44: an upgrade finding's `target` is its interaction's place in the contract, set once it is sorted.
+> S1.47 (ADR 0144): a v1–v4 rule about text is applied to a JSON value's text (`legacy:json-text`), so `null` passes
+> `.*`; a contract requires text, and `janus upgrade` says so. S1.48: a run's failure says why it ended early in
+> every SDK, and a hook failure with no exchange left to fail (`Point::decides_an_exchange`) is a warning.
+> S1.49 (ADR 0145): a v1–v4 `contentType` rule is decided from the octets by today's own steps
+> (`legacy:content-type`), never by a label, a component or the machine's MIME database; metadata is read as JSON
+> by every rule, and a whole text body as text. A contract's `content-type` shape is still ADR 0049's (S1.50).
 > S6.1b (ADR 0139) is the Ruby SDK, `sdks/ruby/`, gem and module `pact_janus`/`PactJanus`, split as S6.1a was.
 > S6.1b1: `tools/bindings` renders its bindings itself (`src/ruby.rs`), a class per type that is a view over
 > the parsed Hash, over the hand-written `PactJanus::Document`. S6.1b2: the Ruby SDK's consumer side passes every

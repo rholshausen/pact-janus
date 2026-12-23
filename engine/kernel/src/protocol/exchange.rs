@@ -306,7 +306,6 @@ pub(crate) fn handle_arrival(
         content,
         parts: Some(&inbound.parts),
         declared: Some(&armed.content_types),
-        by_label: true,
       });
       let executed = execute_with(
         &armed.request_plan,

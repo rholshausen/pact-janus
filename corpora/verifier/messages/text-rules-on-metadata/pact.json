@@ -1,0 +1,12 @@
+{
+  "consumer": {"name": "text-rules-consumer"},
+  "provider": {"name": "text-rules-publisher"},
+  "interactions": [
+      {"type": "Asynchronous/Messages", "description": "a count sent as a number", "pending": false, "contents": {"content": {"id": 1}, "contentType": "application/json", "encoded": false}, "metadata": {"contentType": "application/json", "key": "1st"}, "matchingRules": {"metadata": {"key": {"combine": "AND", "matchers": [{"match": "include", "value": "1"}]}}}},
+      {"type": "Asynchronous/Messages", "description": "a key sent as null", "pending": false, "contents": {"content": {"id": 1}, "contentType": "application/json", "encoded": false}, "metadata": {"contentType": "application/json", "key": "any"}, "matchingRules": {"metadata": {"key": {"combine": "AND", "matchers": [{"match": "regex", "regex": ".*"}]}}}},
+      {"type": "Asynchronous/Messages", "description": "a year sent as a number", "pending": false, "contents": {"content": {"id": 1}, "contentType": "application/json", "encoded": false}, "metadata": {"contentType": "application/json", "key": "2025"}, "matchingRules": {"metadata": {"key": {"combine": "AND", "matchers": [{"match": "date", "format": "yyyy"}]}}}},
+      {"type": "Asynchronous/Messages", "description": "a key sent as a list", "pending": false, "contents": {"content": {"id": 1}, "contentType": "application/json", "encoded": false}, "metadata": {"contentType": "application/json", "key": "[1,2]"}, "matchingRules": {"metadata": {"key": {"combine": "AND", "matchers": [{"match": "regex", "regex": "\\[\\d,\\d\\]"}]}}}},
+      {"type": "Asynchronous/Messages", "description": "a key sent as a number its rule refuses", "pending": false, "contents": {"content": {"id": 1}, "contentType": "application/json", "encoded": false}, "metadata": {"contentType": "application/json", "key": "abc"}, "matchingRules": {"metadata": {"key": {"combine": "AND", "matchers": [{"match": "regex", "regex": "[a-z]+"}]}}}}
+  ],
+  "metadata": { "pactSpecification": { "version": "4.0" } }
+}

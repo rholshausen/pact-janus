@@ -1,0 +1,136 @@
+{
+  "description": "a v1-v4 rule about text fails a JSON value whose text it does not admit, and one that is absent (staged plan S1.47, ADR 0144)",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "consumer"
+      },
+      "provider": {
+        "name": "provider"
+      },
+      "interactions": [
+        {
+          "description": "get a delivery",
+          "request": {
+            "method": "GET",
+            "path": "/delivery"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "note": "x",
+              "slots": "x",
+              "code": "1st",
+              "year": "2025",
+              "gone": "x"
+            },
+            "matchingRules": {
+              "body": {
+                "$.note": {
+                  "matchers": [
+                    {
+                      "match": "regex",
+                      "regex": "[a-z]{5}"
+                    }
+                  ]
+                },
+                "$.slots": {
+                  "matchers": [
+                    {
+                      "match": "regex",
+                      "regex": "\\[1, 2\\]"
+                    }
+                  ]
+                },
+                "$.code": {
+                  "matchers": [
+                    {
+                      "match": "include",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "$.year": {
+                  "matchers": [
+                    {
+                      "match": "date",
+                      "date": "yyyy-MM-dd"
+                    }
+                  ]
+                },
+                "$.gone": {
+                  "matchers": [
+                    {
+                      "match": "regex",
+                      "regex": ".*"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "3.0.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/delivery",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers.content-type": "application/json",
+    "$.response.body": {
+      "note": null,
+      "slots": [
+        1,
+        2
+      ],
+      "code": {
+        "to": [
+          2
+        ]
+      },
+      "year": 2026
+    }
+  },
+  "result": {
+    "status": "mismatched",
+    "mismatches": [
+      {
+        "path": "$.response.body.code",
+        "message": "Expected '{\"to\":[2]}' to include '1'",
+        "action": "match:include"
+      },
+      {
+        "path": "$.response.body.gone",
+        "message": "Expected a string but got <absent>",
+        "action": "match:regex"
+      },
+      {
+        "path": "$.response.body.note",
+        "message": "Expected 'null' to match '^(?:[a-z]{5})$'",
+        "action": "match:regex"
+      },
+      {
+        "path": "$.response.body.slots",
+        "message": "Expected '[1,2]' to match '^(?:\\[1, 2\\])$'",
+        "action": "match:regex"
+      },
+      {
+        "path": "$.response.body.year",
+        "message": "'2026' is not a date in format 'yyyy-MM-dd': Error(Nom(\"\", Tag))",
+        "action": "match:date"
+      }
+    ]
+  }
+}

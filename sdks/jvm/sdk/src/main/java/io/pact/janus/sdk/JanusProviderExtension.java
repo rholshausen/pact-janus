@@ -140,7 +140,9 @@ public final class JanusProviderExtension implements AfterAllCallback {
   /** A last test, when the run's status says something no result did. */
   private static DynamicTest last(VerificationResult result, boolean failedResult) {
     if ("failed".equals(result.status()) && !failedResult) {
-      return DynamicTest.dynamicTest("verification", () -> Assertions.fail("the run failed: " + result.summary()));
+      List<String> ended = VerificationFailedException.ended(result);
+      String why = ended.isEmpty() ? String.valueOf(result.summary()) : String.join("\n", ended);
+      return DynamicTest.dynamicTest("verification", () -> Assertions.fail("the run failed: " + why));
     }
     if ("filtered".equals(result.status())) {
       return DynamicTest.dynamicTest("verification",

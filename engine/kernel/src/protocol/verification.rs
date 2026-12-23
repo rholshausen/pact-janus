@@ -2843,10 +2843,16 @@ fn verify_exchange(
   }
 
   // 3. after-response — observing only (spec §3.6): a hook that could rewrite the response before
-  //    matching would be editing the evidence, and matching has already happened by here anyway.
+  //    matching would be editing the evidence, and matching has already happened by here anyway. One
+  //    that fails still fails the exchange (§5.2), beside whatever the matching found.
   if let Some(inbound) = reply {
     let mut parts = inbound;
-    let (_, aborted) = hook_point(ctx, "after-response", &base, Some(&mut parts), &mut scratch);
+    let (status, aborted) = hook_point(ctx, "after-response", &base, Some(&mut parts), &mut scratch);
+    if let (HookStatus::FailExchange { hook, error }, Some(payload)) = (status, result.as_mut()) {
+      payload["status"] = json!("failed");
+      payload["hook"] = json!(hook);
+      payload["error"] = error;
+    }
     if let Some(abort) = aborted {
       flow = Flow::Abort(abort);
     }
@@ -3523,13 +3529,11 @@ fn score(
       secrets,
     };
   }
-  // `match:content-type` reads the reply's own octets and labels (staged plan S1.10, ADR 0049): by
-  // the declared or labelled type on the contract path, by detection on the v1–v4 path.
+  // `match:content-type` reads the reply's own octets and labels (staged plan S1.10, ADR 0049).
   let detection = content.map(|content| crate::component::ContentDetection {
     content,
     parts: Some(&reply),
     declared: Some(&exchange.ready.content_types),
-    by_label: !exchange.ready.legacy,
   });
   let mut executed = execute_with(
     &exchange.ready.plan,

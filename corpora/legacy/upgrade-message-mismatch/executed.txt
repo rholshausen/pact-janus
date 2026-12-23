@@ -10,7 +10,9 @@
         ) => BOOL(true),
         :"$.destination" (
           %match:regex (
-            $.message.metadata.destination => 'Y-',
+            %legacy:json-text (
+              $.message.metadata.destination => 'Y-'
+            ) => 'Y-',
             '^(?:\\w+\\d+)$'
           ) => ERROR(Expected 'Y-' to match '^(?:\w+\d+)$')
         ) => BOOL(false)

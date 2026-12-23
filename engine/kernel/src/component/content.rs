@@ -304,20 +304,17 @@ impl ContentComponent for WithSchemas<'_> {
 /// components in turn (component-interfaces spec §6.5).
 ///
 /// The operator inspects octets, not a decoded document, so a value resolved from a whole slot is
-/// read from the arrival's own `parts`, where its octets and its label still are. On the contract
-/// path (`by_label`), the slot's type is the one the interaction declares for it, else the one it
-/// arrived labelled with, and detection answers only for a slot with neither: detection resolves an
+/// read from the arrival's own `parts`, where its octets and its label still are. The slot's type is
+/// the one the interaction declares for it, else the one it arrived labelled with, and detection answers only for a slot with neither: detection resolves an
 /// absent type and never overrides one (§6.5). A member of a slot's document is labelled by the
 /// component that decoded the slot, when it labels it (`content/label`: a multipart part's body by
-/// the part's own `Content-Type`, ADR 0077), and detected as it stands otherwise. On the v1–v4 path a
-/// pact's `contentType` matcher sniffs the octets whatever they are labelled, as today's verifier
-/// does, so only detection answers. Any other value (text with no slot behind it) is detected as it
-/// stands.
+/// the part's own `Content-Type`, ADR 0077), and detected as it stands otherwise. Any other value (text
+/// with no slot behind it) is detected as it stands. A pact's `contentType` matcher is not this operator:
+/// it is `legacy:content-type` (ADR 0145).
 pub struct ContentDetection<'a> {
   pub content: &'a dyn ContentComponent,
   pub parts: Option<&'a super::Parts>,
   pub declared: Option<&'a crate::common::ContentTypes>,
-  pub by_label: bool,
 }
 
 impl<'a> ContentDetection<'a> {
@@ -327,7 +324,6 @@ impl<'a> ContentDetection<'a> {
       content,
       parts: None,
       declared: None,
-      by_label: false,
     }
   }
 
@@ -356,15 +352,12 @@ impl crate::plan::ContentDetector for ContentDetection<'_> {
       let content_type =
         crate::common::declared_type(self.declared, part, slot).or(raw.content_type.as_deref());
       if member.is_empty() {
-        if self.by_label
-          && let Some(content_type) = content_type
-        {
+        if let Some(content_type) = content_type {
           return Some(content_type.to_string());
         }
         return self.detected(raw.clone());
       }
-      if self.by_label
-        && let Some(content_type) = content_type
+      if let Some(content_type) = content_type
         && let Some(at) = crate::plan::pointer(member)
         && let Ok(LabelResult {
           media_type: Some(labelled),
@@ -466,29 +459,20 @@ mod detection_tests {
       BTreeMap::from([("body".to_string(), "text/csv".to_string())]),
     )]);
     let none = BTreeMap::new();
-    let detect = |parts: &Parts, declared: &crate::common::ContentTypes, by_label: bool| {
+    let detect = |parts: &Parts, declared: &crate::common::ContentTypes| {
       ContentDetection {
         content: &Braces,
         parts: Some(parts),
         declared: Some(declared),
-        by_label,
       }
       .detect(&decoded, at)
     };
     let labelled = reply(Some("text/plain"), "{\"a\":1}");
     let unlabelled = reply(None, "{\"a\":1}");
-    assert_eq!(detect(&labelled, &declared, true).as_deref(), Some("text/csv"));
-    assert_eq!(detect(&labelled, &none, true).as_deref(), Some("text/plain"));
-    assert_eq!(
-      detect(&unlabelled, &none, true).as_deref(),
-      Some("application/json")
-    );
-    // The v1–v4 path sniffs the octets, label or no label.
-    assert_eq!(
-      detect(&labelled, &declared, false).as_deref(),
-      Some("application/json")
-    );
-    assert_eq!(detect(&reply(None, "plain"), &none, true), None);
+    assert_eq!(detect(&labelled, &declared).as_deref(), Some("text/csv"));
+    assert_eq!(detect(&labelled, &none).as_deref(), Some("text/plain"));
+    assert_eq!(detect(&unlabelled, &none).as_deref(), Some("application/json"));
+    assert_eq!(detect(&reply(None, "plain"), &none), None);
   }
 
   /// [`Braces`], labelling the member at `/file/0/body` of any slot `text/plain`.
@@ -521,29 +505,23 @@ mod detection_tests {
   fn a_member_of_a_slot_is_the_type_its_component_labels_it_else_what_it_is_detected_as() {
     let parts = reply(Some("multipart/form-data; boundary=b"), "--b--");
     let none = BTreeMap::new();
-    let detect = |at: &str, value: &str, by_label: bool| {
+    let detect = |at: &str, value: &str| {
       ContentDetection {
         content: &Labels,
         parts: Some(&parts),
         declared: Some(&none),
-        by_label,
       }
       .detect(&RuntimeValue::String(value.to_string()), Some(at))
     };
     assert_eq!(
-      detect("$.response.body.file[0].body", "{}", true).as_deref(),
+      detect("$.response.body.file[0].body", "{}").as_deref(),
       Some("text/plain"),
       "the label decides, not the content"
     );
     assert_eq!(
-      detect("$.response.body.other[0].body", "{}", true).as_deref(),
+      detect("$.response.body.other[0].body", "{}").as_deref(),
       Some("application/json"),
       "a member with no label is detected"
-    );
-    assert_eq!(
-      detect("$.response.body.file[0].body", "{}", false).as_deref(),
-      Some("application/json"),
-      "the v1–v4 path sniffs"
     );
   }
 

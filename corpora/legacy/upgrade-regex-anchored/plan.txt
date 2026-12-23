@@ -36,7 +36,9 @@
         ),
         :"$.date" (
           %match:regex (
-            $.response.body.date,
+            %legacy:json-text (
+              $.response.body.date
+            ),
             '^(?:\\d{4}-\\d{2}-\\d{2})$'
           )
         )

@@ -1,0 +1,993 @@
+{
+  "consumer": {
+    "name": "web-app"
+  },
+  "provider": {
+    "name": "value-service"
+  },
+  "interactions": [
+    {
+      "type": "Asynchronous/Messages",
+      "description": "integer, sent a number",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "integer, sent a fraction",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "integer, sent a number as text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "integer, sent true",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "integer, sent true as text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "integer, sent JSON text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "integer whose example is text, sent a number",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": "7"
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "integer whose example is text, sent a fraction",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": "7"
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "integer whose example is text, sent a number as text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": "7"
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "integer whose example is text, sent true",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": "7"
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "integer whose example is text, sent true as text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": "7"
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "integer whose example is text, sent JSON text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": "7"
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "decimal, sent a number",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7.5
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "decimal, sent a fraction",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7.5
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "decimal, sent a number as text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7.5
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "decimal, sent true",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7.5
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "decimal, sent true as text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7.5
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "decimal, sent JSON text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7.5
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "number, sent a number",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "number"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "number, sent a fraction",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "number"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "number, sent a number as text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "number"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "number, sent true",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "number"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "number, sent true as text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "number"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "number, sent JSON text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": 7
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "number"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "boolean, sent a number",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": true
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "boolean"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "boolean, sent a fraction",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": true
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "boolean"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "boolean, sent a number as text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": true
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "boolean"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "boolean, sent true",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": true
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "boolean"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "boolean, sent true as text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": true
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "boolean"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "boolean, sent JSON text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": true
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "boolean"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "contentType of JSON, sent a number",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": "{\"b\":2}"
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "contentType",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "contentType of JSON, sent a fraction",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": "{\"b\":2}"
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "contentType",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "contentType of JSON, sent a number as text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": "{\"b\":2}"
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "contentType",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "contentType of JSON, sent true",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": "{\"b\":2}"
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "contentType",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "contentType of JSON, sent true as text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": "{\"b\":2}"
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "contentType",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "contentType of JSON, sent JSON text",
+      "contents": {
+        "contentType": "application/json",
+        "encoded": false,
+        "content": {
+          "id": 1
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "key": "{\"b\":2}"
+      },
+      "matchingRules": {
+        "metadata": {
+          "key": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "contentType",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  }
+}

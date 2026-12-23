@@ -32,6 +32,10 @@ const KNOWN: &[(&str, &str)] = &[
   // An `Accept` of several elements: v1–v4 compare each as a media type, and `http:list` exactly
   // (ADR 0083).
   ("v3-header-accept-list-parameters", "rule-narrowed"),
+  // A rule about text admits a value that is not text, by its JSON text (ADR 0144).
+  ("v3-text-rules-on-json-values", "rule-narrowed"),
+  // A shape's `content-type` detects a type through the content components, and v1–v4 by the octets (ADR 0145).
+  ("v3-content-type-on-json-values", "rule-narrowed"),
   // A message that states no type, which the contract reads by its contents (ADR 0138).
   ("v4-message-copied-type-mismatch", "body-type-on-metadata"),
 ];
