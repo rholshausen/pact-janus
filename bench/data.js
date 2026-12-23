@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798005378709,
+  "lastUpdate": 1798005381335,
   "repoUrl": "https://github.com/rholshausen/pact-janus",
   "entries": {
     "Janus — time and size (lower is better)": [
@@ -107634,6 +107634,66 @@ window.BENCHMARK_DATA = {
           {
             "name": "subsumption-fleet-all-pairs-4threads (wasm)",
             "value": 106.1,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "committer": {
+            "email": "ronald.holshausen@smartbear.com",
+            "name": "Ronald Holshausen",
+            "username": "rholshausen"
+          },
+          "distinct": true,
+          "id": "e1d2b27696f80cf473ef0faea02372b6a3a70fc8",
+          "message": "feat: S1.50, a contract's content-type shape detects more than JSON\n\nOnly the JSON component detected a type, and `application/octet-stream` counted\nas one, so an upgraded contract could fail its pact's own example (ADR 0146).\n\n- `binary`, a new built-in component, detects types by their first bytes and\n  decodes nothing. The XML and text components detect too.\n- `application/octet-stream` says no type, so the content is examined.\n- `content/detect` is sent `hint`, the type being asked about.\n- A member that is text is also read as the octets it is the base64 of.\n- `janus upgrade` says when a `contentType` rule contradicts the pact's label.\n\n20 of the 41 S1.50 entries leave the upgrade ledger; the ADR says why the\nothers stay, and why one is new.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-23T16:35:43+11:00",
+          "tree_id": "3d07057350c03921a67872c4b6c8805856cc5f46",
+          "url": "https://github.com/rholshausen/pact-janus/commit/e1d2b27696f80cf473ef0faea02372b6a3a70fc8"
+        },
+        "date": 1798005380690,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "mock-server-throughput-4engines (native)",
+            "value": 27904,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "mock-server-throughput-4engines (subprocess)",
+            "value": 20732,
+            "unit": "requests per second",
+            "extra": "engines 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (native)",
+            "value": 40.4,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-1threads (wasm)",
+            "value": 26.6,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 1"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (native)",
+            "value": 96.3,
+            "unit": "pairs per second",
+            "extra": "runs 3, interactions 18500, pairs 500, threads 4"
+          },
+          {
+            "name": "subsumption-fleet-all-pairs-4threads (wasm)",
+            "value": 58.6,
             "unit": "pairs per second",
             "extra": "runs 3, interactions 18500, pairs 500, threads 4"
           }
