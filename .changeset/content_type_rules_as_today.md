@@ -15,4 +15,4 @@ Three more kinds of rule now give today's verdict:
 - A number or boolean rule on a text body reads the text.
 
 `janus upgrade` reports each `contentType` rule as `rule-narrowed`: a contract's `content-type` reads the type the content is
-declared or labelled as, and the built-in components detect only JSON.
+declared or labelled as, and detects one only where there is none.

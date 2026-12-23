@@ -28,7 +28,7 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use indexmap::IndexMap;
 use pact_janus_kernel::component::{
   Compile, CompileResult, ComponentError, ContentComponent, Decode, DecodeResult, Detect, DetectResult,
-  Encode, EncodeResult, SlotValue,
+  Encode, EncodeResult, SlotValue, media_type_matches,
 };
 use pact_janus_kernel::plan::RuntimeValue;
 use serde_json::Value;
@@ -392,6 +392,22 @@ fn slot_document(content_type: &str, value: &SlotValue) -> Result<RuntimeValue, 
   }
 }
 
+/// The octets of a slot that is still octets, or text: `None` for a document, or base64 that is not.
+fn octets(value: &SlotValue) -> Option<Vec<u8>> {
+  let content = value.content.as_str()?;
+  match value.encoded.as_deref() {
+    Some("base64") => BASE64.decode(content).ok(),
+    _ => Some(content.as_bytes().to_vec()),
+  }
+}
+
+/// Whether octets begin with an XML declaration, after a byte order mark or white space, which a strict
+/// parser refuses and a client may still send.
+fn declares_xml(octets: &[u8]) -> bool {
+  let octets = octets.strip_prefix(b"\xef\xbb\xbf").unwrap_or(octets);
+  octets.trim_ascii_start().starts_with(b"<?xml")
+}
+
 impl ContentComponent for XmlContent {
   fn handles(&self, content_type: &str) -> bool {
     is_xml(content_type)
@@ -427,8 +443,21 @@ impl ContentComponent for XmlContent {
     Ok(CompileResult::default())
   }
 
-  /// Not implemented (spec §6.5): an XML body is recognised by its declared type, as a form is.
-  fn detect(&self, _req: Detect) -> Result<DetectResult, ComponentError> {
-    Err(ComponentError::operation_unsupported("content/detect"))
+  /// Spec §6.5, ADR 0146: XML is what begins with an XML declaration. Asked about an XML type, it is
+  /// also any well-formed document, since the declaration is optional. `application/xml` and `text/xml`
+  /// are two names of one type (RFC 7303 §9.2), so the one asked about is answered; a `+xml` type is
+  /// not, since which one a document is, its octets do not say here.
+  fn detect(&self, req: Detect) -> Result<DetectResult, ComponentError> {
+    let asked = req.hint.as_deref().filter(|hint| is_xml(hint));
+    let media_type = octets(&req.value)
+      .filter(|octets| declares_xml(octets) || (asked.is_some() && parse(octets).is_ok()))
+      .map(|_| match asked {
+        Some(hint) if media_type_matches("text/xml", hint) => "text/xml".to_string(),
+        _ => MEDIA_TYPE.to_string(),
+      });
+    Ok(DetectResult {
+      media_type,
+      confidence: None,
+    })
   }
 }

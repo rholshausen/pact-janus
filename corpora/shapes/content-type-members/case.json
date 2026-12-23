@@ -1,0 +1,55 @@
+{
+  "description": "a member is detected from its text, or from the octets its text is the base64 of (ADR 0146)",
+  "input": {
+    "kind": "spec",
+    "spec": {
+      "description": "content type members",
+      "parts": {
+        "response": {
+          "body": {
+            "shape": "object",
+            "members": {
+              "image": {
+                "shape": "content-type",
+                "content-type": "image/png"
+              },
+              "json": {
+                "shape": "content-type",
+                "content-type": "application/json"
+              },
+              "json-as-text": {
+                "shape": "content-type",
+                "content-type": "text/plain"
+              },
+              "note": {
+                "shape": "content-type",
+                "content-type": "text/plain"
+              },
+              "page": {
+                "shape": "content-type",
+                "content-type": "text/html"
+              },
+              "xml": {
+                "shape": "content-type",
+                "content-type": "text/xml"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "values": {
+    "$.response.body": {
+      "image": "iVBORw0KGgoAAAAN",
+      "json": "{\"a\":1}",
+      "json-as-text": "{\"a\":1}",
+      "note": "words",
+      "page": "<html></html>",
+      "xml": "<?xml version=\"1.0\"?><a/>"
+    }
+  },
+  "result": {
+    "status": "matched"
+  }
+}

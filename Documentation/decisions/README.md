@@ -162,6 +162,7 @@ superseding ADR instead.
 | [0143](0143-port-the-pact-gems-provider-tests-over-the-ruby-sdks-verifier.md) | Port the pact gem's provider tests over the Ruby SDK's `Verifier` | accepted |
 | [0144](0144-apply-a-v1-v4-rule-about-text-to-a-json-values-text.md) | Apply a v1–v4 rule about text to a JSON value's text, and require text in the contract | accepted |
 | [0145](0145-detect-a-v1-v4-content-type-from-the-octets-alone.md) | Detect a v1–v4 `contentType` from the octets alone, and read every other type rule as today reads its value | accepted |
+| [0146](0146-detect-a-contracts-content-type-beyond-json-and-read-octet-stream-as-no-type.md) | Detect a contract's content type beyond JSON, and read `application/octet-stream` as no type | accepted |
 
 ## Decision backlog
 

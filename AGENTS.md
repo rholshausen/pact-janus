@@ -525,7 +525,10 @@ Three sources are the source of truth and take precedence over this file when th
 > every SDK, and a hook failure with no exchange left to fail (`Point::decides_an_exchange`) is a warning.
 > S1.49 (ADR 0145): a v1–v4 `contentType` rule is decided from the octets by today's own steps
 > (`legacy:content-type`), never by a label, a component or the machine's MIME database; metadata is read as JSON
-> by every rule, and a whole text body as text. A contract's `content-type` shape is still ADR 0049's (S1.50).
+> by every rule, and a whole text body as text. A contract's `content-type` shape is ADR 0049's.
+> S1.50 (ADR 0146): that shape reads a declared or labelled type, but `application/octet-stream` says none, and
+> content is then detected: by the built-in `binary` component, which reads nothing, for types with a signature, and by
+> `json`, `xml` and `text`. `content/detect`'s `hint` is the type asked about; answer `text/plain` only under it.
 > S6.1b (ADR 0139) is the Ruby SDK, `sdks/ruby/`, gem and module `pact_janus`/`PactJanus`, split as S6.1a was.
 > S6.1b1: `tools/bindings` renders its bindings itself (`src/ruby.rs`), a class per type that is a view over
 > the parsed Hash, over the hand-written `PactJanus::Document`. S6.1b2: the Ruby SDK's consumer side passes every
@@ -580,6 +583,8 @@ engine/          Rust workspace members: kernel, built-in component crates, hook
                  component-xml, the built-in one for XML (ADR 0039, S1.22), registered after
                  component-json and before component-text, so `text/xml` reaches it;
                  component-yaml, the built-in one for YAML (ADR 0136, S6.13), registered beside it;
+                 component-binary, the built-in detector of binary types (ADR 0146, S1.50), which
+                 declares no content type and so decodes nothing;
                  component-multipart, the built-in one for `multipart/*` (ADR 0040, S1.23),
                  registered after component-form, which asks the registry for each part's body
                  as embedded content (ADR 0103, S5.6), so a declared component reads a part too;

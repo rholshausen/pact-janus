@@ -1,0 +1,29 @@
+(
+  :"content type members mismatch" (
+    :response (
+      :body (
+        %expect:object (
+          $.response.body
+        ),
+        :"$.image" (
+          %match:content-type (
+            $.response.body.image,
+            'image/png'
+          )
+        ),
+        :"$.note" (
+          %match:content-type (
+            $.response.body.note,
+            'text/plain'
+          )
+        ),
+        :"$.total" (
+          %match:content-type (
+            $.response.body.total,
+            'application/json'
+          )
+        )
+      )
+    )
+  )
+)

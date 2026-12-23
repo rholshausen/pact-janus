@@ -916,20 +916,35 @@ operator — the one operator that inspects octets rather than a decoded documen
 It is optional; a component that does not implement it answers `operation-unsupported`, and the engine
 falls back to the declared media type. Detection MUST NOT be used to *override* a declared content type,
 only to resolve its absence: a provider that declares the wrong type is a finding, not a thing to
-silently correct.
+silently correct. `application/octet-stream` is an absent type, not a declared one, unless it is the type
+asked about: it names octets whose type nobody knows (RFC 2046 §4.5.1).
+
+`hint` is the type being asked about. Octets can be of more than one type — JSON is text too — and a
+component SHOULD answer the one asked about when the octets are of it. It MUST NOT answer a type they
+are not of, whatever is asked. A component whose type has no signature SHOULD answer it only when asked:
+the built-in text component says `text/plain` of any UTF-8 text only under a `hint` of it, since
+unasked it would claim every body. With no `hint`, the engine is asking what to read the octets as.
 
 So `match:content-type` on a whole slot reads the arrival's own slot, not its decoded document: the
 type the interaction declares for it, else the type it arrived labelled with, else what the session's
-registry detects from its octets, asking each component in turn ([ADR 0049](../../decisions/0049-match-a-content-type-against-the-arrivals-own-octets-and-labels.md)). A v1–v4 `contentType`
-matcher is the exception, by specification: it sniffs the octets whatever their label, as today's
-verifier does.
+registry detects from its octets ([ADR 0049](../../decisions/0049-match-a-content-type-against-the-arrivals-own-octets-and-labels.md),
+[ADR 0146](../../decisions/0146-detect-a-contracts-content-type-beyond-json-and-read-octet-stream-as-no-type.md)). The registry asks each component in turn and takes the first answer that is the
+type asked about, or else the first answer. A v1–v4 `contentType` matcher is the exception, by
+specification: it sniffs the octets whatever their label, as today's verifier does.
+
+Every engine has these detectors: `json`; `xml`, for a document with an XML declaration, and for any well-formed
+one when an XML type is asked about; `text`, for HTML and scripts, and `text/plain` when asked; and `binary`, which
+declares no content type and decodes nothing, for images, documents, archives, audio, video and fonts by
+their first bytes.
 
 A member of a slot's document can carry a label of its own: a multipart part's body is decoded by the
 part's own `Content-Type`. `label` answers it, asked of the component that decodes the slot, with the
 slot's type and octets and a JSON pointer to the member. The built-in multipart component answers a
 part's `Content-Type` for its `body` (`/<name>/<index>/body`), and nothing for any other member or for
 a part with no type. So `match:content-type` on a member reads its label first, as a whole slot's is
-read, and detects from the member as it stands only when it has none
+read, and detects from the member as it stands only when it has none, or one that says no type: from its text,
+and then from the octets its text is the base64 of, which is how a JSON document carries octets. A member that is
+not text has no type
 ([ADR 0077](../../decisions/0077-match-a-multipart-parts-content-type-against-its-own-label.md)). A
 v1–v4 `contentType` matcher still sniffs. `label` is optional: a component whose documents carry no
 labels of their own answers `operation-unsupported`, which means the member has none.

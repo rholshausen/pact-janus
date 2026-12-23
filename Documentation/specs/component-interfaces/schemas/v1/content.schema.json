@@ -218,7 +218,7 @@
       "required": ["value"],
       "properties": {
         "value": { "$ref": "parts.schema.json#/$defs/SlotValue" },
-        "hint": { "type": "string" }
+        "hint": { "type": "string", "description": "The type being asked about. Octets can be of more than one type; a component should answer this one when they are of it, and must not when they are not (spec.md §6.5, ADR 0146)." }
       }
     },
     "DetectResult": {

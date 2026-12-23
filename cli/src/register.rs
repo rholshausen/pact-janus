@@ -7,7 +7,7 @@
 //! What a native embedding brings is what the kernel deliberately lacks (lifecycle-hooks spec §8.5,
 //! ADR 0013): a filesystem, processes and sockets. So it registers the real HTTP transport and the
 //! HTTP component's `http:status-class` matcher (ADR 0057), the built-in content components (ADR
-//! 0036 to ADR 0040, ADR 0136), the `exec` and `http` hook implementations, the
+//! 0036 to ADR 0040, ADR 0136, ADR 0146), the `exec` and `http` hook implementations, the
 //! built-in `oauth2` hook component, the WASM loader for out-of-tree components (plan task 8.1),
 //! the Pact Broker client (ADR 0032, staged plan S1.3), the configuration loader `config/load`
 //! answers with (ADR 0055, staged plan S1.14), the contract file writer `finalise` writes and merges
@@ -29,7 +29,8 @@ pub fn native_engine() -> Engine {
   // XML and YAML before text, which claims all of `text/*`, so `text/xml` and `text/yaml` reach them
   // (ADR 0039, ADR 0136); a multipart
   // part's body is decoded through the registry, declared components first (ADR 0103). The HTTP
-  // component is a transport and a matcher: a v4 `statusCode` rule runs here (ADR 0057).
+  // component is a transport and a matcher: a v4 `statusCode` rule runs here (ADR 0057). The binary
+  // component reads nothing and says what octets are (ADR 0146).
   for component in [
     pact_janus_component_http::component(),
     pact_janus_component_json::component(),
@@ -38,6 +39,7 @@ pub fn native_engine() -> Engine {
     pact_janus_component_text::component(),
     pact_janus_component_form::component(),
     pact_janus_component_multipart::component(),
+    pact_janus_component_binary::component(),
     pact_janus_component_oauth2::Oauth2Hook::component(),
   ] {
     let name = component.name().to_string();

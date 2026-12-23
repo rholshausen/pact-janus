@@ -48,6 +48,7 @@ fn engine() -> Engine {
     pact_janus_component_text::component(),
     pact_janus_component_form::component(),
     pact_janus_component_multipart::component(),
+    pact_janus_component_binary::component(),
   ] {
     let name = component.name().to_string();
     if let Err(refused) = engine.register_component(component) {

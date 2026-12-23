@@ -266,7 +266,8 @@ pub(crate) fn recorded_slot(
 
 /// The type a produced message has (ADR 0067 decision 3), as today's verifier takes it: its body's
 /// label, else its metadata's own `contentType`, else what the content registry detects its octets
-/// as. A verification checks the contract's `contentType` against it, and a recording reads an
+/// as, when a component reads that type: detection is here to say how the body is read, and a producer
+/// that gave no type is not held to one only its first bytes tell (ADR 0146). A verification checks the contract's `contentType` against it, and a recording reads an
 /// unlabelled body by it (ADR 0090 decision 3), so both read one message the same way.
 pub(crate) fn produced_message_type(
   message: &crate::component::Part,
@@ -291,6 +292,7 @@ pub(crate) fn produced_message_type(
       })
       .ok()?
       .media_type
+      .filter(|content_type| content.handles(content_type))
   };
   labelled.or_else(own).or_else(detected)
 }
@@ -641,5 +643,41 @@ mod tests {
       decode_slot(&plain_slot(&json!(200)), None, Some(&Failing)),
       RuntimeValue::from_json(&json!(200))
     );
+  }
+
+  /// Reads XML, and says of any octets that they are the type it holds.
+  struct Says(&'static str);
+
+  impl ContentComponent for Says {
+    fn handles(&self, content_type: &str) -> bool {
+      content_type == "application/xml"
+    }
+    fn decode(&self, req: Decode) -> Result<DecodeResult, ComponentError> {
+      Failing.decode(req)
+    }
+    fn encode(&self, req: Encode) -> Result<EncodeResult, ComponentError> {
+      Failing.encode(req)
+    }
+    fn compile(&self, req: Compile) -> Result<CompileResult, ComponentError> {
+      Failing.compile(req)
+    }
+    fn detect(&self, _req: Detect) -> Result<DetectResult, ComponentError> {
+      Ok(DetectResult {
+        media_type: Some(self.0.to_string()),
+        confidence: None,
+      })
+    }
+  }
+
+  /// ADR 0146 decision 6: a message that says no type is the one it is detected as, when a component
+  /// reads it. A PNG has no reader, so its producer said nothing, and is held to nothing it did not say.
+  #[test]
+  fn a_produced_message_is_detected_only_as_a_type_a_component_reads() {
+    let produced = |detected| {
+      let message = crate::component::Part::from([("body".to_string(), octets(None))]);
+      produced_message_type(&message, Some(&Says(detected)))
+    };
+    assert_eq!(produced("application/xml").as_deref(), Some("application/xml"));
+    assert_eq!(produced("image/png"), None);
   }
 }

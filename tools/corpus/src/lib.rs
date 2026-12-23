@@ -20,7 +20,6 @@
 
 pub mod components;
 
-use pact_janus_component_json::JsonContent;
 use pact_janus_kernel::display::{Kind, Marked};
 use pact_janus_kernel::error::Problem;
 use pact_janus_kernel::interaction_spec;
@@ -205,8 +204,8 @@ pub fn run_case(dir: &Path, accept: bool) -> CaseReport {
       CapturedValues::new()
     }
   };
-  let json_content = JsonContent::new();
-  let detection = pact_janus_kernel::component::ContentDetection::of(&json_content);
+  let content = content_components();
+  let detection = pact_janus_kernel::component::ContentDetection::of(&content);
   let actions = component_actions();
   if let Some(plan) = &plan {
     let executed = plan::execute_with(plan, &resolver, Some(&detection), Some(&actions));
@@ -241,6 +240,18 @@ pub fn run_case(dir: &Path, accept: bool) -> CaseReport {
     ok: problems.is_empty(),
     problems,
   }
+}
+
+/// The built-in content components, which `match:content-type` asks what octets are (ADR 0146), as an
+/// engine asks them.
+fn content_components() -> pact_janus_kernel::component::ContentRegistry {
+  components::built_ins()
+    .iter()
+    .filter_map(|component| component.resolve().ok()?.content)
+    .fold(
+      pact_janus_kernel::component::ContentRegistry::new(),
+      |registry, content| registry.with(content),
+    )
 }
 
 /// The component actions a case can reach: the built-in HTTP component's, as the native engine

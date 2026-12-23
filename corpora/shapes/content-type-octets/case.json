@@ -1,0 +1,26 @@
+{
+  "description": "octets are detected by their first bytes (ADR 0146)",
+  "input": {
+    "kind": "spec",
+    "spec": {
+      "description": "content type octets",
+      "parts": {
+        "response": {
+          "body": {
+            "shape": "content-type",
+            "content-type": "image/png"
+          }
+        }
+      }
+    }
+  },
+  "values": {
+    "$.response.body": "iVBORw0KGgoAAAAN"
+  },
+  "encoded": {
+    "$.response.body": "base64"
+  },
+  "result": {
+    "status": "matched"
+  }
+}

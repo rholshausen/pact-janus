@@ -1,0 +1,12 @@
+(
+  :"content type octets" (
+    :response (
+      :body (
+        %match:content-type (
+          $.response.body => BYTES(12, iVBORw0KGgoAAAAN),
+          'image/png'
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true)
+  ) => BOOL(true)
+)

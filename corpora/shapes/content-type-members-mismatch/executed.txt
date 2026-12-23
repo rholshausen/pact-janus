@@ -1,0 +1,29 @@
+(
+  :"content type members mismatch" (
+    :response (
+      :body (
+        %expect:object (
+          $.response.body => {'image': 'JVBERi0xLjQ=', 'note': '<html></html>', 'total': 1}
+        ) => BOOL(true),
+        :"$.image" (
+          %match:content-type (
+            $.response.body.image => 'JVBERi0xLjQ=',
+            'image/png'
+          ) => ERROR(Could not detect a content type for 'JVBERi0xLjQ=')
+        ) => BOOL(false),
+        :"$.note" (
+          %match:content-type (
+            $.response.body.note => '<html></html>',
+            'text/plain'
+          ) => ERROR(Expected content type 'text/plain' but detected 'text/html')
+        ) => BOOL(false),
+        :"$.total" (
+          %match:content-type (
+            $.response.body.total => 1,
+            'application/json'
+          ) => ERROR(Could not detect a content type for 1)
+        ) => BOOL(false)
+      ) => BOOL(false)
+    ) => BOOL(false)
+  ) => BOOL(false)
+)

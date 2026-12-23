@@ -173,12 +173,23 @@ fn content_detection_through_the_kernel_adapter_matches_the_interpreters_expecta
   let detection = ContentDetection::of(&component);
   let detector: &dyn ContentDetector = &detection;
   assert_eq!(
-    detector.detect(&RuntimeValue::String(r#"{"a":1}"#.to_string()), None),
+    detector.detect(
+      &RuntimeValue::String(r#"{"a":1}"#.to_string()),
+      None,
+      "application/json"
+    ),
     Some("application/json".to_string())
   );
   assert_eq!(
-    detector.detect(&RuntimeValue::String("plain text".to_string()), None),
+    detector.detect(
+      &RuntimeValue::String("plain text".to_string()),
+      None,
+      "application/json"
+    ),
     None
   );
-  assert_eq!(detector.detect(&RuntimeValue::Bool(true), None), None);
+  assert_eq!(
+    detector.detect(&RuntimeValue::Bool(true), None, "application/json"),
+    None
+  );
 }

@@ -7,18 +7,112 @@
       "op": "content/detect",
       "body": {
         "value": {
+          "content": "<?xml version=\"1.0\"?><a/>",
+          "encoded": "text"
+        }
+      },
+      "expect": {
+        "ok": {
+          "media-type": "application/xml"
+        }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "PD94bWwgdmVyc2lvbj0iMS4wIj8+PGEvPg==",
+          "encoded": "base64"
+        },
+        "hint": "text/xml"
+      },
+      "expect": {
+        "ok": {
+          "media-type": "text/xml"
+        }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "<?xml version=\"1.0\"?><a/>",
+          "encoded": "text"
+        },
+        "hint": "text/plain"
+      },
+      "expect": {
+        "ok": {
+          "media-type": "application/xml"
+        }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "<?xml version=\"1.0\"?><a/>",
+          "encoded": "text"
+        },
+        "hint": "application/atom+xml"
+      },
+      "expect": {
+        "ok": {
+          "media-type": "application/xml"
+        }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
           "content": "<a/>",
           "encoded": "text"
         }
       },
       "expect": {
-        "error": {
-          "code": "operation-unsupported",
-          "category": "protocol",
-          "details": {
-            "op": "content/detect"
-          }
+        "ok": {}
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "<a/>",
+          "encoded": "text"
+        },
+        "hint": "application/xml"
+      },
+      "expect": {
+        "ok": {
+          "media-type": "application/xml"
         }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "<a>",
+          "encoded": "text"
+        },
+        "hint": "application/xml"
+      },
+      "expect": {
+        "ok": {}
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "plain words",
+          "encoded": "text"
+        },
+        "hint": "text/xml"
+      },
+      "expect": {
+        "ok": {}
       }
     }
   ]

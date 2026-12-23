@@ -8,6 +8,7 @@ members = [
   "engine/component-xml",
   "engine/component-yaml",
   "engine/component-multipart",
+  "engine/component-binary",
   "engine/component-http",
   "engine/component-oauth2",
   "engine/hooks-host",

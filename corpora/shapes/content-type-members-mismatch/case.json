@@ -1,0 +1,57 @@
+{
+  "description": "text that is not the type asked about says what it is; a value that is not text has no type (ADR 0146)",
+  "input": {
+    "kind": "spec",
+    "spec": {
+      "description": "content type members mismatch",
+      "parts": {
+        "response": {
+          "body": {
+            "shape": "object",
+            "members": {
+              "image": {
+                "shape": "content-type",
+                "content-type": "image/png"
+              },
+              "note": {
+                "shape": "content-type",
+                "content-type": "text/plain"
+              },
+              "total": {
+                "shape": "content-type",
+                "content-type": "application/json"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "values": {
+    "$.response.body": {
+      "image": "JVBERi0xLjQ=",
+      "note": "<html></html>",
+      "total": 1
+    }
+  },
+  "result": {
+    "status": "mismatched",
+    "mismatches": [
+      {
+        "path": "$.response.body.image",
+        "message": "Could not detect a content type for 'JVBERi0xLjQ='",
+        "action": "match:content-type"
+      },
+      {
+        "path": "$.response.body.note",
+        "message": "Expected content type 'text/plain' but detected 'text/html'",
+        "action": "match:content-type"
+      },
+      {
+        "path": "$.response.body.total",
+        "message": "Could not detect a content type for 1",
+        "action": "match:content-type"
+      }
+    ]
+  }
+}

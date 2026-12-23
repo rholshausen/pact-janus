@@ -1,0 +1,12 @@
+(
+  :"content type octets" (
+    :response (
+      :body (
+        %match:content-type (
+          $.response.body,
+          'image/png'
+        )
+      )
+    )
+  )
+)

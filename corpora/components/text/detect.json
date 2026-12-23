@@ -12,13 +12,133 @@
         }
       },
       "expect": {
-        "error": {
-          "code": "operation-unsupported",
-          "category": "protocol",
-          "details": {
-            "op": "content/detect"
-          }
+        "ok": {}
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "anything",
+          "encoded": "text"
+        },
+        "hint": "text/plain"
+      },
+      "expect": {
+        "ok": {
+          "media-type": "text/plain"
         }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "anything",
+          "encoded": "text"
+        },
+        "hint": "text/plain; charset=utf-8"
+      },
+      "expect": {
+        "ok": {
+          "media-type": "text/plain"
+        }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "{\"a\":1}",
+          "encoded": "text"
+        },
+        "hint": "text/plain"
+      },
+      "expect": {
+        "ok": {
+          "media-type": "text/plain"
+        }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "anything",
+          "encoded": "text"
+        },
+        "hint": "text/csv"
+      },
+      "expect": {
+        "ok": {}
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "<html></html>",
+          "encoded": "text"
+        }
+      },
+      "expect": {
+        "ok": {
+          "media-type": "text/html"
+        }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "<html></html>",
+          "encoded": "text"
+        },
+        "hint": "text/plain"
+      },
+      "expect": {
+        "ok": {
+          "media-type": "text/html"
+        }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "<?xml version=\"1.0\"?><a/>",
+          "encoded": "text"
+        },
+        "hint": "text/plain"
+      },
+      "expect": {
+        "ok": {}
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "//4=",
+          "encoded": "base64"
+        },
+        "hint": "text/plain"
+      },
+      "expect": {
+        "ok": {}
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "YQA=",
+          "encoded": "base64"
+        },
+        "hint": "text/plain"
+      },
+      "expect": {
+        "ok": {}
       }
     }
   ]

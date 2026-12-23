@@ -1605,6 +1605,11 @@ impl Conversion {
         )
       }
     };
+    let label = converted
+      .declared
+      .clone()
+      .unwrap_or_else(|| content_type.to_string());
+    self.labelled_otherwise(&converted.shape, &label, at);
     converted.checked_type = checked_type.filter(|_| has_content);
     converted.unlabelled = unlabelled;
     if converted.declared.is_some()
@@ -1660,6 +1665,30 @@ impl Conversion {
       _ => {}
     }
     shape
+  }
+
+  /// A `contentType` rule for another type than its content is labelled (ADR 0146 decision 5). Today's
+  /// verifier never reads the label, and a contract does, so no reply passes the contract: said here, since
+  /// the pact's verification passes and gives no sign of it.
+  fn labelled_otherwise(&mut self, shape: &Value, label: &str, at: &Where) {
+    use crate::component::media_type_matches;
+    if shape["shape"] != "content-type" {
+      return;
+    }
+    let asked = shape["content-type"].as_str().unwrap_or_default().to_string();
+    if media_type_matches(&asked, label) || media_type_matches("application/octet-stream", label) {
+      return;
+    }
+    self.finding(Finding::at(
+      "rule-narrowed",
+      "judgement",
+      at,
+      format!(
+        "the pact labels this content '{label}' and its rule asks for '{asked}', which v1–v4 look for in the \
+         octets alone; a contract takes a label at its word, so the converted contract refuses every reply, the \
+         pact's own example included. Correct the label or the rule"
+      ),
+    ));
   }
 
   /// A body the shape language must-ignores where v1–v4 close it: reported once per body.
@@ -2659,6 +2688,9 @@ impl Conversion {
       let rules = rerooted(rules, &key);
       self.part_body(&part.body, rules.as_ref(), closed, &body_at)
     };
+    if let Some(label) = part.content_type.as_deref() {
+      self.labelled_otherwise(&body, label, &body_at);
+    }
     members.insert(legacy_multipart::BODY.to_string(), body);
     json!({ "shape": "object", "members": members })
   }
@@ -2782,16 +2814,15 @@ impl Conversion {
       self.patterned(at);
       return json!({ "shape": "regex", "pattern": pattern, "example": example });
     }
-    if let MatchingRule::ContentType(content_type) = rule {
+    if matches!(rule, MatchingRule::ContentType(_)) {
       self.finding(Finding::at(
         "rule-narrowed",
         "judgement",
         at,
-        format!(
-          "v1–v4 detect the type from the octets, whatever they are labelled; the converted contract reads \
-           the type they are declared or labelled as, and detects one only where there is neither, with the \
-           content components loaded. Check that one of them detects '{content_type}'"
-        ),
+        "v1–v4 detect the type from the octets, whatever they are labelled, and from the JSON text of a \
+         value that is not text; the converted contract reads the type the content is declared or labelled \
+         as, detects one where that is none or application/octet-stream, and refuses a value that is not text"
+          .to_string(),
       ));
     }
     match map_rule(rule, example) {

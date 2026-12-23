@@ -1,0 +1,23 @@
+[package]
+name = "pact_janus_component_binary"
+description = "The built-in detector of binary types (component-interfaces spec §6.5, ADR 0146): images, documents, archives, audio, video and fonts by their first bytes, native binding."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+pact_janus_kernel = { path = "../kernel" }
+serde_json = "1"
+base64 = "0.23"
+# The table of first bytes a v1-v4 `contentType` rule is decided with (ADR 0145), so a contract and the pact it
+# was upgraded from find the same types. Pure Rust, wasm-safe.
+infer = "0.22"
+
+[dev-dependencies]
+pretty_assertions = "1"
+rstest = "0.28"
+
+[lints]
+workspace = true

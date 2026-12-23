@@ -834,6 +834,44 @@ fn a_multipart_body_whose_type_names_no_boundary_is_split_at_its_headers() {
   );
 }
 
+/// ADR 0146 decision 5: a contract reads a label that a v1–v4 `contentType` rule never does, so a rule for
+/// another type becomes a shape nothing passes, and the upgrade says so. A label that says no type does not
+/// contradict one.
+#[rstest::rstest]
+#[case::another("text/plain", "application/json", true)]
+#[case::the_same("application/json; charset=utf-8", "application/json", false)]
+#[case::octets("application/octet-stream", "application/json", false)]
+fn a_content_type_rule_that_contradicts_the_label_is_reported(
+  #[case] label: &str,
+  #[case] rule: &str,
+  #[case] contradicted: bool,
+) {
+  let rule = json!({ "matchers": [{ "match": "contentType", "value": rule }] });
+  let part = format!(
+    "--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"f\"\r\nContent-Type: {label}\r\n\r\n{{}}\r\n--b--\r\n"
+  );
+  for (body, rules) in [
+    (
+      json!({ "content": "{}", "contentType": label, "encoded": false }),
+      json!({ "$": rule }),
+    ),
+    (
+      json!({ "content": part, "contentType": "multipart/form-data; boundary=b", "encoded": false }),
+      json!({ "$.file": rule }),
+    ),
+  ] {
+    let mut pact = v4_answering(body);
+    pact["interactions"][0]["response"]["matchingRules"] = json!({ "body": rules });
+    let upgraded = upgrade(&pact);
+    let said: Vec<_> = upgraded
+      .findings
+      .iter()
+      .filter(|f| f.code == "rule-narrowed" && f.message.contains("refuses every reply"))
+      .collect();
+    assert_eq!(said.len(), usize::from(contradicted), "{:?}", upgraded.findings);
+  }
+}
+
 /// Octets no component claims are left undeclared, which an undeclared slot already means (ADR 0036
 /// decision 2), and shaped as bytes with a base64 example.
 #[test]

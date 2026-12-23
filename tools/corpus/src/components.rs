@@ -23,6 +23,7 @@ pub fn built_ins() -> Vec<NativeComponent> {
     pact_janus_component_xml::component(),
     pact_janus_component_yaml::component(),
     pact_janus_component_multipart::component(),
+    pact_janus_component_binary::component(),
     pact_janus_component_http::component(),
     pact_janus_component_oauth2::Oauth2Hook::component(),
     PactGenerators::component(),

@@ -18,6 +18,9 @@ use serde_json::Value;
 /// The media types this component declares.
 pub const MEDIA_TYPE: &str = "text/*";
 
+/// The type any text is.
+const PLAIN: &str = "text/plain";
+
 /// Text in any `text/` type, read as UTF-8 whatever its `charset` says, as today's verifier reads it.
 pub struct TextContent;
 
@@ -139,10 +142,27 @@ impl ContentComponent for TextContent {
     Ok(CompileResult::default())
   }
 
-  /// Any UTF-8 is plausibly text, so recognising it would claim every body: detection is left to
-  /// components whose types have a signature (spec §6.5).
-  fn detect(&self, _req: Detect) -> Result<DetectResult, ComponentError> {
-    Err(ComponentError::operation_unsupported("content/detect"))
+  /// Spec §6.5, ADR 0146. A text type with a signature, HTML or a script, is recognised by it; XML is
+  /// its own component's. Any other UTF-8 is `text/plain`, which is answered only when it is what is
+  /// asked about: every body that is text is that too, so volunteering it would claim them all.
+  fn detect(&self, req: Detect) -> Result<DetectResult, ComponentError> {
+    let asked_about_text = req
+      .hint
+      .as_deref()
+      .is_some_and(|hint| media_type_matches(hint, PLAIN));
+    let media_type = slot_text(PLAIN, &req.value)
+      .ok()
+      .and_then(|text| match infer::get(text.as_bytes()) {
+        Some(kind) if kind.matcher_type() == infer::MatcherType::Text && kind.mime_type() != "text/xml" => {
+          Some(kind.mime_type().to_string())
+        }
+        Some(_) => None,
+        None => (asked_about_text && !text.contains('\0')).then(|| PLAIN.to_string()),
+      });
+    Ok(DetectResult {
+      media_type,
+      confidence: None,
+    })
   }
 }
 

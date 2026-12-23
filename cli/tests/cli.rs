@@ -1570,6 +1570,7 @@ fn a_pact_of_every_body_kind_and_its_upgraded_contract_verify_the_same_provider(
 /// Staged plan S1.10: `corpora/shapes/content-type`'s shape, run through `janus verify`. The reply's
 /// octets are detected by the session's content components when nothing says what they are, and a
 /// type the reply is labelled with is the type (ADR 0049): detection never overrides one.
+/// `application/octet-stream` names none (ADR 0146).
 #[test]
 fn a_content_type_shape_is_matched_against_the_replys_octets_through_janus_verify() {
   let case: Value = serde_json::from_str(
@@ -1604,6 +1605,8 @@ fn a_content_type_shape_is_matched_against_the_replys_octets_through_janus_verif
     ("", r#"{"a":1}"#, true),
     ("", "a plain sentence", false),
     ("text/plain", r#"{"a":1}"#, false),
+    ("application/octet-stream", r#"{"a":1}"#, true),
+    ("application/octet-stream", "a plain sentence", false),
   ] {
     let (url, _) = serving(vec![("/file", label, body.as_bytes().to_vec())]);
     let output = janus(&["verify", &contract, "--provider-url", &url]);

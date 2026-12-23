@@ -1,0 +1,36 @@
+{
+  "name": "binary/reads-nothing",
+  "component": "binary",
+  "interface": "content",
+  "calls": [
+    {
+      "op": "content/decode",
+      "body": {
+        "content-type": "image/png",
+        "value": {
+          "content": "iVBORw0KGgoAAAAN",
+          "encoded": "base64"
+        }
+      },
+      "expect": {
+        "error": {
+          "code": "unsupported-content-type",
+          "category": "document"
+        }
+      }
+    },
+    {
+      "op": "content/encode",
+      "body": {
+        "content-type": "image/png",
+        "document": "words"
+      },
+      "expect": {
+        "error": {
+          "code": "unsupported-content-type",
+          "category": "document"
+        }
+      }
+    }
+  ]
+}

@@ -169,15 +169,28 @@ fn a_shape_that_admits_no_string_is_refused(#[case] shape: Value) {
   assert_eq!(compile(shape), Err("encode-failed".to_string()));
 }
 
-#[test]
-fn it_detects_nothing() {
-  let error = TextContent::new()
+/// ADR 0146: every text is `text/plain`, so it says so only when that is asked about.
+#[rstest]
+#[case::unasked("YWJj", None, None)]
+#[case::asked("YWJj", Some("text/plain"), Some("text/plain"))]
+#[case::asked_about_any_text("YWJj", Some("text/*"), Some("text/plain"))]
+#[case::asked_about_another("YWJj", Some("text/csv"), None)]
+#[case::html("PGh0bWw+PC9odG1sPg==", None, Some("text/html"))]
+#[case::html_is_not_plain("PGh0bWw+PC9odG1sPg==", Some("text/plain"), Some("text/html"))]
+#[case::not_utf8("//4=", Some("text/plain"), None)]
+#[case::a_nul("YQA=", Some("text/plain"), None)]
+fn it_detects_text_with_a_signature_and_plain_text_when_asked(
+  #[case] octets: &str,
+  #[case] hint: Option<&str>,
+  #[case] expected: Option<&str>,
+) {
+  let detected = TextContent::new()
     .detect(Detect {
-      value: base64_slot("YWJj", "text/plain"),
-      hint: None,
+      value: base64_slot(octets, "text/plain"),
+      hint: hint.map(str::to_string),
     })
-    .expect_err("detection is not offered");
-  assert_eq!(error.code, "operation-unsupported");
+    .unwrap();
+  assert_eq!(detected.media_type.as_deref(), expected);
 }
 
 #[test]

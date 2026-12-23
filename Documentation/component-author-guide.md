@@ -154,7 +154,7 @@ You answer with who you are and what you contribute:
 
 - Pick `1` from `component-protocol-versions`. If it is not there, answer `protocol-version-unsupported`.
 - `name` is `[a-z][a-z0-9-]*`, and it must be the name a project declares you under, or the load fails.
-  A built-in component's name (`json`, `text`, `form`, `xml`, `yaml`, `multipart`, `http`, `oauth2`, `pact`) is taken.
+  A built-in component's name (`json`, `text`, `form`, `xml`, `yaml`, `multipart`, `binary`, `http`, `oauth2`, `pact`) is taken.
   `flow`, `value`, `expect`, `check`, `match` and `legacy` are reserved.
 - `version` is a semantic version. A contract that needs you pins your **major** (§10.4), so a major is a
   promise about what your operators and documents mean
@@ -298,9 +298,11 @@ The inverse of decode, used when a mock serves your type or a verifier sends it
   (§5.8).
 - **`content/detect`** answers whether octets with no type look like yours, for the `content-type`
   operator: `{ "media-type": "text/csv", "confidence": 0.6 }`, or `{}`. If you cannot tell, answer
-  `operation-unsupported` ([spec §6.5](specs/component-interfaces/spec.md#65-detection)). The engine asks
-  each component in turn and takes the first that names a type, so claim only octets that are clearly
-  yours. Today it does not weigh `confidence` and sends no `hint`.
+  `operation-unsupported` ([spec §6.5](specs/component-interfaces/spec.md#65-detection)). `hint` is the
+  type being asked about, and may be another component's. The engine asks each component in turn and takes the
+  first that names that type, or else the first that names any, so claim octets that are clearly yours
+  whatever the `hint`, and octets that merely could be yours only when `hint` is your type. Today it does not
+  weigh `confidence`.
 - **`content/label`** is for a document whose members carry a type of their own, as a multipart part's
   body does. Most components answer `operation-unsupported`.
 

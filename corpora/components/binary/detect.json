@@ -1,0 +1,117 @@
+{
+  "name": "binary/detect",
+  "component": "binary",
+  "interface": "content",
+  "calls": [
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "iVBORw0KGgoAAAAN",
+          "encoded": "base64"
+        }
+      },
+      "expect": {
+        "ok": {
+          "media-type": "image/png"
+        }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "iVBORw0KGgoAAAAN",
+          "encoded": "base64"
+        },
+        "hint": "application/octet-stream"
+      },
+      "expect": {
+        "ok": {
+          "media-type": "image/png"
+        }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "%PDF-1.4 an order",
+          "encoded": "text"
+        },
+        "hint": "image/png"
+      },
+      "expect": {
+        "ok": {
+          "media-type": "application/pdf"
+        }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "words",
+          "encoded": "text"
+        },
+        "hint": "image/png"
+      },
+      "expect": {
+        "ok": {}
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "<html></html>",
+          "encoded": "text"
+        },
+        "hint": "text/html"
+      },
+      "expect": {
+        "ok": {}
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "AAECAw==",
+          "encoded": "base64"
+        }
+      },
+      "expect": {
+        "ok": {}
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "AAECAw==",
+          "encoded": "base64"
+        },
+        "hint": "application/octet-stream"
+      },
+      "expect": {
+        "ok": {
+          "media-type": "application/octet-stream"
+        }
+      }
+    },
+    {
+      "op": "content/detect",
+      "body": {
+        "value": {
+          "content": "words",
+          "encoded": "text"
+        },
+        "hint": "application/octet-stream"
+      },
+      "expect": {
+        "ok": {}
+      }
+    }
+  ]
+}

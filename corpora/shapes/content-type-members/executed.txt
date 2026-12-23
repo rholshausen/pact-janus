@@ -1,0 +1,47 @@
+(
+  :"content type members" (
+    :response (
+      :body (
+        %expect:object (
+          $.response.body => {'image': 'iVBORw0KGgoAAAAN', 'json': '{"a":1}', 'json-as-text': '{"a":1}', 'note': 'words', 'page': '<html></html>', 'xml': '<?xml version="1.0"?><a/>'}
+        ) => BOOL(true),
+        :"$.image" (
+          %match:content-type (
+            $.response.body.image => 'iVBORw0KGgoAAAAN',
+            'image/png'
+          ) => BOOL(true)
+        ) => BOOL(true),
+        :"$.json" (
+          %match:content-type (
+            $.response.body.json => '{"a":1}',
+            'application/json'
+          ) => BOOL(true)
+        ) => BOOL(true),
+        :"$.json-as-text" (
+          %match:content-type (
+            $.response.body.json-as-text => '{"a":1}',
+            'text/plain'
+          ) => BOOL(true)
+        ) => BOOL(true),
+        :"$.note" (
+          %match:content-type (
+            $.response.body.note => 'words',
+            'text/plain'
+          ) => BOOL(true)
+        ) => BOOL(true),
+        :"$.page" (
+          %match:content-type (
+            $.response.body.page => '<html></html>',
+            'text/html'
+          ) => BOOL(true)
+        ) => BOOL(true),
+        :"$.xml" (
+          %match:content-type (
+            $.response.body.xml => '<?xml version="1.0"?><a/>',
+            'text/xml'
+          ) => BOOL(true)
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true)
+  ) => BOOL(true)
+)

@@ -57,9 +57,10 @@ pub struct Undecodable {
 pub trait ContentDetector {
   /// The content type of `value`, which was resolved from `at` when a path resolved it: a whole
   /// slot (`$.response.body`) is the arrival's octets, which a detector holding them reads instead.
-  /// `None` means no type is known for it, not "no detector was available", which
+  /// `expected` is the type being asked about: octets can be of more than one (JSON is text too), and a
+  /// detector answers that one when they are. `None` means no type is known for it, not "no detector was available", which
   /// [`super::interpret::execute_with_content`] reports on its own when `content` itself is `None`.
-  fn detect(&self, value: &RuntimeValue, at: Option<&str>) -> Option<String>;
+  fn detect(&self, value: &RuntimeValue, at: Option<&str>, expected: &str) -> Option<String>;
 }
 
 /// A resolver over a flat map of absolute path -> already-decoded value, keyed at whatever depth

@@ -1,0 +1,47 @@
+(
+  :"content type members" (
+    :response (
+      :body (
+        %expect:object (
+          $.response.body
+        ),
+        :"$.image" (
+          %match:content-type (
+            $.response.body.image,
+            'image/png'
+          )
+        ),
+        :"$.json" (
+          %match:content-type (
+            $.response.body.json,
+            'application/json'
+          )
+        ),
+        :"$.json-as-text" (
+          %match:content-type (
+            $.response.body.json-as-text,
+            'text/plain'
+          )
+        ),
+        :"$.note" (
+          %match:content-type (
+            $.response.body.note,
+            'text/plain'
+          )
+        ),
+        :"$.page" (
+          %match:content-type (
+            $.response.body.page,
+            'text/html'
+          )
+        ),
+        :"$.xml" (
+          %match:content-type (
+            $.response.body.xml,
+            'text/xml'
+          )
+        )
+      )
+    )
+  )
+)

@@ -1731,7 +1731,14 @@ SDK implements it, and the SDK specification covers only the consumer side.
   octets labelled so, and an upgraded pact's can fail the pact's own example. To be decided first: whether a
   built-in component detects common binary types (ADR 0049's tripwire), and what the shape means in a slot whose
   declared type is `application/octet-stream`. *Exit:* the S1.50 entries leave the upgrade ledger, or an ADR says why
-  each stays.
+  each stays. Done 2026-12-23
+  (ADR 0146):
+  - A built-in component does: `binary`, which detects by first bytes and decodes nothing. The XML and text
+    components detect too, and a detector is told which type is asked about.
+  - `application/octet-stream` says no type, so the content is examined.
+  - A member that is text is also read as the octets it is the base64 of, so a PNG in a JSON document has a type.
+  - 20 of the 41 entries left the ledger. ADR 0146 says why the other 21 stay, and why one is new. Where a pact's rule
+    contradicts its own label, `janus upgrade` says that no reply passes the contract.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -4535,7 +4542,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S1.47 | A v1–v4 rule about text fails a `null`, a list or a number today's verifier passes (done) | found by S6.1b6d |
 | S1.48 | An SDK's verification failure, and a teardown hook's, may give no reason (done) | found by S6.1b6d |
 | S1.49 | A v1–v4 `contentType` or `boolean` rule on a JSON value is not applied as today's verifier applies it (done) | found by S1.47 |
-| S1.50 | A contract's `content-type` shape detects only JSON, so an upgraded `contentType` rule can fail the pact's own example | found by S1.49 |
+| S1.50 | A contract's `content-type` shape detects only JSON, so an upgraded `contentType` rule can fail the pact's own example (done) | found by S1.49 |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
 | S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |

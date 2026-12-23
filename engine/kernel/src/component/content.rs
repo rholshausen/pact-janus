@@ -202,6 +202,8 @@ pub struct CompileResult {
 #[derive(Debug, Clone)]
 pub struct Detect {
   pub value: SlotValue,
+  /// The type being asked about (spec §6.5, ADR 0146): octets can be of more than one type, as JSON is
+  /// text too, and a component answers this one when it is one they are.
   pub hint: Option<String>,
 }
 
@@ -299,22 +301,48 @@ impl ContentComponent for WithSchemas<'_> {
   }
 }
 
-/// `match:content-type`'s detector (shape-language spec §4.2, staged plan S1.10, ADR 0049), answered
-/// by a content component: on the live paths, the session's registry, which asks each of its
+/// `match:content-type`'s detector (shape-language spec §4.2, staged plan S1.10, ADR 0049, ADR 0146),
+/// answered by a content component: on the live paths, the session's registry, which asks each of its
 /// components in turn (component-interfaces spec §6.5).
 ///
 /// The operator inspects octets, not a decoded document, so a value resolved from a whole slot is
 /// read from the arrival's own `parts`, where its octets and its label still are. The slot's type is
-/// the one the interaction declares for it, else the one it arrived labelled with, and detection answers only for a slot with neither: detection resolves an
-/// absent type and never overrides one (§6.5). A member of a slot's document is labelled by the
-/// component that decoded the slot, when it labels it (`content/label`: a multipart part's body by
-/// the part's own `Content-Type`, ADR 0077), and detected as it stands otherwise. Any other value (text
-/// with no slot behind it) is detected as it stands. A pact's `contentType` matcher is not this operator:
-/// it is `legacy:content-type` (ADR 0145).
+/// the one the interaction declares for it, else the one it arrived labelled with, and detection
+/// answers only when neither says one: detection resolves an absent type and never overrides one
+/// (§6.5). `application/octet-stream` says none, unless it is the type asked about: it is what octets
+/// are called when nobody knows what they are.
+///
+/// A member of a slot's document is labelled by the component that decoded the slot, when it labels it
+/// (`content/label`: a multipart part's body by the part's own `Content-Type`, ADR 0077), and read by
+/// the same rule. With no label it is detected as it stands: its text, or the octets its text is the
+/// base64 of, which is how a document that has no octets carries them. A pact's `contentType` matcher is
+/// not this operator: it is `legacy:content-type` (ADR 0145).
 pub struct ContentDetection<'a> {
   pub content: &'a dyn ContentComponent,
   pub parts: Option<&'a super::Parts>,
   pub declared: Option<&'a crate::common::ContentTypes>,
+}
+
+/// The type of octets nobody knows the type of (RFC 2046 §4.5.1), which says nothing about them.
+const UNKNOWN_OCTETS: &str = "application/octet-stream";
+
+/// Whether `content_type` answers a question about `expected`: any type does, but the one that says no
+/// more than that there are octets, unless that is what is asked.
+fn says_a_type(content_type: &str, expected: &str) -> bool {
+  !super::media_type_matches(UNKNOWN_OCTETS, content_type)
+    || super::media_type_matches(expected, content_type)
+}
+
+/// Octets as a slot carries them, with nothing saying what they are.
+fn unlabelled_octets(octets: &[u8]) -> SlotValue {
+  SlotValue {
+    content: Value::String(base64::Engine::encode(
+      &base64::engine::general_purpose::STANDARD,
+      octets,
+    )),
+    encoded: Some("base64".to_string()),
+    content_type: None,
+  }
 }
 
 impl<'a> ContentDetection<'a> {
@@ -327,17 +355,47 @@ impl<'a> ContentDetection<'a> {
     }
   }
 
-  fn detected(&self, value: SlotValue) -> Option<String> {
+  fn detected(&self, value: SlotValue, expected: &str) -> Option<String> {
     self
       .content
-      .detect(Detect { value, hint: None })
+      .detect(Detect {
+        value,
+        hint: Some(expected.to_string()),
+      })
       .ok()
       .and_then(|result| result.media_type)
+  }
+
+  /// What a member's value is detected as: its text, and when that is not what is asked about, the
+  /// octets its text is the base64 of.
+  fn detected_value(&self, value: &RuntimeValue, expected: &str) -> Option<String> {
+    let text = match value {
+      RuntimeValue::Bytes(octets) => return self.detected(unlabelled_octets(octets), expected),
+      RuntimeValue::String(text) => text,
+      _ => return None,
+    };
+    let as_text = self.detected(
+      SlotValue {
+        content: Value::String(text.clone()),
+        encoded: Some("text".to_string()),
+        content_type: None,
+      },
+      expected,
+    );
+    let is_expected = |found: &String| super::media_type_matches(expected, found);
+    if as_text.as_ref().is_some_and(is_expected) {
+      return as_text;
+    }
+    base64::Engine::decode(&base64::engine::general_purpose::STANDARD, text)
+      .ok()
+      .and_then(|octets| self.detected(unlabelled_octets(&octets), expected))
+      .filter(is_expected)
+      .or(as_text)
   }
 }
 
 impl crate::plan::ContentDetector for ContentDetection<'_> {
-  fn detect(&self, value: &RuntimeValue, at: Option<&str>) -> Option<String> {
+  fn detect(&self, value: &RuntimeValue, at: Option<&str>, expected: &str) -> Option<String> {
     let slot = at.and_then(|at| {
       let (part, rest) = at.strip_prefix("$.")?.split_once('.')?;
       let end = rest.find(['.', '[']).unwrap_or(rest.len());
@@ -348,46 +406,39 @@ impl crate::plan::ContentDetector for ContentDetection<'_> {
         .get(slot)
         .map(|raw| (part, slot, raw, member))
     });
-    if let Some((part, slot, raw, member)) = slot {
-      let content_type =
-        crate::common::declared_type(self.declared, part, slot).or(raw.content_type.as_deref());
-      if member.is_empty() {
-        if let Some(content_type) = content_type {
-          return Some(content_type.to_string());
-        }
-        return self.detected(raw.clone());
-      }
-      if let Some(content_type) = content_type
-        && let Some(at) = crate::plan::pointer(member)
-        && let Ok(LabelResult {
-          media_type: Some(labelled),
-        }) = self.content.label(Label {
-          content_type: content_type.to_string(),
-          value: raw.clone(),
-          at,
-          schemas: Vec::new(),
-        })
-      {
-        return Some(labelled);
-      }
-    }
-    let value = match value {
-      RuntimeValue::Bytes(bytes) => SlotValue {
-        content: Value::String(base64::Engine::encode(
-          &base64::engine::general_purpose::STANDARD,
-          bytes,
-        )),
-        encoded: Some("base64".to_string()),
-        content_type: None,
-      },
-      RuntimeValue::String(text) => SlotValue {
-        content: Value::String(text.clone()),
-        encoded: Some("text".to_string()),
-        content_type: None,
-      },
-      _ => return None,
+    let Some((part, slot, raw, member)) = slot else {
+      return self.detected_value(value, expected);
     };
-    self.detected(value)
+    let declared = crate::common::declared_type(self.declared, part, slot);
+    let labelled = raw.content_type.as_deref();
+    if member.is_empty() {
+      let says = |content_type: &&str| says_a_type(content_type, expected);
+      return declared
+        .filter(says)
+        .or(labelled.filter(says))
+        .map(str::to_string)
+        .or_else(|| self.detected(raw.clone(), expected))
+        .or_else(|| declared.or(labelled).map(str::to_string));
+    }
+    let label = declared
+      .or(labelled)
+      .zip(crate::plan::pointer(member))
+      .and_then(|(content_type, at)| {
+        self
+          .content
+          .label(Label {
+            content_type: content_type.to_string(),
+            value: raw.clone(),
+            at,
+            schemas: Vec::new(),
+          })
+          .ok()?
+          .media_type
+      });
+    match label {
+      Some(label) if says_a_type(&label, expected) => Some(label),
+      label => self.detected_value(value, expected).or(label),
+    }
   }
 }
 
@@ -465,7 +516,7 @@ mod detection_tests {
         parts: Some(parts),
         declared: Some(declared),
       }
-      .detect(&decoded, at)
+      .detect(&decoded, at, "application/json")
     };
     let labelled = reply(Some("text/plain"), "{\"a\":1}");
     let unlabelled = reply(None, "{\"a\":1}");
@@ -475,7 +526,59 @@ mod detection_tests {
     assert_eq!(detect(&reply(None, "plain"), &none), None);
   }
 
-  /// [`Braces`], labelling the member at `/file/0/body` of any slot `text/plain`.
+  /// ADR 0146 decision 1: the type of unknown octets says nothing, declared or labelled, unless it is
+  /// the one asked about.
+  #[test]
+  fn a_slot_of_unknown_octets_is_what_it_is_labelled_or_detected_as() {
+    let octets = "application/octet-stream";
+    let declared = BTreeMap::from([(
+      "response".to_string(),
+      BTreeMap::from([("body".to_string(), octets.to_string())]),
+    )]);
+    let none = BTreeMap::new();
+    let detect = |parts: &Parts, declared: &crate::common::ContentTypes, expected: &str| {
+      ContentDetection {
+        content: &Braces,
+        parts: Some(parts),
+        declared: Some(declared),
+      }
+      .detect(&RuntimeValue::Null, Some("$.response.body"), expected)
+      .unwrap()
+    };
+    let json = "application/json";
+    let labelled = reply(Some("Application/Octet-Stream; q=1"), "{}");
+    assert_eq!(detect(&labelled, &none, json), json);
+    assert_eq!(detect(&reply(None, "{}"), &declared, json), json);
+    assert_eq!(
+      detect(&reply(Some("text/plain"), "{}"), &declared, json),
+      "text/plain",
+      "a label says more than the declaration, and detection does not override it"
+    );
+    assert_eq!(
+      detect(&labelled, &none, octets),
+      "Application/Octet-Stream; q=1",
+      "asked about, it is the type"
+    );
+    assert_eq!(
+      detect(&reply(Some(octets), "words"), &none, json),
+      octets,
+      "nothing detected leaves what it was called"
+    );
+  }
+
+  /// ADR 0146 decision 4: a document with no octets of its own carries them as base64.
+  #[test]
+  fn a_member_is_detected_from_its_text_and_then_from_the_octets_it_is_the_base64_of() {
+    let detect = |text: &str| {
+      ContentDetection::of(&Braces).detect(&RuntimeValue::String(text.to_string()), None, "application/json")
+    };
+    assert_eq!(detect("{}").as_deref(), Some("application/json"));
+    assert_eq!(detect("e30=").as_deref(), Some("application/json"));
+    assert_eq!(detect("d29yZHM="), None);
+    assert_eq!(detect("words"), None);
+  }
+
+  /// [`Braces`], labelling two members of any slot: `/file/0/body` as text, `/unknown/0/body` as octets.
   struct Labels;
 
   impl ContentComponent for Labels {
@@ -496,7 +599,11 @@ mod detection_tests {
     }
     fn label(&self, req: Label) -> Result<LabelResult, ComponentError> {
       Ok(LabelResult {
-        media_type: (req.at == "/file/0/body").then(|| "text/plain".to_string()),
+        media_type: match req.at.as_str() {
+          "/file/0/body" => Some("text/plain".to_string()),
+          "/unknown/0/body" => Some("application/octet-stream".to_string()),
+          _ => None,
+        },
       })
     }
   }
@@ -511,7 +618,11 @@ mod detection_tests {
         parts: Some(&parts),
         declared: Some(&none),
       }
-      .detect(&RuntimeValue::String(value.to_string()), Some(at))
+      .detect(
+        &RuntimeValue::String(value.to_string()),
+        Some(at),
+        "application/json",
+      )
     };
     assert_eq!(
       detect("$.response.body.file[0].body", "{}").as_deref(),
@@ -522,6 +633,11 @@ mod detection_tests {
       detect("$.response.body.other[0].body", "{}").as_deref(),
       Some("application/json"),
       "a member with no label is detected"
+    );
+    assert_eq!(
+      detect("$.response.body.unknown[0].body", "{}").as_deref(),
+      Some("application/json"),
+      "and so is one whose label says only that it is octets"
     );
   }
 
@@ -547,11 +663,15 @@ mod detection_tests {
       detection
         .detect(
           &RuntimeValue::String("{}".to_string()),
-          Some("$.response.body.inner")
+          Some("$.response.body.inner"),
+          "application/json"
         )
         .as_deref(),
       Some("application/json")
     );
-    assert_eq!(detection.detect(&RuntimeValue::from_json(&json!(1)), None), None);
+    assert_eq!(
+      detection.detect(&RuntimeValue::from_json(&json!(1)), None, "application/json"),
+      None
+    );
   }
 }

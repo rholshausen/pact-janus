@@ -395,7 +395,9 @@ content-detection rules of the content components in play; it is the one operato
 rather than a decoded document by design. A slot's declared or labelled type is its type, and detection
 only answers where it has neither (component-interfaces spec §6.5). So is a member's label, where the
 slot's component gives its members labels of their own, as a multipart part's body has its part's
-`Content-Type` (§6.5, ADR 0077).
+`Content-Type` (§6.5, ADR 0077). `application/octet-stream` counts as neither, unless it is the type named. A
+member with no label is its text, or else the octets its text is the base64 of; a value that is not text
+is not admitted (ADR 0146).
 
 ### 4.3 Structural operators, and the must-ignore default
 

@@ -102,21 +102,33 @@ impl ContentComponent for ContentRegistry {
     self.routed(&req.content_type)?.label(req)
   }
 
-  /// Detection resolves an *absent* type (spec §6.5), so there is nothing to route on: the first
-  /// component that recognises the octets answers. A component that does not implement detection
-  /// answers `operation-unsupported`, which here means "not me".
+  /// Detection resolves an *absent* type (spec §6.5), so there is nothing to route on: every component
+  /// is asked, and the first that recognises the octets answers. Asked about one type, the first that
+  /// says the octets are of it answers instead, since octets can be of more than one (ADR 0146). A
+  /// component that does not implement detection answers `operation-unsupported`, which here means
+  /// "not me".
   fn detect(&self, req: Detect) -> Result<DetectResult, ComponentError> {
+    let mut first = None;
     for component in &self.components {
-      if let Ok(result) = component.detect(req.clone())
-        && result.media_type.is_some()
+      let Ok(result) = component.detect(req.clone()) else {
+        continue;
+      };
+      let Some(found) = result.media_type.as_deref() else {
+        continue;
+      };
+      if req
+        .hint
+        .as_deref()
+        .is_none_or(|asked| media_type_matches(asked, found))
       {
         return Ok(result);
       }
+      first.get_or_insert(result);
     }
-    Ok(DetectResult {
+    Ok(first.unwrap_or(DetectResult {
       media_type: None,
       confidence: None,
-    })
+    }))
   }
 }
 

@@ -244,6 +244,7 @@ fn in_tree_listed(conversation: &[Value]) -> Value {
 /// with no HTTP transport, so its HTTP component is a matcher alone (ADR 0094, ADR 0122).
 fn artifact_in_tree() -> Value {
   json!([
+    { "name": "binary", "version": "1.0.0", "interfaces": ["content"] },
     { "name": "form", "version": "1.0.0", "interfaces": ["content"] },
     { "name": "http", "version": "1.0.0", "interfaces": ["matcher"] },
     { "name": "json", "version": "1.0.0", "interfaces": ["content"] },

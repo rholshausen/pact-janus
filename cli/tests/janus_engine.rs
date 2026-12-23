@@ -90,6 +90,7 @@ fn engine_hello_lists_the_built_ins_as_their_handshakes_declare_them() {
   assert_eq!(
     hello["ok"]["capabilities"]["components"]["in-tree"],
     json!([
+      { "name": "binary", "version": "1.0.0", "interfaces": ["content"] },
       { "name": "form", "version": "1.0.0", "interfaces": ["content"] },
       { "name": "http", "version": "1.0.0", "interfaces": ["transport", "matcher"] },
       { "name": "json", "version": "1.0.0", "interfaces": ["content"] },

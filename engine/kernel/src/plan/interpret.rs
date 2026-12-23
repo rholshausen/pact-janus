@@ -1339,7 +1339,7 @@ fn dispatch(name: &str, children: &[Executed], content: Option<&dyn ContentDetec
           marks: None,
           found: Vec::new(),
         },
-        Some(content) => match content.detect(&value, locus(children).as_deref()) {
+        Some(content) => match content.detect(&value, locus(children).as_deref(), &expected) {
           // By essence, as a media type is compared: case and parameters aside, and `text/*` names
           // every text type (component-interfaces spec §3.3).
           Some(detected) if crate::component::media_type_matches(&expected, &detected) => {

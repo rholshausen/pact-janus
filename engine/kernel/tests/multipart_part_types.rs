@@ -1,6 +1,7 @@
 //! ADR 0077 on the consumer side: a `content-type` shape on a multipart part's body is matched against
 //! the part's own `Content-Type`, the label the multipart component decoded it by, as a whole slot's is
-//! matched against its label (ADR 0049). A part with no type of its own is detected from its content.
+//! matched against its label (ADR 0049). A part with no type of its own, or none better than
+//! `application/octet-stream` (ADR 0146), is detected from its content.
 
 use pact_janus_kernel::protocol::Engine;
 use pretty_assertions::assert_eq;
@@ -29,6 +30,9 @@ fn engine() -> Engine {
     .unwrap();
   engine
     .register_component(pact_janus_component_multipart::component())
+    .unwrap();
+  engine
+    .register_component(pact_janus_component_binary::component())
     .unwrap();
   send(
     &mut engine,
@@ -138,11 +142,24 @@ fn a_part_labelled_another_type_is_refused_whatever_its_content_looks_like() {
 #[test]
 fn a_part_with_no_type_of_its_own_is_detected_from_its_content() {
   assert_eq!(served("application/json", None, "{\"a\":1}").0, 204);
-  let (status, reply) = served("text/plain", None, "some text");
+  assert_eq!(served("text/plain", None, "some text").0, 204);
+  assert_eq!(served("application/pdf", None, "%PDF-1.4 an order").0, 204);
+  let (status, reply) = served("application/pdf", None, "some text");
+  assert_eq!(status, 500, "{reply}");
+}
+
+/// ADR 0146: `application/octet-stream` says that nobody knew the part's type, so its content is asked.
+#[test]
+fn a_part_labelled_only_as_octets_is_detected_from_its_content() {
+  let octets = Some("application/octet-stream");
+  assert_eq!(served("application/pdf", octets, "%PDF-1.4 an order").0, 204);
   assert_eq!(
-    status, 500,
-    "text is not detected from its octets (component-interfaces spec §6.5): {reply}"
+    served("application/octet-stream", octets, "%PDF-1.4 an order").0,
+    204
   );
+  let (status, reply) = served("image/png", octets, "%PDF-1.4 an order");
+  assert_eq!(status, 500, "{reply}");
+  assert!(reply.contains("detected 'application/pdf'"), "{reply}");
 }
 
 /// ADR 0133: a contract that recorded a boundary still reads a request at the boundary its client
