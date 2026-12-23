@@ -1685,7 +1685,12 @@ SDK implements it, and the SDK specification covers only the consumer side.
   `janus verify` verifies such a pact, as today's verifier does, but a contract's description cannot be empty,
   so `janus upgrade` refuses the whole pact as `contract-invalid`. *Exit:* the pact upgrades, the interaction
   with a description the upgrade makes and reports as a finding, and two such interactions with the same states
-  do not collide.
+  do not collide. Done 2026-12-23:
+  - It is described by what it is (`GET /orders/1`, `a grpc message`), reported as `description-made`, and never by
+    its place in the pact, so the same interaction upgrades to the same description each time.
+  - An upgraded message is asked of its producer by the made description, which the finding says.
+  - Not foreseen: the number that tells two interactions apart could be one the pact already used, and the pact
+    was refused for that too.
 - **S1.47 A v1–v4 rule about text is applied to a value that is not text as today's verifier applies it** — **S**,
   found by S6.1b6d. Today's verifier compares the value's JSON text: `null` as nothing at all, `[1,2]`, `100`. So a
   `regex` of `.*` passes `null`, a list and an object, `include` passes a number, a list and an object whose text has
@@ -4526,7 +4531,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S1.43 | A v4 message produced with no type passes `janus verify` where today's verifier holds it to its contents' type as metadata (done) | found by S1.42 |
 | S1.44 | An upgrade finding's `target` is an index in the pact's order, and the contract's interactions are in identity order (done) | found by S1.43 |
 | S1.45 | A frame the engine cannot read is answered with no id, and an SDK waits for ever (done) | found by S6.1b2 |
-| S1.46 | `janus upgrade` refuses a pact that has an interaction with an empty description | found by S6.1b6c |
+| S1.46 | `janus upgrade` refuses a pact that has an interaction with an empty description (done) | found by S6.1b6c |
 | S1.47 | A v1–v4 rule about text fails a `null`, a list or a number today's verifier passes (done) | found by S6.1b6d |
 | S1.48 | An SDK's verification failure, and a teardown hook's, may give no reason (done) | found by S6.1b6d |
 | S1.49 | A v1–v4 `contentType` or `boolean` rule on a JSON value is not applied as today's verifier applies it (done) | found by S1.47 |

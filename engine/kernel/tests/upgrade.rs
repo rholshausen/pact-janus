@@ -1334,6 +1334,81 @@ fn a_colliding_interaction_identity_is_disambiguated_and_reported() {
   );
 }
 
+/// The number a colliding interaction is given is one no other has: here the pact already has the one its
+/// place would give it.
+#[test]
+fn a_disambiguated_description_is_not_one_the_pact_already_has() {
+  let mut pact = pact_with(get_slash(), json!({ "status": 200 }));
+  let mut numbered = pact["interactions"][0].clone();
+  numbered["description"] = json!("an interaction (3)");
+  let same = pact["interactions"][0].clone();
+  pact["interactions"]
+    .as_array_mut()
+    .unwrap()
+    .extend([numbered, same]);
+  assert_eq!(
+    descriptions(&upgrade(&pact)),
+    ["an interaction", "an interaction (3)", "an interaction (4)"]
+  );
+}
+
+/// Today's libraries let a test give no description, and a contract's interaction must have one (staged
+/// plan S1.46): it is described by what it is, and the finding says so. Two such interactions with the
+/// same states do not collide, and two with different states are told apart by them.
+#[test]
+fn an_interaction_with_no_description_is_described_by_what_it_is() {
+  let get = |path: &str, state: &str| {
+    json!({ "type": "Synchronous/HTTP", "description": "", "providerStates": [{ "name": state }],
+      "request": { "method": "GET", "path": path }, "response": { "status": 200 } })
+  };
+  let pact = json!({
+    "consumer": { "name": "web-app" },
+    "provider": { "name": "order-service" },
+    "interactions": [
+      get("/orders/1", "an order exists"),
+      get("/orders/1", "an order exists"),
+      get("/orders/1", "no orders"),
+      { "type": "Asynchronous/Messages", "description": "",
+        "contents": { "contentType": "application/json", "encoded": false, "content": { "id": 1 } } },
+      { "type": "Synchronous/Messages", "description": "", "transport": "nats",
+        "request": { "contents": { "contentType": "application/json", "encoded": false, "content": 1 } },
+        "response": [{ "contents": { "contentType": "application/json", "encoded": false, "content": 2 } }] }
+    ],
+    "metadata": { "pactSpecification": { "version": "4.0" } }
+  });
+  let upgraded = upgrade(&pact);
+  assert_eq!(
+    descriptions(&upgraded),
+    [
+      "GET /orders/1",
+      "GET /orders/1",
+      "GET /orders/1 (2)",
+      "a message",
+      "a nats message"
+    ]
+  );
+  let made: Vec<_> = upgraded
+    .findings
+    .iter()
+    .filter(|finding| finding.code == "description-made")
+    .collect();
+  assert_eq!(made.len(), 5);
+  assert_eq!(made[0].kind, "judgement");
+  assert_eq!(made[0].path, "/interactions/0/description");
+  // Into the contract, whose order is its own.
+  assert_eq!(made[2].path, "/interactions/2/description");
+  assert_eq!(made[2].target.as_deref(), Some("/interactions/1/description"));
+  assert!(
+    made[0].message.contains("described as 'GET /orders/1'"),
+    "{}",
+    made[0].message
+  );
+  assert_eq!(
+    find(&upgraded.findings, "duplicate-description").path,
+    "/interactions/1/description"
+  );
+}
+
 /// v3 state parameters travel as they stand; v1/v2's bare string arrives as a state with none.
 #[test]
 fn provider_states_convert_with_their_parameters_and_a_note_about_their_types() {

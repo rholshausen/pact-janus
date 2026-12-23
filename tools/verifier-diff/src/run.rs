@@ -265,6 +265,7 @@ fn check_broker_fixture(spec: &BrokerSpec, pacts: &[(String, Value)], mutations:
 
 /// What every interaction is, in the order both verifiers meet them: consumer, description, and the
 /// key the comparison uses.
+#[derive(Clone)]
 struct Expected {
   key: String,
   consumer: String,
@@ -431,6 +432,7 @@ fn upgraded_run(
   expected: &[Expected],
 ) -> Result<Option<(Judged, Vec<Judged>)>, String> {
   let mut contracts = Vec::new();
+  let mut expected = expected.to_vec();
   for (p, (file, document)) in case.pacts.iter().enumerate() {
     let pact = work.join(format!("{p}-{file}"));
     let output = Command::new(&tools.janus)
@@ -446,14 +448,26 @@ fn upgraded_run(
     let upgraded: Value = serde_json::from_slice(&output.stdout)
       .map_err(|err| format!("{}: the upgrade is not JSON: {err}", pact.display()))?;
     // The contract's interactions are in identity order, so its verdicts are found by description:
-    // two a pact gave one description could not be told apart.
+    // two a pact gave one description could not be told apart. One the pact did not describe has the
+    // description the upgrade made, which its finding points at.
+    for finding in upgraded["findings"].as_array().into_iter().flatten() {
+      if finding["code"] == "description-made"
+        && let Some(index) = finding["path"].as_str().and_then(|path| path.split('/').nth(2))
+        && let Some(made) = finding["target"]
+          .as_str()
+          .and_then(|target| upgraded["contract"].pointer(target))
+          .and_then(Value::as_str)
+        && let Some(entry) = expected
+          .iter_mut()
+          .find(|entry| entry.key == format!("{p}/{index}"))
+      {
+        entry.description = made.to_string();
+      }
+    }
     let mut descriptions = std::collections::BTreeSet::new();
-    for interaction in document[fixture::interactions_key(document)]
-      .as_array()
-      .into_iter()
-      .flatten()
-    {
-      let description = interaction["description"].as_str().unwrap_or_default();
+    let of_pact = format!("{p}/");
+    for entry in expected.iter().filter(|entry| entry.key.starts_with(&of_pact)) {
+      let description = entry.description.as_str();
       if !descriptions.insert(description) {
         return Err(format!(
           "{}: '{description}' describes two interactions, so the upgraded contract's verdicts cannot be paired with the pact's",
@@ -484,7 +498,7 @@ fn upgraded_run(
     &provider.base_url,
     provider.state_url.as_deref(),
     work,
-    expected,
+    &expected,
     Locate::Description,
   )))
 }

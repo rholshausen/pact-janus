@@ -1,0 +1,61 @@
+{
+  "description": "Interactions with no description, which today's libraries let a test leave out: each verifies, and the upgraded contract's, described by its request, agrees. The provider answers the second with another order",
+  "source": "staged plan S1.46; the pact gem's gRPC test records \"\"",
+  "pacts": [
+    "pact.json"
+  ],
+  "provider": {
+    "kind": "scripted",
+    "state-callback": "none",
+    "routes": [
+      {
+        "request": {
+          "method": "GET",
+          "path": "/orders/1"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/json"
+            ]
+          },
+          "body": {
+            "json": {
+              "id": 1
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/orders/2"
+        },
+        "response": {
+          "status": 200,
+          "headers": {
+            "Content-Type": [
+              "application/json"
+            ]
+          },
+          "body": {
+            "json": {
+              "id": 3
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "path": "/health"
+        },
+        "response": {
+          "status": 200
+        }
+      }
+    ]
+  },
+  "expected": "fail"
+}

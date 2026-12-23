@@ -333,6 +333,9 @@ An interaction is identified by its **`description` together with its `states`**
 ecosystem already uses. A contract MUST NOT contain two interactions with the same description and the
 same state list; a writer that would produce one fails with `contract-invalid` naming both.
 
+A `description` is never empty. A v1–v4 pact's may be, and conversion gives it one (`description-made`,
+§8.4).
+
 Uniqueness is required rather than merely recommended because other designs address interactions by
 name and cannot be ambiguous about which one they mean: variant semantics §6.7's `allow-state-unavailable`
 waiver names an interaction and a variant, and design 5.5's `--interaction` filter selects one. A
@@ -831,6 +834,7 @@ distinguish), and `note` (neither, and still worth reading).
 | `content-type-inferred` | `judgement` | the pact declared no content type and one was inferred from the body |
 | `body-not-parsed` | `lossy` or `judgement` | a body is not what its content type says: `lossy` when it could not be read as its type and nothing is asserted about it, `judgement` when it is text that is not UTF-8 and is compared as octets |
 | `state-params-untyped` | `note` | v3 state parameters carried across as-is; the format types them, the pact did not |
+| `description-made` | `judgement` | the pact's interaction has no description, which a contract's must have (§4.2): it is described by what it is, its method and path (`GET /orders/1`), or `a message`, `a <transport> message` when it names a transport |
 | `duplicate-description` | `lossy` | two interactions collided under §4.2 and were disambiguated |
 | `pending-dropped` | `lossy` | a v4 interaction was marked pending, which a contract has no form for (§4.1): it is converted, and a failure of it fails the run (ADR 0051) |
 | `pending-excluded` | `lossy` | the conversion was asked to leave pending interactions out (`upgrade/pact`'s `exclude-pending`), and this one was: the contract says nothing about it (ADR 0051) |

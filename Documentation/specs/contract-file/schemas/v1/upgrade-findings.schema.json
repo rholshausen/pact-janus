@@ -37,6 +37,7 @@
             "content-type-inferred",
             "body-not-parsed",
             "state-params-untyped",
+            "description-made",
             "duplicate-description",
             "pending-dropped",
             "pending-excluded",

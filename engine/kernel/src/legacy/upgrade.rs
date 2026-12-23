@@ -167,12 +167,14 @@ pub fn pact_with(source: &str, doc: &Value, options: &Options) -> Result<Upgrade
         format!(
           "'{}' is pending and was left out, as asked: the contract says nothing about it. Pending \
            is the broker's to decide for a contract, from the provider's results (ADR 0051)",
-          interaction.description()
+          called(&interaction)
         ),
       ));
       continue;
     }
-    match plugins::settle(&interaction, &options.bridges) {
+    let settled = plugins::settle(&interaction, &options.bridges);
+    let name = called(&settled);
+    match settled {
       // One that needs a pact plugin is converted when its bridges can verify all of it, decided as a
       // run decides it (ADR 0115 decision 7). Otherwise its body or rules are the plugin's, and a
       // contract converted without it would assert less than the pact does (staged plan S1.8).
@@ -186,8 +188,7 @@ pub fn pact_with(source: &str, doc: &Value, options: &Options) -> Result<Upgrade
               "lossy",
               format!("/{key}"),
               format!(
-                "'{}' needs the pact plugin(s) {} and was not converted: {}",
-                needs.description,
+                "'{name}' needs the pact plugin(s) {} and was not converted: {}",
                 plugins::named(&needs.plugins),
                 refused.message()
               ),
@@ -306,6 +307,32 @@ pub fn pact_with(source: &str, doc: &Value, options: &Options) -> Result<Upgrade
     },
     findings: conversion.findings,
   })
+}
+
+/// What an HTTP interaction with no description is described as: the request it makes.
+fn a_request(interaction: &LegacyInteraction) -> String {
+  format!("{} {}", interaction.request.method, interaction.request.path)
+}
+
+/// What a message with no description is described as: the transport it names, when it names one.
+fn a_message(transport: Option<&str>) -> String {
+  match transport {
+    Some(transport) => format!("a {transport} message"),
+    None => "a message".to_string(),
+  }
+}
+
+/// How a finding names an interaction: by its description, or, when it has none, by what it is.
+fn called(interaction: &PactInteraction) -> String {
+  match interaction {
+    named if !named.description().is_empty() => named.description().to_string(),
+    PactInteraction::Http(http) => a_request(http),
+    PactInteraction::Message(message) => a_message(message.transport.as_deref()),
+    PactInteraction::NeedsPlugins(needs) => match (&needs.transport, &needs.inner) {
+      (None, Some(inner)) => called(inner),
+      (transport, _) => a_message(transport.as_deref()),
+    },
+  }
 }
 
 /// Points each finding's `target` at its interaction's place in the contract (staged plan S1.44). A target
@@ -446,7 +473,8 @@ impl Conversion {
     seen: &mut Vec<(String, Option<Vec<State>>)>,
   ) -> Result<Interaction, Vec<Problem>> {
     let states = self.states(&needs.provider_states, at);
-    let description = self.identity(&needs.description, &states, at, seen);
+    let kind = Some(transport.kind.as_str());
+    let description = self.identity(&needs.description, || a_message(kind), &states, at, seen);
     if needs.pending {
       self.pending(at);
     }
@@ -493,7 +521,13 @@ impl Conversion {
   ) -> Result<Interaction, Vec<Problem>> {
     let at = at.to_string();
     let states = self.states(&interaction.provider_states, &at);
-    let description = self.identity(&interaction.description, &states, &at, seen);
+    let description = self.identity(
+      &interaction.description,
+      || a_request(interaction),
+      &states,
+      &at,
+      seen,
+    );
     if interaction.pending {
       self.pending(&at);
     }
@@ -564,7 +598,8 @@ impl Conversion {
     seen: &mut Vec<(String, Option<Vec<State>>)>,
   ) -> Result<Interaction, Vec<Problem>> {
     let states = self.states(&message.provider_states, at);
-    let description = self.identity(&message.description, &states, at, seen);
+    let kind = message.transport.as_deref();
+    let description = self.identity(&message.description, || a_message(kind), &states, at, seen);
     if message.pending {
       self.pending(at);
     }
@@ -653,22 +688,48 @@ impl Conversion {
 
   /// Contract-file spec §4.2: an interaction is identified by description *and* states, and two
   /// that collide would make the contract unreadable back. Disambiguated rather than dropped, and
-  /// reported either way.
+  /// reported either way. A description is never empty, as a pact's may be: one that is becomes `made`,
+  /// which says what the interaction is and nothing of where the pact has it, so the same interaction
+  /// upgrades to the same description whatever is around it (staged plan S1.46).
   fn identity(
     &mut self,
     description: &str,
+    made: impl FnOnce() -> String,
     states: &Option<Vec<State>>,
     at: &str,
     seen: &mut Vec<(String, Option<Vec<State>>)>,
   ) -> String {
     let mut description = description.to_string();
-    if seen.iter().any(|(d, s)| d == &description && s == states) {
+    if description.is_empty() {
+      description = made();
+      let place = format!("{at}/description");
+      let place = Where {
+        source: place.clone(),
+        target: place,
+      };
+      self.finding(Finding::at(
+        "description-made",
+        "judgement",
+        &place,
+        format!(
+          "the interaction has no description, which a contract's interaction must have, so it was \
+           described as '{description}'. Whatever finds it by its description, a message producer or a \
+           filter, needs this one; to choose another, describe it in the consumer's test"
+        ),
+      ));
+    }
+    let taken = |name: &str| seen.iter().any(|(d, s)| d == name && s == states);
+    if taken(&description) {
       let index = at
         .rsplit('/')
         .next()
         .and_then(|i| i.parse::<usize>().ok())
         .unwrap_or(0);
-      let disambiguated = format!("{description} ({})", index + 1);
+      // Numbered by its place in the pact, or the next number no earlier interaction is described with.
+      let disambiguated = (index + 1..)
+        .map(|number| format!("{description} ({number})"))
+        .find(|name| !taken(name))
+        .expect("the interactions before it are finite");
       self.finding(Finding::new(
         "duplicate-description",
         "lossy",

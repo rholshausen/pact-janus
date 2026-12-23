@@ -417,6 +417,7 @@ export const UpgradeFindingCode = {
   ContentTypeInferred: "content-type-inferred",
   BodyNotParsed: "body-not-parsed",
   StateParamsUntyped: "state-params-untyped",
+  DescriptionMade: "description-made",
   DuplicateDescription: "duplicate-description",
   PendingDropped: "pending-dropped",
   PendingExcluded: "pending-excluded",
