@@ -1072,7 +1072,7 @@ impl Conversion {
       }
       let list = list.map(|(list, _)| list);
       self.narrowed_to_text(list.as_ref(), example, &member);
-      let shape = self.shape_for(list, example, &member, Text::of(example));
+      let shape = self.shape_for(list, example, &member, Text::No);
       members.insert(key.clone(), shape);
     }
     if media_type {
@@ -1492,7 +1492,7 @@ impl Conversion {
         }
         let list = best_rule(category.as_ref(), &["$".to_string()], false);
         let example = Value::String(BASE64.encode(bytes));
-        let shape = self.whole_shape(list.map(|(list, _)| list), &example, at);
+        let shape = self.whole_shape(list.map(|(list, _)| list), &example, at, Text::No);
         ConvertedBody::of(as_octets(shape), BodyKindShaped::Bytes)
       }
       (_, LegacyBody::Form(form)) => {
@@ -1563,7 +1563,7 @@ impl Conversion {
     at: &Where,
   ) -> ConvertedBody {
     let list = best_rule(rules, &["$".to_string()], false).map(|(list, _)| list);
-    let shape = self.whole_shape(list, &Value::String(text), at);
+    let shape = self.whole_shape(list, &Value::String(text), at, Text::Yes);
     ConvertedBody::declared(shape, declared, "text", BodyKindShaped::Text)
   }
 
@@ -1577,8 +1577,8 @@ impl Conversion {
   /// apply a rule to it (staged plan S1.42). A `type` rule is then `not-empty`: the slot holds text or
   /// octets whatever arrives, so having some is all the rule asks. A pattern that admits no text admits a
   /// body with none, which the shape language cannot take back from it.
-  fn whole_shape(&mut self, list: Option<RuleList>, example: &Value, at: &Where) -> Value {
-    let mut shape = self.shape_for(list, example, at, Text::No);
+  fn whole_shape(&mut self, list: Option<RuleList>, example: &Value, at: &Where, text: Text) -> Value {
+    let mut shape = self.shape_for(list, example, at, text);
     match shape["shape"].as_str() {
       Some("type") => shape["shape"] = json!("not-empty"),
       Some("regex")
@@ -2721,6 +2721,18 @@ impl Conversion {
       self.patterned(at);
       return json!({ "shape": "regex", "pattern": pattern, "example": example });
     }
+    if let MatchingRule::ContentType(content_type) = rule {
+      self.finding(Finding::at(
+        "rule-narrowed",
+        "judgement",
+        at,
+        format!(
+          "v1–v4 detect the type from the octets, whatever they are labelled; the converted contract reads \
+           the type they are declared or labelled as, and detects one only where there is neither, with the \
+           content components loaded. Check that one of them detects '{content_type}'"
+        ),
+      ));
+    }
     match map_rule(rule, example) {
       Some(shape) => shape,
       None => {
@@ -3405,7 +3417,8 @@ struct XmlCtx<'a> {
 
 /// Whether a value is text, which v1–v4 read against a number or boolean rule by parsing it
 /// (`legacy:parses-as`, ADR 0039 decision 5): a path, a header, a query or form value, an XML
-/// attribute or text, a multipart field. A body's own value is not, even when it is a string.
+/// attribute or text, a multipart field, a whole text body. A value of a JSON body or of a message's metadata
+/// is not, even when it is a string (ADR 0145).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Text {
   Yes,
@@ -3866,6 +3879,10 @@ fn map_rule(rule: &MatchingRule, example: &Value) -> Option<Value> {
     MatchingRule::Number => json!({ "shape": "number", "example": example }),
     MatchingRule::Integer => json!({ "shape": "integer", "example": example }),
     MatchingRule::Decimal => json!({ "shape": "decimal", "example": example }),
+    // A JSON string v1–v4 read as a boolean (ADR 0145): `regex` reads a boolean's text too.
+    MatchingRule::Boolean if matches!(example.as_str(), Some("true" | "false")) => {
+      json!({ "shape": "regex", "pattern": BOOLEAN_TEXT, "example": example })
+    }
     MatchingRule::Boolean => json!({ "shape": "boolean", "example": example }),
     MatchingRule::Null => json!({ "shape": "null", "example": example }),
     MatchingRule::NotEmpty => json!({ "shape": "not-empty", "example": example }),
@@ -3895,6 +3912,18 @@ fn temporal(operator: &str, format: &str, example: &Value) -> Value {
 mod tests {
   use super::*;
   use crate::plan::{CapturedValues, Node, Plan, Status};
+
+  /// A `boolean` rule admits a JSON string `true` (ADR 0145): one whose example is that string keeps it.
+  #[test]
+  fn a_boolean_rule_on_text_is_the_pattern_of_a_boolean() {
+    let shape = map_rule(&MatchingRule::Boolean, &json!("true")).unwrap();
+    assert_eq!(
+      shape,
+      json!({ "shape": "regex", "pattern": BOOLEAN_TEXT, "example": "true" })
+    );
+    let shape = map_rule(&MatchingRule::Boolean, &json!(true)).unwrap();
+    assert_eq!(shape["shape"], "boolean");
+  }
 
   #[rstest::rstest]
   #[case::anything(MatchingRule::Regex(".*".into()), "x", Some("null or a list or an object"))]

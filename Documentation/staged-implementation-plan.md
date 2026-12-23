@@ -1708,7 +1708,21 @@ SDK implements it, and the SDK specification covers only the consumer side.
   **S**, found by S1.47. For `contentType`, today's verifier detects the type of the value's JSON text, or of the
   octets a string is the base64 of; `janus verify` detects none for a value that is not text, and reads a base64
   string as text. For `boolean`, today's passes the strings `"true"` and `"false"`. *Exit:* a fixture has both rules
-  against each kind of value, with the same verdicts from both verifiers.
+  against each kind of value, with the same verdicts from both verifiers. Done 2026-12-23
+  (ADR 0145):
+  - A `contentType` rule is decided from the octets in every place a pact can have one, not only a JSON value:
+    headers, text, binary, XML and form values and multipart files all differed.
+  - Not foreseen: a number rule on a message's metadata had today's verdicts the wrong way round, and one on a
+    whole text body never passed.
+  - 3 fixtures, 192 interactions: the two verifiers agree on each. Today's answer also depends on the MIME database of
+    the machine, which `janus verify` does not ask.
+  - It found S1.50.
+- **S1.50 A contract's `content-type` shape detects more than JSON** — **M**, found by S1.49. Only the JSON component
+  detects a type, and a declared or labelled type decides before detection, so a shape of `image/png` passes only
+  octets labelled so, and an upgraded pact's can fail the pact's own example. To be decided first: whether a
+  built-in component detects common binary types (ADR 0049's tripwire), and what the shape means in a slot whose
+  declared type is `application/octet-stream`. *Exit:* the S1.50 entries leave the upgrade ledger, or an ADR says why
+  each stays.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -4511,7 +4525,8 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S1.46 | `janus upgrade` refuses a pact that has an interaction with an empty description | found by S6.1b6c |
 | S1.47 | A v1–v4 rule about text fails a `null`, a list or a number today's verifier passes (done) | found by S6.1b6d |
 | S1.48 | An SDK's verification failure, and a teardown hook's, may give no reason (done) | found by S6.1b6d |
-| S1.49 | A v1–v4 `contentType` or `boolean` rule on a JSON value is not applied as today's verifier applies it | found by S1.47 |
+| S1.49 | A v1–v4 `contentType` or `boolean` rule on a JSON value is not applied as today's verifier applies it (done) | found by S1.47 |
+| S1.50 | A contract's `content-type` shape detects only JSON, so an upgraded `contentType` rule can fail the pact's own example | found by S1.49 |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
 | S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |

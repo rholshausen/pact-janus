@@ -2834,6 +2834,7 @@ dependencies = [
  "either",
  "futures-util",
  "indexmap",
+ "infer",
  "jsonschema 0.60.1",
  "mime",
  "multer",

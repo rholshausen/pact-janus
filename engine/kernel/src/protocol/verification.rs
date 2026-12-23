@@ -3529,13 +3529,11 @@ fn score(
       secrets,
     };
   }
-  // `match:content-type` reads the reply's own octets and labels (staged plan S1.10, ADR 0049): by
-  // the declared or labelled type on the contract path, by detection on the v1–v4 path.
+  // `match:content-type` reads the reply's own octets and labels (staged plan S1.10, ADR 0049).
   let detection = content.map(|content| crate::component::ContentDetection {
     content,
     parts: Some(&reply),
     declared: Some(&exchange.ready.content_types),
-    by_label: !exchange.ready.legacy,
   });
   let mut executed = execute_with(
     &exchange.ready.plan,

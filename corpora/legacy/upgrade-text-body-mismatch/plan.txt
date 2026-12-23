@@ -39,9 +39,7 @@
             $.response.body
           ),
           %match:regex (
-            %legacy:json-text (
-              $.response.body
-            ),
+            $.response.body,
             '^(?:Hello .+!)$'
           )
         )

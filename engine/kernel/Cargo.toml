@@ -45,6 +45,9 @@ either = "1"
 regex = "1"
 semver = "1"
 base64 = "0.23"
+# The type a v1–v4 `contentType` rule finds some octets to be, by their first bytes, as today's verifier finds
+# it with the same crate (ADR 0145). Pure Rust, wasm-safe.
+infer = "0.22"
 # The digest a contract stores a pact plugin's configuration under (ADR 0115), which a reader checks.
 # Pure Rust, wasm-safe, and the version the component host already uses.
 sha2 = "0.11"

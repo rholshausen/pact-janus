@@ -161,6 +161,7 @@ superseding ADR instead.
 | [0142](0142-put-the-pact-gems-2x-api-over-the-ruby-sdk-as-its-ffi-calls.md) | Put the pact gem's 2.x API over the Ruby SDK, submitting its FFI calls | accepted |
 | [0143](0143-port-the-pact-gems-provider-tests-over-the-ruby-sdks-verifier.md) | Port the pact gem's provider tests over the Ruby SDK's `Verifier` | accepted |
 | [0144](0144-apply-a-v1-v4-rule-about-text-to-a-json-values-text.md) | Apply a v1–v4 rule about text to a JSON value's text, and require text in the contract | accepted |
+| [0145](0145-detect-a-v1-v4-content-type-from-the-octets-alone.md) | Detect a v1–v4 `contentType` from the octets alone, and read every other type rule as today reads its value | accepted |
 
 ## Decision backlog
 

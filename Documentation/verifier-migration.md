@@ -262,6 +262,7 @@ hooks:
 | A state call is bounded by `--request-timeout` | Each attempt is bounded by the hook's `timeout-ms`, default 5000 ms |
 | An interaction with a provider state and no state-change URL is verified, with a warning that the state was ignored | Verified; no `state-setup` hook runs |
 | A pact's `Authorization` header is sent as the pact recorded it | The same for a pact. A Janus contract records `Authorization`, `Proxy-Authorization` and `Cookie` as `"[redacted]"`, and that is sent unless a `before-request` hook or `--header` replaces it; a failed result lists each one no hook replaced. **Differs** for contracts only ([ADR 0074](decisions/0074-redact-credentials-from-what-the-engine-records-and-reports.md)) |
+| A `contentType` rule asks the MIME database of the machine the verifier runs on, when it has one, so a verdict can differ between machines | The database is not asked; every other step of the detection is the same (ADR 0145) |
 | Mismatches and logs show every header and body value as received | No report repeats a value found under a credential header, the provider's `Set-Cookie` included: each is `[redacted]` in mismatches, executed plans and `janus explain --executed` (ADR 0074) |
 
 ## Logging, reports and output

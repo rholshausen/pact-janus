@@ -511,11 +511,11 @@ fn every_core_action_given_fewer_children_than_it_takes_is_an_error_on_the_node(
       short_nodes += 1;
     }
   }
-  // Plan-grammar spec §4.2's table, counted: 30 actions take at least one child, 17 at least two,
+  // Plan-grammar spec §4.2's table, counted: 31 actions take at least one child, 18 at least two,
   // 4 at least three and 1 four (and 5 take none), so an action added without its count shows here.
   assert_eq!(
     short_nodes,
-    30 + 17 * 2 + 4 * 3 + 4,
+    31 + 18 * 2 + 4 * 3 + 4,
     "every short form of every core action"
   );
 }

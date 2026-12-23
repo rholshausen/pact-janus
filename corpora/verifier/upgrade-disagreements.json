@@ -798,6 +798,307 @@
       "pact": "pass",
       "contract": "fail",
       "reason": "ADR 0144: v1-v4 apply this regex rule to the JSON text of any value, and the contract's regex operator requires text, a number or a boolean. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/5",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145: v1-v4 read the text true or false as a boolean, and the contract's boolean operator requires one"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/22",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/23",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/24",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/25",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/26",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/27",
+      "pact": "fail",
+      "contract": "pass",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/33",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/34",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/35",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/36",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/37",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/38",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/39",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/40",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/43",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/52",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/content-type-on-json-values",
+      "key": "0/64",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/38",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/39",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/40",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/41",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/42",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/43",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/44",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/45",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/49",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/51",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/53",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/55",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/57",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/58",
+      "pact": "fail",
+      "contract": "pass",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/70",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/71",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/72",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/73",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/82",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "bodies/type-rules-on-text-and-octets",
+      "key": "0/83",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "messages/type-rules-on-metadata",
+      "key": "0/28",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145: v1-v4 read the text true or false as a boolean, and the contract's boolean operator requires one"
+    },
+    {
+      "case": "messages/type-rules-on-metadata",
+      "key": "0/30",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "messages/type-rules-on-metadata",
+      "key": "0/31",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "messages/type-rules-on-metadata",
+      "key": "0/33",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "messages/type-rules-on-metadata",
+      "key": "0/34",
+      "pact": "fail",
+      "contract": "pass",
+      "reason": "ADR 0145, S1.50: v1-v4 detect the type of the octets, and the contract's content-type operator reads the declared or labelled type, or asks the content components, of which only JSON's detects one. The upgrade reports it as a rule-narrowed judgement"
     }
   ]
 }

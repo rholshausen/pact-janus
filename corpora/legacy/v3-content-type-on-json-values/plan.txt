@@ -1,0 +1,75 @@
+(
+  :"get a delivery" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method
+          ),
+          'GET'
+        )
+      ),
+      :path (
+        %match:equality (
+          $.request.path,
+          '/delivery'
+        )
+      ),
+      :query (
+        %legacy:only-entries (
+          $.request.query
+        )
+      )
+    ),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status,
+          200
+        )
+      ),
+      :headers (
+        :"$.Content-Type" (
+          %legacy:header-value (
+            $.response.headers.content-type,
+            'application/json'
+          )
+        )
+      ),
+      :body (
+        :"$.flag" (
+          %legacy:parses-as (
+            %legacy:json-text (
+              $.response.body.flag
+            ),
+            'boolean'
+          )
+        ),
+        :"$.image" (
+          %legacy:content-type (
+            %legacy:json-octets (
+              $.response.body.image
+            ),
+            'image/png'
+          )
+        ),
+        :"$.noted" (
+          %legacy:content-type (
+            %legacy:json-octets (
+              $.response.body.noted
+            ),
+            'application/json'
+          )
+        ),
+        :"$.words" (
+          %legacy:content-type (
+            %legacy:json-octets (
+              $.response.body.words
+            ),
+            'text/plain'
+          )
+        )
+      )
+    )
+  )
+)

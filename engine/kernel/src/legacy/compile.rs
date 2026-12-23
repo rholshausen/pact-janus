@@ -50,7 +50,7 @@ use crate::legacy::multipart;
 use crate::legacy::plugins;
 use crate::legacy::xml::{self, rule_name};
 use crate::plan::{
-  self as model, CapturedValues, Literal, Node, NodeKind, RuntimeValue, Status, member_path,
+  self as model, CapturedValues, DocumentKind, Literal, Node, NodeKind, RuntimeValue, Status, member_path,
 };
 use crate::shape::path;
 use indexmap::IndexMap;
@@ -220,10 +220,10 @@ pub fn compile_message(message: &LegacyMessage, part: &str) -> model::Plan {
         let at = member_path(&base, key);
         let resolve = Node::resolve(at.clone());
         let fragments = vec!["$".to_string(), key.clone()];
-        let text = if example.is_string() { Text::Json } else { Text::No };
         let node = match best_rule(category.as_ref(), &fragments, false) {
           Some((list, cascaded)) => {
-            rule_list_node(&list, cascaded, resolve, &Literal::from_json(example), text)
+            // What a producer sends is JSON, whatever the pact has there (ADR 0145).
+            rule_list_node(&list, cascaded, resolve, &Literal::from_json(example), Text::No)
           }
           None if key.eq_ignore_ascii_case("contenttype") || key.eq_ignore_ascii_case("content-type") => {
             let expected = match example {
@@ -533,20 +533,28 @@ pub fn anchored_pattern(pattern: &str) -> String {
 /// value, XML), they are still a documented gap (module docs' "Scope"). A plugin's rule compiles to its
 /// bridge's action once [`plugins::bridged`] has resolved it, and is otherwise a rule this compiler cannot compile.
 fn rule_node(rule: &MatchingRule, resolve: Node, example: &Literal, text: Text, cascaded: bool) -> Node {
-  let resolve = match text != Text::Yes && is_text_rule(rule) {
-    true => Node::action("legacy:json-text", vec![resolve]),
-    false => resolve,
+  let resolve = match rule {
+    _ if text == Text::Yes => resolve,
+    // A JSON string is `true` or `false` as well as a boolean is (ADR 0145).
+    MatchingRule::Boolean => Node::action("legacy:json-text", vec![resolve]),
+    MatchingRule::ContentType(_) => Node::action("legacy:json-octets", vec![resolve]),
+    rule if is_text_rule(rule) => Node::action("legacy:json-text", vec![resolve]),
+    _ => resolve,
   };
+  if example.of == DocumentKind::Bytes && !cascaded && !reads_octets(rule) {
+    return unsupported(rule);
+  }
   match rule {
     // Text is read as today's verifier reads it against a type rule (module docs).
-    MatchingRule::Number | MatchingRule::Integer | MatchingRule::Decimal | MatchingRule::Boolean
-      if text != Text::No =>
-    {
+    MatchingRule::Boolean => Node::action(
+      "legacy:parses-as",
+      vec![resolve, Node::value(Literal::string("boolean"))],
+    ),
+    MatchingRule::Number | MatchingRule::Integer | MatchingRule::Decimal if text != Text::No => {
       let kind = match rule {
         MatchingRule::Number => "number",
         MatchingRule::Integer => "integer",
-        MatchingRule::Decimal => "decimal",
-        _ => "boolean",
+        _ => "decimal",
       };
       Node::action(
         "legacy:parses-as",
@@ -609,10 +617,9 @@ fn rule_node(rule: &MatchingRule, resolve: Node, example: &Literal, text: Text, 
     MatchingRule::Decimal => Node::action("match:decimal", vec![resolve]),
     MatchingRule::Null => Node::action("match:null", vec![resolve]),
     MatchingRule::ContentType(content_type) => Node::action(
-      "match:content-type",
+      "legacy:content-type",
       vec![resolve, Node::value(Literal::string(content_type))],
     ),
-    MatchingRule::Boolean => Node::action("match:boolean", vec![resolve]),
     MatchingRule::NotEmpty => Node::action("expect:not-empty", vec![resolve]),
     MatchingRule::Semver => Node::action("match:semver", vec![resolve]),
     // v4's status-class matcher, run by the built-in HTTP component (ADR 0057): the kernel knows
@@ -626,14 +633,36 @@ fn rule_node(rule: &MatchingRule, resolve: Node, example: &Literal, text: Text, 
     MatchingRule::Plugin { name, values } if plugins::is_match_field(name) => {
       plugin_rule(name, values, resolve, example)
     }
-    other => Node::action(
-      "flow:error",
-      vec![Node::value(Literal::string(format!(
-        "legacy matching rule '{}' is not yet supported by the compiled plan",
-        other.name()
-      )))],
-    ),
+    other => unsupported(other),
   }
+}
+
+fn unsupported(rule: &MatchingRule) -> Node {
+  Node::action(
+    "flow:error",
+    vec![Node::value(Literal::string(format!(
+      "legacy matching rule '{}' is not yet supported by the compiled plan",
+      rule.name()
+    )))],
+  )
+}
+
+/// Whether today's verifier applies a rule to octets: any other rule fails them, whatever they are
+/// (ADR 0145). A body of a type it knows no text or document for is octets.
+fn reads_octets(rule: &MatchingRule) -> bool {
+  matches!(
+    rule,
+    MatchingRule::Regex(_)
+      | MatchingRule::Include(_)
+      | MatchingRule::Equality
+      | MatchingRule::Type
+      | MatchingRule::MinType(_)
+      | MatchingRule::MaxType(_)
+      | MatchingRule::MinMaxType(_, _)
+      | MatchingRule::ContentType(_)
+      | MatchingRule::NotEmpty
+      | MatchingRule::Plugin { .. }
+  )
 }
 
 /// A rule about text, which today's verifier applies to a JSON value of any kind as the text it writes for
@@ -751,8 +780,6 @@ fn rule_list_node(list: &RuleList, cascaded: bool, resolve: Node, example: &Lite
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Text {
   Yes,
-  /// Text in the pact, where what arrives may be any JSON value: a message's metadata.
-  Json,
   No,
 }
 
@@ -1009,7 +1036,7 @@ fn compile_whole_body(
   closed: bool,
   root_path: &str,
 ) -> Vec<Node> {
-  let nodes = compile_body_content(body, category, closed, root_path);
+  let nodes = compile_body_content(body, content_type, category, closed, root_path);
   let ruled = best_rule(category, &["$".to_string()], false).is_some();
   if !ruled || !is_text_or_octets(body, content_type) {
     return nodes;
@@ -1036,8 +1063,12 @@ fn is_text_or_octets(body: &LegacyBody, content_type: Option<&str>) -> bool {
 
 /// A body with content, at `root_path`, under `category`'s rules (rooted at the body's `$`), closed
 /// to unnamed members when `closed` (a request's): the whole body, or one multipart part's.
+///
+/// `content_type` says what a body that is one string is: a JSON document, or the body's own text, which a
+/// rule reads as it reads any text (ADR 0145).
 fn compile_body_content(
   body: &LegacyBody,
+  content_type: Option<&str>,
   category: Option<&MatchingRuleCategory>,
   closed: bool,
   root_path: &str,
@@ -1062,13 +1093,17 @@ fn compile_body_content(
     )],
     // Structure, or one value at `$`: a string, or octets compared by the rules there or byte for
     // byte, as today's `match_octet_stream` compares them (ADR 0036 decision 3).
-    LegacyBody::Document(body) => {
+    whole @ LegacyBody::Document(body) => {
       let ctx = BodyCtx {
         fragments: vec!["$".to_string()],
         cursor: Cursor::Absolute(root_path.to_string()),
         label_path: root_path.to_string(),
         category,
         closed_objects: closed,
+        text: match is_text_or_octets(whole, content_type) {
+          true => Text::Yes,
+          false => Text::No,
+        },
       };
       compile_body_value(body, &ctx)
     }
@@ -1156,6 +1191,8 @@ struct BodyCtx<'a> {
   /// value`, which mismatches on the request side and matches on the response side of the same
   /// shape) — so this is set once, from `part`, when the walk starts, and threaded down unchanged.
   closed_objects: bool,
+  /// Whether the body is its own text or octets, which has no members and so no context below this one.
+  text: Text,
 }
 
 impl<'a> BodyCtx<'a> {
@@ -1168,6 +1205,7 @@ impl<'a> BodyCtx<'a> {
       label_path: path::member(&self.label_path, name),
       category: self.category,
       closed_objects: self.closed_objects,
+      text: self.text,
     }
   }
 
@@ -1181,6 +1219,7 @@ impl<'a> BodyCtx<'a> {
       label_path: path::array_index(&self.label_path, index),
       category: self.category,
       closed_objects: self.closed_objects,
+      text: self.text,
     }
   }
 
@@ -1201,6 +1240,7 @@ impl<'a> BodyCtx<'a> {
       },
       category: self.category,
       closed_objects: self.closed_objects,
+      text: self.text,
     }
   }
 
@@ -1232,7 +1272,7 @@ fn compile_body_scalar(value: &RuntimeValue, ctx: &BodyCtx) -> Node {
       cascaded,
       ctx.resolve(),
       &Literal::from_document(value),
-      Text::No,
+      ctx.text,
     ),
     None => Node::action(
       "match:equality",
@@ -1454,6 +1494,7 @@ pub(super) fn elements_alike(
     label_path: String::new(),
     category,
     closed_objects: false,
+    text: Text::No,
   };
   match compile_elements(items, &ctx).as_slice() {
     [] => true,
@@ -1476,6 +1517,7 @@ pub(super) fn admits_itself(
     label_path: String::new(),
     category,
     closed_objects: false,
+    text: Text::No,
   };
   let checks = Node::container(None, compile_body_array(items, &ctx));
   let itself = Node::value(Literal::from_document(&list));
@@ -1562,6 +1604,7 @@ impl<'a> BodyCtx<'a> {
       },
       category: self.category,
       closed_objects: self.closed_objects,
+      text: self.text,
     }
   }
 
@@ -1574,6 +1617,7 @@ impl<'a> BodyCtx<'a> {
       label_path: self.label_path.clone(),
       category,
       closed_objects: self.closed_objects,
+      text: self.text,
     }
   }
 
@@ -1921,6 +1965,7 @@ fn compile_array_contains(
         label_path: some_element(&ctx.label_path, index),
         category: rules.filter(|rules| !is_whole_equality(rules)),
         closed_objects: ctx.closed_objects,
+        text: Text::No,
       };
       let template = match rules {
         Some(rules) if !is_whole_equality(rules) => compile_body_value(item, &element),
@@ -2580,7 +2625,13 @@ fn compile_part_body(
     }];
   }
   let rules = rerooted(category, key);
-  let nodes = compile_body_content(&part.body, rules.as_ref(), closed, &at);
+  let nodes = compile_body_content(
+    &part.body,
+    part.content_type.as_deref(),
+    rules.as_ref(),
+    closed,
+    &at,
+  );
   // A file of another type is not compared, as today: the type mismatch is the finding.
   match part
     .content_type
