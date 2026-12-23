@@ -4,7 +4,7 @@ PATH
     pact_janus (0.1.1)
     pact_janus_facade (0.1.1)
       pact_janus (= 0.1.1)
-      rack (>= 2.2)
+      rack (>= 2.2, < 4)
       webrick (~> 1.8)
 
 GEM

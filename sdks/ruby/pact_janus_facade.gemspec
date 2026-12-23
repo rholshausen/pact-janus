@@ -22,6 +22,6 @@ Gem::Specification.new do |gem|
   gem.require_paths = ["facade/lib"]
   gem.add_dependency "pact_janus", PactJanus::VERSION
   # What a provider's app is served by while it is verified. The pact gem brings them too.
-  gem.add_dependency "rack", ">= 2.2"
+  gem.add_dependency "rack", ">= 2.2", "< 4"
   gem.add_dependency "webrick", "~> 1.8"
 end
