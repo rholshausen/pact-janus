@@ -1542,6 +1542,13 @@ fn dispatch(name: &str, children: &[Executed], content: Option<&dyn ContentDetec
       }
     }
 
+    // What a rule about text compares of a JSON value (ADR 0144): text as it is, and any other value
+    // as today's verifier writes it, compact and with an object's members by name.
+    "legacy:json-text" => NodeResult::Value(match value_of(&children[0]) {
+      value @ (RuntimeValue::Absent | RuntimeValue::String(_) | RuntimeValue::Bytes(_)) => value,
+      other => RuntimeValue::String(crate::contract::canonical::sorted(&other.to_json()).to_string()),
+    }),
+
     // A string read as today's verifier reads one against a type rule (ADR 0039): `number` and
     // `decimal` parse as a floating-point number, `integer` as an unsigned one, `boolean` is `true`
     // or `false`. Every v1–v4 value that is text — a path, a header, a query or form value, an XML

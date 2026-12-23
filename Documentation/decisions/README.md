@@ -160,6 +160,7 @@ superseding ADR instead.
 | [0141](0141-release-the-ruby-sdk-on-a-github-release-of-its-own-depended-on-through-its-tag.md) | Release the Ruby SDK on a GitHub release of its own, depended on through its tag | accepted |
 | [0142](0142-put-the-pact-gems-2x-api-over-the-ruby-sdk-as-its-ffi-calls.md) | Put the pact gem's 2.x API over the Ruby SDK, submitting its FFI calls | accepted |
 | [0143](0143-port-the-pact-gems-provider-tests-over-the-ruby-sdks-verifier.md) | Port the pact gem's provider tests over the Ruby SDK's `Verifier` | accepted |
+| [0144](0144-apply-a-v1-v4-rule-about-text-to-a-json-values-text.md) | Apply a v1–v4 rule about text to a JSON value's text, and require text in the contract | accepted |
 
 ## Decision backlog
 

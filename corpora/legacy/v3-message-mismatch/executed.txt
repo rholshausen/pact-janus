@@ -10,7 +10,9 @@
         ) => BOOL(true),
         :"$.destination" (
           %match:regex (
-            $.message.metadata.destination => 'queue',
+            %legacy:json-text (
+              $.message.metadata.destination => 'queue'
+            ) => 'queue',
             '^(?:\\w+\\d+)$'
           ) => ERROR(Expected 'queue' to match '^(?:\w+\d+)$')
         ) => BOOL(false)

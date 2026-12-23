@@ -220,7 +220,7 @@ pub fn compile_message(message: &LegacyMessage, part: &str) -> model::Plan {
         let at = member_path(&base, key);
         let resolve = Node::resolve(at.clone());
         let fragments = vec!["$".to_string(), key.clone()];
-        let text = if example.is_string() { Text::Yes } else { Text::No };
+        let text = if example.is_string() { Text::Json } else { Text::No };
         let node = match best_rule(category.as_ref(), &fragments, false) {
           Some((list, cascaded)) => {
             rule_list_node(&list, cascaded, resolve, &Literal::from_json(example), text)
@@ -533,10 +533,14 @@ pub fn anchored_pattern(pattern: &str) -> String {
 /// value, XML), they are still a documented gap (module docs' "Scope"). A plugin's rule compiles to its
 /// bridge's action once [`plugins::bridged`] has resolved it, and is otherwise a rule this compiler cannot compile.
 fn rule_node(rule: &MatchingRule, resolve: Node, example: &Literal, text: Text, cascaded: bool) -> Node {
+  let resolve = match text != Text::Yes && is_text_rule(rule) {
+    true => Node::action("legacy:json-text", vec![resolve]),
+    false => resolve,
+  };
   match rule {
     // Text is read as today's verifier reads it against a type rule (module docs).
     MatchingRule::Number | MatchingRule::Integer | MatchingRule::Decimal | MatchingRule::Boolean
-      if text == Text::Yes =>
+      if text != Text::No =>
     {
       let kind = match rule {
         MatchingRule::Number => "number",
@@ -630,6 +634,19 @@ fn rule_node(rule: &MatchingRule, resolve: Node, example: &Literal, text: Text, 
       )))],
     ),
   }
+}
+
+/// A rule about text, which today's verifier applies to a JSON value of any kind as the text it writes for
+/// it (ADR 0144). `Semver` is not one: it fails anything but a string.
+pub(super) fn is_text_rule(rule: &MatchingRule) -> bool {
+  matches!(
+    rule,
+    MatchingRule::Regex(_)
+      | MatchingRule::Include(_)
+      | MatchingRule::Date(_)
+      | MatchingRule::Time(_)
+      | MatchingRule::Timestamp(_)
+  )
 }
 
 /// A field-level rule a bridge applies (ADR 0113 decision 2): its action on the value under test, with the
@@ -734,6 +751,8 @@ fn rule_list_node(list: &RuleList, cascaded: bool, resolve: Node, example: &Lite
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Text {
   Yes,
+  /// Text in the pact, where what arrives may be any JSON value: a message's metadata.
+  Json,
   No,
 }
 

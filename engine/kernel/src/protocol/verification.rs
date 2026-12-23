@@ -2843,10 +2843,16 @@ fn verify_exchange(
   }
 
   // 3. after-response — observing only (spec §3.6): a hook that could rewrite the response before
-  //    matching would be editing the evidence, and matching has already happened by here anyway.
+  //    matching would be editing the evidence, and matching has already happened by here anyway. One
+  //    that fails still fails the exchange (§5.2), beside whatever the matching found.
   if let Some(inbound) = reply {
     let mut parts = inbound;
-    let (_, aborted) = hook_point(ctx, "after-response", &base, Some(&mut parts), &mut scratch);
+    let (status, aborted) = hook_point(ctx, "after-response", &base, Some(&mut parts), &mut scratch);
+    if let (HookStatus::FailExchange { hook, error }, Some(payload)) = (status, result.as_mut()) {
+      payload["status"] = json!("failed");
+      payload["hook"] = json!(hook);
+      payload["error"] = error;
+    }
     if let Some(abort) = aborted {
       flow = Flow::Abort(abort);
     }

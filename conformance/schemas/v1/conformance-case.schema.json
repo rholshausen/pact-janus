@@ -779,6 +779,11 @@
                 "additionalProperties": false
               },
               "description": "verification-failed: the failed, not pending, results the failure must name, in order."
+            },
+            "says": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "verification-failed: texts the failure's own text must each hold. How it lays them out is the SDK's."
             }
           },
           "additionalProperties": false

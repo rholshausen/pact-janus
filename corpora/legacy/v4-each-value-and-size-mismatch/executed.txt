@@ -47,7 +47,9 @@
             ) => ['blue'],
             :"$.labels[*]" (
               %match:regex (
-                ~> => 'blue',
+                %legacy:json-text (
+                  ~> => 'blue'
+                ) => 'blue',
                 '^(?:[a-z]+)$'
               ) => BOOL(true)
             ) => BOOL(true)

@@ -1,0 +1,17 @@
+{
+  "description": "`regex`, `include` and `date` rules on a message's metadata, whose values a producer sends as JSON that is not text",
+  "source": "staged plan S1.47; ADR 0144; pact_matching::match_metadata_value, which compares metadata as JSON values",
+  "pacts": ["pact.json"],
+  "provider": {
+    "kind": "scripted",
+    "state-callback": "none",
+    "routes": [
+      {"request": {"method": "POST", "path": "/", "body": {"json": {"description": "a count sent as a number"}}}, "response": {"status": 200, "headers": {"Content-Type": ["application/json"], "Pact-Message-Metadata": ["eyJjb250ZW50VHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJrZXkiOjEwMH0="]}, "body": {"json": {"id": 1}}}},
+      {"request": {"method": "POST", "path": "/", "body": {"json": {"description": "a key sent as null"}}}, "response": {"status": 200, "headers": {"Content-Type": ["application/json"], "Pact-Message-Metadata": ["eyJjb250ZW50VHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJrZXkiOm51bGx9"]}, "body": {"json": {"id": 1}}}},
+      {"request": {"method": "POST", "path": "/", "body": {"json": {"description": "a year sent as a number"}}}, "response": {"status": 200, "headers": {"Content-Type": ["application/json"], "Pact-Message-Metadata": ["eyJjb250ZW50VHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJrZXkiOjIwMjZ9"]}, "body": {"json": {"id": 1}}}},
+      {"request": {"method": "POST", "path": "/", "body": {"json": {"description": "a key sent as a list"}}}, "response": {"status": 200, "headers": {"Content-Type": ["application/json"], "Pact-Message-Metadata": ["eyJjb250ZW50VHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJrZXkiOlsxLDJdfQ=="]}, "body": {"json": {"id": 1}}}},
+      {"request": {"method": "POST", "path": "/", "body": {"json": {"description": "a key sent as a number its rule refuses"}}}, "response": {"status": 200, "headers": {"Content-Type": ["application/json"], "Pact-Message-Metadata": ["eyJjb250ZW50VHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJrZXkiOjEwMH0="]}, "body": {"json": {"id": 1}}}}
+    ]
+  },
+  "expected": "fail"
+}

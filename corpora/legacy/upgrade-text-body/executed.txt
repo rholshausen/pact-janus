@@ -39,7 +39,9 @@
             $.response.body => 'Hello Ada!'
           ) => BOOL(true),
           %match:regex (
-            $.response.body => 'Hello Ada!',
+            %legacy:json-text (
+              $.response.body => 'Hello Ada!'
+            ) => 'Hello Ada!',
             '^(?:Hello .+!)$'
           ) => BOOL(true)
         ) => BOOL(true)

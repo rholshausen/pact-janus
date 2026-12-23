@@ -41,7 +41,9 @@
         ),
         :"$.token" (
           %match:regex (
-            $.response.body.token,
+            %legacy:json-text (
+              $.response.body.token
+            ),
             '^(?:[a-z]+-\\d+)$'
           )
         )

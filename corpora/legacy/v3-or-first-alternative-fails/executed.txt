@@ -40,7 +40,9 @@
         :"$.id" (
           %flow:or (
             %match:regex (
-              $.response.body.id => 'abc',
+              %legacy:json-text (
+                $.response.body.id => 'abc'
+              ) => 'abc',
               '^(?:x+)$'
             ) => ERROR(Expected 'abc' to match '^(?:x+)$'),
             %match:type (

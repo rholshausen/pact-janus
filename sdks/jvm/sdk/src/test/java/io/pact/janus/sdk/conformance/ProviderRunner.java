@@ -158,6 +158,12 @@ final class ProviderRunner {
           e.failures().forEach(f -> named.addObject()
               .<ObjectNode>set("interaction", Suite.MAPPER.valueToTree(f.get("interaction")))
               .put("variant", String.valueOf(f.get("variant"))));
+          ArrayNode says = failed.putArray("says");
+          for (JsonNode text : expect.path("outcome").path("says")) {
+            if (e.getMessage().contains(text.asText())) {
+              says.add(text);
+            }
+          }
           outcome = failed;
         } catch (JanusEngineException e) {
           outcome = Suite.MAPPER.createObjectNode().put("error", "engine-error").put("code", e.code());

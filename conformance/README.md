@@ -277,7 +277,7 @@ is expected to fail, and success otherwise. And when the subjects write a contra
 a language must write the same bytes.
 
 For a provider case, also: `outcome` (how `verify` ended: `"ok"`, `verification-failed` with the
-results it names as `failed`, `engine-error` with its `code`, or `refused`, the SDK refusing the call
+results it names as `failed` and texts its own must hold as `says`, `engine-error` with its `code`, or `refused`, the SDK refusing the call
 before any frame), `result` (its `status`, and its `results` by value), `hooks` (the `verify` frame's
 `target.hooks`, or `null` for none), `config-loaded` (`config/load` carried the file's absolute
 path), `invocations` (what the SDK's endpoint answered each `invoke`: the status, and the result by

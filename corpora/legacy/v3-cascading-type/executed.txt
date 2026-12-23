@@ -42,7 +42,9 @@
             :"$.animals[*]" (
               :"$.animals[*].phoneNumber" (
                 %match:regex (
-                  ~>.phoneNumber => '333',
+                  %legacy:json-text (
+                    ~>.phoneNumber => '333'
+                  ) => '333',
                   '^(?:\\d+)$'
                 ) => BOOL(true)
               ) => BOOL(true),
@@ -54,7 +56,9 @@
             :"$.animals[*]" (
               :"$.animals[*].phoneNumber" (
                 %match:regex (
-                  ~>.phoneNumber => 'abc',
+                  %legacy:json-text (
+                    ~>.phoneNumber => 'abc'
+                  ) => 'abc',
                   '^(?:\\d+)$'
                 ) => ERROR(Expected 'abc' to match '^(?:\d+)$')
               ) => BOOL(false),

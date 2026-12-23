@@ -1687,12 +1687,28 @@ SDK implements it, and the SDK specification covers only the consumer side.
   `regex` of `.*` passes `null`, a list and an object, `include` passes a number, a list and an object whose text has
   it, and a `date` of `yyyy` passes the number 2026. The engine fails each as `Expected a string but got null`,
   but for a `regex` on a number or a boolean. *Exit:* a fixture in the verifier corpus has each rule against each
-  kind of value, with today's verdicts from both verifiers, and what a contract says instead is a finding.
+  kind of value, with today's verdicts from both verifiers, and what a contract says instead is a finding. Done
+  2026-12-23 (ADR 0144):
+  - A rule about text is applied to `legacy:json-text` of a body's value, and of a message's metadata value.
+  - 2 fixtures, 61 interactions: the two verifiers agree on each. A contract refuses 16 of the replies, and the
+    upgrade reports each rule as `rule-narrowed`.
+  - It found S1.49.
 - **S1.48 A run says everything that went wrong in it** — **S**, found by S6.1b6d. The TypeScript, JVM and Rust SDKs'
   verification failures leave out the summary's `error`, so a broker with no pacts for the provider fails a test
   with no reason given; Ruby's says it. And a `state-teardown` hook declared `on-failure: fail-exchange`
   fails silently, since the report holds its error for a result it has already printed. *Exit:* each SDK's
-  failure has the reason, by a conformance case, and the report prints the hook's.
+  failure has the reason, by a conformance case, and the report prints the hook's. Done 2026-12-23:
+  - Every SDK's failure says the summary's `error`, a result's own `error` and its hook, and which hook
+    aborted a run and why. Ruby's said only the first two. Two conformance cases hold them to it.
+  - A `fail-exchange` with no exchange left to fail is reported as a warning: at a teardown, and before and
+    after the run. So is a teardown that answers `unsupported`.
+  - Not foreseen: a hook that failed at `after-response` failed nothing, though the specification and the guide
+    say it fails the variant. It does now.
+- **S1.49 A v1–v4 `contentType` or `boolean` rule on a JSON value is applied as today's verifier applies it** —
+  **S**, found by S1.47. For `contentType`, today's verifier detects the type of the value's JSON text, or of the
+  octets a string is the base64 of; `janus verify` detects none for a value that is not text, and reads a base64
+  string as text. For `boolean`, today's passes the strings `"true"` and `"false"`. *Exit:* a fixture has both rules
+  against each kind of value, with the same verdicts from both verifiers.
 - **S1.16 Other ecosystems** wait for their SDK in stage 6, or wrap the CLI (S1.13's table is their
   migration note).
 
@@ -4493,8 +4509,9 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S1.44 | An upgrade finding's `target` is an index in the pact's order, and the contract's interactions are in identity order (done) | found by S1.43 |
 | S1.45 | A frame the engine cannot read is answered with no id, and an SDK waits for ever | found by S6.1b2 |
 | S1.46 | `janus upgrade` refuses a pact that has an interaction with an empty description | found by S6.1b6c |
-| S1.47 | A v1–v4 rule about text fails a `null`, a list or a number today's verifier passes | found by S6.1b6d |
-| S1.48 | An SDK's verification failure, and a teardown hook's, may give no reason | found by S6.1b6d |
+| S1.47 | A v1–v4 rule about text fails a `null`, a list or a number today's verifier passes (done) | found by S6.1b6d |
+| S1.48 | An SDK's verification failure, and a teardown hook's, may give no reason (done) | found by S6.1b6d |
+| S1.49 | A v1–v4 `contentType` or `boolean` rule on a JSON value is not applied as today's verifier applies it | found by S1.47 |
 | S2.16 | A `Content-Type` is compared as written, not as a media type | S3.3 and S3.4, brought forward by S2.5b |
 | S2.5d | pact-jvm's Groovy, Spock and Kotlin DSLs have no facade, nor does its V4 `PactBuilder` but for its plugin calls (S5.2f4) | split from S2.5b |
 | S2.17 | A v1–v4 rule read as a plugin's, such as `ignore-order`, upgrades on an array to an `each-like` with no finding | found by S2.5b |

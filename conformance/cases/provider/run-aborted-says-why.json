@@ -1,0 +1,142 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "provider/run-aborted-says-why",
+  "category": "provider",
+  "title": "A failure says which hook failed a result, and which aborted the run, and why",
+  "covers": [
+    "verification.verify.failure-says-why"
+  ],
+  "why": "behavioural spec 'verify': the failure says each failed result's 'error', after its 'hook', and 'the summary's aborted', the hook that ended the run and its error (staged plan S1.48).",
+  "verifier": {
+    "provider-url": "http://127.0.0.1:8080",
+    "pacts": [
+      {
+        "consumer": {
+          "name": "web-app"
+        },
+        "provider": {
+          "name": "orders-api"
+        },
+        "interactions": [
+          {
+            "description": "get an order",
+            "providerStates": [
+              {
+                "name": "an order exists",
+                "params": {
+                  "id": 42
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "path": "/orders/42"
+            },
+            "response": {
+              "status": 200,
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "id": 42
+              }
+            }
+          }
+        ],
+        "metadata": {
+          "pactSpecification": {
+            "version": "3.0.0"
+          }
+        }
+      }
+    ]
+  },
+  "engine": {
+    "events": [
+      {
+        "kind": "verification/interaction-result",
+        "payload": {
+          "interaction": {
+            "contract": {
+              "consumer": "web-app",
+              "provider": "orders-api"
+            },
+            "index": 0,
+            "description": "get an order"
+          },
+          "variant": "base",
+          "status": "failed",
+          "hook": "state-1",
+          "error": {
+            "code": "hook-failed",
+            "message": "the orders table is locked"
+          }
+        }
+      }
+    ],
+    "summary": {
+      "status": "failed",
+      "interactions": 2,
+      "variants": {
+        "failed": 1,
+        "not-run": 1
+      },
+      "aborted": {
+        "point": "state-teardown",
+        "hook": "clean-up",
+        "error": {
+          "code": "hook-failed",
+          "message": "the database went away"
+        }
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "error": "verification-failed",
+      "failed": [
+        {
+          "interaction": {
+            "contract": {
+              "consumer": "web-app",
+              "provider": "orders-api"
+            },
+            "index": 0,
+            "description": "get an order"
+          },
+          "variant": "base"
+        }
+      ],
+      "says": [
+        "state-1",
+        "the orders table is locked",
+        "clean-up",
+        "state-teardown",
+        "the database went away"
+      ]
+    },
+    "result": {
+      "status": "failed",
+      "results": [
+        {
+          "interaction": {
+            "contract": {
+              "consumer": "web-app",
+              "provider": "orders-api"
+            },
+            "index": 0,
+            "description": "get an order"
+          },
+          "variant": "base",
+          "status": "failed",
+          "hook": "state-1",
+          "error": {
+            "code": "hook-failed",
+            "message": "the orders table is locked"
+          }
+        }
+      ]
+    },
+    "engine-closed": true
+  }
+}

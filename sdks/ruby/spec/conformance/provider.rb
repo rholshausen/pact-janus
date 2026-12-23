@@ -138,7 +138,8 @@ module Conformance
       ["ok", verifier.verify]
     rescue PactJanus::VerificationFailedError => e
       failed = e.failures.map { |each| each.slice("interaction", "variant") }
-      [{ "error" => "verification-failed", "failed" => failed }, e.result]
+      says = Hash(@expected["outcome"]).fetch("says", []).select { |text| e.message.include?(text) }
+      [{ "error" => "verification-failed", "failed" => failed, "says" => says }, e.result]
     rescue PactJanus::EngineError => e
       [{ "error" => "engine-error", "code" => e.code }, nil]
     rescue ArgumentError

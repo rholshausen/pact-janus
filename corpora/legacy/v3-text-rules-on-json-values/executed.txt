@@ -1,0 +1,83 @@
+(
+  :"get a delivery" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method => 'GET'
+          ) => 'GET',
+          'GET'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :path (
+        %match:equality (
+          $.request.path => '/delivery',
+          '/delivery'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :query (
+        %legacy:only-entries (
+          $.request.query => {}
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status => 200,
+          200
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :headers (
+        :"$.Content-Type" (
+          %legacy:header-value (
+            $.response.headers.content-type => 'application/json',
+            'application/json'
+          ) => BOOL(true)
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :body (
+        :"$.code" (
+          %match:include (
+            %legacy:json-text (
+              $.response.body.code => 100
+            ) => '100',
+            '1'
+          ) => BOOL(true)
+        ) => BOOL(true),
+        :"$.note" (
+          %match:regex (
+            %legacy:json-text (
+              $.response.body.note => NULL
+            ) => 'null',
+            '^(?:null|[a-z]+)$'
+          ) => BOOL(true)
+        ) => BOOL(true),
+        :"$.route" (
+          %match:regex (
+            %legacy:json-text (
+              $.response.body.route => {'to': NULL, 'from': 'a'}
+            ) => '{"from":"a","to":null}',
+            '^(?:\\{"from":"a","to":null\\})$'
+          ) => BOOL(true)
+        ) => BOOL(true),
+        :"$.slots" (
+          %match:regex (
+            %legacy:json-text (
+              $.response.body.slots => [1, 2]
+            ) => '[1,2]',
+            '^(?:\\[1,2\\])$'
+          ) => BOOL(true)
+        ) => BOOL(true),
+        :"$.year" (
+          %match:date (
+            %legacy:json-text (
+              $.response.body.year => 2026
+            ) => '2026',
+            'yyyy'
+          ) => BOOL(true)
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true)
+  ) => BOOL(true)
+)

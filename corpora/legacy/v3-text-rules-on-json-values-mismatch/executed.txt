@@ -1,0 +1,83 @@
+(
+  :"get a delivery" (
+    :request (
+      :method (
+        %match:equality (
+          %value:upper-case (
+            $.request.method => 'GET'
+          ) => 'GET',
+          'GET'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :path (
+        %match:equality (
+          $.request.path => '/delivery',
+          '/delivery'
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :query (
+        %legacy:only-entries (
+          $.request.query => {}
+        ) => BOOL(true)
+      ) => BOOL(true)
+    ) => BOOL(true),
+    :response (
+      :status (
+        %match:equality (
+          $.response.status => 200,
+          200
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :headers (
+        :"$.Content-Type" (
+          %legacy:header-value (
+            $.response.headers.content-type => 'application/json',
+            'application/json'
+          ) => BOOL(true)
+        ) => BOOL(true)
+      ) => BOOL(true),
+      :body (
+        :"$.code" (
+          %match:include (
+            %legacy:json-text (
+              $.response.body.code => {'to': [2]}
+            ) => '{"to":[2]}',
+            '1'
+          ) => ERROR(Expected '{"to":[2]}' to include '1')
+        ) => BOOL(false),
+        :"$.gone" (
+          %match:regex (
+            %legacy:json-text (
+              $.response.body.gone => ABSENT
+            ) => ABSENT,
+            '^(?:.*)$'
+          ) => ERROR(Expected a string but got <absent>)
+        ) => BOOL(false),
+        :"$.note" (
+          %match:regex (
+            %legacy:json-text (
+              $.response.body.note => NULL
+            ) => 'null',
+            '^(?:[a-z]{5})$'
+          ) => ERROR(Expected 'null' to match '^(?:[a-z]{5})$')
+        ) => BOOL(false),
+        :"$.slots" (
+          %match:regex (
+            %legacy:json-text (
+              $.response.body.slots => [1, 2]
+            ) => '[1,2]',
+            '^(?:\\[1, 2\\])$'
+          ) => ERROR(Expected '[1,2]' to match '^(?:\[1, 2\])$')
+        ) => BOOL(false),
+        :"$.year" (
+          %match:date (
+            %legacy:json-text (
+              $.response.body.year => 2026
+            ) => '2026',
+            'yyyy-MM-dd'
+          ) => ERROR('2026' is not a date in format 'yyyy-MM-dd': Error(Nom("", Tag)))
+        ) => BOOL(false)
+      ) => BOOL(false)
+    ) => BOOL(false)
+  ) => BOOL(false)
+)

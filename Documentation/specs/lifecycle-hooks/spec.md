@@ -470,6 +470,12 @@ The defaults follow one rule: **the default is never the quiet one where quietne
 provider; failing the exchange with the hook's own error names the real cause. A `state-teardown` hook
 that failed cannot change a result that already exists, so it warns.
 
+At `state-teardown` and at the run points there is no exchange left to fail. `fail-exchange` there stops the
+point's remaining hooks, and is otherwise a warning: the engine MUST report its effect as `warned`, never as a
+failed exchange that no result shows. So is a teardown's `unsupported`. At `after-response` there is one, whose
+reply has been matched: a failure there makes its result `failed` whatever the matching found, with the hook's
+error beside any mismatches.
+
 ### 5.3 A hook failure is a result, not a protocol error
 
 A hook that ran and failed is **test outcome information**, not an `EngineError`: the machinery did its

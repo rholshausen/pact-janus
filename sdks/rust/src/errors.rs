@@ -260,6 +260,7 @@ impl fmt::Display for ContractWithheld {
 impl std::error::Error for ContractWithheld {}
 
 /// `verify`'s run failed: its result, and each failed result that is not pending (behavioural spec 'verify').
+/// Its text also says why a run ended early.
 #[derive(Clone, Debug)]
 pub struct VerificationFailed {
   pub result: VerificationResult,
@@ -284,7 +285,8 @@ impl VerificationFailed {
 impl fmt::Display for VerificationFailed {
   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     f.write_str("The provider verification failed")?;
-    if !self.failures.is_empty() {
+    let ended = ended(&self.result.summary);
+    if !self.failures.is_empty() || !ended.is_empty() {
       f.write_str(":")?;
     }
     for failure in &self.failures {
@@ -293,6 +295,12 @@ impl fmt::Display for VerificationFailed {
         .as_str()
         .map_or_else(|| interaction.to_string(), str::to_string);
       write!(f, "\n  ✗ {described} ({})", text(&failure["variant"]))?;
+      // Why it was never compared, or a hook that failed it: a handler's own error, after which it was.
+      if let Some(error) = failure.get("error").filter(|error| error.is_object()) {
+        let hook = failure.get("hook").and_then(Value::as_str);
+        let hook = hook.map_or_else(String::new, |hook| format!("{hook}: "));
+        write!(f, "\n      {hook}{}", reason(error))?;
+      }
       let mismatches: Vec<Map<String, Value>> = failure
         .get("mismatches")
         .and_then(Value::as_array)
@@ -304,11 +312,38 @@ impl fmt::Display for VerificationFailed {
         write!(f, "\n      {line}")?;
       }
     }
+    for line in ended {
+      write!(f, "\n  {line}")?;
+    }
     Ok(())
   }
 }
 
 impl std::error::Error for VerificationFailed {}
+
+/// Why a run ended before it was done: the engine's error, or the hook that aborted it. No result says so.
+fn ended(summary: &Map<String, Value>) -> Vec<String> {
+  let object = |member: &str| summary.get(member).filter(|value| value.is_object());
+  let mut lines: Vec<String> = object("error").map(reason).into_iter().collect();
+  if let Some(aborted) = object("aborted") {
+    let why = match &aborted["error"] {
+      error @ Value::Object(_) => format!(": {}", reason(error)),
+      _ => String::new(),
+    };
+    lines.push(format!(
+      "The run was aborted by the '{}' hook at {}{why}",
+      text(&aborted["hook"]),
+      text(&aborted["point"])
+    ));
+  }
+  lines
+}
+
+fn reason(error: &Value) -> String {
+  let code = error.get("code").map(|code| format!("[{}]", text(code)));
+  let said = error.get("message").map(text).into_iter().chain(code);
+  said.collect::<Vec<String>>().join(" ")
+}
 
 fn mismatch_lines(mismatches: &[Map<String, Value>]) -> Vec<String> {
   mismatches

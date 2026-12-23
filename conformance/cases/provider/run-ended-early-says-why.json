@@ -1,0 +1,81 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "provider/run-ended-early-says-why",
+  "category": "provider",
+  "title": "A run that ended before it verified anything fails with the engine's reason",
+  "covers": [
+    "verification.verify.failure-says-why"
+  ],
+  "why": "behavioural spec 'verify': the failure says 'the summary's error', which no result carries: a broker with no pacts for the provider would otherwise fail a test and give no reason (staged plan S1.48).",
+  "verifier": {
+    "provider-url": "http://127.0.0.1:8080",
+    "pacts": [
+      {
+        "consumer": {
+          "name": "web-app"
+        },
+        "provider": {
+          "name": "orders-api"
+        },
+        "interactions": [
+          {
+            "description": "get an order",
+            "providerStates": [
+              {
+                "name": "an order exists",
+                "params": {
+                  "id": 42
+                }
+              }
+            ],
+            "request": {
+              "method": "GET",
+              "path": "/orders/42"
+            },
+            "response": {
+              "status": 200,
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "id": 42
+              }
+            }
+          }
+        ],
+        "metadata": {
+          "pactSpecification": {
+            "version": "3.0.0"
+          }
+        }
+      }
+    ]
+  },
+  "engine": {
+    "events": [],
+    "summary": {
+      "status": "failed",
+      "interactions": 0,
+      "error": {
+        "code": "pacts-not-found",
+        "category": "document",
+        "message": "the broker has no pacts for 'orders-api' that the consumer version selectors select"
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "error": "verification-failed",
+      "failed": [],
+      "says": [
+        "the broker has no pacts for 'orders-api' that the consumer version selectors select",
+        "pacts-not-found"
+      ]
+    },
+    "result": {
+      "status": "failed",
+      "results": []
+    },
+    "engine-closed": true
+  }
+}

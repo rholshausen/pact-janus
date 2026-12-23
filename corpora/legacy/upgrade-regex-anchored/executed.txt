@@ -36,7 +36,9 @@
         ) => BOOL(true),
         :"$.date" (
           %match:regex (
-            $.response.body.date => '2026-07-30 or later',
+            %legacy:json-text (
+              $.response.body.date => '2026-07-30 or later'
+            ) => '2026-07-30 or later',
             '^(?:\\d{4}-\\d{2}-\\d{2})$'
           ) => ERROR(Expected '2026-07-30 or later' to match '^(?:\d{4}-\d{2}-\d{2})$')
         ) => BOOL(false)

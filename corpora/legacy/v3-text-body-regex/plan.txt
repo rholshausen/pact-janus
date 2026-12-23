@@ -42,7 +42,9 @@
             $.response.body
           ),
           %match:regex (
-            $.response.body,
+            %legacy:json-text (
+              $.response.body
+            ),
             '^(?:alligator named .{4})$'
           )
         )

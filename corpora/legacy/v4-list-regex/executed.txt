@@ -47,19 +47,25 @@
             ) => ['grey', 'green', 'pink'],
             :"$.labels[*]" (
               %match:regex (
-                ~> => 'grey',
+                %legacy:json-text (
+                  ~> => 'grey'
+                ) => 'grey',
                 '^(?:[a-z]+)$'
               ) => BOOL(true)
             ) => BOOL(true),
             :"$.labels[*]" (
               %match:regex (
-                ~> => 'green',
+                %legacy:json-text (
+                  ~> => 'green'
+                ) => 'green',
                 '^(?:[a-z]+)$'
               ) => BOOL(true)
             ) => BOOL(true),
             :"$.labels[*]" (
               %match:regex (
-                ~> => 'pink',
+                %legacy:json-text (
+                  ~> => 'pink'
+                ) => 'pink',
                 '^(?:[a-z]+)$'
               ) => BOOL(true)
             ) => BOOL(true)

@@ -1,0 +1,109 @@
+{
+  "description": "a v1-v4 rule about text is applied to a JSON value's text, as today's verifier writes it (staged plan S1.47, ADR 0144): compact, with an object's members by name",
+  "input": {
+    "kind": "pact-interaction",
+    "pact": {
+      "consumer": {
+        "name": "consumer"
+      },
+      "provider": {
+        "name": "provider"
+      },
+      "interactions": [
+        {
+          "description": "get a delivery",
+          "request": {
+            "method": "GET",
+            "path": "/delivery"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "note": "x",
+              "slots": "x",
+              "route": "x",
+              "code": "1st",
+              "year": "2025"
+            },
+            "matchingRules": {
+              "body": {
+                "$.note": {
+                  "matchers": [
+                    {
+                      "match": "regex",
+                      "regex": "null|[a-z]+"
+                    }
+                  ]
+                },
+                "$.slots": {
+                  "matchers": [
+                    {
+                      "match": "regex",
+                      "regex": "\\[1,2\\]"
+                    }
+                  ]
+                },
+                "$.route": {
+                  "matchers": [
+                    {
+                      "match": "regex",
+                      "regex": "\\{\"from\":\"a\",\"to\":null\\}"
+                    }
+                  ]
+                },
+                "$.code": {
+                  "matchers": [
+                    {
+                      "match": "include",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "$.year": {
+                  "matchers": [
+                    {
+                      "match": "date",
+                      "date": "yyyy"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "pactSpecification": {
+          "version": "3.0.0"
+        }
+      }
+    },
+    "index": 0
+  },
+  "values": {
+    "$.request.method": "GET",
+    "$.request.path": "/delivery",
+    "$.request.query": {},
+    "$.response.status": 200,
+    "$.response.headers.content-type": "application/json",
+    "$.response.body": {
+      "note": null,
+      "slots": [
+        1,
+        2
+      ],
+      "route": {
+        "to": null,
+        "from": "a"
+      },
+      "code": 100,
+      "year": 2026
+    }
+  },
+  "result": {
+    "status": "matched"
+  }
+}

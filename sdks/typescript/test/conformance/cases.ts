@@ -74,6 +74,7 @@ export interface Outcome {
   variants?: string[];
   interactions?: string[];
   failed?: { interaction: unknown; variant: string }[];
+  says?: string[];
 }
 
 export interface StepExpectation {

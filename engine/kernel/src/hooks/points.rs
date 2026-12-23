@@ -160,6 +160,12 @@ pub fn points_of_scope(scope: Scope) -> impl Iterator<Item = &'static Point> {
 }
 
 impl Point {
+  /// Whether a hook here can still decide an exchange's result. At a run point there is no exchange, and
+  /// a teardown's has its result already (spec §3.7), so the most a failure there does is warn (§5.2).
+  pub fn decides_an_exchange(&self) -> bool {
+    self.scope != Scope::Run && self.name != "state-teardown"
+  }
+
   /// This point's default deadline (spec §5.4).
   pub fn default_timeout_ms(&self) -> u64 {
     match self.scope {
@@ -199,6 +205,25 @@ mod tests {
     assert_eq!(point("state-teardown").unwrap().default_policy, Policy::Warn);
     assert_eq!(point("after-verification").unwrap().default_policy, Policy::Warn);
     assert!(point("before-lunch").is_none());
+  }
+
+  #[test]
+  fn a_hook_decides_an_exchange_only_where_one_has_no_result_yet() {
+    let deciding: Vec<&str> = POINTS
+      .iter()
+      .filter(|point| point.decides_an_exchange())
+      .map(|point| point.name)
+      .collect();
+    assert_eq!(
+      deciding,
+      [
+        "state-setup",
+        "before-request",
+        "produce-message",
+        "consume-message",
+        "after-response"
+      ]
+    );
   }
 
   #[test]

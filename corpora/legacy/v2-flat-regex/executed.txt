@@ -58,7 +58,9 @@
           ) => BOOL(true),
           :"$.alligator.feet" (
             %match:regex (
-              $.response.body.alligator.feet => 7,
+              %legacy:json-text (
+                $.response.body.alligator.feet => 7
+              ) => '7',
               '^(?:[0-9])$'
             ) => BOOL(true)
           ) => BOOL(true),

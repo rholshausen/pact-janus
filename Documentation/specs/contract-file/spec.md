@@ -706,7 +706,7 @@ slot, this position, this constraint", which is where a shape node goes.
 | `equality` | `equality` | on a list, the whole of it, its length and order, whatever is declared beside it ([ADR 0135](../../decisions/0135-compare-a-ruled-lists-elements-by-index-and-upgrade-one-whose-elements-differ-by-position.md)) |
 | `type` | `type` | |
 | `regex` | `regex` | the pattern is written anchored, `^(?:…)$`: a pact's pattern matches the whole value, as today's verifiers match it, and a shape's matches anywhere (shape spec §4.2), so the anchors are what keep the converted pact's verdicts (staged plan S1.18). Always wrapped, never only when the pattern looks unanchored: `^a\|b$` starts with `^` and ends with `$`, yet `b$` alone matches `xb` |
-| `include` | `include` | |
+| `include` | `include` | v1–v4 apply it, `regex`, `date`, `time` and `timestamp` to a JSON value's text, whatever its kind; the shape reads text (and `regex` a number or a boolean), so what the rule admitted besides is `rule-narrowed` ([ADR 0144](../../decisions/0144-apply-a-v1-v4-rule-about-text-to-a-json-values-text.md)) |
 | `number`, `integer`, `decimal` | `number`, `integer`, `decimal` | |
 | `boolean`, `null` | `boolean`, `null` | |
 | `date`, `time`, `timestamp` | `date`, `time`, `datetime` | format strings carry across character for character — the shape language's pattern vocabulary is the Java `DateTimeFormatter` subset v3/v4 already use (shape spec §4.2) |
@@ -819,7 +819,7 @@ distinguish), and `note` (neither, and still worth reading).
 | `example-frozen-as-equality` | `note` | a position had no rule, so its example became an `equality` constraint |
 | `rule-unmapped` | `lossy` | no shape equivalent, including unresolvable `AND` combinations |
 | `rule-combination-or` | `lossy` | `combine: "OR"` the shape language cannot name |
-| `rule-narrowed` | `judgement` | a rule mapped onto a strictly narrower operator, or what v1–v4 compare loosely became exact: an `Accept` of several elements and no rule, a group of XML children or multipart parts the reply may have more of (ADR 0047). A `note` when a rule, or a header with none, became a component's operator, which the interaction now requires (ADR 0057, ADR 0071, ADR 0082, ADR 0083) |
+| `rule-narrowed` | `judgement` | a rule mapped onto a strictly narrower operator, or what v1–v4 compare loosely became exact: an `Accept` of several elements and no rule, a group of XML children or multipart parts the reply may have more of (ADR 0047), or a rule about text that also admits a value that is not text (ADR 0144). A `note` when a rule, or a header with none, became a component's operator, which the interaction now requires (ADR 0057, ADR 0071, ADR 0082, ADR 0083) |
 | `generator-dropped` | `lossy` | a generator no component provides (a plugin's no loaded bridge contributes), one today's verifier does not apply, or one whose path names no position of the converted shape |
 | `request-body-opened` | `lossy` | a request body was an object, a form or XML: v1–v4 close it to unnamed members, names, attributes and children, shapes cannot (ADR 0007) |
 | `response-body-opened` | `lossy` | a response form, or an XML element a type rule reaches the children of: v1–v4 close it to names or children the pact does not have, shapes cannot (ADR 0047) |

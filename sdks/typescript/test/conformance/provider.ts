@@ -87,7 +87,7 @@ export async function runProvider(testCase: Case, failures: string[]): Promise<v
 
     if (testCase.verify !== false) {
       const printed: string[] = [];
-      const { outcome, result } = await printing(printed, () => capture(() => verifier.verify(), pipe));
+      const { outcome, result } = await printing(printed, () => capture(() => verifier.verify(), pipe, expected.outcome));
       if (expected.printed !== undefined && !equal(expected.printed, printed)) {
         failures.push(`what verify printed differs\n  expected: ${show(expected.printed)}\n  actual:   ${show(printed)}`);
       }
@@ -185,13 +185,16 @@ export function message(script: MessageScript): Message {
 async function capture(
   run: () => Promise<VerificationResult>,
   pipe: ScriptedPipe | undefined,
+  expected: "ok" | Outcome | undefined,
 ): Promise<{ outcome: "ok" | Outcome; result?: VerificationResult }> {
   try {
     return { outcome: "ok", result: await run() };
   } catch (error) {
     if (error instanceof VerificationFailedError) {
       const failed = error.failures.map(({ interaction, variant }) => ({ interaction, variant }));
-      return { outcome: { error: "verification-failed", failed }, result: error.result };
+      const wanted = typeof expected === "object" ? (expected.says ?? []) : [];
+      const says = wanted.filter((text) => error.message.includes(text));
+      return { outcome: { error: "verification-failed", failed, says }, result: error.result };
     }
     if (error instanceof JanusError) {
       return { outcome: { error: "engine-error", code: error.code } };

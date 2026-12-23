@@ -686,6 +686,118 @@
       "pact": "fail",
       "contract": "pass",
       "reason": "ADR 0138: the message's type agrees with the contents' as a type and is spelled otherwise, which today's verifier compares as metadata too and the contract's pattern admits, reported as body-type-on-metadata"
+    },
+    {
+      "case": "matching-rules/text-rules-on-json-values",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this regex rule to the JSON text of any value, and the contract's regex operator requires text, a number or a boolean. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/text-rules-on-json-values",
+      "key": "0/4",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this regex rule to the JSON text of any value, and the contract's regex operator requires text, a number or a boolean. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/text-rules-on-json-values",
+      "key": "0/5",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this regex rule to the JSON text of any value, and the contract's regex operator requires text, a number or a boolean. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/text-rules-on-json-values",
+      "key": "0/7",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this regex rule to the JSON text of any value, and the contract's regex operator requires text, a number or a boolean. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/text-rules-on-json-values",
+      "key": "0/11",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this regex rule to the JSON text of any value, and the contract's regex operator requires text, a number or a boolean. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/text-rules-on-json-values",
+      "key": "0/12",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this regex rule to the JSON text of any value, and the contract's regex operator requires text, a number or a boolean. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/text-rules-on-json-values",
+      "key": "0/24",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this include rule to the JSON text of any value, and the contract's include operator requires text. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/text-rules-on-json-values",
+      "key": "0/25",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this include rule to the JSON text of any value, and the contract's include operator requires text. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/text-rules-on-json-values",
+      "key": "0/26",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this include rule to the JSON text of any value, and the contract's include operator requires text. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/text-rules-on-json-values",
+      "key": "0/30",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this date rule to the JSON text of any value, and the contract's date operator requires text. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/text-rules-on-json-values",
+      "key": "0/37",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this time rule to the JSON text of any value, and the contract's time operator requires text. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "matching-rules/text-rules-on-json-values",
+      "key": "0/44",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this timestamp rule to the JSON text of any value, and the contract's datetime operator requires text. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "messages/text-rules-on-metadata",
+      "key": "0/0",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this include rule to the JSON text of any value, and the contract's include operator requires text. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "messages/text-rules-on-metadata",
+      "key": "0/1",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this regex rule to the JSON text of any value, and the contract's regex operator requires text, a number or a boolean. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "messages/text-rules-on-metadata",
+      "key": "0/2",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this date rule to the JSON text of any value, and the contract's date operator requires text. The upgrade reports it as a rule-narrowed judgement"
+    },
+    {
+      "case": "messages/text-rules-on-metadata",
+      "key": "0/3",
+      "pact": "pass",
+      "contract": "fail",
+      "reason": "ADR 0144: v1-v4 apply this regex rule to the JSON text of any value, and the contract's regex operator requires text, a number or a boolean. The upgrade reports it as a rule-narrowed judgement"
     }
   ]
 }

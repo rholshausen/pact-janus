@@ -52,7 +52,7 @@
     ]
   },
   "budgets": {
-    "idiomatic": 3100,
+    "idiomatic": 3150,
     "embedding": 560,
     "loopback": 180,
     "integration": 50,

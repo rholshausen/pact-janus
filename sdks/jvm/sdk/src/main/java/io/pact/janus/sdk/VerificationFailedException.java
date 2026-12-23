@@ -1,9 +1,13 @@
 package io.pact.janus.sdk;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-/** The run's status was {@code failed}. Names each failed result that is not pending. */
+/** The run's status was {@code failed}. Names each failed result that is not pending, and why a run ended early. */
 public class VerificationFailedException extends RuntimeException {
   private static final long serialVersionUID = 1L;
 
@@ -17,7 +21,7 @@ public class VerificationFailedException extends RuntimeException {
   }
 
   private VerificationFailedException(VerificationResult result, List<Map<String, Object>> failures) {
-    super(describe(failures));
+    super(describe(result, failures));
     this.result = result;
     this.failures = failures;
   }
@@ -31,12 +35,33 @@ public class VerificationFailedException extends RuntimeException {
     return failures;
   }
 
-  private static String describe(List<Map<String, Object>> failures) {
+  private static String describe(VerificationResult result, List<Map<String, Object>> failures) {
     StringBuilder text = new StringBuilder("The provider verification failed");
     for (Map<String, Object> failure : failures) {
       text.append("\n  ✗ ").append(explain(failure).replace("\n", "\n  "));
     }
+    ended(result).forEach(line -> text.append("\n  ").append(line));
     return text.toString();
+  }
+
+  /** Why a run ended before it was done: the engine's error, or the hook that aborted it. No result says so. */
+  static List<String> ended(VerificationResult result) {
+    List<String> lines = new ArrayList<>();
+    if (result.summary().get("error") instanceof Map<?, ?> error) {
+      lines.add(reason(error));
+    }
+    if (result.summary().get("aborted") instanceof Map<?, ?> aborted) {
+      lines.add("The run was aborted by the '" + aborted.get("hook") + "' hook at " + aborted.get("point")
+          + (aborted.get("error") instanceof Map<?, ?> error ? ": " + reason(error) : ""));
+    }
+    return lines;
+  }
+
+  private static String reason(Map<?, ?> error) {
+    return Stream.of(error.get("message"), error.get("code") == null ? null : "[" + error.get("code") + "]")
+        .filter(Objects::nonNull)
+        .map(String::valueOf)
+        .collect(Collectors.joining(" "));
   }
 
   /** One result as text: its interaction and variant, then each mismatch, or its error. */
@@ -51,7 +76,7 @@ public class VerificationFailedException extends RuntimeException {
       }
     }
     if (result.get("error") instanceof Map<?, ?> error) {
-      text.append("\n    ").append(error.get("code")).append(": ").append(error.get("message"));
+      text.append("\n    ").append(result.get("hook") == null ? "" : result.get("hook") + ": ").append(reason(error));
     }
     return text.toString();
   }

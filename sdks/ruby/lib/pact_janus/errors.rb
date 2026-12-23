@@ -127,20 +127,29 @@ module PactJanus
         ["  ✗ #{about["description"]} [#{failure["variant"]}]",
          *Report.indented(6, *stopped(failure), *Report.mismatches(failure["mismatches"]))]
       end
-      # A run that ended before it verified anything, as when a broker refused it, says why in its summary.
-      ended = result.summary["error"]
-      lines += Report.indented(2, "#{ended["message"]} [#{ended["code"]}]") if ended
+      lines += Report.indented(2, *ended(result.summary))
       super(["The provider's verification failed#{":" if lines.any?}", *lines].join("\n"))
     end
 
     private
 
-    # Why the variant was never compared, a handler's failure say, naming the hook.
+    # Why the variant was never compared, or what failed it beside that: a handler's error, naming the hook.
     def stopped(failure)
-      error = failure["error"] or return []
-
-      [[failure["hook"], "#{error["message"]} [#{error["code"]}]"].compact.join(": ")]
+      failure["error"] ? [[failure["hook"], reason(failure["error"])].compact.join(": ")] : []
     end
+
+    # Why a run ended before it was done: the engine's error, as when a broker refused it, or the hook that
+    # aborted it. No result says so.
+    def ended(summary)
+      aborted = summary["aborted"]
+      by = "The run was aborted by the '#{aborted["hook"]}' hook at #{aborted["point"]}" if aborted
+      [
+        (reason(summary["error"]) if summary["error"]),
+        ([by, (reason(aborted["error"]) if aborted["error"])].compact.join(": ") if aborted)
+      ].compact
+    end
+
+    def reason(error) = [error["message"], ("[#{error["code"]}]" if error["code"])].compact.join(" ")
   end
 
   # How a failure is written, for the engine to record and a person to read.
