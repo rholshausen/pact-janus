@@ -1,5 +1,7 @@
 ## 0.1.5 (2026-12-22)
 
+The SDK runs janus-engine 0.9.2, where it ran 0.9.1: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.9.2) says what changed.
+
 ### Fixes
 
 #### The SDK runs janus-engine 0.9.1
