@@ -379,11 +379,15 @@ shape and its semantics are specified in §9.
 ### 4.4 Malformed frames
 
 If a frame's body is not valid JSON or violates the frame schema, the engine responds with an
-error frame with code `malformed-frame`. If the offending frame's `id` cannot be recovered,
-the response carries `"id": ""` — hosts MUST treat an empty-id error as pipe-level, not
-correlated to any request. On the stdio pipe the engine then continues reading at the next
-header boundary (the framing, not the JSON, delimits the stream); on the call pipes the error
-is simply the returned frame.
+error frame with code `malformed-frame`. A frame may also be valid JSON the engine does not read:
+an engine MAY bound how deeply a frame nests (`janus-engine` reads 128 levels), and answers a deeper
+one the same way. The engine SHOULD answer with the offending frame's `id` when it can be recovered,
+as it can from a frame that is only too deep. When it cannot be, the response carries `"id": ""`.
+Such an error is pipe-level: it names no request, and the request it is about gets no other answer.
+A host MUST NOT leave a request waiting on it. It fails every request outstanding on the pipe with
+that error, which is the one request when the host sends them one at a time. On the stdio pipe the
+engine then continues reading at the next header boundary (the framing, not the JSON, delimits the
+stream); on the call pipes the error is simply the returned frame.
 
 ### 4.5 Unknown frame types
 

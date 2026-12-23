@@ -1,0 +1,61 @@
+{
+  "$format": "janus-conformance-case/1",
+  "id": "live/document-too-deep-to-read",
+  "category": "live",
+  "title": "A body nested deeper than the engine reads fails execute with the engine's error, rather than hang the test.",
+  "covers": [
+    "session.execute.unreadable-document-fails"
+  ],
+  "why": "behavioural spec 'execute' and engine-protocol spec §4.4: the engine reads a frame's JSON to 128 levels, and a body's shape is two levels for each of its objects, so 70 objects are past it. The engine answers 'malformed-frame', under the request's id when it recovers it and under an empty one when it does not (every engine up to 0.9.2), and nothing else will answer that request. An SDK that waits for its own id waits for ever (staged plan S1.45). The suite's next interaction runs: one unreadable frame does not spoil the pipe.",
+  "steps": [
+    {
+      "execute": {
+        "interaction": {
+          "description": "a tree too deep to read",
+          "request": {
+            "method": "GET",
+            "path": "/tree"
+          },
+          "response": {
+            "status": 200,
+            "body": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": {"in": "leaf"}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+          }
+        }
+      },
+      "expect": {
+        "outcome": {
+          "error": "engine-error",
+          "code": "malformed-frame"
+        },
+        "closure-calls": []
+      }
+    },
+    {
+      "execute": {
+        "interaction": {
+          "description": "an order",
+          "request": {
+            "method": "GET",
+            "path": "/orders/42"
+          },
+          "response": {
+            "status": 200
+          }
+        },
+        "closure": {
+          "exchange": {
+            "method": "GET",
+            "path": "/orders/42",
+            "expect-status": 200
+          }
+        }
+      },
+      "expect": {
+        "outcome": "ok",
+        "closure-calls": [
+          "base"
+        ]
+      }
+    }
+  ]
+}

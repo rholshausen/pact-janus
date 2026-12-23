@@ -20,6 +20,17 @@ pub struct RequestFrame {
   pub extra: Map<String, Value>,
 }
 
+/// The `id` of a frame that could not be read whole, or `""` when it cannot be recovered either (spec
+/// §4.4). A frame nested deeper than the engine reads is still JSON: passing over its body needs no
+/// depth, so its id is there to answer with.
+pub(crate) fn readable_id(bytes: &[u8]) -> String {
+  #[derive(Deserialize)]
+  struct Id {
+    id: String,
+  }
+  serde_json::from_slice(bytes).map_or_else(|_| String::new(), |Id { id }| id)
+}
+
 /// An outgoing `ResponseFrame` (spec §4.2): exactly one of `ok`/`error`.
 #[derive(Debug, Clone, Serialize)]
 pub struct ResponseFrame {

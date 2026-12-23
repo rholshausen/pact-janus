@@ -26,7 +26,8 @@ use crate::generated::protocol::{HelloResult, RequestFrame, RequestFrameType, Re
 /// One frame in, one frame back: everything above this speaks frames, everything below it is one
 /// embedding's way of carrying them.
 pub trait FramePipe: Send {
-  /// Sends one request frame and answers the response frame carrying the same `id`.
+  /// Sends one request frame and answers the response frame carrying the same `id`, or an error whose
+  /// `id` is empty, when the engine could not read the frame (engine-protocol spec §4.4).
   fn exchange(&mut self, frame: RequestFrame) -> Result<ResponseFrame, Error>;
   /// Ends the embedding (engine-protocol spec §6): for a subprocess, closing its stdin.
   fn close(&mut self) -> Result<(), Error>;

@@ -1675,7 +1675,11 @@ SDK implements it, and the SDK specification covers only the consumer side.
   a body about 60 objects deep hangs its test and says nothing. The Rust SDK's pipe is
   written the same way. The JVM SDK's takes an answer with no id as the outstanding request's, there being
   one at a time, and so does Ruby's. *Exit:* in every SDK, a test of a body too deep for the engine fails with the
-  engine's error, as Ruby's has.
+  engine's error, as Ruby's has. Done 2026-12-23:
+  - An error with an empty id is the answer to every request outstanding, which engine-protocol spec §4.4 now
+    says. The conformance case `live/document-too-deep-to-read` holds each SDK to it.
+  - The engine answers a frame that is only too deep under its own id, which it can read without its body.
+  - Not foreseen: the JVM SDK did not hang, but failed with its pipe's exception, not the engine's error.
 - **S1.46 `janus upgrade` converts a pact whose interaction has an empty description** — **S**, found by
   S6.1b6c. Today's libraries let a test give none, and the pact gem's own gRPC test records `""`.
   `janus verify` verifies such a pact, as today's verifier does, but a contract's description cannot be empty,
@@ -4521,7 +4525,7 @@ Everything the prototype left open, assigned to the item that needs it. The deta
 | S1.42 | An unlabelled reply today's verifier detects as another type, and an empty body under a `type` rule, pass `janus verify` (done) | found by S6.13 |
 | S1.43 | A v4 message produced with no type passes `janus verify` where today's verifier holds it to its contents' type as metadata (done) | found by S1.42 |
 | S1.44 | An upgrade finding's `target` is an index in the pact's order, and the contract's interactions are in identity order (done) | found by S1.43 |
-| S1.45 | A frame the engine cannot read is answered with no id, and an SDK waits for ever | found by S6.1b2 |
+| S1.45 | A frame the engine cannot read is answered with no id, and an SDK waits for ever (done) | found by S6.1b2 |
 | S1.46 | `janus upgrade` refuses a pact that has an interaction with an empty description | found by S6.1b6c |
 | S1.47 | A v1–v4 rule about text fails a `null`, a list or a number today's verifier passes (done) | found by S6.1b6d |
 | S1.48 | An SDK's verification failure, and a teardown hook's, may give no reason (done) | found by S6.1b6d |

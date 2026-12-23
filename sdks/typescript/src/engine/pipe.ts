@@ -7,7 +7,10 @@
 import type { protocol } from "../generated/index.js";
 
 export interface FramePipe {
-  /** Sends one request frame and resolves with the response frame carrying the same `id`. */
+  /**
+   * Sends one request frame and resolves with the response frame carrying the same `id`, or with an
+   * error whose `id` is empty, when the engine could not read a frame (engine-protocol spec §4.4).
+   */
   exchange(frame: protocol.RequestFrame): Promise<protocol.ResponseFrame>;
   /** Ends the embedding: engine-protocol spec §6 — for a subprocess, closing its stdin. */
   close(): Promise<void>;

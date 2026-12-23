@@ -77,9 +77,10 @@ SDK (plan task 6.3); what that turned up is in
   a `switch` on `code()` degrades better than a `catch` on a class that does not exist yet. `details`
   stays a generic map for the same reason. Only the two conventions the protocol itself fixes get
   typed accessors.
-- **Pipe failures** (engine missing, crashed, wrote something that is not a frame, pipe-level
-  `malformed-frame` with an empty id) are `JanusEmbeddingException`. They are not engine errors,
-  because the engine could not answer.
+- **Pipe failures** (engine missing, crashed, wrote something that is not a frame) are
+  `JanusEmbeddingException`. They are not engine errors, because the engine could not answer. A
+  `malformed-frame` with an empty id is one it did answer: the engine could not read the request, one
+  whose body is nested too deep, say, and it is a `JanusEngineException` like any other.
 - **Test outcomes are `AssertionError`s.** JUnit reports those as *failures*, not *errors*.
   `ExecuteFailedException` names every variant the engine did not verify by label and id, with the
   result it answered the variant's report with (ADR 0064), and chains each closure's cause (first as

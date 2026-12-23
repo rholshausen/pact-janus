@@ -11,7 +11,7 @@ use super::consumer_session::{
 use super::contributions::{check_components, in_tree_actions};
 use super::events::{Event, Poll, Stream};
 use super::explain::{self, Explain, ExplainError};
-use super::frame::{EngineError, RequestFrame, ResponseFrame};
+use super::frame::{self, EngineError, RequestFrame, ResponseFrame};
 use super::hello::{self, Hello};
 use super::provider_shape_session::{
   Create as CreateRecording, DEFAULT_KIND as RECORDING_KIND, Evidence as RecordingEvidence,
@@ -334,8 +334,8 @@ impl Engine {
       Ok(v) => v,
       Err(err) => {
         return ResponseFrame::err(
-          "",
-          EngineError::malformed_frame(format!("frame body is not valid JSON ({err})")),
+          frame::readable_id(bytes),
+          EngineError::malformed_frame(format!("the frame could not be read as JSON ({err})")),
         );
       }
     };

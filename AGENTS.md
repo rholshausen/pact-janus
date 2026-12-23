@@ -517,6 +517,8 @@ Three sources are the source of truth and take precedence over this file when th
 > too, as today's verifier copies it, but only of a message that states one (`$.message.stated-type`): a
 > producer in a test that gives no type is held to its contents alone. A contract still reads it by ADR 0067.
 > S1.44: an upgrade finding's `target` is its interaction's place in the contract, set once it is sorted.
+> S1.45: a frame the engine cannot read is answered under its id when that can be read, and with an empty one
+> otherwise, which an SDK takes as the answer to every request outstanding.
 > S1.47 (ADR 0144): a v1–v4 rule about text is applied to a JSON value's text (`legacy:json-text`), so `null` passes
 > `.*`; a contract requires text, and `janus upgrade` says so. S1.48: a run's failure says why it ended early in
 > every SDK, and a hook failure with no exchange left to fail (`Point::decides_an_exchange`) is a warning.

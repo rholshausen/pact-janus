@@ -37,7 +37,7 @@ mod engine;
 mod events;
 mod exchange;
 mod explain;
-mod frame;
+pub(crate) mod frame;
 mod hello;
 mod provider_shape_session;
 mod report;

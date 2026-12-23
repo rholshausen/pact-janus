@@ -3,7 +3,6 @@ package io.pact.janus.sdk;
 import io.pact.janus.bindings.protocol.v1.Capabilities;
 import io.pact.janus.bindings.protocol.v1.ContractTextCapability;
 import io.pact.janus.bindings.protocol.v1.TestVerdictsCapability;
-import io.pact.janus.bindings.protocol.v1.EngineError;
 import io.pact.janus.bindings.protocol.v1.Hello;
 import io.pact.janus.bindings.protocol.v1.HelloResult;
 import io.pact.janus.bindings.protocol.v1.PartyInfo;
@@ -81,12 +80,8 @@ final class EngineClient implements AutoCloseable {
     } catch (IOException e) {
       throw new JanusEmbeddingException(op + " could not reach the Janus engine: " + e.getMessage(), e);
     }
-    if (response.getId() == null || response.getId().isEmpty()) {
-      // An empty id is pipe-level, not an answer to this request (engine-protocol spec §4.4).
-      EngineError error = response.getError();
-      throw new JanusEmbeddingException("the Janus engine reported a pipe-level error while answering " + op
-          + ": " + (error == null ? "(no error document)" : error.getCode() + ": " + error.getMessage()));
-    }
+    // An error with an empty id is an engine that could not read a frame and could not say which
+    // (engine-protocol spec §4.4). One request is in flight at a time, so it was this one.
     if (response.getError() != null) {
       throw new JanusEngineException(op, response.getError());
     }

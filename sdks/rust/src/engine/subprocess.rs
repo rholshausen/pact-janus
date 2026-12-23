@@ -142,11 +142,12 @@ impl FramePipe for SubprocessPipe {
         let response = self.read_frame()?;
         let answers = match &response {
           ResponseFrame::Variant0 { id: answered, .. } | ResponseFrame::Variant1 { id: answered, .. } => {
-            *answered == id
+            // An empty id is an engine that could not read a request, and could not say which (spec
+            // §4.4). There is one outstanding, so it is this one, and no other answer is coming.
+            *answered == id || answered.is_empty()
           }
         };
-        // A response nobody is waiting for, a pipe-level one with an empty id included (spec §4.4), has
-        // nowhere to go; the request it answers fails by other means.
+        // A response to any other request has nobody waiting for it.
         if answers {
           break Ok(response);
         }

@@ -97,13 +97,14 @@ export class SubprocessPipe implements FramePipe {
       }
       const frame = JSON.parse(this.buffer.subarray(start, end).toString("utf8")) as protocol.ResponseFrame;
       this.buffer = this.buffer.subarray(end);
-      const waiting = this.pending.get(frame.id);
-      if (waiting) {
-        this.pending.delete(frame.id);
-        waiting.resolve(frame);
+      // An error with an empty id says the engine could not read a request, and not which one (spec
+      // §4.4). It is every outstanding request's answer: the one it is about has no other coming.
+      const answered = frame.type === "response" && frame.id === "" ? [...this.pending.keys()] : [frame.id];
+      for (const id of answered) {
+        const waiting = this.pending.get(id);
+        this.pending.delete(id);
+        waiting?.resolve(frame);
       }
-      // A response nobody is waiting for — including a pipe-level one with an empty id (spec
-      // §4.4) — has nowhere to go; the request it answers will fail by other means.
     }
   }
 

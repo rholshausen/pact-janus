@@ -943,7 +943,7 @@ pub fn serve_frame(served: Served<'_>, request: &[u8]) -> Vec<u8> {
     Ok(frame) => frame,
     Err(err) => {
       return response(
-        "",
+        &crate::protocol::frame::readable_id(request),
         Err(malformed("", &format!("a frame that is not JSON ({err})"))),
       );
     }

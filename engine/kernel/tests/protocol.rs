@@ -183,6 +183,25 @@ fn malformed_frame_gets_empty_id() {
   assert_eq!(response["id"], "");
 }
 
+/// The engine reads JSON to a depth, and a frame past it is still JSON: its answer names the request it
+/// refuses, so a host that pipelines its requests knows which one failed (spec §4.4, staged plan S1.45).
+#[test]
+fn a_frame_nested_too_deep_to_read_is_answered_under_its_id() {
+  let mut engine = Engine::new();
+  hello(&mut engine);
+  for depth in [200, 100_000] {
+    let deep = format!("{}1{}", r#"{"in":"#.repeat(depth), "}".repeat(depth));
+    let frame = format!(
+      r#"{{"type":"request","op":"consumer-session/add-interaction","body":{{"id":"r-0","in":{deep}}},"id":"r-7"}}"#
+    );
+    let response: Value = serde_json::from_slice(&engine.dispatch(frame.as_bytes())).unwrap();
+    assert_eq!(response["id"], "r-7");
+    assert_eq!(response["error"]["code"], "malformed-frame");
+    let message = response["error"]["message"].as_str().unwrap();
+    assert!(message.contains("recursion limit exceeded"), "{message}");
+  }
+}
+
 #[test]
 fn invalid_interaction_document_reports_pointer_problems() {
   let mut engine = Engine::new();
