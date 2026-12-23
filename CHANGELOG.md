@@ -1,3 +1,74 @@
+## 0.9.3 (2026-12-23)
+
+### Features
+
+#### `contentType` and other type rules pass what today's verifier passes
+
+`janus verify` decides a pact's `contentType` rule from the octets, as today's verifier does, wherever the rule is: a JSON
+value (or the octets a string is the base64 of), a header, a multipart file or a whole body. Only JSON was detected, so a rule
+of `image/png` or `text/plain` failed. The MIME database of the machine is not asked, so the verdict is the same on every one.
+
+Three more kinds of rule now give today's verdict:
+
+- `boolean` passes the JSON strings `"true"` and `"false"`.
+- A number rule on a message's metadata passes a number, and **no longer passes a number written as text**.
+- A number or boolean rule on a text body reads the text.
+
+`janus upgrade` reports each `contentType` rule as `rule-narrowed`: a contract's `content-type` reads the type the content is
+declared or labelled as, and detects one only where there is none.
+
+#### A contract's `content-type` shape detects images, documents, archives, XML, HTML and text
+
+Only JSON was detected, so a `content-type` of `image/png` passed only octets labelled `image/png`, and a pact
+that `janus upgrade` converted could fail its own example. Now:
+
+- Binary types are detected by their first bytes, and XML, HTML and plain text by their content.
+- `application/octet-stream` counts as no type, so content labelled so is examined. Any other label is still
+  taken at its word.
+- A JSON string is also read as the octets it is the base64 of, so a member can be an `image/png`.
+
+A message whose producer states no type is now read as a document when it is XML, and as text when it is HTML, where
+each was read as octets.
+
+`janus upgrade` says so when a pact's `contentType` rule contradicts the label the pact gives the content, because no reply
+passes the converted contract.
+
+For component authors: `content/detect` is now sent `hint`, the type being asked about. The detector of binary types is a
+new built-in component, `binary`, so a declared component can no longer have that name.
+
+#### A hook's failure is never silent
+
+A hook that fails at `after-response` now fails its variant, as the lifecycle-hooks specification and the guide say it
+does: the run passed, and only the hook's event said otherwise. **A run whose `after-response` hook has been failing
+unnoticed will now fail**; `on-failure: warn` on the hook keeps it passing.
+
+A `fail-exchange` policy where there is no exchange left to fail, at `state-teardown`, `before-verification` or
+`after-verification`, is reported as a warning. So is a teardown that answers `unsupported`. The run's report said
+nothing of them.
+
+#### `janus upgrade` converts an interaction with no description
+
+A pact with an interaction whose description is empty upgrades, where the whole pact was refused as `contract-invalid`.
+The interaction is described by what it is, `GET /orders/1` or `a grpc message`, and a `description-made` finding says so.
+A message producer finds a message by its description, so one that is upgraded needs the new one. Two such interactions
+with the same states are numbered, as two with one description are, and a number is never one the pact already uses.
+
+### Fixes
+
+#### A v1–v4 rule about text passes the JSON values today's verifier passes
+
+`janus verify` applies a pact's `regex`, `include`, `date`, `time` and `timestamp` rules to a value that is not text
+as today's verifier does: to its JSON text. A `regex` of `.*` passes `null`, and a `date` of `yyyy` the number 2026, where
+each failed as `Expected a string but got …`. A contract still requires text there, and `janus upgrade` reports a rule
+that admitted more as `rule-narrowed`.
+
+#### A frame too deep to read is answered under its own id
+
+A request nested deeper than the engine reads JSON (128 levels) is answered with `malformed-frame` under the request's `id`,
+where the `id` was empty. An empty one now means the `id` could not be read either, and an SDK must still not leave a
+request waiting on it (engine-protocol spec §4.4): the conformance case `live/document-too-deep-to-read` holds an SDK to
+that.
+
 ## 0.9.2 (2026-12-22)
 
 ### Features

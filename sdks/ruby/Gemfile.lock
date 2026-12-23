@@ -1,9 +1,9 @@
 PATH
   remote: .
   specs:
-    pact_janus (0.1.1)
-    pact_janus_facade (0.1.1)
-      pact_janus (= 0.1.1)
+    pact_janus (0.1.2)
+    pact_janus_facade (0.1.2)
+      pact_janus (= 0.1.2)
       rack (>= 2.2, < 4)
       webrick (~> 1.8)
 
@@ -144,8 +144,8 @@ CHECKSUMS
   multi_xml (0.9.1) sha256=7ce766b59c17241ed62976caeae1fae9b2431b263398c35396239a68c4a64e57
   net-http (0.11.1) sha256=2d9b4c8547220c22943efa35447b324a8f84151a98a15159ff62f608981aac48
   net-protocol (0.4.0) sha256=f9f90c8c6f64794a45160bf422177a336db12809de3beeeaa26b88fcd2e8c853
-  pact_janus (0.1.1)
-  pact_janus_facade (0.1.1)
+  pact_janus (0.1.2)
+  pact_janus_facade (0.1.2)
   parallel (1.28.0) sha256=33e6de1484baf2524792d178b0913fc8eb94c628d6cfe45599ad4458c638c970
   parser (3.3.14.0) sha256=62f8f76af7b919425ee2d811880e9dcb8011ab40bfd59970dfb583141697e58f
   prism (2.3.0) sha256=1a12f07cfc8627ae13036759d3b02347752badaadd596a2e98b88d12f38d3ad3
