@@ -1,5 +1,7 @@
 ## 0.1.6 (2026-12-23)
 
+The SDK runs janus-engine 0.9.3, where it ran 0.9.2: [its release](https://github.com/rholshausen/pact-janus/releases/tag/v0.9.3) says what changed.
+
 ### Fixes
 
 #### The bindings know the `description-made` finding
